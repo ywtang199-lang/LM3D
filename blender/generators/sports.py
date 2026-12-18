@@ -1,0 +1,215 @@
+"""Sports zone generator: football pitch, running track oval, tensile canopy rostrum, flagpoles, basketball courts."""
+from __future__ import annotations
+
+import math
+from typing import Any
+import bpy
+from .common import MeshBuilder
+
+
+def _oval_loop(cx: float, cy: float, straight_len: float, radius: float, segs_arc: int = 24) -> list[tuple[float, float]]:
+    half_s = straight_len * 0.5
+    pts: list[tuple[float, float]] = []
+    # Top semicircle (+Y) from East (+X) to West (-X)
+    for i in range(segs_arc + 1):
+        a = (math.pi * i) / segs_arc
+        pts.append((cx + math.cos(a) * radius, cy + half_s + math.sin(a) * radius))
+    # Bottom semicircle (-Y) from West (-X) to East (+X)
+    for i in range(segs_arc + 1):
+        a = math.pi + (math.pi * i) / segs_arc
+        pts.append((cx + math.cos(a) * radius, cy - half_s + math.sin(a) * radius))
+    return pts
+
+
+def build_sports_zone(
+    layout: dict[str, Any],
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    objs: list[bpy.types.Object] = []
+    mat_list = list(mats.values())
+
+    # 1. Running track oval + football pitch + sky-blue outer apron
+    tr = layout["sports"]["trackOval"]
+    cx, cy = tr["center"]
+    s_len = float(tr["straightLength"])
+    pw = float(tr["pitchWidth"])
+    r_in = float(tr["innerRadius"])
+    tw = float(tr["trackWidth"])
+    aw = float(tr["apronWidth"])
+
+    mb_ground = MeshBuilder("GROUND_SPORTS_FIELD", col, mat_list)
+    # Slight Z layering (2cm steps) prevents z-fighting on all viewing distances
+    apron_in = _oval_loop(cx, cy, s_len, r_in + tw, 28)
+    apron_out = _oval_loop(cx, cy, s_len, r_in + tw + aw, 28)
+    mb_ground.add_ring_strip_z(apron_in, apron_out, 0.025, mats["apron_blue"], closed=True, uv_repeat_along=14.0)
+
+    # Extra blue straight edge pockets along East & West straights (matches aerial_real_oblique.jpg)
+    mb_ground.add_box_bounds(cx - r_in - tw - aw, cx + r_in + tw + aw, cy - s_len * 0.5 - 2.0, cy + s_len * 0.5 + 2.0, -0.02, 0.015, mats["apron_blue"], 12.0)
+
+    # Infield turf apron inside track oval
+    infield_pts = _oval_loop(cx, cy, s_len, r_in + 0.15, 28)
+    mb_ground.add_filled_poly_z(infield_pts, 0.032, mats["lawn"], tile_size=10.0)
+
+    # Striped football pitch quad
+    mb_ground.add_textured_quad_z(cx - pw * 0.5, cx + pw * 0.5, cy - s_len * 0.5, cy + s_len * 0.5, 0.048, mats["turf_pitch"])
+
+    # Terracotta-red running track oval with 6 white lanes
+    track_in = _oval_loop(cx, cy, s_len, r_in, 28)
+    track_out = _oval_loop(cx, cy, s_len, r_in + tw, 28)
+    mb_ground.add_ring_strip_z(track_in, track_out, 0.040, mats["track_red"], closed=True, uv_repeat_along=16.0)
+
+    # Keep track oval crisp without stray protruding lawn rectangle
+    # Subtle outer blue straight bumper on east & west sides
+    mb_ground.add_box_bounds(cx - r_in - tw - aw, cx + r_in + tw + aw, cy - s_len * 0.5, cy + s_len * 0.5, -0.02, 0.022, mats["apron_blue"], 12.0)
+
+    # Basketball courts (2 North + 2 South split around center flagpole plaza)
+    bb = layout["sports"]["basketballStrip"]
+    bcx = float(bb["centerX"])
+    bw = float(bb["width"])
+    cl = float(bb["courtLength"])
+    cw = float(bb["courtWidth"])
+    mb_courts = MeshBuilder("GROUND_BASKETBALL", col, mat_list)
+    mb_hoops = MeshBuilder("COLLIDE_HOOPS_AND_LIGHTS", col, mat_list)
+    mb_nets = MeshBuilder("DECOR_SPORTS_DETAILS", col, mat_list)
+
+    for grp in bb["groups"]:
+        y0, y1 = grp["yRange"]
+        count = int(grp["count"])
+        span = (y1 - y0) / count
+        # Continuous sky-blue outer deck underneath courts
+        mb_courts.add_box_bounds(bcx - bw * 0.5 - 0.6, bcx + bw * 0.5 + 0.6, y0 - 0.6, y1 + 0.6, -0.02, 0.026, mats["apron_blue"], 12.0)
+        for i in range(count):
+            cy0 = y0 + i * span + 0.4
+            cy1 = y0 + (i + 1) * span - 0.4
+            court_cy = 0.5 * (cy0 + cy1)
+            mb_courts.add_textured_quad_z(bcx - cw * 0.5 - 0.8, bcx + cw * 0.5 + 0.8, cy0, cy1, 0.044, mats["court_blue"])
+            # Basketball hoops at North and South ends (matching basketball_courts.jpg green poles!)
+            for side in (-1, 1):
+                base_y = court_cy + side * (cl * 0.5 - 0.4)
+                arm_dir = -side
+                mb_hoops.add_box((bcx, base_y, 1.6), (0.24, 0.24, 3.2), mats["hoop_green"], 2.0)
+                mb_hoops.add_box((bcx, base_y + arm_dir * 0.65, 3.1), (0.18, 1.3, 0.18), mats["hoop_green"], 2.0)
+                # Tempered glass backboard + border
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.25, 3.4), (1.82, 0.06, 1.08), mats["glass_rail"], 2.0)
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 2.88), (1.86, 0.08, 0.08), mats["metal_white"], 1.5)
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 3.92), (1.86, 0.08, 0.08), mats["metal_white"], 1.5)
+                # Orange rim
+                mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.52, 3.05), 0.24, 0.24, 0.06, 12, mats["rim_orange"], cap_ends=False)
+
+    objs.append(mb_ground.build())
+    objs.append(mb_courts.build())
+
+    # Football goals at North & South ends of the pitch (crisp tubular frame + thin net bars)
+    for side in (-1, 1):
+        gy = cy + side * (s_len * 0.5 - 2.6)
+        mb_nets.add_cylinder((cx - 3.66, gy, 1.22), 0.08, 0.08, 2.44, 8, mats["metal_white"])
+        mb_nets.add_cylinder((cx + 3.66, gy, 1.22), 0.08, 0.08, 2.44, 8, mats["metal_white"])
+        mb_nets.add_cylinder((cx, gy, 2.44), 0.08, 0.08, 7.45, 8, mats["metal_white"], rot_y=math.pi * 0.5)
+        by = gy + side * 1.5
+        mb_nets.add_box((cx - 3.66, by, 1.15), (0.06, 0.06, 2.3), mats["metal_white"], 1.0)
+        mb_nets.add_box((cx + 3.66, by, 1.15), (0.06, 0.06, 2.3), mats["metal_white"], 1.0)
+        mb_nets.add_box((cx, by, 2.32), (7.35, 0.06, 0.06), mats["metal_white"], 1.0)
+        # Lightweight open-weave back cords (zero milky opaque blockage!)
+        mb_nets.add_box((cx - 3.66, 0.5 * (gy + by), 2.38), (0.04, 1.5, 0.04), mats["metal_white"], 1.0)
+        mb_nets.add_box((cx + 3.66, 0.5 * (gy + by), 2.38), (0.04, 1.5, 0.04), mats["metal_white"], 1.0)
+        for nx in range(-3, 4):
+            mb_nets.add_box((cx + nx * 1.05, by, 1.15), (0.025, 0.025, 2.3), mats["goal_net"], 1.0)
+        for nz in (0.6, 1.2, 1.8):
+            mb_nets.add_box((cx, by, nz), (7.32, 0.025, 0.025), mats["goal_net"], 1.0)
+
+    # 4 tall white stadium floodlight masts around the track (seen in aerial_real_oblique.jpg & field_flagpoles_sunset.webp)
+    for (lx, ly) in [
+        (cx - r_in - tw - 2.5, cy - s_len * 0.5 + 4.0),
+        (cx - r_in - tw - 2.5, cy + s_len * 0.5 - 4.0),
+        (cx + r_in + tw + 2.8, cy - s_len * 0.5 + 4.0),
+        (cx + r_in + tw + 2.8, cy + s_len * 0.5 - 4.0),
+    ]:
+        mb_hoops.add_cylinder((lx, ly, 9.0), 0.28, 0.14, 18.0, 8, mats["metal_white"])
+        mb_nets.add_box((lx, ly, 18.2), (1.8, 0.5, 1.2), mats["metal_dark"], 1.5)
+        mb_nets.add_box((lx + (0.28 if lx < cx else -0.28), ly, 18.2), (0.12, 1.6, 1.0), mats["lamp_glow"], 1.5)
+
+    # 2. Grandstand & Dual-Bay White Tensile Canopy Rostrum (West side facing East!)
+    gs = layout["sports"]["grandstand"]
+    gx, gy = gs["center"]
+    pd, pl, ph = gs["podiumSize"]  # depth(X), length(Y), height(Z)
+    bleach_len = float(gs["bleacherSideLength"])
+    canopy_h = float(gs["canopyHeight"])
+
+    mb_gs = MeshBuilder("COLLIDE_GRANDSTAND", col, mat_list)
+    mb_canopy = MeshBuilder("DECOR_GRANDSTAND_CANOPY", col, mat_list)
+
+    # Central red-brick rostrum podium
+    mb_gs.add_box((gx, gy, ph * 0.5), (pd, pl, ph), mats["brick_warm"], 3.8)
+    # Stone cornice top cap & viewing terrace slab
+    mb_gs.add_box((gx + 0.15, gy, ph + 0.12), (pd + 0.5, pl + 0.4, 0.24), mats["stone_light"], 3.0)
+    # Horizontal blue podium windows on east face (rostrum_canopy_front.webp!)
+    for wy_off in (-5.6, -2.0, 2.0, 5.6):
+        mb_gs.add_box((gx + pd * 0.5 + 0.04, gy + wy_off, ph - 1.35), (0.08, 2.8, 0.72), mats["glass_blue"], 2.0)
+        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.35), (0.10, 2.9, 0.09), mats["metal_dark"], 1.5)
+    # Glowing LED text banner above windows facing East (+X) toward the football field!
+    mb_canopy.add_textured_panel_x(gx + pd * 0.5 + 0.10, gy - 7.8, gy + 7.8, ph - 0.85, ph + 0.05, mats["rostrum_led"], facing="+X")
+    # Glass front railing on terrace
+    mb_canopy.add_box((gx + pd * 0.5 + 0.15, gy, ph + 0.75), (0.06, pl - 0.6, 1.05), mats["glass_rail"], 2.0)
+    mb_canopy.add_box((gx + pd * 0.5 + 0.15, gy, ph + 1.3), (0.12, pl - 0.4, 0.08), mats["metal_white"], 2.0)
+
+    # Flanking tiered blue plastic bleachers on North & South sides
+    steps = 6
+    for side in (-1, 1):
+        by_c = gy + side * (pl * 0.5 + 1.8 + bleach_len * 0.5)
+        for s in range(steps):
+            sx = gx + pd * 0.5 - 0.6 - s * 0.95
+            sz = (s + 1) * 0.48
+            mb_gs.add_box((sx, by_c, sz * 0.5), (0.98, bleach_len, sz), mats["concrete_dark"], 3.0)
+            mb_gs.add_box((sx + 0.05, by_c, sz + 0.08), (0.76, bleach_len - 0.4, 0.16), mats["bleacher_blue"], 3.0)
+        # Side concrete stairs divider next to rostrum
+        mb_gs.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.9), ph * 0.42), (pd - 0.4, 1.8, ph * 0.84), mats["concrete_dark"], 3.0)
+
+    # Iconic Dual-Bay Arched White Tensile Fabric Canopy + curved steel ribs!
+    for bay_side in (-1, 1):
+        by_c = gy + bay_side * (pl * 0.25)
+        segs_y = 8
+        bay_w = pl * 0.52
+        for i in range(segs_y):
+            t0 = i / segs_y
+            t1 = (i + 1) / segs_y
+            y_a = by_c - bay_w * 0.5 + t0 * bay_w
+            y_b = by_c - bay_w * 0.5 + t1 * bay_w
+            z_a = canopy_h - 0.55 + math.sin(t0 * math.pi) * 0.95
+            z_b = canopy_h - 0.55 + math.sin(t1 * math.pi) * 0.95
+            ym = 0.5 * (y_a + y_b)
+            zm = 0.5 * (z_a + z_b)
+            tilt = math.atan2(z_b - z_a, y_b - y_a)
+            seg_len = math.hypot(y_b - y_a, z_b - z_a) + 0.05
+            # Slight downward cant toward field
+            mb_canopy.add_box((gx + 0.5, ym, zm), (pd + 2.8, seg_len, 0.14), mats["canopy_white"], 4.0, rot_x=tilt)
+        # Supporting steel columns & truss beams
+        for px in (gx - pd * 0.36, gx + pd * 0.38):
+            mb_canopy.add_cylinder((px, by_c - bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
+            mb_canopy.add_cylinder((px, by_c + bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
+        # Curved truss arch ribs underneath fabric
+        for rx_off in (-2.0, 0.5, 3.0):
+            mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.25), (0.14, bay_w + 0.4, 0.18), mats["metal_white"], 2.0)
+
+    # 3. Three-flagpole raised stone platform (facing West across football field!)
+    fp = layout["sports"]["flagpoles"]
+    fx, fy = fp["center"]
+    fw, fd, fh = fp["platformSize"]
+    mb_gs.add_box((fx, fy, fh * 0.5), (fw, fd, fh), mats["stone_light"], 3.0)
+    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.72, fd * 0.72, 0.28), mats["stone_light"], 3.0)
+    flag_mats = [mats["flag_blue"], mats["flag_red"], mats["flag_white"]]
+    for idx, (oy, h, fmat) in enumerate(zip((-2.6, 0.0, 2.6), fp["heights"], flag_mats)):
+        mb_hoops.add_cylinder((fx, fy + oy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])
+        # Gold/white finial ball
+        mb_nets.add_icosphere((fx, fy + oy, fh + h + 0.12), (0.13, 0.13, 0.13), 1, mats["stone_warm"])
+        # Fluttering stylized rectangular flag (slightly wavy via two segments)
+        fw_flag = 1.9 if idx == 1 else 1.55
+        fh_flag = 1.25 if idx == 1 else 1.05
+        mb_nets.add_box((fx - fw_flag * 0.28, fy + oy + 0.04, fh + h - fh_flag * 0.55), (fw_flag * 0.55, 0.04, fh_flag), fmat, 2.0, rot_z=0.10)
+        mb_nets.add_box((fx - fw_flag * 0.78, fy + oy - 0.05, fh + h - fh_flag * 0.58), (fw_flag * 0.5, 0.04, fh_flag), fmat, 2.0, rot_z=-0.16)
+
+    objs.append(mb_gs.build())
+    objs.append(mb_hoops.build())
+    objs.append(mb_canopy.build())
+    objs.append(mb_nets.build())
+    return objs

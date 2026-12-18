@@ -1,0 +1,585 @@
+import {
+  Mesh,
+  MeshBuilder,
+  Ray,
+  Scene,
+  UniversalCamera,
+  Vector3,
+  type AbstractMesh,
+} from "@babylonjs/core";
+import {
+  babylonToBlender,
+  clampPitch,
+  directionFromYawPitch,
+  normalizeAngle,
+  yawPitchFromDirection,
+  type Vec3Tuple,
+} from "../world/coords";
+import type { PlayableBounds } from "../world/layout";
+
+export type ControlMode = "fps" | "free";
+export type MoveAction = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "down";
+
+export interface FpsControllerOptions {
+  eyeHeight: number;
+  bounds: PlayableBounds;
+  initialFeet: Vector3;
+  initialYaw: number;
+  initialPitch: number;
+}
+
+export interface CollisionStepResult {
+  finalBabylon: Vec3Tuple;
+  requestedDistance: number;
+  actualDistance: number;
+  blocked: boolean;
+}
+
+interface ProbeItem {
+  mesh: AbstractMesh;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+}
+
+const PLAYER_RADIUS = 0.36;
+const PLAYER_HALF_HEIGHT = 0.86;
+const GRAVITY = 17.0;
+const JUMP_SPEED = 5.9;
+const WALK_SPEED = 5.6;
+const SPRINT_SPEED = 9.5;
+const FREE_SPEED = 11.0;
+const FREE_SPRINT_SPEED = 26.0;
+const STEP_HEIGHT = 0.42;
+const MOUSE_SENS = 0.0022;
+const GROUND_PROBE_HEIGHT = 0.65;
+const GROUND_PROBE_LENGTH = 3.4;
+const BOUNDS_INSET = 0.05;
+
+function actionFromEvent(e: KeyboardEvent): MoveAction | null {
+  switch (e.code) {
+    case "KeyW":
+    case "ArrowUp":
+      return "forward";
+    case "KeyS":
+    case "ArrowDown":
+      return "back";
+    case "KeyA":
+    case "ArrowLeft":
+      return "left";
+    case "KeyD":
+    case "ArrowRight":
+      return "right";
+    case "Space":
+      return "jump";
+    case "ShiftLeft":
+    case "ShiftRight":
+      return "sprint";
+    case "KeyC":
+    case "ControlLeft":
+      return "down";
+    default:
+      break;
+  }
+  const key = (e.key || "").toLowerCase();
+  if (key === "w" || key === "arrowup") return "forward";
+  if (key === "s" || key === "arrowdown") return "back";
+  if (key === "a" || key === "arrowleft") return "left";
+  if (key === "d" || key === "arrowright") return "right";
+  if (key === " " || key === "spacebar") return "jump";
+  if (key === "shift") return "sprint";
+  if (key === "c") return "down";
+  return null;
+}
+
+function isFormTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
+export class FpsController {
+  readonly camera: UniversalCamera;
+  private readonly scene: Scene;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly options: FpsControllerOptions;
+  private readonly proxy: Mesh;
+
+  private mode: ControlMode = "fps";
+  private feet: Vector3;
+  private yaw: number;
+  private pitch: number;
+  private velocityY = 0;
+  private grounded = false;
+  private paused = true;
+  private keys = new Set<MoveAction>();
+  private jumpRequestedAt = -1;
+  private dragging = false;
+  private lastDragX = 0;
+  private lastDragY = 0;
+  private probeItems: ProbeItem[] = [];
+  private probeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, -1, 0), GROUND_PROBE_LENGTH);
+
+  constructor(
+    scene: Scene,
+    camera: UniversalCamera,
+    canvas: HTMLCanvasElement,
+    options: FpsControllerOptions,
+  ) {
+    this.scene = scene;
+    this.camera = camera;
+    this.canvas = canvas;
+    this.options = options;
+    this.feet = options.initialFeet.clone();
+    this.yaw = options.initialYaw;
+    this.pitch = clampPitch(options.initialPitch);
+
+    this.proxy = MeshBuilder.CreateBox("FPS_PLAYER_COLLIDER", { size: 0.02 }, scene);
+    this.proxy.isVisible = false;
+    this.proxy.isPickable = false;
+    this.proxy.checkCollisions = true;
+    this.proxy.collisionGroup = 1;
+    this.proxy.collisionMask = 1;
+    this.proxy.ellipsoid = new Vector3(PLAYER_RADIUS, PLAYER_HALF_HEIGHT, PLAYER_RADIUS);
+    this.proxy.ellipsoidOffset = Vector3.Zero();
+    this.proxy.rotationQuaternion = null;
+
+    this.syncProxy();
+    this.applyFpsCamera();
+    this.bindInputs();
+  }
+
+  get eyeHeight(): number {
+    return this.options.eyeHeight;
+  }
+
+  getMode(): ControlMode {
+    return this.mode;
+  }
+
+  getYaw(): number {
+    return this.yaw;
+  }
+
+  getPitch(): number {
+    return this.pitch;
+  }
+
+  isGrounded(): boolean {
+    return this.grounded;
+  }
+
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  isPointerLocked(): boolean {
+    return document.pointerLockElement === this.canvas;
+  }
+
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.keys.clear();
+      this.jumpRequestedAt = -1;
+      this.dragging = false;
+    }
+  }
+
+  requestPointerLock(): void {
+    if (this.isPointerLocked()) return;
+    try {
+      const maybePromise = this.canvas.requestPointerLock() as unknown;
+      if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+        (maybePromise as Promise<void>).catch(() => {
+          /* pointer lock unavailable: drag fallback stays active */
+        });
+      }
+    } catch {
+      /* pointer lock unavailable: drag fallback stays active */
+    }
+  }
+
+  exitPointerLock(): void {
+    if (document.pointerLockElement === this.canvas) {
+      document.exitPointerLock?.();
+    }
+  }
+
+  setProbeMeshes(meshes: AbstractMesh[]): void {
+    const items: ProbeItem[] = [];
+    for (const mesh of meshes) {
+      if (!mesh || mesh.isDisposed()) continue;
+      if (!mesh.getTotalVertices || mesh.getTotalVertices() === 0) continue;
+      mesh.computeWorldMatrix(true);
+      const bb = mesh.getBoundingInfo().boundingBox;
+      items.push({
+        mesh,
+        minX: Math.min(bb.minimumWorld.x, bb.maximumWorld.x) - 0.02,
+        maxX: Math.max(bb.minimumWorld.x, bb.maximumWorld.x) + 0.02,
+        minY: Math.min(bb.minimumWorld.y, bb.maximumWorld.y),
+        maxY: Math.max(bb.minimumWorld.y, bb.maximumWorld.y),
+        minZ: Math.min(bb.minimumWorld.z, bb.maximumWorld.z) - 0.02,
+        maxZ: Math.max(bb.minimumWorld.z, bb.maximumWorld.z) + 0.02,
+      });
+    }
+    this.probeItems = items;
+  }
+
+  getFeetBabylon(): Vector3 {
+    if (this.mode === "free") {
+      return this.camera.position.clone();
+    }
+    return this.feet.clone();
+  }
+
+  getPlayerBlenderPos(): Vec3Tuple {
+    if (this.mode === "free") {
+      return babylonToBlender(this.camera.position);
+    }
+    return babylonToBlender(this.feet);
+  }
+
+  getCameraBlenderPos(): Vec3Tuple {
+    return babylonToBlender(this.camera.position);
+  }
+
+  setFreeCamera(position: Vector3, yaw: number, pitch: number): void {
+    this.mode = "free";
+    this.yaw = normalizeAngle(yaw);
+    this.pitch = clampPitch(pitch);
+    this.velocityY = 0;
+    this.grounded = false;
+    this.camera.position.copyFrom(position);
+    this.applyCameraRotation();
+  }
+
+  teleportFeet(feet: Vector3, yaw?: number, pitch?: number): void {
+    this.mode = "fps";
+    const b = this.options.bounds;
+    this.feet.set(
+      this.clampValue(feet.x, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET),
+      Math.max(0, feet.y),
+      this.clampValue(feet.z, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET),
+    );
+    if (typeof yaw === "number" && Number.isFinite(yaw)) this.yaw = normalizeAngle(yaw);
+    if (typeof pitch === "number" && Number.isFinite(pitch)) this.pitch = clampPitch(pitch);
+    this.velocityY = 0;
+    const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+    if (this.feet.y <= ground + 0.06 && this.feet.y >= ground - STEP_HEIGHT - 0.1) {
+      this.feet.y = ground;
+      this.grounded = true;
+    } else if (this.feet.y < ground) {
+      this.feet.y = ground;
+      this.grounded = true;
+    } else {
+      this.grounded = false;
+    }
+    this.jumpRequestedAt = -1;
+    this.syncProxy();
+    this.applyFpsCamera();
+  }
+
+  teleportFromEye(eye: Vector3, yaw: number, pitch: number): void {
+    const feet = new Vector3(eye.x, Math.max(0, eye.y - this.options.eyeHeight), eye.z);
+    this.teleportFeet(feet, yaw, pitch);
+  }
+
+  teleportLookAtBlender(feetOrEye: Vector3, targetBabylon: Vector3): void {
+    const { yaw, pitch } = yawPitchFromDirection(targetBabylon.subtract(feetOrEye));
+    this.teleportFeet(feetOrEye, yaw, pitch);
+  }
+
+  update(dt: number): void {
+    if (dt <= 0) return;
+    if (this.mode === "free") {
+      this.updateFree(dt);
+      return;
+    }
+    if (this.paused) {
+      this.applyFpsCamera();
+      return;
+    }
+    this.updateFps(dt);
+  }
+
+  testCollisionStep(fromFeet: Vector3, toFeet: Vector3): CollisionStepResult {
+    const saved = this.proxy.position.clone();
+    const dispX = toFeet.x - fromFeet.x;
+    const dispZ = toFeet.z - fromFeet.z;
+    this.proxy.position.set(fromFeet.x, fromFeet.y + PLAYER_HALF_HEIGHT, fromFeet.z);
+    this.proxy.computeWorldMatrix(true);
+    this.proxy.moveWithCollisions(new Vector3(dispX, 0, dispZ));
+    const finalX = this.proxy.position.x;
+    const finalZ = this.proxy.position.z;
+    this.proxy.position.copyFrom(saved);
+    this.proxy.computeWorldMatrix(true);
+    const requested = Math.hypot(dispX, dispZ);
+    const actual = Math.hypot(finalX - fromFeet.x, finalZ - fromFeet.z);
+    return {
+      finalBabylon: [finalX, toFeet.y, finalZ],
+      requestedDistance: requested,
+      actualDistance: actual,
+      blocked: requested > 1e-4 && actual < requested - 0.02,
+    };
+  }
+
+  private updateFree(dt: number): void {
+    if (this.paused) {
+      this.applyCameraRotation();
+      return;
+    }
+    const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
+    const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+    const upInput = (this.keys.has("jump") ? 1 : 0) - (this.keys.has("down") ? 1 : 0);
+
+    const forward = directionFromYawPitch(this.yaw, this.pitch);
+    const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
+    move.y += upInput;
+    if (move.lengthSquared() > 1) move.normalize();
+
+    const speed = this.keys.has("sprint") ? FREE_SPRINT_SPEED : FREE_SPEED;
+    if (move.lengthSquared() > 1e-8) {
+      this.camera.position.addInPlace(move.scale(speed * dt));
+    }
+    if (this.camera.position.y < 0.35) this.camera.position.y = 0.35;
+    this.applyCameraRotation();
+  }
+
+  private updateFps(dt: number): void {
+    const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
+    const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+
+    const forward = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
+    if (move.lengthSquared() > 1) move.normalize();
+
+    const speed = this.keys.has("sprint") ? SPRINT_SPEED : WALK_SPEED;
+    const dx = move.x * speed * dt;
+    const dz = move.z * speed * dt;
+
+    let vy = this.velocityY;
+    if (this.grounded && this.jumpRequestedAt >= 0 && vy <= 0.001) {
+      vy = JUMP_SPEED;
+      this.grounded = false;
+      this.jumpRequestedAt = -1;
+    }
+    if (!this.grounded) {
+      vy -= GRAVITY * dt;
+      if (vy < -30) vy = -30;
+    } else {
+      vy = 0;
+    }
+    const dy = vy * dt;
+
+    const prevFeetY = this.feet.y;
+
+    this.syncProxy();
+    const startX = this.feet.x;
+    const startZ = this.feet.z;
+    this.proxy.moveWithCollisions(new Vector3(dx, 0, dz));
+    let fx = this.proxy.position.x;
+    let fz = this.proxy.position.z;
+
+    const wantedHorizontal = Math.hypot(dx, dz);
+    const actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+
+    if (this.grounded && wantedHorizontal > 1e-6 && actualHorizontal < wantedHorizontal * 0.6) {
+      const blockedX = fx;
+      const blockedZ = fz;
+      const raise = STEP_HEIGHT + 0.02;
+      const raisedCenterY = prevFeetY + PLAYER_HALF_HEIGHT + raise;
+      this.proxy.position.set(startX, raisedCenterY, startZ);
+      this.proxy.computeWorldMatrix(true);
+      this.proxy.moveWithCollisions(new Vector3(dx, 0, dz));
+      const raisedX = this.proxy.position.x;
+      const raisedZ = this.proxy.position.z;
+      const raisedHorizontal = Math.hypot(raisedX - startX, raisedZ - startZ);
+      let accepted = false;
+      if (raisedHorizontal > actualHorizontal + 0.002) {
+        const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
+        const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
+        if (g !== null && g >= prevFeetY - 0.04 && g <= prevFeetY + raise + 0.08) {
+          fx = raisedX;
+          fz = raisedZ;
+          accepted = true;
+        }
+      }
+      if (!accepted) {
+        fx = blockedX;
+        fz = blockedZ;
+      }
+    }
+
+    const b = this.options.bounds;
+    fx = this.clampValue(fx, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
+    fz = this.clampValue(fz, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
+
+    let fy = prevFeetY + dy;
+    const ground = this.sampleGround(fx, fz, fy + GROUND_PROBE_HEIGHT);
+
+    if (vy <= 0 && fy <= ground + 0.08) {
+      const risingStep = ground > fy + 0.08 && ground - prevFeetY <= STEP_HEIGHT + 0.14;
+      const landedFromAbove = prevFeetY >= ground - 0.02;
+      if (landedFromAbove || risingStep) {
+        fy = ground;
+        vy = 0;
+        this.grounded = true;
+      } else {
+        this.grounded = false;
+      }
+    } else {
+      this.grounded = false;
+    }
+
+    if (fy < 0) {
+      fy = 0;
+      vy = 0;
+      this.grounded = true;
+    }
+
+    this.feet.set(fx, fy, fz);
+    this.velocityY = vy;
+    this.syncProxy();
+    this.applyFpsCamera();
+  }
+
+  private syncProxy(): void {
+    this.proxy.position.set(this.feet.x, this.feet.y + PLAYER_HALF_HEIGHT, this.feet.z);
+    this.proxy.computeWorldMatrix(true);
+  }
+
+  private applyCameraRotation(): void {
+    (this.camera as unknown as { rotationQuaternion: unknown }).rotationQuaternion = null;
+    this.camera.rotation.set(-this.pitch, this.yaw, 0);
+  }
+
+  private applyFpsCamera(): void {
+    this.camera.position.set(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
+    this.applyCameraRotation();
+  }
+
+  private clampValue(value: number, min: number, max: number): number {
+    if (min > max) return (min + max) / 2;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  private probeGroundRaw(x: number, z: number, fromY: number): number | null {
+    if (this.probeItems.length === 0) return null;
+    this.probeRay.origin.set(x, fromY, z);
+    this.probeRay.direction.set(0, -1, 0);
+    this.probeRay.length = GROUND_PROBE_LENGTH;
+    let best: number | null = null;
+    for (const item of this.probeItems) {
+      if (x < item.minX || x > item.maxX || z < item.minZ || z > item.maxZ) continue;
+      if (item.minY > fromY + 0.02) continue;
+      const info = item.mesh.intersects(this.probeRay, false);
+      if (info.hit && info.pickedPoint) {
+        const y = info.pickedPoint.y;
+        if (y <= fromY + 0.03 && (best === null || y > best)) {
+          best = y;
+        }
+      }
+    }
+    return best;
+  }
+
+  private sampleGround(x: number, z: number, fromY: number): number {
+    const g = this.probeGroundRaw(x, z, fromY);
+    return Math.max(0, g ?? 0);
+  }
+
+  private applyLook(dx: number, dy: number): void {
+    if (!dx && !dy) return;
+    this.yaw = normalizeAngle(this.yaw + dx * MOUSE_SENS);
+    this.pitch = clampPitch(this.pitch - dy * MOUSE_SENS);
+    if (this.mode === "fps" && this.paused) {
+      this.applyCameraRotation();
+    }
+  }
+
+  private bindInputs(): void {
+    window.addEventListener("keydown", this.onKeyDown, { passive: false });
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.onWindowBlur);
+    document.addEventListener("pointerlockchange", this.onPointerLockChange);
+    document.addEventListener("mousemove", this.onMouseMove);
+    this.canvas.addEventListener("mousedown", this.onMouseDown);
+    window.addEventListener("mouseup", this.onMouseUp);
+    this.canvas.addEventListener("click", this.onCanvasClick);
+  }
+
+  private onKeyDown = (e: KeyboardEvent): void => {
+    if (isFormTarget(e.target)) return;
+    const action = actionFromEvent(e);
+    if (!action) return;
+    if (this.paused) return;
+    if (e.code === "Space" || e.code.startsWith("Arrow") || e.key === " " || e.key.startsWith("Arrow")) {
+      e.preventDefault();
+    }
+    this.keys.add(action);
+    if (action === "jump" && !e.repeat) {
+      this.jumpRequestedAt = performance.now();
+    }
+  };
+
+  private onKeyUp = (e: KeyboardEvent): void => {
+    const action = actionFromEvent(e);
+    if (!action) return;
+    this.keys.delete(action);
+  };
+
+  private onWindowBlur = (): void => {
+    this.keys.clear();
+    this.dragging = false;
+  };
+
+  private onPointerLockChange = (): void => {
+    if (this.isPointerLocked()) {
+      this.dragging = false;
+    }
+  };
+
+  private onCanvasClick = (): void => {
+    if (this.paused) return;
+    if (!this.isPointerLocked()) {
+      this.requestPointerLock();
+    }
+  };
+
+  private onMouseDown = (e: MouseEvent): void => {
+    if (this.paused || e.button !== 0) return;
+    if (this.isPointerLocked()) return;
+    this.dragging = true;
+    this.lastDragX = e.clientX;
+    this.lastDragY = e.clientY;
+  };
+
+  private onMouseUp = (): void => {
+    this.dragging = false;
+  };
+
+  private onMouseMove = (e: MouseEvent): void => {
+    if (this.paused) return;
+    if (this.isPointerLocked()) {
+      this.applyLook(e.movementX || 0, e.movementY || 0);
+      return;
+    }
+    if (this.dragging) {
+      const dx = e.clientX - this.lastDragX;
+      const dy = e.clientY - this.lastDragY;
+      this.lastDragX = e.clientX;
+      this.lastDragY = e.clientY;
+      if (dx !== 0 || dy !== 0) {
+        this.applyLook(dx, dy);
+      } else {
+        this.applyLook(e.movementX || 0, e.movementY || 0);
+      }
+    }
+  };
+}

@@ -1,0 +1,466 @@
+import layoutJson from "../../data/campus-layout.json";
+import buildingsJson from "../../data/buildings.json";
+
+export interface MinimapState {
+  x: number;
+  y: number;
+  yaw: number;
+  freeMode: boolean;
+}
+
+const W = 480;
+const H = 400;
+const MAP_MIN_X = -117;
+const MAP_MAX_X = 112;
+const MAP_MIN_Y = -95;
+const MAP_MAX_Y = 96;
+const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
+const BUILDING_LABELS: Record<string, string> = {
+  B6_SOUTH_MAIN: "B6",
+  B5_TEACHING: "B5",
+  B4_TEACHING: "B4",
+  B3_TEACHING: "B3",
+  B2_TEACHING: "B2",
+  B1_NORTH_LONG: "B1",
+  NW_COMPLEX: "艺体馆",
+  E_HALL: "东配楼",
+};
+
+const SX = W / (MAP_MAX_X - MAP_MIN_X);
+const SY = H / (MAP_MAX_Y - MAP_MIN_Y);
+
+function mapX(x: number): number {
+  return (x - MAP_MIN_X) * SX;
+}
+
+function mapY(y: number): number {
+  return (MAP_MAX_Y - y) * SY;
+}
+
+function roundRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function fillRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+): void {
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function stadiumPath(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cyTop: number,
+  cyBottom: number,
+  radius: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(cx - radius, cyTop);
+  ctx.lineTo(cx - radius, cyBottom);
+  ctx.arc(cx, cyBottom, radius, Math.PI, 0, true);
+  ctx.lineTo(cx + radius, cyTop);
+  ctx.arc(cx, cyTop, radius, 0, Math.PI, true);
+  ctx.closePath();
+}
+
+function drawTrack(ctx: CanvasRenderingContext2D): void {
+  const sports = layoutJson.sports;
+  const track = sports.trackOval;
+  const cx = mapX(track.center[0]);
+  const cyMid = mapY(track.center[1]);
+  // map is north-up: Blender +Y is up, so the two straight halves sit north/south of center.
+  const halfStraight = (track.straightLength / 2) * SY;
+  const cyTop = cyMid - halfStraight;
+  const cyBottom = cyMid + halfStraight;
+  const rX = SX;
+  const rY = (SX + SY) / 2;
+
+  const outerR = (track.innerRadius + track.trackWidth + track.apronWidth) * rX;
+  const trackR = (track.innerRadius + track.trackWidth) * rX;
+  const innerR = track.innerRadius * rX;
+
+  stadiumPath(ctx, cx, cyTop, cyBottom, outerR);
+  ctx.fillStyle = "#7db3ce";
+  ctx.fill();
+
+  stadiumPath(ctx, cx, cyTop, cyBottom, trackR);
+  ctx.fillStyle = "#c9654f";
+  ctx.fill();
+
+  stadiumPath(ctx, cx, cyTop, cyBottom, innerR);
+  ctx.fillStyle = "#84ac70";
+  ctx.fill();
+
+  ctx.save();
+  stadiumPath(ctx, cx, cyTop, cyBottom, innerR);
+  ctx.clip();
+
+  const pitchW = 34 * SX;
+  const pitchL = 46 * SY;
+  const px = cx - pitchW / 2;
+  const py = cyMid - pitchL / 2;
+  ctx.fillStyle = "#7ba368";
+  ctx.fillRect(px, py, pitchW, pitchL);
+  for (let i = 0; i < 6; i++) {
+    if (i % 2 === 0) {
+      ctx.fillStyle = "rgba(255,255,255,0.055)";
+      ctx.fillRect(px, py + (pitchL / 6) * i, pitchW, pitchL / 6);
+    }
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.78)";
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(px, py, pitchW, pitchL);
+  ctx.beginPath();
+  ctx.moveTo(px, cyMid);
+  ctx.lineTo(px + pitchW, cyMid);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cyMid, 5.2 * rX, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(cx - 10 * SX, py, 20 * SX, 7 * SY);
+  ctx.strokeRect(cx - 10 * SX, py + pitchL - 7 * SY, 20 * SX, 7 * SY);
+  ctx.restore();
+
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = 1.2;
+  for (const lane of [26.4, 27.9, 29.4, 30.9, 31.9]) {
+    stadiumPath(ctx, cx, cyTop, cyBottom, lane * rX);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(31,41,51,0.55)";
+  ctx.font = `600 15px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("田径场", cx, cyMid - 3 * SY);
+  void rY;
+}
+
+function drawBasketball(ctx: CanvasRenderingContext2D): void {
+  const bb = layoutJson.sports.basketballStrip;
+  const cxB = bb.centerX;
+  const halfW = bb.courtWidth / 2;
+  const halfL = bb.courtLength / 2;
+
+  for (const group of bb.groups) {
+    const y0 = group.yRange[0];
+    const y1 = group.yRange[1];
+    const count = group.count;
+    const gap = (y1 - y0 - count * bb.courtLength) / (count + 1);
+    for (let i = 0; i < count; i++) {
+      const cyB = y0 + gap + halfL + i * (bb.courtLength + gap);
+      const x = mapX(cxB - halfW);
+      const y = mapY(cyB + halfL);
+      const w = bb.courtWidth * SX;
+      const h = bb.courtLength * SY;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(31,41,51,0.16)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+      fillRoundRect(ctx, x, y, w, h, 3, "#4d82aa");
+      ctx.restore();
+
+      ctx.strokeStyle = "#b3563f";
+      ctx.lineWidth = 2.4;
+      roundRectPath(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.82)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x + 3, y + h / 2);
+      ctx.lineTo(x + w - 3, y + h / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.17, 0, Math.PI * 2);
+      ctx.stroke();
+      const keyW = w * 0.46;
+      const keyH = h * 0.17;
+      ctx.strokeRect(x + w / 2 - keyW / 2, y + 2, keyW, keyH);
+      ctx.strokeRect(x + w / 2 - keyW / 2, y + h - 2 - keyH, keyW, keyH);
+    }
+  }
+}
+
+function drawPond(ctx: CanvasRenderingContext2D): void {
+  const pond = layoutJson.landmarks.reflectingPond;
+  const x = mapX(pond.center[0] - pond.size[0] / 2);
+  const y = mapY(pond.center[1] + pond.size[1] / 2);
+  const w = pond.size[0] * SX;
+  const h = pond.size[1] * SY;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(47,102,135,0.25)";
+  ctx.shadowBlur = 6;
+  fillRoundRect(ctx, x, y, w, h, 6, "#6fa7c4");
+  ctx.restore();
+
+  ctx.strokeStyle = "#c9e6f2";
+  ctx.lineWidth = 1.6;
+  roundRectPath(ctx, x + 3, y + 3, w - 6, h - 6, 4);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillRect(x + 7, y + 9, Math.max(3, w * 0.16), Math.max(1, h * 0.28));
+
+  ctx.fillStyle = "#f4f8fb";
+  ctx.font = `600 12px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("水池", x + w / 2, y + h / 2);
+}
+
+function drawRoadsAndGrounds(ctx: CanvasRenderingContext2D): void {
+  const roadColors: Record<string, string> = {
+    asphalt: "#cbc5ba",
+    paving: "#e6e1d6",
+    plaza: "#e9e2d5",
+  };
+  for (const road of layoutJson.roads) {
+    const [x0, y0, x1, y1] = road.rect;
+    const px = mapX(x0);
+    const py = mapY(y1);
+    const w = (x1 - x0) * SX;
+    const h = (y1 - y0) * SY;
+    ctx.fillStyle = roadColors[road.material] ?? "#e2ddd2";
+    ctx.fillRect(px, py, w, h);
+  }
+
+  const lawnZones: Array<[number, number, number, number]> = [
+    [-112, 64, 108, 92],
+    [-112, -90, -98, 64],
+    [108, -90, 108, 92],
+  ];
+  void lawnZones;
+
+  const flag = layoutJson.sports.flagpoles;
+  const fx = mapX(flag.center[0] - flag.platformSize[0] / 2);
+  const fy = mapY(flag.center[1] + flag.platformSize[1] / 2);
+  fillRoundRect(
+    ctx,
+    fx,
+    fy,
+    flag.platformSize[0] * SX,
+    flag.platformSize[1] * SY,
+    2,
+    "#dccbaa",
+  );
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.arc(
+      mapX(flag.center[0]),
+      mapY(flag.center[1] + i * 3.2),
+      2.2,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = "#a6402b";
+    ctx.fill();
+  }
+}
+
+function drawFence(ctx: CanvasRenderingContext2D): void {
+  const fence = layoutJson.meta.worldBounds.fence;
+  const gate = layoutJson.landmarks.mainGate.openingXRange;
+  ctx.strokeStyle = "rgba(140,74,56,0.75)";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([5, 3]);
+
+  ctx.beginPath();
+  ctx.moveTo(mapX(fence.minX), mapY(fence.minY));
+  ctx.lineTo(mapX(gate[0]), mapY(fence.minY));
+  ctx.moveTo(mapX(gate[1]), mapY(fence.minY));
+  ctx.lineTo(mapX(fence.maxX), mapY(fence.minY));
+  ctx.lineTo(mapX(fence.maxX), mapY(fence.maxY));
+  ctx.lineTo(mapX(fence.minX), mapY(fence.maxY));
+  ctx.lineTo(mapX(fence.minX), mapY(fence.minY));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "#a6402b";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(mapX(gate[0]), mapY(fence.minY));
+  ctx.lineTo(mapX(gate[1]), mapY(fence.minY));
+  ctx.stroke();
+
+  ctx.fillStyle = "#7c2d1e";
+  ctx.font = `700 13px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("主校门", mapX((gate[0] + gate[1]) / 2), mapY(fence.minY) - 10);
+}
+
+function drawBuildings(ctx: CanvasRenderingContext2D): void {
+  for (const building of buildingsJson.buildings) {
+    const cx = building.center[0];
+    const cy = building.center[1];
+    const wB = building.size[0];
+    const hB = building.size[1];
+    const x = mapX(cx - wB / 2);
+    const y = mapY(cy + hB / 2);
+    const w = wB * SX;
+    const h = hB * SY;
+    const fill = building.material === "brickDark" ? "#8b3623" : "#a6402b";
+
+    ctx.save();
+    ctx.shadowColor = "rgba(31,41,51,0.22)";
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 1.5;
+    fillRoundRect(ctx, x, y, w, h, 3, fill);
+    ctx.restore();
+
+    const grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, "rgba(255,255,255,0.16)");
+    grad.addColorStop(0.35, "rgba(255,255,255,0.02)");
+    grad.addColorStop(1, "rgba(0,0,0,0.14)");
+    roundRectPath(ctx, x, y, w, h, 3);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.4)";
+    ctx.lineWidth = 1;
+    roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 3);
+    ctx.stroke();
+
+    const label = BUILDING_LABELS[building.id] ?? building.id;
+    ctx.fillStyle = "#fff9f2";
+    ctx.font = `700 ${label.length > 2 ? 17 : 20}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(60,20,10,0.35)";
+    ctx.shadowBlur = 2;
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    ctx.shadowBlur = 0;
+  }
+}
+
+function buildBaseCanvas(): HTMLCanvasElement {
+  const base = document.createElement("canvas");
+  base.width = W;
+  base.height = H;
+  const ctx = base.getContext("2d");
+  if (!ctx) return base;
+
+  ctx.fillStyle = "#efeae0";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(31,41,51,0.045)";
+  ctx.lineWidth = 1;
+  for (let x = -120; x <= 120; x += 20) {
+    ctx.beginPath();
+    ctx.moveTo(mapX(x), 0);
+    ctx.lineTo(mapX(x), H);
+    ctx.stroke();
+  }
+  for (let y = -100; y <= 100; y += 20) {
+    ctx.beginPath();
+    ctx.moveTo(0, mapY(y));
+    ctx.lineTo(W, mapY(y));
+    ctx.stroke();
+  }
+
+  drawRoadsAndGrounds(ctx);
+  drawFence(ctx);
+  drawTrack(ctx);
+  drawBasketball(ctx);
+  drawPond(ctx);
+  drawBuildings(ctx);
+
+  const border = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78);
+  border.addColorStop(0, "rgba(31,41,51,0)");
+  border.addColorStop(1, "rgba(31,41,51,0.12)");
+  ctx.fillStyle = border;
+  ctx.fillRect(0, 0, W, H);
+
+  return base;
+}
+
+export class MinimapRenderer {
+  private base: HTMLCanvasElement | null = null;
+
+  draw(canvas: HTMLCanvasElement | null, state: MinimapState): void {
+    if (!canvas) return;
+    if (!this.base) this.base = buildBaseCanvas();
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(this.base, 0, 0);
+
+    const padding = 14;
+    const px = Math.max(padding, Math.min(W - padding, mapX(state.x)));
+    const py = Math.max(padding, Math.min(H - padding, mapY(state.y)));
+
+    const headingX = -Math.sin(state.yaw);
+    const headingY = Math.cos(state.yaw);
+    const perpX = -headingY;
+    const perpY = headingX;
+    const markerColor = state.freeMode ? "#2f6f9f" : "#a6402b";
+    const haloColor = state.freeMode ? "rgba(47,111,159,0.22)" : "rgba(166,64,43,0.22)";
+
+    ctx.beginPath();
+    ctx.arc(px, py, 17, 0, Math.PI * 2);
+    ctx.fillStyle = haloColor;
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.beginPath();
+    ctx.moveTo(headingX * 27, headingY * 27);
+    ctx.lineTo(headingX * 8 + perpX * 8, headingY * 8 + perpY * 8);
+    ctx.lineTo(headingX * 2, headingY * 2);
+    ctx.lineTo(headingX * 8 - perpX * 8, headingY * 8 - perpY * 8);
+    ctx.closePath();
+    ctx.fillStyle = "#1f2933";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = markerColor;
+    ctx.fill();
+
+    if (px !== mapX(state.x) || py !== mapY(state.y)) {
+      ctx.beginPath();
+      ctx.arc(px, py, 13, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+}

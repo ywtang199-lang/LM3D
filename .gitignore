@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.blend1
+*.blend2
+.vite/
+playwright-report/
+test-results/
+# Local reference photos kept on disk untouched, excluded from git history
+raw/
+references/

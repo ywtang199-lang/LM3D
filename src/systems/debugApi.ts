@@ -1,0 +1,290 @@
+import type { Engine, Scene } from "@babylonjs/core";
+import type { FpsController } from "../player/fpsController";
+import type { QualityLevel, QualityManager } from "./quality";
+import type { Hud } from "../ui/hud";
+import type { CampusLoadResult, MeshTag } from "../world/loadCampus";
+import {
+  babylonToBlender,
+  blenderToBabylon,
+  blenderYawDegToBabylonYaw,
+  yawPitchFromDirection,
+  type Vec3Tuple,
+} from "../world/coords";
+
+export interface ErrorTracker {
+  record(source: string, message: string): void;
+  getErrors(): string[];
+  getErrorCount(): number;
+}
+
+function stringifyUnknown(value: unknown): string {
+  if (value instanceof Error) return value.message || value.name;
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function installErrorTracking(): ErrorTracker {
+  const errors: string[] = [];
+  const record = (source: string, message: string): void => {
+    const text = `[${source}] ${message}`;
+    if (errors.length < 100) errors.push(text);
+  };
+
+  window.addEventListener("error", (event: ErrorEvent) => {
+    const msg = event.message || stringifyUnknown(event.error) || "Unknown error";
+    record("error", msg);
+  });
+
+  window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
+    record("unhandledrejection", stringifyUnknown(event.reason));
+  });
+
+  return {
+    record,
+    getErrors: () => [...errors],
+    getErrorCount: () => errors.length,
+  };
+}
+
+export interface LiveCounters {
+  fps: number;
+  triangles: number;
+  activeMeshes: number;
+  drawCalls: number;
+}
+
+export interface DebugApiDeps {
+  controller: FpsController;
+  quality: QualityManager;
+  hud: Hud;
+  scene: Scene;
+  engine: Engine;
+  errors: ErrorTracker;
+  isLoaded: () => boolean;
+  getLoadError: () => string | null;
+  getLoadResult: () => CampusLoadResult | null;
+  getLiveCounters: () => LiveCounters;
+  setViewpoint: (idOrIndex: string | number) => boolean;
+  dismissIntro: () => void;
+  setActiveViewpoint: (id: string | null) => void;
+  getActiveViewpointId: () => string | null;
+}
+
+export interface CampusDebugApi {
+  isLoaded(): boolean;
+  getErrorCount(): number;
+  getErrors(): string[];
+  getStats(): Record<string, unknown>;
+  setViewpoint(idOrIndex: string | number): boolean;
+  setCameraBlender(pos: number[], target: number[], freeMode?: boolean): boolean;
+  getPlayerBlenderPos(): Vec3Tuple;
+  teleportPlayerBlender(pos: number[], yawDeg?: number): Vec3Tuple | null;
+  testCollisionStep(from: number[], to: number[]): Record<string, unknown> | null;
+  setQuality(level: QualityLevel): QualityLevel;
+  dismissIntro(): void;
+  getMeshSampleBounds(): Record<string, unknown>;
+}
+
+declare global {
+  interface Window {
+    __campusDebug?: CampusDebugApi;
+  }
+}
+
+function parseVec3(input: unknown): Vec3Tuple | null {
+  if (!Array.isArray(input) || input.length < 3) return null;
+  const x = Number(input[0]);
+  const y = Number(input[1]);
+  const z = Number(input[2]);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+  return [x, y, z];
+}
+
+function round(value: number, digits = 3): number {
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
+}
+
+export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
+  const { controller, quality, hud, scene, engine, errors } = deps;
+
+  const api: CampusDebugApi = {
+    isLoaded(): boolean {
+      return deps.isLoaded();
+    },
+
+    getErrorCount(): number {
+      return errors.getErrorCount();
+    },
+
+    getErrors(): string[] {
+      return errors.getErrors();
+    },
+
+    getStats(): Record<string, unknown> {
+      const live = deps.getLiveCounters();
+      const result = deps.getLoadResult();
+      const playerB = controller.getPlayerBlenderPos();
+      const camB = controller.getCameraBlenderPos();
+      const playerBab = blenderToBabylon(playerB);
+      return {
+        loaded: deps.isLoaded(),
+        loadError: deps.getLoadError(),
+        fps: round(live.fps, 1),
+        triangles: live.triangles,
+        activeMeshes: live.activeMeshes,
+        drawCalls: live.drawCalls,
+        quality: quality.getLevel(),
+        shadowCasters: quality.getShadowCasterCount(),
+        shadowEnabled: scene.getLightByName("SUN_DIR_KEY")?.shadowEnabled ?? false,
+        mode: controller.getMode(),
+        paused: controller.isPaused(),
+        viewpoint: deps.getActiveViewpointId(),
+        grounded: controller.isGrounded(),
+        playerBlender: playerB.map((n) => round(n)) as Vec3Tuple,
+        playerBabylon: [round(playerBab.x), round(playerBab.y), round(playerBab.z)],
+        cameraBlender: camB.map((n) => round(n)) as Vec3Tuple,
+        yawDeg: round((controller.getYaw() * 180) / Math.PI, 2),
+        pitchDeg: round((controller.getPitch() * 180) / Math.PI, 2),
+        pointerLocked: controller.isPointerLocked(),
+        introVisible: hud.isIntroVisible(),
+        minimapOpen: hud.isMinimapOpen(),
+        errorCount: errors.getErrorCount(),
+        totalMeshes: result?.meshes.length ?? 0,
+        collisionProxyCount: result?.collisionProxyCount ?? 0,
+        meshCounts: result?.counts ?? null,
+        spawnSource: result?.spawnSource ?? null,
+        hardwareScalingLevel: engine.getHardwareScalingLevel(),
+        devicePixelRatio: window.devicePixelRatio || 1,
+      };
+    },
+
+    setViewpoint(idOrIndex: string | number): boolean {
+      return deps.setViewpoint(idOrIndex);
+    },
+
+    setCameraBlender(pos: number[], target: number[], freeMode = true): boolean {
+      const p = parseVec3(pos);
+      const t = parseVec3(target);
+      if (!p || !t) return false;
+      const posBab = blenderToBabylon(p);
+      const targetBab = blenderToBabylon(t);
+      const dir = targetBab.subtract(posBab);
+      if (dir.lengthSquared() < 1e-8) return false;
+      const { yaw, pitch } = yawPitchFromDirection(dir);
+      if (freeMode) {
+        controller.setFreeCamera(posBab, yaw, pitch);
+        hud.setMode("free");
+      } else {
+        controller.teleportFromEye(posBab, yaw, pitch);
+        hud.setMode("fps");
+      }
+      deps.setActiveViewpoint(null);
+      return true;
+    },
+
+    getPlayerBlenderPos(): Vec3Tuple {
+      const p = controller.getPlayerBlenderPos();
+      return [round(p[0]), round(p[1]), round(p[2])];
+    },
+
+    teleportPlayerBlender(pos: number[], yawDeg?: number): Vec3Tuple | null {
+      const p = parseVec3(pos);
+      if (!p) return null;
+      const feetBab = blenderToBabylon(p);
+      const yaw =
+        typeof yawDeg === "number" && Number.isFinite(yawDeg)
+          ? blenderYawDegToBabylonYaw(yawDeg)
+          : controller.getYaw();
+      controller.teleportFeet(feetBab, yaw, 0);
+      hud.setMode("fps");
+      deps.setActiveViewpoint(null);
+      const result = controller.getPlayerBlenderPos();
+      return [round(result[0]), round(result[1]), round(result[2])];
+    },
+
+    testCollisionStep(from: number[], to: number[]): Record<string, unknown> | null {
+      const f = parseVec3(from);
+      const t = parseVec3(to);
+      if (!f || !t) return null;
+      const fromBab = blenderToBabylon(f);
+      const toBab = blenderToBabylon(t);
+      const result = controller.testCollisionStep(fromBab, toBab);
+      const finalBab = {
+        x: result.finalBabylon[0],
+        y: result.finalBabylon[1],
+        z: result.finalBabylon[2],
+      };
+      const finalBlender = babylonToBlender(finalBab);
+      return {
+        from: f,
+        to: t,
+        final: finalBlender.map((n) => round(n)),
+        blocked: result.blocked,
+        requestedDistance: round(result.requestedDistance, 4),
+        actualDistance: round(result.actualDistance, 4),
+      };
+    },
+
+    setQuality(level: QualityLevel): QualityLevel {
+      return quality.setLevel(level);
+    },
+
+    dismissIntro(): void {
+      deps.dismissIntro();
+    },
+
+    getMeshSampleBounds(): Record<string, unknown> {
+      const result = deps.getLoadResult();
+      if (!result) {
+        return { loaded: false, total: 0, counts: null, samples: [] };
+      }
+      const perTag: Record<string, number> = {};
+      const samples: Array<Record<string, unknown>> = [];
+      const maxPerTag = 8;
+      for (const info of result.meshes) {
+        const used = perTag[info.tag] ?? 0;
+        if (used >= maxPerTag) continue;
+        perTag[info.tag] = used + 1;
+        const [minX, minY, minZ] = info.minBabylon;
+        const [maxX, maxY, maxZ] = info.maxBabylon;
+        const centerBab = {
+          x: (minX + maxX) / 2,
+          y: (minY + maxY) / 2,
+          z: (minZ + maxZ) / 2,
+        };
+        const centerBlender = babylonToBlender(centerBab);
+        const minBlender: Vec3Tuple = [-maxX, -maxZ, minY];
+        const maxBlender: Vec3Tuple = [-minX, -minZ, maxY];
+        samples.push({
+          name: info.name,
+          tag: info.tag as MeshTag,
+          vertices: info.vertices,
+          minBabylon: info.minBabylon.map((n) => round(n)),
+          maxBabylon: info.maxBabylon.map((n) => round(n)),
+          minBlender: minBlender.map((n) => round(n)),
+          maxBlender: maxBlender.map((n) => round(n)),
+          centerBlender: centerBlender.map((n) => round(n)),
+          sizeBabylon: [round(maxX - minX), round(maxY - minY), round(maxZ - minZ)],
+        });
+      }
+      return {
+        loaded: true,
+        total: result.meshes.length,
+        counts: result.counts,
+        spawnSource: result.spawnSource,
+        spawnNodePositionBlender: result.spawnPosition
+          ? babylonToBlender(result.spawnPosition).map((n) => round(n))
+          : null,
+        samples,
+      };
+    },
+  };
+
+  window.__campusDebug = api;
+  return api;
+}
