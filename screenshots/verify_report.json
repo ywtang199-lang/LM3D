@@ -2,46 +2,49 @@
   "stats": {
     "loaded": true,
     "loadError": null,
-    "fps": 1.4,
-    "triangles": 138716,
-    "activeMeshes": 115,
-    "drawCalls": 56912,
+    "fps": 3.4,
+    "triangles": 159642,
+    "activeMeshes": 174,
+    "drawCalls": 114900,
     "quality": "high",
-    "shadowCasters": 94,
+    "mood": "morning",
+    "zone": "校外道路",
+    "hudVisible": true,
+    "shadowCasters": 116,
     "shadowEnabled": true,
-    "mode": "fps",
+    "mode": "free",
     "paused": false,
-    "viewpoint": null,
-    "grounded": true,
+    "viewpoint": "aerial",
+    "grounded": false,
     "playerBlender": [
-      4.5,
-      -78,
-      0.022
+      -115,
+      -135,
+      92
     ],
     "playerBabylon": [
-      -4.5,
-      0.022,
-      78
+      115,
+      92,
+      135
     ],
     "cameraBlender": [
-      4.5,
-      -78,
-      1.702
+      -115,
+      -135,
+      92
     ],
-    "yawDeg": -162.65,
-    "pitchDeg": 4.58,
+    "yawDeg": -138.18,
+    "pitchDeg": -26.25,
     "pointerLocked": false,
     "introVisible": false,
     "minimapOpen": true,
     "errorCount": 0,
-    "totalMeshes": 126,
-    "collisionProxyCount": 81,
+    "totalMeshes": 173,
+    "collisionProxyCount": 98,
     "meshCounts": {
-      "COLLIDE": 81,
-      "GROUND": 13,
+      "COLLIDE": 98,
+      "GROUND": 15,
       "WATER": 1,
-      "INST": 5,
-      "DECOR": 25,
+      "INST": 9,
+      "DECOR": 49,
       "OTHER": 1
     },
     "spawnSource": "SPAWN_MAIN",
@@ -79,18 +82,18 @@
   ],
   "wasdAfter": [
     2,
-    -81.457,
+    -80.096,
     0.022
   ],
   "meshSampleBounds": {
     "loaded": true,
-    "total": 126,
+    "total": 173,
     "counts": {
-      "COLLIDE": 81,
-      "GROUND": 13,
+      "COLLIDE": 98,
+      "GROUND": 15,
       "WATER": 1,
-      "INST": 5,
-      "DECOR": 25,
+      "INST": 9,
+      "DECOR": 49,
       "OTHER": 1
     },
     "spawnSource": "SPAWN_MAIN",
@@ -173,36 +176,36 @@
       {
         "name": "COLLIDE_B1_NORTH_LONG_primitive1",
         "tag": "COLLIDE",
-        "vertices": 3960,
+        "vertices": 4248,
         "minBabylon": [
           -74.14,
-          0.73,
-          -79.64
+          0,
+          -79.97
         ],
         "maxBabylon": [
-          -8.016,
+          -8,
           22.35,
-          -62.3
+          -62.1
         ],
         "minBlender": [
-          8.016,
-          62.3,
-          0.73
+          8,
+          62.1,
+          0
         ],
         "maxBlender": [
           74.14,
-          79.64,
+          79.97,
           22.35
         ],
         "centerBlender": [
-          41.078,
-          70.97,
-          11.54
+          41.07,
+          71.035,
+          11.175
         ],
         "sizeBabylon": [
-          66.124,
-          21.62,
-          17.34
+          66.14,
+          22.35,
+          17.87
         ]
       },
       {
@@ -278,20 +281,20 @@
       {
         "name": "COLLIDE_B1_NORTH_LONG_primitive4",
         "tag": "COLLIDE",
-        "vertices": 3624,
+        "vertices": 3696,
         "minBabylon": [
           -74.07,
           0.35,
           -79.57
         ],
         "maxBabylon": [
-          -9.93,
+          -8.016,
           18.56,
-          -64.42
+          -64.22
         ],
         "minBlender": [
-          9.93,
-          64.42,
+          8.016,
+          64.22,
           0.35
         ],
         "maxBlender": [
@@ -300,49 +303,49 @@
           18.56
         ],
         "centerBlender": [
-          42,
-          71.995,
+          41.043,
+          71.895,
           9.455
         ],
         "sizeBabylon": [
-          64.14,
+          66.054,
           18.21,
-          15.15
+          15.35
         ]
       },
       {
         "name": "COLLIDE_B1_NORTH_LONG_primitive5",
         "tag": "COLLIDE",
-        "vertices": 21360,
+        "vertices": 21816,
         "minBabylon": [
           -74.12,
-          0,
-          -79.63
+          0.35,
+          -80
         ],
         "maxBabylon": [
           -8.144,
-          18.6,
+          21.07,
           -62.5
         ],
         "minBlender": [
           8.144,
           62.5,
-          0
+          0.35
         ],
         "maxBlender": [
           74.12,
-          79.63,
-          18.6
+          80,
+          21.07
         ],
         "centerBlender": [
           41.132,
-          71.065,
-          9.3
+          71.25,
+          10.71
         ],
         "sizeBabylon": [
           65.976,
-          18.6,
-          17.13
+          20.72,
+          17.5
         ]
       },
       {
@@ -418,6 +421,111 @@
       {
         "name": "DECOR_CAMPUS_PROPS_primitive0",
         "tag": "DECOR",
+        "vertices": 48,
+        "minBabylon": [
+          -3.275,
+          2.2,
+          20.65
+        ],
+        "maxBabylon": [
+          6.65,
+          2.36,
+          77.475
+        ],
+        "minBlender": [
+          -6.65,
+          -77.475,
+          2.2
+        ],
+        "maxBlender": [
+          3.275,
+          -20.65,
+          2.36
+        ],
+        "centerBlender": [
+          -1.687,
+          -49.062,
+          2.28
+        ],
+        "sizeBabylon": [
+          9.925,
+          0.16,
+          56.825
+        ]
+      },
+      {
+        "name": "DECOR_CAMPUS_PROPS_primitive1",
+        "tag": "DECOR",
+        "vertices": 192,
+        "minBabylon": [
+          -87.675,
+          0,
+          34.075
+        ],
+        "maxBabylon": [
+          0.95,
+          0.57,
+          75.45
+        ],
+        "minBlender": [
+          -0.95,
+          -75.45,
+          0
+        ],
+        "maxBlender": [
+          87.675,
+          -34.075,
+          0.57
+        ],
+        "centerBlender": [
+          43.363,
+          -54.763,
+          0.285
+        ],
+        "sizeBabylon": [
+          88.625,
+          0.57,
+          41.375
+        ]
+      },
+      {
+        "name": "DECOR_CAMPUS_PROPS_primitive2",
+        "tag": "DECOR",
+        "vertices": 48,
+        "minBabylon": [
+          96,
+          0,
+          -50.4
+        ],
+        "maxBabylon": [
+          106,
+          0.99,
+          -47.2
+        ],
+        "minBlender": [
+          -106,
+          47.2,
+          0
+        ],
+        "maxBlender": [
+          -96,
+          50.4,
+          0.99
+        ],
+        "centerBlender": [
+          -101,
+          48.8,
+          0.495
+        ],
+        "sizeBabylon": [
+          10,
+          0.99,
+          3.2
+        ]
+      },
+      {
+        "name": "DECOR_CAMPUS_PROPS_primitive3",
+        "tag": "DECOR",
         "vertices": 288,
         "minBabylon": [
           -18.1,
@@ -451,248 +559,143 @@
         ]
       },
       {
-        "name": "DECOR_CAMPUS_PROPS_primitive1",
-        "tag": "DECOR",
-        "vertices": 648,
-        "minBabylon": [
-          -67.069,
-          0,
-          -52.08
-        ],
-        "maxBabylon": [
-          -0.931,
-          4.6,
-          68.08
-        ],
-        "minBlender": [
-          0.931,
-          -68.08,
-          0
-        ],
-        "maxBlender": [
-          67.069,
-          52.08,
-          4.6
-        ],
-        "centerBlender": [
-          34,
-          -8,
-          2.3
-        ],
-        "sizeBabylon": [
-          66.139,
-          4.6,
-          120.16
-        ]
-      },
-      {
-        "name": "DECOR_CAMPUS_PROPS_primitive2",
-        "tag": "DECOR",
-        "vertices": 4,
-        "minBabylon": [
-          -26.64,
-          0.25,
-          88.69
-        ],
-        "maxBabylon": [
-          -9.36,
-          2.75,
-          88.69
-        ],
-        "minBlender": [
-          9.36,
-          -88.69,
-          0.25
-        ],
-        "maxBlender": [
-          26.64,
-          -88.69,
-          2.75
-        ],
-        "centerBlender": [
-          18,
-          -88.69,
-          1.5
-        ],
-        "sizeBabylon": [
-          17.28,
-          2.5,
-          0
-        ]
-      },
-      {
-        "name": "DECOR_CAMPUS_PROPS_primitive3",
-        "tag": "DECOR",
-        "vertices": 912,
-        "minBabylon": [
-          -67.325,
-          0.12,
-          -52.12
-        ],
-        "maxBabylon": [
-          -0.675,
-          4.74,
-          70.32
-        ],
-        "minBlender": [
-          0.675,
-          -70.32,
-          0.12
-        ],
-        "maxBlender": [
-          67.325,
-          52.12,
-          4.74
-        ],
-        "centerBlender": [
-          34,
-          -9.1,
-          2.43
-        ],
-        "sizeBabylon": [
-          66.65,
-          4.62,
-          122.44
-        ]
-      },
-      {
         "name": "DECOR_CAMPUS_PROPS_primitive4",
         "tag": "DECOR",
-        "vertices": 24,
+        "vertices": 120,
         "minBabylon": [
-          -27.7,
-          0,
-          88.65
+          -86.25,
+          0.125,
+          -56.59
         ],
         "maxBabylon": [
-          -8.3,
-          0.56,
-          89.75
+          -84.95,
+          0.975,
+          -48.41
         ],
         "minBlender": [
-          8.3,
-          -89.75,
+          84.95,
+          48.41,
+          0.125
+        ],
+        "maxBlender": [
+          86.25,
+          56.59,
+          0.975
+        ],
+        "centerBlender": [
+          85.6,
+          52.5,
+          0.55
+        ],
+        "sizeBabylon": [
+          1.3,
+          0.85,
+          8.18
+        ]
+      },
+      {
+        "name": "DECOR_CAMPUS_PROPS_primitive5",
+        "tag": "DECOR",
+        "vertices": 2472,
+        "minBabylon": [
+          -83.05,
+          0,
+          -56.59
+        ],
+        "maxBabylon": [
+          104.1,
+          4.765,
+          90.21
+        ],
+        "minBlender": [
+          -104.1,
+          -90.21,
           0
         ],
         "maxBlender": [
-          27.7,
-          -88.65,
-          0.56
+          83.05,
+          56.59,
+          4.765
         ],
         "centerBlender": [
-          18,
-          -89.2,
-          0.28
+          -10.525,
+          -16.81,
+          2.382
         ],
         "sizeBabylon": [
-          19.4,
-          0.56,
-          1.1
+          187.15,
+          4.765,
+          146.8
         ]
       },
       {
-        "name": "DECOR_GRANDSTAND_CANOPY_primitive0",
+        "name": "DECOR_CAMPUS_PROPS_primitive6",
+        "tag": "DECOR",
+        "vertices": 600,
+        "minBabylon": [
+          -9.76,
+          0.19,
+          55.74
+        ],
+        "maxBabylon": [
+          9.5,
+          1.63,
+          90.07
+        ],
+        "minBlender": [
+          -9.5,
+          -90.07,
+          0.19
+        ],
+        "maxBlender": [
+          9.76,
+          -55.74,
+          1.63
+        ],
+        "centerBlender": [
+          0.13,
+          -72.905,
+          0.91
+        ],
+        "sizeBabylon": [
+          19.26,
+          1.44,
+          34.33
+        ]
+      },
+      {
+        "name": "DECOR_CAMPUS_PROPS_primitive7",
         "tag": "DECOR",
         "vertices": 24,
         "minBabylon": [
-          93.07,
-          3.425,
-          3.3
+          -88.597,
+          2.384,
+          -58.6
         ],
         "maxBabylon": [
-          93.13,
-          4.475,
-          20.7
+          -79.403,
+          3.116,
+          -46.4
         ],
         "minBlender": [
-          -93.13,
-          -20.7,
-          3.425
+          79.403,
+          46.4,
+          2.384
         ],
         "maxBlender": [
-          -93.07,
-          -3.3,
-          4.475
+          88.597,
+          58.6,
+          3.116
         ],
         "centerBlender": [
-          -93.1,
-          -12,
-          3.95
+          84,
+          52.5,
+          2.75
         ],
         "sizeBabylon": [
-          0.06,
-          1.05,
-          17.4
-        ]
-      },
-      {
-        "name": "DECOR_GRANDSTAND_CANOPY_primitive1",
-        "tag": "DECOR",
-        "vertices": 552,
-        "minBabylon": [
-          93.04,
-          3.2,
-          2.62
-        ],
-        "maxBabylon": [
-          98.97,
-          7.6,
-          21.38
-        ],
-        "minBlender": [
-          -98.97,
-          -21.38,
-          3.2
-        ],
-        "maxBlender": [
-          -93.04,
-          -2.62,
-          7.6
-        ],
-        "centerBlender": [
-          -96.005,
-          -12,
-          5.4
-        ],
-        "sizeBabylon": [
-          5.93,
-          4.4,
-          18.76
-        ]
-      },
-      {
-        "name": "DECOR_GRANDSTAND_CANOPY_primitive2",
-        "tag": "DECOR",
-        "vertices": 384,
-        "minBabylon": [
-          91.35,
-          6.976,
-          2.775
-        ],
-        "maxBabylon": [
-          100.65,
-          8.071,
-          21.225
-        ],
-        "minBlender": [
-          -100.65,
-          -21.225,
-          6.976
-        ],
-        "maxBlender": [
-          -91.35,
-          -2.775,
-          8.071
-        ],
-        "centerBlender": [
-          -96,
-          -12,
-          7.524
-        ],
-        "sizeBabylon": [
-          9.3,
-          1.096,
-          18.449
+          9.194,
+          0.731,
+          12.2
         ]
       },
       {
@@ -978,145 +981,215 @@
       {
         "name": "INST_TREES_AND_SHRUBS_primitive0",
         "tag": "INST",
-        "vertices": 3948,
+        "vertices": 72,
         "minBabylon": [
-          -103.584,
+          -14.605,
           0,
-          -87.271
+          50.695
         ],
         "maxBabylon": [
-          108.508,
-          3.815,
-          93.23
+          2.119,
+          0.16,
+          73.831
         ],
         "minBlender": [
-          -108.508,
-          -93.23,
+          -2.119,
+          -73.831,
           0
         ],
         "maxBlender": [
-          103.584,
-          87.271,
-          3.815
+          14.605,
+          -50.695,
+          0.16
         ],
         "centerBlender": [
-          -2.462,
-          -2.979,
-          1.907
+          6.243,
+          -62.263,
+          0.08
         ],
         "sizeBabylon": [
-          212.093,
-          3.815,
-          180.501
+          16.724,
+          0.16,
+          23.136
         ]
       },
       {
         "name": "INST_TREES_AND_SHRUBS_primitive1",
         "tag": "INST",
-        "vertices": 9990,
+        "vertices": 72,
         "minBabylon": [
-          -104.589,
-          2.384,
-          -89.584
+          -14.453,
+          0.1,
+          50.847
         ],
         "maxBabylon": [
-          110.763,
-          7.752,
-          95.262
+          1.946,
+          0.18,
+          73.674
         ],
         "minBlender": [
-          -110.763,
-          -95.262,
-          2.384
+          -1.946,
+          -73.674,
+          0.1
         ],
         "maxBlender": [
-          104.589,
-          89.584,
-          7.752
+          14.453,
+          -50.847,
+          0.18
         ],
         "centerBlender": [
-          -3.087,
-          -2.839,
-          5.068
+          6.254,
+          -62.261,
+          0.14
         ],
         "sizeBabylon": [
-          215.352,
-          5.368,
-          184.847
+          16.399,
+          0.08,
+          22.828
         ]
       },
       {
         "name": "INST_TREES_AND_SHRUBS_primitive2",
         "tag": "INST",
-        "vertices": 8288,
+        "vertices": 9588,
         "minBabylon": [
-          -104.494,
-          2.304,
-          -89.337
+          -104.131,
+          0,
+          -87.4
         ],
         "maxBabylon": [
-          110.307,
-          7.495,
-          95.476
+          108.933,
+          4.032,
+          93.438
         ],
         "minBlender": [
-          -110.307,
-          -95.476,
-          2.304
+          -108.933,
+          -93.438,
+          0
         ],
         "maxBlender": [
-          104.494,
-          89.337,
-          7.495
+          104.131,
+          87.4,
+          4.032
         ],
         "centerBlender": [
-          -2.907,
-          -3.069,
-          4.9
+          -2.401,
+          -3.019,
+          2.016
         ],
         "sizeBabylon": [
-          214.801,
-          5.191,
-          184.813
+          213.064,
+          4.032,
+          180.838
         ]
       },
       {
         "name": "INST_TREES_AND_SHRUBS_primitive3",
         "tag": "INST",
-        "vertices": 9546,
+        "vertices": 9472,
         "minBabylon": [
-          -105.979,
-          2.34,
-          -89.334
+          -104.331,
+          2.757,
+          -89.197
         ],
         "maxBabylon": [
-          110.682,
-          7.641,
-          95.425
+          110.248,
+          7.318,
+          95.005
         ],
         "minBlender": [
-          -110.682,
-          -95.425,
-          2.34
+          -110.248,
+          -95.005,
+          2.757
         ],
         "maxBlender": [
-          105.979,
-          89.334,
-          7.641
+          104.331,
+          89.197,
+          7.318
         ],
         "centerBlender": [
-          -2.351,
-          -3.045,
-          4.99
+          -2.958,
+          -2.904,
+          5.038
         ],
         "sizeBabylon": [
-          216.661,
-          5.3,
-          184.759
+          214.579,
+          4.561,
+          184.202
         ]
       },
       {
         "name": "INST_TREES_AND_SHRUBS_primitive4",
+        "tag": "INST",
+        "vertices": 18352,
+        "minBabylon": [
+          -105.909,
+          2.607,
+          -88.969
+        ],
+        "maxBabylon": [
+          110.449,
+          7.629,
+          94.981
+        ],
+        "minBlender": [
+          -110.449,
+          -94.981,
+          2.607
+        ],
+        "maxBlender": [
+          105.909,
+          88.969,
+          7.629
+        ],
+        "centerBlender": [
+          -2.27,
+          -3.006,
+          5.118
+        ],
+        "sizeBabylon": [
+          216.359,
+          5.023,
+          183.95
+        ]
+      },
+      {
+        "name": "INST_TREES_AND_SHRUBS_primitive5",
+        "tag": "INST",
+        "vertices": 6956,
+        "minBabylon": [
+          -105.592,
+          2.232,
+          -89.265
+        ],
+        "maxBabylon": [
+          110.358,
+          6.645,
+          95.152
+        ],
+        "minBlender": [
+          -110.358,
+          -95.152,
+          2.232
+        ],
+        "maxBlender": [
+          105.592,
+          89.265,
+          6.645
+        ],
+        "centerBlender": [
+          -2.383,
+          -2.943,
+          4.438
+        ],
+        "sizeBabylon": [
+          215.95,
+          4.413,
+          184.417
+        ]
+      },
+      {
+        "name": "INST_TREES_AND_SHRUBS_primitive6",
         "tag": "INST",
         "vertices": 264,
         "minBabylon": [
@@ -1126,7 +1199,7 @@
         ],
         "maxBabylon": [
           -2.9,
-          0.84,
+          0.8,
           50.15
         ],
         "minBlender": [
@@ -1137,52 +1210,87 @@
         "maxBlender": [
           50.3,
           44.7,
-          0.84
+          0.8
         ],
         "centerBlender": [
           26.6,
           -2.725,
-          0.42
+          0.4
         ],
         "sizeBabylon": [
           47.4,
-          0.84,
+          0.8,
           94.85
+        ]
+      },
+      {
+        "name": "INST_TREES_AND_SHRUBS_primitive7",
+        "tag": "INST",
+        "vertices": 480,
+        "minBabylon": [
+          -48.684,
+          0.6,
+          -44.289
+        ],
+        "maxBabylon": [
+          -5.724,
+          1.04,
+          49.789
+        ],
+        "minBlender": [
+          5.724,
+          -49.789,
+          0.6
+        ],
+        "maxBlender": [
+          48.684,
+          44.289,
+          1.04
+        ],
+        "centerBlender": [
+          27.204,
+          -2.75,
+          0.82
+        ],
+        "sizeBabylon": [
+          42.96,
+          0.44,
+          94.078
         ]
       },
       {
         "name": "WATER_REFLECTING_POND",
         "tag": "WATER",
-        "vertices": 4,
+        "vertices": 20,
         "minBabylon": [
-          -12.5,
-          0.14,
-          52
+          -91.97,
+          0.16,
+          21.08
         ],
         "maxBabylon": [
-          -0.5,
-          0.14,
-          74
+          -0.68,
+          0.19,
+          73.82
         ],
         "minBlender": [
-          0.5,
-          -74,
-          0.14
+          0.68,
+          -73.82,
+          0.16
         ],
         "maxBlender": [
-          12.5,
-          -52,
-          0.14
+          91.97,
+          -21.08,
+          0.19
         ],
         "centerBlender": [
-          6.5,
-          -63,
-          0.14
+          46.325,
+          -47.45,
+          0.175
         ],
         "sizeBabylon": [
-          12,
-          0,
-          22
+          91.29,
+          0.03,
+          52.74
         ]
       }
     ]

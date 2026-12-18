@@ -1,10 +1,12 @@
 import {
   Color3,
+  DynamicTexture,
   Material,
   Mesh,
   PBRMaterial,
   Scene,
   SceneLoader,
+  Texture,
   TransformNode,
   Vector3,
   VertexBuffer,
@@ -16,6 +18,13 @@ import "@babylonjs/loaders/glTF";
 import { type Vec3Tuple } from "./coords";
 
 export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "OTHER";
+
+export interface WaterHandle {
+  material: PBRMaterial;
+  normalMap: DynamicTexture;
+  update(dt: number): void;
+  setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void;
+}
 
 export interface LoadedMeshInfo {
   name: string;
@@ -35,10 +44,27 @@ export interface CampusLoadResult {
   spawnPosition: Vector3 | null;
   spawnSource: "SPAWN_MAIN" | "layout";
   collisionProxyCount: number;
+  water: WaterHandle | null;
+  textures: Texture[];
 }
 
 export interface ProgressReporter {
   (fraction: number, label: string): void;
+}
+
+export function applyTextureAnisotropy(
+  result: CampusLoadResult | null,
+  level: "high" | "low",
+): void {
+  if (!result) return;
+  const value = level === "high" ? 4 : 1;
+  for (const texture of result.textures) {
+    try {
+      texture.anisotropicFilteringLevel = value;
+    } catch {
+      // Texture may have been disposed on a retry load; ignore.
+    }
+  }
 }
 
 const TAGS: MeshTag[] = ["COLLIDE", "GROUND", "WATER", "INST", "DECOR"];
@@ -82,21 +108,122 @@ function isCanopyOrPergolaRoof(mesh: AbstractMesh): boolean {
   return /(CANOPY|PERGOLA|ROSTRUM.*ROOF|ROOF.*ROSTRUM)/.test(names);
 }
 
-function createWaterMaterial(scene: Scene): PBRMaterial {
+function createWaterNormalTexture(scene: Scene): DynamicTexture {
+  const size = 256;
+  const texture = new DynamicTexture(
+    "WATER_RIPPLE_NORMAL",
+    { width: size, height: size },
+    scene,
+    true,
+  );
+  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+  const image = ctx.createImageData(size, size);
+  const data = image.data;
+  const tau = Math.PI * 2;
+
+  const heightAt = (u: number, v: number): number =>
+    Math.sin(tau * (u * 3 + v * 1) + 0.4) * 0.5 +
+    Math.sin(tau * (u * 1 - v * 4) + 1.7) * 0.35 +
+    Math.sin(tau * (u * 5 + v * 3) + 2.6) * 0.22 +
+    Math.sin(tau * (u * 2 - v * 7) + 0.9) * 0.16 +
+    Math.sin(tau * (u * 7 - v * 2) + 4.1) * 0.1;
+
+  const eps = 1 / 48;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = y / size;
+      const hC = heightAt(u, v);
+      const hU = heightAt(u + eps, v);
+      const hV = heightAt(u, v + eps);
+      const dhdu = (hU - hC) / eps;
+      const dhdv = (hV - hC) / eps;
+      let nx = -dhdu * 0.05;
+      let ny = -dhdv * 0.05;
+      let nz = 1;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len;
+      ny /= len;
+      nz /= len;
+      const i = (y * size + x) * 4;
+      data[i] = Math.round((nx * 0.5 + 0.5) * 255);
+      data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      data[i + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      data[i + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(image, 0, 0);
+  texture.update(false);
+  texture.wrapU = Texture.WRAP_ADDRESSMODE;
+  texture.wrapV = Texture.WRAP_ADDRESSMODE;
+  texture.gammaSpace = false;
+  texture.uScale = 2.4;
+  texture.vScale = 3.0;
+  texture.anisotropicFilteringLevel = 4;
+  return texture;
+}
+
+function createWaterMaterial(scene: Scene): WaterHandle {
+  const normalMap = createWaterNormalTexture(scene);
   const water = new PBRMaterial("WATER_PBR_ENHANCED", scene);
-  water.albedoColor = new Color3(0.04, 0.15, 0.24);
+  water.albedoColor = new Color3(0.04, 0.16, 0.26);
   water.metallic = 0.25;
   water.roughness = 0.06;
-  water.alpha = 0.9;
+  water.alpha = 0.78;
   water.transparencyMode = Material.MATERIAL_ALPHABLEND;
   water.backFaceCulling = false;
-  water.emissiveColor = new Color3(0.015, 0.05, 0.085);
-  water.environmentIntensity = 1.25;
+  water.emissiveColor = new Color3(0.015, 0.055, 0.095);
+  water.environmentIntensity = 1.3;
   water.clearCoat.isEnabled = true;
   water.clearCoat.intensity = 0.85;
   water.clearCoat.roughness = 0.04;
   water.needDepthPrePass = false;
-  return water;
+  water.bumpTexture = normalMap;
+  normalMap.level = 0.55;
+
+  let offsetU = 0;
+  let offsetV = 0;
+
+  return {
+    material: water,
+    normalMap,
+    update(dt: number): void {
+      const step = Math.min(Math.max(dt, 0), 0.1);
+      offsetU -= step * 0.017;
+      offsetV += step * 0.011;
+      if (offsetU < -1) offsetU += 1;
+      if (offsetV > 1) offsetV -= 1;
+      normalMap.uOffset = offsetU;
+      normalMap.vOffset = offsetV;
+    },
+    setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void {
+      water.albedoColor.copyFrom(albedo);
+      water.emissiveColor.copyFrom(emissive);
+      water.environmentIntensity = envIntensity;
+    },
+  };
+}
+
+function collectMaterialTextures(materials: Material[]): Texture[] {
+  const textures: Texture[] = [];
+  const seen = new Set<Texture>();
+  const add = (candidate: unknown): void => {
+    if (candidate instanceof Texture && !seen.has(candidate)) {
+      seen.add(candidate);
+      textures.push(candidate);
+    }
+  };
+  for (const material of materials) {
+    const record = material as unknown as Record<string, unknown>;
+    add(record.albedoTexture);
+    add(record.diffuseTexture);
+    add(record.bumpTexture);
+    add(record.metallicTexture);
+    add(record.emissiveTexture);
+    add(record.clearCoatTexture);
+  }
+  return textures;
 }
 
 function buildBakedCollider(mesh: AbstractMesh, scene: Scene): Mesh | null {
@@ -186,8 +313,16 @@ export async function loadCampus(
   const alwaysCasters: AbstractMesh[] = [];
   const highOnlyCasters: AbstractMesh[] = [];
   const collisionProxies: Mesh[] = [];
-  const waterMaterial = createWaterMaterial(scene);
+  const waterHandle = createWaterMaterial(scene);
   let waterMaterialUsed = false;
+
+  const importedTextures = collectMaterialTextures([
+    ...(container.materials ?? []),
+    ...scene.materials,
+  ]);
+  for (const texture of importedTextures) {
+    texture.anisotropicFilteringLevel = 4;
+  }
 
   for (const mesh of container.meshes) {
     const tag = resolveTag(mesh);
@@ -231,7 +366,7 @@ export async function loadCampus(
         break;
       }
       case "WATER": {
-        mesh.material = waterMaterial;
+        mesh.material = waterHandle.material;
         waterMaterialUsed = true;
         mesh.receiveShadows = false;
         break;
@@ -254,8 +389,23 @@ export async function loadCampus(
     }
   }
 
-  if (!waterMaterialUsed) {
-    waterMaterial.dispose();
+  let activeWater: WaterHandle | null = null;
+  if (waterMaterialUsed) {
+    activeWater = waterHandle;
+  } else {
+    waterHandle.material.dispose();
+    waterHandle.normalMap.dispose();
+  }
+
+  const textures = collectMaterialTextures([
+    ...(container.materials ?? []),
+    ...scene.materials,
+  ]);
+  if (activeWater && !textures.includes(activeWater.normalMap)) {
+    textures.push(activeWater.normalMap);
+  }
+  for (const texture of textures) {
+    texture.anisotropicFilteringLevel = 4;
   }
 
   let spawnPosition: Vector3 | null = null;
@@ -290,5 +440,7 @@ export async function loadCampus(
     spawnPosition,
     spawnSource,
     collisionProxyCount: collisionProxies.length,
+    water: activeWater,
+    textures,
   };
 }

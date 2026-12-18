@@ -1,8 +1,10 @@
 import type { Engine, Scene } from "@babylonjs/core";
 import type { FpsController } from "../player/fpsController";
+import type { MoodMode } from "./atmosphere";
 import type { QualityLevel, QualityManager } from "./quality";
 import type { Hud } from "../ui/hud";
 import type { CampusLoadResult, MeshTag } from "../world/loadCampus";
+import { resolveCampusZone } from "../world/zones";
 import {
   babylonToBlender,
   blenderToBabylon,
@@ -72,6 +74,8 @@ export interface DebugApiDeps {
   dismissIntro: () => void;
   setActiveViewpoint: (id: string | null) => void;
   getActiveViewpointId: () => string | null;
+  setMood: (mode: MoodMode) => string;
+  getMood: () => MoodMode;
 }
 
 export interface CampusDebugApi {
@@ -85,6 +89,9 @@ export interface CampusDebugApi {
   teleportPlayerBlender(pos: number[], yawDeg?: number): Vec3Tuple | null;
   testCollisionStep(from: number[], to: number[]): Record<string, unknown> | null;
   setQuality(level: QualityLevel): QualityLevel;
+  setMood(mode: MoodMode): string;
+  getMood(): MoodMode;
+  setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
 }
@@ -139,6 +146,9 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
         activeMeshes: live.activeMeshes,
         drawCalls: live.drawCalls,
         quality: quality.getLevel(),
+        mood: deps.getMood(),
+        zone: resolveCampusZone(playerB[0], playerB[1]),
+        hudVisible: hud.isHudVisible(),
         shadowCasters: quality.getShadowCasterCount(),
         shadowEnabled: scene.getLightByName("SUN_DIR_KEY")?.shadowEnabled ?? false,
         mode: controller.getMode(),
@@ -232,6 +242,18 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     setQuality(level: QualityLevel): QualityLevel {
       return quality.setLevel(level);
+    },
+
+    setMood(mode: MoodMode): string {
+      return deps.setMood(mode);
+    },
+
+    getMood(): MoodMode {
+      return deps.getMood();
+    },
+
+    setHudVisible(visible: boolean): void {
+      hud.setHudVisible(Boolean(visible));
     },
 
     dismissIntro(): void {

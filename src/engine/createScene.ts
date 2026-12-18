@@ -22,6 +22,7 @@ export interface SceneBundle {
   hemi: HemisphericLight;
   sun: DirectionalLight;
   shadowGenerator: ShadowGenerator;
+  skyMat: ShaderMaterial;
 }
 
 const SKY_VERTEX = `
@@ -38,21 +39,98 @@ void main(void) {
 const SKY_FRAGMENT = `
 precision highp float;
 varying vec3 vDir;
+uniform vec3 uZenith;
+uniform vec3 uMid;
+uniform vec3 uHorizon;
+uniform vec3 uBelow;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uCloudColor;
+uniform vec3 uCloudShadow;
+uniform float uSunGlow;
+uniform float uSunDiscCos;
+uniform float uCloudAmount;
+uniform float uStars;
+uniform float uCloudSpeed;
+uniform float uTime;
+
+float hash21(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbmClouds(vec2 p) {
+  float sum = 0.0;
+  float amp = 0.5;
+  mat2 rot = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) {
+    sum += amp * valueNoise(p);
+    p = rot * p + vec2(1.7, 9.2);
+    amp *= 0.5;
+  }
+  return sum;
+}
+
 void main(void) {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 zenith = vec3(0.20, 0.44, 0.76);
-  vec3 midSky = vec3(0.47, 0.69, 0.90);
-  vec3 horizon = vec3(0.87, 0.91, 0.95);
-  vec3 below = vec3(0.79, 0.83, 0.86);
   vec3 col;
   if (h >= 0.0) {
     float t = pow(clamp(h, 0.0, 1.0), 0.6);
-    col = mix(horizon, midSky, smoothstep(0.0, 0.45, t));
-    col = mix(col, zenith, smoothstep(0.35, 1.0, t));
+    col = mix(uHorizon, uMid, smoothstep(0.0, 0.42, t));
+    col = mix(col, uZenith, smoothstep(0.32, 1.0, t));
   } else {
-    col = mix(horizon, below, clamp(-h * 5.0, 0.0, 1.0));
+    col = mix(uHorizon, uBelow, clamp(-h * 5.0, 0.0, 1.0));
   }
+
+  vec3 sunDir = normalize(uSunDir);
+  float sunCos = max(dot(d, sunDir), 0.0);
+  float sunAbove = smoothstep(-0.04, 0.12, h);
+
+  float halo = pow(sunCos, 6.0) * 0.32 + pow(sunCos, 48.0) * 0.55;
+  col += uSunColor * uSunGlow * halo * sunAbove;
+
+  vec3 flatD = normalize(vec3(d.x, 0.0, d.z) + vec3(1e-5, 0.0, 1e-5));
+  vec3 flatSun = normalize(vec3(sunDir.x, 0.0, sunDir.z) + vec3(1e-5, 0.0, 1e-5));
+  float az = max(dot(flatD, flatSun), 0.0);
+  float band = pow(1.0 - clamp(abs(h), 0.0, 1.0), 5.0);
+  col += uSunColor * uSunGlow * 0.2 * pow(az, 4.0) * band;
+
+  float disc = smoothstep(uSunDiscCos - 0.00014, uSunDiscCos + 0.00016, sunCos);
+  vec3 discColor = mix(vec3(1.0), uSunColor, 0.45) * 1.35;
+  col = mix(col, discColor, disc * smoothstep(-0.02, 0.06, h));
+
+  if (h > 0.012 && uCloudAmount > 0.001) {
+    float drift = uTime * uCloudSpeed;
+    vec2 p = d.xz / (h + 0.2) * 0.55;
+    vec2 q = p * 1.25 + vec2(drift * 0.006, drift * 0.0025);
+    float warp = fbmClouds(p * 0.6 + vec2(drift * 0.003, -drift * 0.0018));
+    float n = fbmClouds(q + warp * 0.55);
+    float cover = smoothstep(0.5, 0.78, n) * smoothstep(0.012, 0.16, h);
+    cover *= uCloudAmount;
+    float lit = 0.55 + 0.45 * pow(sunCos, 2.0) + 0.22 * (1.0 - smoothstep(0.45, 0.82, n));
+    vec3 cloud = mix(uCloudShadow, uCloudColor, clamp(lit, 0.0, 1.15));
+    cloud += uSunColor * uSunGlow * 0.3 * pow(sunCos, 5.0);
+    col = mix(col, cloud, clamp(cover, 0.0, 0.82));
+  }
+
+  if (uStars > 0.001 && h > 0.06) {
+    vec3 cell = floor(d * 260.0);
+    float starSeed = hash21(cell.xy + vec2(cell.z * 17.3, cell.z * 5.1));
+    float star = smoothstep(0.9975, 1.0, starSeed) * smoothstep(0.06, 0.28, h);
+    col += vec3(0.78, 0.85, 1.0) * star * uStars * 0.6;
+  }
+
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -202,12 +280,42 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
     { vertexSource: SKY_VERTEX, fragmentSource: SKY_FRAGMENT },
     {
       attributes: ["position"],
-      uniforms: ["worldViewProjection"],
+      uniforms: [
+        "worldViewProjection",
+        "uZenith",
+        "uMid",
+        "uHorizon",
+        "uBelow",
+        "uSunDir",
+        "uSunColor",
+        "uCloudColor",
+        "uCloudShadow",
+        "uSunGlow",
+        "uSunDiscCos",
+        "uCloudAmount",
+        "uStars",
+        "uCloudSpeed",
+        "uTime",
+      ],
       needAlphaBlending: false,
     },
   );
   skyMat.backFaceCulling = false;
   skyMat.disableDepthWrite = true;
+  skyMat.setColor3("uZenith", new Color3(0.20, 0.44, 0.76));
+  skyMat.setColor3("uMid", new Color3(0.47, 0.69, 0.90));
+  skyMat.setColor3("uHorizon", new Color3(0.87, 0.91, 0.95));
+  skyMat.setColor3("uBelow", new Color3(0.79, 0.83, 0.86));
+  skyMat.setVector3("uSunDir", new Vector3(-0.46, 0.73, 0.51).normalize());
+  skyMat.setColor3("uSunColor", new Color3(1.0, 0.93, 0.78));
+  skyMat.setColor3("uCloudColor", new Color3(1.0, 0.99, 0.97));
+  skyMat.setColor3("uCloudShadow", new Color3(0.72, 0.80, 0.91));
+  skyMat.setFloat("uSunGlow", 0.7);
+  skyMat.setFloat("uSunDiscCos", 0.99972);
+  skyMat.setFloat("uCloudAmount", 0.52);
+  skyMat.setFloat("uStars", 0);
+  skyMat.setFloat("uCloudSpeed", 1.0);
+  skyMat.setFloat("uTime", 0);
 
   const sky = MeshBuilder.CreateSphere("SKY_ATMOSPHERE_SPHERE", { diameter: 1100, segments: 24 }, scene);
   sky.material = skyMat;
@@ -218,5 +326,5 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
   sky.checkCollisions = false;
   sky.rotationQuaternion = null;
 
-  return { engine, scene, camera, hemi, sun, shadowGenerator };
+  return { engine, scene, camera, hemi, sun, shadowGenerator, skyMat };
 }

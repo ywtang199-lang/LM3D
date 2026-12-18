@@ -105,7 +105,7 @@ def _add_rooftop_details(
     # Roof slab
     mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, z_roof - 0.2, z_roof + 0.05, mats["roof_slab"], 8.0)
 
-    # Stair penthouse & subtle rooftop HVAC equipment
+    # Stair penthouse & subtle rooftop HVAC equipment + solar array (aerial_real_oblique.jpg!)
     cx = 0.5 * (x0 + x1)
     cy = 0.5 * (y0 + y1)
     length = x1 - x0
@@ -114,9 +114,15 @@ def _add_rooftop_details(
         mb.add_box_bounds(x0 + 3.8, x0 + 10.7, cy - 3.4, cy + 3.4, z_roof + 2.6, z_roof + 2.85, mats["stone_light"], 3.0)
         mb.add_box_bounds(x1 - 11.5, x1 - 5.5, cy - 2.8, cy + 2.8, z_roof, z_roof + 2.3, wall_mat, 4.0)
         mb.add_box_bounds(x1 - 11.7, x1 - 5.3, cy - 3.0, cy + 3.0, z_roof + 2.3, z_roof + 2.55, mats["stone_light"], 3.0)
-        # Mechanical boxes
+        # Mechanical condenser boxes + tilted rooftop solar arrays
         for off in (-6.0, 2.0, 9.0):
-            mb.add_box((cx + off, cy, z_roof + 0.65), (2.2, 1.4, 1.2), mats["concrete_dark"], 2.0)
+            mb.add_box((cx + off, cy + 2.2, z_roof + 0.65), (2.2, 1.4, 1.2), mats["concrete_dark"], 2.0)
+        for sx in range(int(x0 + 13.5), int(x1 - 13.5), 5):
+            mb.add_box((sx + 1.8, cy - 2.2, z_roof + 0.72), (3.6, 2.4, 0.12), mats["solar_panel"], 2.0, rot_x=0.34)
+            mb.add_box((sx + 1.8, cy - 2.2, z_roof + 0.35), (3.1, 0.12, 0.68), mats["metal_dark"], 1.5)
+        # Rooftop low safety guardrail accent
+        mb.add_box_bounds(x0 + pw + 0.4, x1 - pw - 0.4, y0 + pw + 0.3, y0 + pw + 0.38, z_roof + parapet_h, z_roof + parapet_h + 0.42, mats["metal_dark"], 2.0)
+        mb.add_box_bounds(x0 + pw + 0.4, x1 - pw - 0.4, y1 - pw - 0.38, y1 - pw - 0.3, z_roof + parapet_h, z_roof + parapet_h + 0.42, mats["metal_dark"], 2.0)
 
 
 def build_teaching_building(
@@ -179,8 +185,13 @@ def build_teaching_building(
         xp = usable_x0 + i * bay_span
         mb_solid.add_box_bounds(xp - 0.16, xp + 0.16, y1, y1 + 0.18, cz + 0.35, cz + total_h, wall_mat, 4.0)
         mb_solid.add_box_bounds(xp - 0.16, xp + 0.16, y0 - 0.18, y0, cz + 0.35, cz + total_h, wall_mat, 4.0)
-        # Thin brick-matching drainpipe
+        # Thin brick-matching drainpipe + subtle AC condenser unit louvre box on stair bays
         mb_solid.add_cylinder((xp + 0.24, y1 + 0.12, cz + total_h * 0.5), 0.055, 0.055, total_h - 0.4, 6, mats["brick_dark"], tile_size=2.0)
+        if i in (0, bays - 1):
+            for f in range(1, floors):
+                zf = cz + f * fh
+                mb_solid.add_box((xp + 0.85, y1 + 0.26, zf + 0.92), (0.95, 0.42, 0.68), mats["stone_light"], 1.5)
+                mb_solid.add_box((xp + 0.85, y1 + 0.48, zf + 0.92), (0.78, 0.04, 0.52), mats["metal_dark"], 1.0)
 
     # East gable stair windows
     for f in range(floors):
@@ -218,11 +229,20 @@ def build_teaching_building(
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y0 + pf_t + 0.14, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y1 - pf_t - 0.14, y1 - pf_t, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            # Recessed white corridor slabs + balcony openings on west face inside the portal frame!
+            # Recessed white corridor slabs + warm soffit strip lights + balcony railings on west face inside portal frame!
             for f in range(1, floors):
                 zf = cz + f * fh
                 mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0, y0 + pf_t + 0.15, y1 - pf_t - 0.15, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.58, x0 - pf_d * 0.48, y0 + pf_t + 0.25, y1 - pf_t - 0.25, zf + 0.12, zf + 1.05, mats["metal_dark"], 2.0)
+                # Subtle glowing warm ceiling light strip inside corridor (shines softly at sunset/dusk!)
+                mb_solid.add_box_bounds(x0 - pf_d * 0.44, x0 - pf_d * 0.28, cy - 2.6, cy + 2.6, zf - 0.24, zf - 0.18, mats["lamp_glow"], 1.5)
+            # Ground-floor entry steps & recessed glass double doors inside West portal
+            mb_solid.add_box_bounds(x0 - 2.0, x0, cy - 2.2, cy + 2.2, cz, cz + 0.18, mats["stone_light"], 2.0)
+            mb_solid.add_box_bounds(x0 - 1.3, x0, cy - 1.8, cy + 1.8, cz + 0.18, cz + 0.36, mats["stone_light"], 2.0)
+            # Vertical accent window slits on red-brick portal flank walls (matches teaching_wings_pond_day.jpg!)
+            for f in range(1, floors - 1):
+                zf = cz + f * fh + 1.35
+                mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0 - pf_d * 0.22, y0 - 0.28, y0 - 0.20, zf, zf + 0.85, mats["glass_blue"], 1.5)
             # Recessed west wall glazing strips
             for f in range(floors):
                 zf = cz + f * fh
@@ -246,8 +266,8 @@ def build_teaching_building(
         gy0 = y0 + oy
         gy1 = gy0 + cd
 
-        # Dark blue reflective glass curtain box
-        mb_solid.add_box_bounds(gx0 + 0.45, gx1 - 0.25, gy0 + 0.35, gy1 - 0.25, cz + 0.35, cz + ch - 0.55, mats["glass_blue"], 4.0)
+        # Dark blue reflective glass curtain box with glowing interior classroom ceiling strips (exact 1:1 floor scale!)
+        mb_solid.add_box_bounds(gx0 + 0.45, gx1 - 0.25, gy0 + 0.35, gy1 - 0.25, cz + 0.35, cz + ch - 0.55, mats["curtain_b6"], 14.8)
         # Crisp white stone wraparound architectural frame (west, top, bottom overhang canopy!)
         mb_solid.add_box_bounds(gx0, gx0 + 0.65, gy0 - 0.25, gy1 + 0.25, cz + 2.6, cz + ch + 0.4, mats["stone_light"], 3.5)
         mb_solid.add_box_bounds(gx0, gx1 + 0.2, gy0 - 0.25, gy1 + 0.25, cz + ch - 0.65, cz + ch + 0.4, mats["stone_light"], 3.5)
@@ -274,13 +294,17 @@ def build_teaching_building(
                 xk = gx1 + 0.5 + k * 0.85
                 mb_solid.add_box_bounds(xk, xk + 0.18, gy0 + 2.8, gy1 - 0.6, cz + total_h - 0.15, cz + total_h + 0.35, mats["metal_white"], 2.0)
 
-    # Entrance canopies on South / West ground floor
+    # Entrance canopies on South / West ground floor with concrete steps & double glass doors
     if cfg.get("entranceSouth"):
         ex = cx + (10.0 if cfg.get("glassCubeWest") else 0.0)
+        mb_solid.add_box_bounds(ex - 4.4, ex + 4.4, y0 - 2.4, y0, cz, cz + 0.18, mats["stone_light"], 3.0)
+        mb_solid.add_box_bounds(ex - 4.0, ex + 4.0, y0 - 1.8, y0, cz + 0.18, cz + 0.35, mats["stone_light"], 3.0)
         mb_solid.add_box_bounds(ex - 4.2, ex + 4.2, y0 - 2.2, y0, cz + 3.4, cz + 3.78, mats["stone_light"], 3.0)
-        mb_solid.add_box_bounds(ex - 3.9, ex - 3.55, y0 - 2.0, y0 - 1.65, cz, cz + 3.4, mats["metal_dark"], 2.0)
-        mb_solid.add_box_bounds(ex + 3.55, ex + 3.9, y0 - 2.0, y0 - 1.65, cz, cz + 3.4, mats["metal_dark"], 2.0)
+        mb_solid.add_box_bounds(ex - 3.9, ex - 3.55, y0 - 2.0, y0 - 1.65, cz + 0.35, cz + 3.4, mats["metal_dark"], 2.0)
+        mb_solid.add_box_bounds(ex + 3.55, ex + 3.9, y0 - 2.0, y0 - 1.65, cz + 0.35, cz + 3.4, mats["metal_dark"], 2.0)
         mb_solid.add_box_bounds(ex - 2.4, ex + 2.4, y0 - 0.08, y0 + 0.02, cz + 0.35, cz + 3.2, mats["glass_blue"], 2.5)
+        mb_solid.add_box_bounds(ex - 0.05, ex + 0.05, y0 - 0.10, y0 + 0.03, cz + 0.35, cz + 3.2, mats["metal_dark"], 1.0)
+        mb_solid.add_box_bounds(ex - 1.6, ex + 1.6, y0 - 1.4, y0 - 0.8, cz + 3.34, cz + 3.40, mats["lamp_glow"], 1.0)
 
     # Roof parapets & mechanical boxes
     _add_rooftop_details(mb_solid, x0, x1, y0, y1, cz + total_h, parapet_h, wall_mat, mats)
@@ -343,8 +367,17 @@ def build_folded_roof_hall(
     for i in range(12):
         xc = x0 + 4.5 + i * ((w - 9.0) / 11.0)
         _add_recessed_window_y(mb, xc, y0, cz + 0.8, 3.0, 2.8, -1, mats)
-    # Long entrance awning
+    # Long entrance awning + architectural vertical louver fins on upper beige colonnade (field_view_north_buildings.webp)
     mb.add_box_bounds(x0 + 14.0, x0 + 52.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
+    for fx_l in (x0 + 20.5, x0 + 22.0, x0 + 23.5, x0 + 50.0, x0 + 51.4):
+        mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.9, mats["wood_trim"], 2.0)
+    # Exterior brick terrace ramp on South-West corner
+    mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0, cz, cz + 0.45, mats["stone_light"], 3.0)
+    mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0 - 2.48, cz + 0.45, cz + 1.4, mats["metal_dark"], 2.0)
+    # Rooftop ventilation skylights along NW complex ridge
+    for kx in (x0 + 16.0, x0 + 34.0, x0 + 52.0):
+        mb.add_box((kx, cy, cz + 12.6), (6.0, 4.2, 1.3), mats["glass_blue"], 3.0)
+        mb.add_box((kx, cy, cz + 13.3), (6.4, 4.6, 0.22), mats["metal_dark"], 2.0)
 
     # North flank windows
     for i in range(10):

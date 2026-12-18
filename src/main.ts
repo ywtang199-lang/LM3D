@@ -1,9 +1,16 @@
 import "./style.css";
 import { Vector3 } from "@babylonjs/core";
 import { createEngineAndScene } from "./engine/createScene";
-import { loadCampus, type CampusLoadResult } from "./world/loadCampus";
+import { applyTextureAnisotropy, loadCampus, type CampusLoadResult } from "./world/loadCampus";
+import { resolveCampusZone } from "./world/zones";
 import { FpsController } from "./player/fpsController";
 import { QualityManager } from "./systems/quality";
+import {
+  AtmosphereController,
+  isMoodMode,
+  nextMoodMode,
+  type MoodMode,
+} from "./systems/atmosphere";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
 import {
@@ -25,15 +32,17 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 const hudRoot = document.getElementById("hud-root") ?? document.body;
 
-const { engine, scene, camera, sun, shadowGenerator } = createEngineAndScene(canvas);
+const { engine, scene, camera, hemi, sun, shadowGenerator, skyMat } = createEngineAndScene(canvas);
 const bounds = getMovementBoundsBabylon();
 const spawnDef = getDefaultSpawn();
+const atmosphere = new AtmosphereController(scene, hemi, sun, shadowGenerator, skyMat);
 
 let loaded = false;
 let loadError: string | null = null;
 let loadResult: CampusLoadResult | null = null;
 let activeViewpointId: string | null = "spawn";
 let introVisible = true;
+let currentZone = resolveCampusZone(2, -82);
 
 const controller = new FpsController(scene, camera, canvas, {
   eyeHeight: EYE_HEIGHT,
@@ -47,7 +56,15 @@ controller.setPaused(true);
 let hud: Hud | null = null;
 const quality = new QualityManager(engine, scene, sun, shadowGenerator, (level) => {
   hud?.setQuality(level);
+  applyTextureAnisotropy(loadResult, level);
 });
+
+function setMoodMode(mode: MoodMode, instant: boolean): MoodMode {
+  if (!isMoodMode(mode)) return atmosphere.getMood();
+  const applied = atmosphere.setMood(mode, instant);
+  hud?.setMood(applied);
+  return applied;
+}
 
 function setActiveViewpoint(id: string | null): void {
   activeViewpointId = id;
@@ -116,6 +133,9 @@ async function startLoad(): Promise<void> {
       .map((m) => m.mesh);
     controller.setProbeMeshes(probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
+    atmosphere.bindWater(result.water);
+    atmosphere.refresh();
+    applyTextureAnisotropy(result, quality.getLevel());
     renderedTotalTris = result.meshes.reduce(
       (sum, info) => sum + Math.round((info.mesh.getTotalIndices() || 0) / 3),
       0,
@@ -160,6 +180,9 @@ hud = new Hud(
     onViewpoint: (id) => {
       applyViewpointById(id);
     },
+    onMoodSelect: (mode) => {
+      setMoodMode(mode, false);
+    },
   },
   viewpoints,
   () => ({ fps: smoothedFps, triangles: lastTriangles }),
@@ -169,6 +192,8 @@ const hudInstance: Hud = hud;
 hudInstance.setActiveViewpoint("spawn");
 hudInstance.setMode(controller.getMode());
 hudInstance.setQuality(quality.getLevel());
+hudInstance.setMood(atmosphere.getMood());
+hudInstance.setZone(currentZone);
 
 let frames = 0;
 let frameTimeAcc = 0;
@@ -195,8 +220,16 @@ engine.runRenderLoop(() => {
   }
   hudInstance.setLockPrompt(!introVisible && !controller.isPointerLocked());
 
+  const dt = Math.min(Math.max(rawDt, 0), 0.1);
+  atmosphere.update(dt);
+
+  const pos = controller.getPlayerBlenderPos();
+  const zone = resolveCampusZone(pos[0], pos[1]);
+  if (zone !== currentZone) {
+    currentZone = zone;
+    hudInstance.setZone(zone);
+  }
   if (!introVisible) {
-    const pos = controller.getPlayerBlenderPos();
     hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free");
   }
 
@@ -238,6 +271,12 @@ window.addEventListener("keydown", (e) => {
     case "KeyM":
       hudInstance.toggleMinimap();
       return;
+    case "KeyT":
+      setMoodMode(nextMoodMode(atmosphere.getMood()), false);
+      return;
+    case "KeyH":
+      if (!introVisible) hudInstance.toggleHud();
+      return;
     case "KeyR":
       if (!introVisible) respawnAtSpawn();
       return;
@@ -275,6 +314,8 @@ exposeDebugApi({
   dismissIntro,
   setActiveViewpoint,
   getActiveViewpointId: () => activeViewpointId,
+  setMood: (mode) => setMoodMode(mode, true),
+  getMood: () => atmosphere.getMood(),
 });
 
 void startLoad();

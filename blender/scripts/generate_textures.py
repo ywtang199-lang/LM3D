@@ -1,4 +1,4 @@
-"""Generate crisp, stylized semi-realistic procedural textures for the campus MVP.
+"""Generate crisp stylized semi-realistic procedural albedo & normal textures for the campus MVP.
 
 All textures are deterministically generated with numpy + Pillow (zero external assets,
 zero license restrictions) and saved under D:/lsmxh/assets/textures/.
@@ -16,22 +16,20 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def load_cjk_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = [
-        "C:/Windows/Fonts/STXINGKA.TTF",  # fallback checked only for sign calligraphy option
-    ]
-    if bold:
-        font_paths = [
+    font_paths = (
+        [
             "C:/Windows/Fonts/msyhbd.ttc",
             "C:/Windows/Fonts/simhei.ttf",
             "C:/Windows/Fonts/simsun.ttc",
             "C:/Windows/Fonts/msyh.ttc",
         ]
-    else:
-        font_paths = [
+        if bold
+        else [
             "C:/Windows/Fonts/msyh.ttc",
             "C:/Windows/Fonts/simhei.ttf",
             "C:/Windows/Fonts/simsun.ttc",
         ]
+    )
     for fp in font_paths:
         p = Path(fp)
         if p.exists():
@@ -75,12 +73,33 @@ def load_latin_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | Im
     return ImageFont.load_default()
 
 
-def make_brick_texture(filename: str, base_rgb: tuple[int, int, int], mortar_rgb: tuple[int, int, int],
-                       size: int = 512, rows: int = 16, cols: int = 8, seed: int = 42,
-                       variation: float = 16.0) -> None:
+def height_to_normal(height: np.ndarray, strength: float = 2.4) -> Image.Image:
+    """Convert a tileable 2D float height map [0..1] into an OpenGL tangent-space normal map."""
+    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * strength
+    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * strength
+    nx = -dx
+    ny = dy  # OpenGL +Y up
+    nz = np.ones_like(height)
+    norm = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+    rgb = np.stack([(nx / norm) * 0.5 + 0.5, (ny / norm) * 0.5 + 0.5, (nz / norm) * 0.5 + 0.5], axis=-1)
+    return Image.fromarray(np.clip(rgb * 255.0, 0, 255).astype(np.uint8))
+
+
+def make_brick_texture(
+    filename: str,
+    normal_filename: str | None,
+    base_rgb: tuple[int, int, int],
+    mortar_rgb: tuple[int, int, int],
+    size: int = 512,
+    rows: int = 16,
+    cols: int = 8,
+    seed: int = 42,
+    variation: float = 16.0,
+) -> None:
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size, 3), dtype=np.float32)
     img[:, :] = mortar_rgb
+    hmap = np.full((size, size), 0.16, dtype=np.float32)
 
     row_h = size // rows
     col_w = size // cols
@@ -96,94 +115,116 @@ def make_brick_texture(filename: str, base_rgb: tuple[int, int, int], mortar_rgb
             x1 = (c + 1) * col_w + offset
             tone = rng.uniform(-variation, variation)
             r_shift = rng.uniform(-6, 7)
-            brick_col = np.array([
-                base_rgb[0] + tone + r_shift,
-                base_rgb[1] + tone * 0.7,
-                base_rgb[2] + tone * 0.55,
-            ], dtype=np.float32)
+            brick_col = np.array(
+                [base_rgb[0] + tone + r_shift, base_rgb[1] + tone * 0.7, base_rgb[2] + tone * 0.55],
+                dtype=np.float32,
+            )
+            bh = float(rng.uniform(0.76, 0.94))
             cx0 = max(0, x0)
             cx1 = min(size, x1)
             if cx1 > cx0 and y1 > y0:
-                patch = brick_col[None, None, :] + rng.normal(0, 3.2, (y1 - y0, cx1 - cx0, 3))
-                img[y0:y1, cx0:cx1] = patch
+                img[y0:y1, cx0:cx1] = brick_col[None, None, :] + rng.normal(0, 2.2, (y1 - y0, cx1 - cx0, 3))
+                hmap[y0:y1, cx0:cx1] = bh + rng.normal(0, 0.025, (y1 - y0, cx1 - cx0))
 
-    # Subtle vertical weathering gradient for architectural richness (seamless-ish wave)
     ys = np.linspace(0, 2 * math.pi, size, endpoint=False)
-    wave = (np.sin(ys) * 3.0)[:, None, None]
+    wave = (np.sin(ys) * 2.5)[:, None, None]
     img = np.clip(img + wave, 0, 255).astype(np.uint8)
     Image.fromarray(img).save(OUT_DIR / filename, optimize=True)
+    if normal_filename:
+        height_to_normal(np.clip(hmap, 0, 1), strength=2.6).resize((256, 256), Image.BILINEAR).save(
+            OUT_DIR / normal_filename, optimize=True
+        )
 
 
-def make_paving_texture(filename: str, base_rgb: tuple[int, int, int], grout_rgb: tuple[int, int, int],
-                        size: int = 512, rows: int = 12, cols: int = 6, seed: int = 7,
-                        herringbone_shift: bool = True) -> None:
+def make_paving_texture(
+    filename: str,
+    normal_filename: str | None,
+    base_rgb: tuple[int, int, int],
+    grout_rgb: tuple[int, int, int],
+    size: int = 512,
+    rows: int = 12,
+    cols: int = 6,
+    seed: int = 7,
+) -> None:
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size, 3), dtype=np.float32)
     img[:, :] = grout_rgb
+    hmap = np.full((size, size), 0.25, dtype=np.float32)
     rh = size // rows
     cw = size // cols
     gap = 2
     for r in range(rows):
         y0 = r * rh + gap
         y1 = min(size, (r + 1) * rh)
-        off = (cw // 2) if (herringbone_shift and r % 2 == 1) else 0
+        off = (cw // 2) if (r % 2 == 1) else 0
         for c in range(-1, cols + 1):
             x0 = max(0, c * cw + off + gap)
             x1 = min(size, (c + 1) * cw + off)
             if x1 <= x0 or y1 <= y0:
                 continue
-            tone = rng.uniform(-9, 9)
+            tone = rng.uniform(-8, 8)
             col = np.array([base_rgb[0] + tone, base_rgb[1] + tone, base_rgb[2] + tone * 0.9])
-            img[y0:y1, x0:x1] = col + rng.normal(0, 2.5, (y1 - y0, x1 - x0, 3))
+            img[y0:y1, x0:x1] = col + rng.normal(0, 1.8, (y1 - y0, x1 - x0, 3))
+            hmap[y0:y1, x0:x1] = float(rng.uniform(0.80, 0.92))
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
+    if normal_filename:
+        height_to_normal(hmap, strength=2.2).resize((256, 256), Image.BILINEAR).save(OUT_DIR / normal_filename, optimize=True)
 
 
-def make_stone_panel_texture(filename: str, base_rgb: tuple[int, int, int], seam_rgb: tuple[int, int, int],
-                             size: int = 512, seed: int = 11) -> None:
+def make_stone_panel_texture(
+    filename: str,
+    normal_filename: str | None,
+    base_rgb: tuple[int, int, int],
+    seam_rgb: tuple[int, int, int],
+    size: int = 512,
+    seed: int = 11,
+) -> None:
     rng = np.random.default_rng(seed)
     img = np.full((size, size, 3), base_rgb, dtype=np.float32)
-    img += rng.normal(0, 3.0, img.shape)
+    img += rng.normal(0, 1.8, img.shape)
+    hmap = np.full((size, size), 0.85, dtype=np.float32)
     rows, cols = 4, 4
     rh, cw = size // rows, size // cols
     for r in range(rows):
         for c in range(cols):
-            shift = rng.uniform(-4.5, 4.5)
+            shift = rng.uniform(-4.0, 4.0)
             img[r * rh:(r + 1) * rh, c * cw:(c + 1) * cw] += shift
+            hmap[r * rh:(r + 1) * rh, c * cw:(c + 1) * cw] += float(rng.uniform(-0.04, 0.04))
     for r in range(rows):
         y = r * rh
         img[y:y + 2, :] = seam_rgb
+        hmap[y:y + 2, :] = 0.25
     for c in range(cols):
         x = c * cw
         img[:, x:x + 2] = seam_rgb
+        hmap[:, x:x + 2] = 0.25
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
+    if normal_filename:
+        height_to_normal(np.clip(hmap, 0, 1), strength=2.0).resize((256, 256), Image.BILINEAR).save(OUT_DIR / normal_filename, optimize=True)
 
 
 def make_asphalt_texture(filename: str, size: int = 512, seed: int = 19) -> None:
     rng = np.random.default_rng(seed)
-    base = np.full((size, size, 3), (62, 65, 70), dtype=np.float32)
-    speck = rng.normal(0, 6.0, (size, size, 1))
-    img = np.clip(base + speck, 0, 255).astype(np.uint8)
-    Image.fromarray(img).save(OUT_DIR / filename, optimize=True)
+    base = np.full((size, size, 3), (60, 64, 69), dtype=np.float32)
+    speck = rng.normal(0, 4.2, (size, size, 1))
+    Image.fromarray(np.clip(base + speck, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
 
 
 def make_lawn_texture(filename: str, size: int = 512, seed: int = 23) -> None:
-    """Natural smooth campus lawn without obvious periodic polka-dot tiling."""
     rng = np.random.default_rng(seed)
-    # Multi-scale low-frequency noise blurred softly via down-up sampling for organic grass variation
     low_a = rng.normal(0.0, 1.0, (16, 16)).astype(np.float32)
     low_b = rng.normal(0.0, 1.0, (32, 32)).astype(np.float32)
     a_img = np.array(Image.fromarray(np.clip(low_a * 40 + 128, 0, 255).astype(np.uint8)).resize((size, size), Image.BICUBIC), dtype=np.float32) - 128.0
     b_img = np.array(Image.fromarray(np.clip(low_b * 30 + 128, 0, 255).astype(np.uint8)).resize((size, size), Image.BICUBIC), dtype=np.float32) - 128.0
     variation = a_img * 0.14 + b_img * 0.10
     img = np.zeros((size, size, 3), dtype=np.float32)
-    img[:, :, 0] = 68 + variation * 0.65 + rng.normal(0, 2.2, (size, size))
-    img[:, :, 1] = 116 + variation * 0.95 + rng.normal(0, 2.8, (size, size))
-    img[:, :, 2] = 52 + variation * 0.45 + rng.normal(0, 1.8, (size, size))
+    img[:, :, 0] = 68 + variation * 0.65 + rng.normal(0, 2.0, (size, size))
+    img[:, :, 1] = 118 + variation * 0.95 + rng.normal(0, 2.4, (size, size))
+    img[:, :, 2] = 52 + variation * 0.45 + rng.normal(0, 1.6, (size, size))
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
 
 
 def make_turf_pitch_texture(filename: str = "turf_pitch.png", w: int = 640, h: int = 960) -> None:
-    """50m x 74m football pitch with 14 alternating mowed stripes + crisp white pitch lines (lean file size)."""
     rng = np.random.default_rng(31)
     img = np.zeros((h, w, 3), dtype=np.float32)
     stripes = 14
@@ -193,67 +234,49 @@ def make_turf_pitch_texture(filename: str = "turf_pitch.png", w: int = 640, h: i
     for s in range(stripes):
         y0 = int(round(s * stripe_h))
         y1 = int(round((s + 1) * stripe_h))
-        col = light if s % 2 == 0 else dark
-        img[y0:y1, :] = col
-    img += rng.normal(0, 1.1, img.shape)
+        img[y0:y1, :] = light if s % 2 == 0 else dark
+    img += rng.normal(0, 1.0, img.shape)
     pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
 
     white = (242, 245, 242)
-    mx = int(w * 0.055)
-    my = int(h * 0.045)
+    mx, my = int(w * 0.055), int(h * 0.045)
     x0, y0, x1, y1 = mx, my, w - mx, h - my
     pw, ph = x1 - x0, y1 - y0
     lw = 4
-
-    # Outer touchlines & goal lines
     d.rectangle([x0, y0, x1, y1], outline=white, width=lw)
-    # Halfway line
-    cy = (y0 + y1) // 2
-    cx = (x0 + x1) // 2
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     d.line([(x0, cy), (x1, cy)], fill=white, width=lw)
-    # Center circle & spot
     r_center = int(pw * 0.165)
     d.ellipse([cx - r_center, cy - r_center, cx + r_center, cy + r_center], outline=white, width=lw)
     d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=white)
 
-    # Penalty areas (top & bottom)
-    pen_w = int(pw * 0.58)
-    pen_h = int(ph * 0.155)
-    six_w = int(pw * 0.27)
-    six_h = int(ph * 0.055)
+    pen_w, pen_h = int(pw * 0.58), int(ph * 0.155)
+    six_w, six_h = int(pw * 0.27), int(ph * 0.055)
     spot_off = int(ph * 0.105)
     arc_r = int(pw * 0.135)
-
-    # Top goal
     d.rectangle([cx - pen_w // 2, y0, cx + pen_w // 2, y0 + pen_h], outline=white, width=lw)
     d.rectangle([cx - six_w // 2, y0, cx + six_w // 2, y0 + six_h], outline=white, width=lw)
     d.ellipse([cx - 4, y0 + spot_off - 4, cx + 4, y0 + spot_off + 4], fill=white)
     d.arc([cx - arc_r, y0 + spot_off - arc_r, cx + arc_r, y0 + spot_off + arc_r], start=36, end=144, fill=white, width=lw)
-
-    # Bottom goal
     d.rectangle([cx - pen_w // 2, y1 - pen_h, cx + pen_w // 2, y1], outline=white, width=lw)
     d.rectangle([cx - six_w // 2, y1 - six_h, cx + six_w // 2, y1], outline=white, width=lw)
     d.ellipse([cx - 4, y1 - spot_off - 4, cx + 4, y1 - spot_off + 4], fill=white)
     d.arc([cx - arc_r, y1 - spot_off - arc_r, cx + arc_r, y1 - spot_off + arc_r], start=216, end=324, fill=white, width=lw)
-
-    # Corner arcs
     cr = 16
     d.arc([x0 - cr, y0 - cr, x0 + cr, y0 + cr], start=0, end=90, fill=white, width=3)
     d.arc([x1 - cr, y0 - cr, x1 + cr, y0 + cr], start=90, end=180, fill=white, width=3)
     d.arc([x0 - cr, y1 - cr, x0 + cr, y1 + cr], start=270, end=360, fill=white, width=3)
     d.arc([x1 - cr, y1 - cr, x1 + cr, y1 + cr], start=180, end=270, fill=white, width=3)
-
     pil.save(OUT_DIR / filename, optimize=True)
 
 
 def make_track_red_texture(filename: str = "track_red.png", w: int = 512, h: int = 512) -> None:
     rng = np.random.default_rng(37)
     base = np.full((h, w, 3), (186, 86, 70), dtype=np.float32)
-    base += rng.normal(0, 4.2, base.shape)
+    base += rng.normal(0, 2.5, base.shape)
     pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
-    # 6 crisp lane lines along U (radial across width)
     lanes = 6
     for i in range(lanes + 1):
         x = int(i * (w - 4) / lanes) + 1
@@ -262,164 +285,255 @@ def make_track_red_texture(filename: str = "track_red.png", w: int = 512, h: int
 
 
 def make_basketball_court_texture(filename: str = "basketball_court.png", w: int = 640, h: int = 1024) -> None:
-    """Single full outdoor court matching real reference photos: sky-blue court + terracotta-red outer/paint."""
     rng = np.random.default_rng(43)
     red_apron = np.array([178, 88, 70], dtype=np.float32)
     blue_court = np.array([62, 120, 168], dtype=np.float32)
     red_paint = np.array([182, 92, 74], dtype=np.float32)
 
     img = np.broadcast_to(red_apron, (h, w, 3)).copy()
-    img += rng.normal(0, 2.8, img.shape)
+    img += rng.normal(0, 1.8, img.shape)
     pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
 
-    mx = int(w * 0.085)
-    my = int(h * 0.06)
+    mx, my = int(w * 0.085), int(h * 0.06)
     x0, y0, x1, y1 = mx, my, w - mx, h - my
     cw, ch = x1 - x0, y1 - y0
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     white = (242, 245, 248)
     lw = 5
-
-    # Playing floor sky blue
     d.rectangle([x0, y0, x1, y1], fill=tuple(int(v) for v in blue_court), outline=white, width=lw)
-
-    # Keys (paint) in terracotta red
-    key_w = int(cw * 0.34)
-    key_h = int(ch * 0.21)
+    key_w, key_h = int(cw * 0.34), int(ch * 0.21)
     ft_r = int(key_w * 0.38)
-    # Top key
     d.rectangle([cx - key_w // 2, y0, cx + key_w // 2, y0 + key_h], fill=tuple(int(v) for v in red_paint), outline=white, width=lw)
     d.ellipse([cx - ft_r, y0 + key_h - ft_r, cx + ft_r, y0 + key_h + ft_r], outline=white, width=lw)
-    # Bottom key
     d.rectangle([cx - key_w // 2, y1 - key_h, cx + key_w // 2, y1], fill=tuple(int(v) for v in red_paint), outline=white, width=lw)
     d.ellipse([cx - ft_r, y1 - key_h - ft_r, cx + ft_r, y1 - key_h + ft_r], outline=white, width=lw)
-
-    # Three-point arcs
     tp_r = int(cw * 0.43)
     d.arc([cx - tp_r, y0 - int(tp_r * 0.35), cx + tp_r, y0 + int(tp_r * 1.45)], start=12, end=168, fill=white, width=lw)
     d.arc([cx - tp_r, y1 - int(tp_r * 1.45), cx + tp_r, y1 + int(tp_r * 0.35)], start=192, end=348, fill=white, width=lw)
-
-    # Center line & circle
     d.line([(x0, cy), (x1, cy)], fill=white, width=lw)
     cr = int(cw * 0.13)
     d.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=tuple(int(v) for v in red_paint), outline=white, width=lw)
-
-    # Re-stroke outer border crisp
     d.rectangle([x0, y0, x1, y1], outline=white, width=lw)
+    pil.save(OUT_DIR / filename, optimize=True)
 
+
+def make_backboard_texture(filename: str = "backboard.png", w: int = 256, h: int = 160) -> None:
+    pil = Image.new("RGB", (w, h), (222, 236, 244))
+    d = ImageDraw.Draw(pil)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(235, 240, 244), width=8)
+    d.rectangle([8, 8, w - 9, h - 9], outline=(196, 48, 38), width=4)
+    # Shooter's target box
+    tw, th = 72, 52
+    cx = w // 2
+    by = h - 22
+    d.rectangle([cx - tw // 2, by - th, cx + tw // 2, by], outline=(196, 48, 38), width=5)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
 def make_school_sign_texture(filename: str = "school_sign_wall.png", w: int = 1024, h: int = 256) -> None:
-    """Iconic main gate stone sign wall: 麓山梅溪湖实验中学 / LUSHAN MEIXIHU EXPERIMENTAL HIGH SCHOOL."""
     rng = np.random.default_rng(53)
     base = np.full((h, w, 3), (206, 208, 212), dtype=np.float32)
-    base += rng.normal(0, 2.5, base.shape)
+    base += rng.normal(0, 1.8, base.shape)
     pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
-
-    # Subtle precast vertical stone joints
     for x in range(128, w, 128):
         d.line([(x, 0), (x, h)], fill=(184, 187, 192), width=2)
     d.rectangle([0, 0, w - 1, h - 1], outline=(168, 171, 176), width=4)
-
     title = "麓山梅溪湖实验中学"
     sub = "LUSHAN MEIXIHU EXPERIMENTAL HIGH SCHOOL"
     f_cn = load_calligraphy_font(84)
     f_en = load_latin_font(23, bold=True)
-
-    # Drop shadow + dark metallic navy-charcoal lettering
     bbox_cn = d.textbbox((0, 0), title, font=f_cn)
-    tw_cn = bbox_cn[2] - bbox_cn[0]
-    tx_cn = (w - tw_cn) // 2
-    ty_cn = 48
-    d.text((tx_cn + 3, ty_cn + 3), title, font=f_cn, fill=(130, 134, 140))
-    d.text((tx_cn, ty_cn), title, font=f_cn, fill=(28, 36, 48))
-
+    tx_cn = (w - (bbox_cn[2] - bbox_cn[0])) // 2
+    d.text((tx_cn + 3, 51), title, font=f_cn, fill=(130, 134, 140))
+    d.text((tx_cn, 48), title, font=f_cn, fill=(28, 36, 48))
     bbox_en = d.textbbox((0, 0), sub, font=f_en)
-    tw_en = bbox_en[2] - bbox_en[0]
-    tx_en = (w - tw_en) // 2
-    ty_en = 158
-    d.text((tx_en, ty_en), sub, font=f_en, fill=(36, 44, 58))
+    tx_en = (w - (bbox_en[2] - bbox_en[0])) // 2
+    d.text((tx_en, 158), sub, font=f_en, fill=(36, 44, 58))
+    pil.save(OUT_DIR / filename, optimize=True)
 
+
+def make_motto_wall_texture(filename: str = "motto_wall.png", w: int = 768, h: int = 200) -> None:
+    """Verified motto from campus_brochure_collage.webp: 做豪迈的中国人."""
+    rng = np.random.default_rng(61)
+    base = np.full((h, w, 3), (44, 62, 86), dtype=np.float32)
+    base += rng.normal(0, 1.5, base.shape)
+    pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    d.rectangle([6, 6, w - 7, h - 7], outline=(196, 176, 132), width=3)
+    text = "做豪迈的中国人"
+    f = load_calligraphy_font(76)
+    bbox = d.textbbox((0, 0), text, font=f)
+    tx = (w - (bbox[2] - bbox[0])) // 2
+    ty = (h - (bbox[3] - bbox[1])) // 2 - 6
+    d.text((tx + 2, ty + 2), text, font=f, fill=(22, 32, 46))
+    d.text((tx, ty), text, font=f, fill=(238, 224, 188))
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_notice_board_texture(filename: str = "notice_board.png", w: int = 512, h: int = 280) -> None:
+    pil = Image.new("RGB", (w, h), (242, 238, 230))
+    d = ImageDraw.Draw(pil)
+    # Header bar
+    d.rectangle([0, 0, w, 54], fill=(166, 64, 43))
+    f_h = load_cjk_font(26, bold=True)
+    d.text((22, 11), "校园宣传栏 · 青春芳华", font=f_h, fill=(252, 248, 240))
+    # Clean poster cards inside glass case
+    posters = [
+        (20, 72, 168, 258, (64, 118, 164), "田径运动会"),
+        (182, 72, 330, 258, (86, 142, 82), "校园艺术节"),
+        (344, 72, 492, 258, (194, 130, 62), "社团风采"),
+    ]
+    f_p = load_cjk_font(18, bold=True)
+    for x0, y0, x1, y1, col, label in posters:
+        d.rectangle([x0, y0, x1, y1], fill=(252, 250, 246), outline=(210, 206, 198), width=2)
+        d.rectangle([x0 + 8, y0 + 8, x1 - 8, y0 + 104], fill=col)
+        d.text((x0 + 20, y0 + 120), label, font=f_p, fill=(38, 48, 58))
+        for ly in (152, 164, 176):
+            d.line([(x0 + 14, y0 + ly), (x1 - 18, y0 + ly)], fill=(195, 198, 202), width=3)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
 def make_rostrum_led_texture(filename: str = "rostrum_led.png", w: int = 1024, h: int = 128) -> None:
-    """Dark LED display banner with crisp glowing amber-red text matching rostrum_canopy_front.webp."""
     pil = Image.new("RGB", (w, h), (22, 16, 16))
     d = ImageDraw.Draw(pil)
-    # Subtle LED matrix grid
     for y in range(0, h, 8):
         d.line([(0, y), (w, y)], fill=(30, 22, 22), width=1)
     text = "长沙市麓山梅溪湖实验中学"
     f = load_cjk_font(54, bold=True)
     bbox = d.textbbox((0, 0), text, font=f)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    tx = (w - tw) // 2
-    ty = (h - th) // 2 - 4
-    d.text((tx, ty), text, font=f, fill=(242, 92, 58))
+    tx = (w - (bbox[2] - bbox[0])) // 2
+    ty = (h - (bbox[3] - bbox[1])) // 2 - 4
+    d.text((tx, ty), text, font=f, fill=(246, 98, 56))
     d.rectangle([2, 2, w - 3, h - 3], outline=(48, 34, 30), width=4)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
-def make_tower_facade_texture(filename: str = "tower_facade.png", w: int = 256, h: int = 512) -> None:
-    """Muted beige/grey distant high-rise residential tower facade with subtle windows."""
-    rng = np.random.default_rng(71)
-    base = np.full((h, w, 3), (194, 184, 168), dtype=np.float32)
+def make_china_flag_texture(filename: str = "flag_china.png", w: int = 384, h: int = 256) -> None:
+    pil = Image.new("RGB", (w, h), (218, 36, 30))
+    d = ImageDraw.Draw(pil)
+    gold = (250, 218, 42)
+
+    def star(cx: float, cy: float, r_out: float, angle_off: float = -math.pi / 2) -> None:
+        r_in = r_out * 0.382
+        pts = []
+        for i in range(10):
+            a = angle_off + i * math.pi / 5
+            r = r_out if i % 2 == 0 else r_in
+            pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+        d.polygon(pts, fill=gold)
+
+    star(64, 64, 34)
+    for (sx, sy, ang) in [(128, 28, -0.4), (154, 56, 0.05), (154, 96, 0.45), (128, 124, 0.85)]:
+        star(sx, sy, 12, ang)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_tower_facade_texture(filename: str, base_rgb: tuple[int, int, int], win_rgb: tuple[int, int, int],
+                              w: int = 256, h: int = 512, seed: int = 71) -> None:
+    rng = np.random.default_rng(seed)
+    base = np.full((h, w, 3), base_rgb, dtype=np.float32)
     pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
-    # Vertical recess bands
+    darker = tuple(max(0, c - 18) for c in base_rgb)
     for bx in (42, 128, 214):
-        d.rectangle([bx - 12, 0, bx + 12, h], fill=(176, 166, 152))
+        d.rectangle([bx - 12, 0, bx + 12, h], fill=darker)
     rows, cols = 22, 6
     rh, cw = h / rows, w / cols
     for r in range(rows):
         y0 = int(r * rh + 5)
         y1 = int((r + 1) * rh - 5)
-        # Subtle floor slab line
-        d.line([(0, int(r * rh)), (w, int(r * rh))], fill=(170, 162, 150), width=1)
+        d.line([(0, int(r * rh)), (w, int(r * rh))], fill=darker, width=1)
         for c in range(cols):
             x0 = int(c * cw + 8)
             x1 = int((c + 1) * cw - 8)
-            tone = int(rng.integers(-10, 14))
-            win_col = (108 + tone, 124 + tone, 142 + tone)
-            d.rectangle([x0, y0, x1, y1], fill=win_col)
+            tone = int(rng.integers(-12, 14))
+            wc = tuple(max(0, min(255, ch + tone)) for ch in win_rgb)
+            d.rectangle([x0, y0, x1, y1], fill=wc)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
 def make_window_glass_texture(filename: str = "window_glass.png", size: int = 256) -> None:
-    """Subtle sky-tinted reflective architectural glass pane with soft vertical gradient."""
+    """Rich architectural classroom glass with subtle interior ceiling hint, blind slats & sky reflection."""
     yy = np.linspace(0.0, 1.0, size)[:, None]
     xx = np.linspace(0.0, 1.0, size)[None, :]
-    sheen = np.exp(-((xx - 0.35 + (yy - 0.4) * 0.45) ** 2) / 0.04) * 28.0
+    sheen = np.exp(-((xx - 0.32 + (yy - 0.38) * 0.48) ** 2) / 0.032) * 34.0
+    # Faint horizontal interior ceiling/blind depth cues
+    blind = (np.sin(yy * 56.0) * 0.5 + 0.5) * np.where(yy < 0.28, 8.0, 0.0)
+    lower_dark = np.where(yy > 0.62, -16.0 * ((yy - 0.62) / 0.38), 0.0)
     img = np.zeros((size, size, 3), dtype=np.float32)
-    img[:, :, 0] = 44 + (1 - yy) * 34 + sheen
-    img[:, :, 1] = 88 + (1 - yy) * 48 + sheen
-    img[:, :, 2] = 132 + (1 - yy) * 58 + sheen
+    img[:, :, 0] = 36 + (1 - yy) * 32 + sheen + blind + lower_dark * 0.5
+    img[:, :, 1] = 74 + (1 - yy) * 48 + sheen + blind + lower_dark * 0.7
+    img[:, :, 2] = 114 + (1 - yy) * 62 + sheen + blind * 0.8 + lower_dark
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
 
 
+def make_curtain_wall_b6_texture(filename: str = "curtain_b6.png", w: int = 512, h: int = 512) -> None:
+    """B6 iconic blue glass curtain wall showing crisp white classroom ceilings & bright interiors (main_gate_dusk.jpg)."""
+    img = np.zeros((h, w, 3), dtype=np.float32)
+    yy = np.linspace(0.0, 1.0, h)[:, None]
+    xx = np.linspace(0.0, 1.0, w)[None, :]
+    sheen = np.exp(-((xx - 0.28 + (yy - 0.4) * 0.4) ** 2) / 0.05) * 28.0
+    img[:, :, 0] = 34 + (1 - yy) * 24 + sheen
+    img[:, :, 1] = 78 + (1 - yy) * 44 + sheen
+    img[:, :, 2] = 126 + (1 - yy) * 58 + sheen
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    # 4 floor interior hints: bright ceiling strips + faint desk/wall sill shadows
+    fh = h // 4
+    for f in range(4):
+        y_top = f * fh
+        # Interior ceiling slab shadow
+        d.rectangle([0, y_top, w, y_top + 14], fill=(24, 48, 76))
+        # Subtle glowing ceiling strip lights visible behind glass
+        for lx in range(36, w - 36, 92):
+            d.rectangle([lx, y_top + 24, lx + 64, y_top + 32], fill=(168, 206, 232))
+        # Interior soft partition hint
+        d.rectangle([0, y_top + fh - 26, w, y_top + fh], fill=(28, 58, 92))
+        # Thin interior floor guardrail bar
+        d.line([(0, y_top + fh - 38), (w, y_top + fh - 38)], fill=(120, 158, 188), width=2)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_solar_panel_texture(filename: str = "solar_panel.png", size: int = 256) -> None:
+    pil = Image.new("RGB", (size, size), (24, 40, 74))
+    d = ImageDraw.Draw(pil)
+    for x in range(0, size, 32):
+        d.line([(x, 0), (x, size)], fill=(158, 178, 202), width=2)
+    for y in range(0, size, 64):
+        d.line([(0, y), (size, y)], fill=(180, 196, 214), width=3)
+    d.rectangle([2, 2, size - 3, size - 3], outline=(212, 218, 224), width=5)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
 def main() -> None:
-    make_brick_texture("brick_warm.png", base_rgb=(172, 74, 52), mortar_rgb=(126, 56, 42), seed=42, variation=16.0)
-    make_brick_texture("brick_dark.png", base_rgb=(140, 58, 42), mortar_rgb=(104, 46, 34), seed=45, variation=14.0)
-    make_paving_texture("paving_courtyard.png", base_rgb=(196, 192, 184), grout_rgb=(156, 152, 146), rows=10, cols=6, seed=7)
-    make_paving_texture("paving_red_brick.png", base_rgb=(168, 108, 92), grout_rgb=(196, 190, 180), rows=14, cols=8, seed=9)
-    make_stone_panel_texture("stone_light.png", base_rgb=(220, 218, 212), seam_rgb=(188, 186, 180), seed=11)
-    make_stone_panel_texture("stone_warm.png", base_rgb=(210, 192, 160), seam_rgb=(176, 160, 134), seed=13)
+    make_brick_texture("brick_warm.png", "brick_warm_n.png", (174, 74, 52), (126, 56, 42), seed=42, variation=16.0)
+    make_brick_texture("brick_dark.png", "brick_dark_n.png", (138, 58, 42), (102, 46, 34), seed=45, variation=14.0)
+    make_paving_texture("paving_courtyard.png", "paving_courtyard_n.png", (196, 192, 184), (154, 150, 144), rows=10, cols=6, seed=7)
+    make_paving_texture("paving_red_brick.png", "paving_red_brick_n.png", (168, 108, 92), (196, 190, 180), rows=14, cols=8, seed=9)
+    make_stone_panel_texture("stone_light.png", "stone_light_n.png", (222, 220, 214), (188, 186, 180), seed=11)
+    make_stone_panel_texture("stone_warm.png", None, (212, 194, 162), (176, 160, 134), seed=13)
     make_asphalt_texture("asphalt_road.png", seed=19)
     make_lawn_texture("lawn_green.png", seed=23)
     make_turf_pitch_texture("turf_pitch.png")
     make_track_red_texture("track_red.png")
     make_basketball_court_texture("basketball_court.png")
+    make_backboard_texture("backboard.png")
     make_school_sign_texture("school_sign_wall.png")
+    make_motto_wall_texture("motto_wall.png")
+    make_notice_board_texture("notice_board.png")
     make_rostrum_led_texture("rostrum_led.png")
-    make_tower_facade_texture("tower_facade.png")
+    make_china_flag_texture("flag_china.png")
+    make_tower_facade_texture("tower_facade.png", (196, 186, 170), (108, 124, 142), seed=71)
+    make_tower_facade_texture("tower_facade_cool.png", (174, 180, 186), (92, 112, 134), seed=79)
     make_window_glass_texture("window_glass.png")
+    make_curtain_wall_b6_texture("curtain_b6.png")
+    make_solar_panel_texture("solar_panel.png")
 
-    total = sum(p.stat().st_size for p in OUT_DIR.glob("*.png"))
-    print(f"Generated {len(list(OUT_DIR.glob('*.png')))} textures in {OUT_DIR} ({total / 1024:.1f} KB total)")
+    files = list(OUT_DIR.glob("*.png"))
+    total = sum(p.stat().st_size for p in files)
+    print(f"Generated {len(files)} textures in {OUT_DIR} ({total / 1024:.1f} KB total)")
 
 
 if __name__ == "__main__":

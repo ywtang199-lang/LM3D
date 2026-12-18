@@ -1,0 +1,492 @@
+import {
+  Color3,
+  DirectionalLight,
+  HemisphericLight,
+  Material,
+  Scene,
+  ShaderMaterial,
+  ShadowGenerator,
+  Vector3,
+} from "@babylonjs/core";
+import type { WaterHandle } from "../world/loadCampus";
+
+export type MoodMode = "morning" | "sunset" | "dusk";
+
+export const MOOD_ORDER: MoodMode[] = ["morning", "sunset", "dusk"];
+
+export const MOOD_LABELS: Record<MoodMode, string> = {
+  morning: "上午",
+  sunset: "夕阳",
+  dusk: "黄昏",
+};
+
+export function isMoodMode(value: unknown): value is MoodMode {
+  return value === "morning" || value === "sunset" || value === "dusk";
+}
+
+export function nextMoodMode(current: MoodMode): MoodMode {
+  const index = MOOD_ORDER.indexOf(current);
+  return MOOD_ORDER[(index + 1) % MOOD_ORDER.length];
+}
+
+type GlowKey = "mat_lamp_glow" | "mat_rostrum_led" | "mat_curtain_b6" | "mat_glass_blue";
+
+const GLOW_KEYS: GlowKey[] = [
+  "mat_lamp_glow",
+  "mat_rostrum_led",
+  "mat_curtain_b6",
+  "mat_glass_blue",
+];
+
+interface GlowValue {
+  color: Color3;
+  intensity: number;
+}
+
+interface SkyState {
+  zenith: Color3;
+  mid: Color3;
+  horizon: Color3;
+  below: Color3;
+  sunColor: Color3;
+  cloudColor: Color3;
+  cloudShadow: Color3;
+  sunGlow: number;
+  sunDiscCos: number;
+  cloudAmount: number;
+  stars: number;
+  cloudSpeed: number;
+}
+
+interface WaterTint {
+  albedo: Color3;
+  emissive: Color3;
+  envIntensity: number;
+}
+
+interface MoodState {
+  sky: SkyState;
+  sunDir: Vector3;
+  sunIntensity: number;
+  sunDiffuse: Color3;
+  sunSpecular: Color3;
+  hemiIntensity: number;
+  hemiDiffuse: Color3;
+  hemiGround: Color3;
+  hemiSpecular: Color3;
+  fogColor: Color3;
+  fogStart: number;
+  fogEnd: number;
+  exposure: number;
+  contrast: number;
+  envIntensity: number;
+  shadowDarkness: number;
+  water: WaterTint;
+  glows: Record<GlowKey, GlowValue>;
+}
+
+function c(r: number, g: number, b: number): Color3 {
+  return new Color3(r, g, b);
+}
+
+function dir(x: number, y: number, z: number): Vector3 {
+  return new Vector3(x, y, z).normalize();
+}
+
+function createPresets(): Record<MoodMode, MoodState> {
+  return {
+    morning: {
+      sky: {
+        zenith: c(0.20, 0.44, 0.76),
+        mid: c(0.47, 0.69, 0.90),
+        horizon: c(0.87, 0.91, 0.95),
+        below: c(0.79, 0.83, 0.86),
+        sunColor: c(1.0, 0.93, 0.78),
+        cloudColor: c(1.0, 0.99, 0.97),
+        cloudShadow: c(0.72, 0.80, 0.91),
+        sunGlow: 0.7,
+        sunDiscCos: 0.99972,
+        cloudAmount: 0.52,
+        stars: 0,
+        cloudSpeed: 1.0,
+      },
+      sunDir: dir(0.46, -0.73, -0.51),
+      sunIntensity: 2.25,
+      sunDiffuse: c(1.0, 0.95, 0.86),
+      sunSpecular: c(1.0, 0.96, 0.88),
+      hemiIntensity: 0.82,
+      hemiDiffuse: c(1.0, 0.95, 0.87),
+      hemiGround: c(0.56, 0.62, 0.68),
+      hemiSpecular: c(0.22, 0.20, 0.18),
+      fogColor: c(0.85, 0.89, 0.93),
+      fogStart: 235,
+      fogEnd: 520,
+      exposure: 1.02,
+      contrast: 1.05,
+      envIntensity: 0.55,
+      shadowDarkness: 0.28,
+      water: {
+        albedo: c(0.04, 0.16, 0.26),
+        emissive: c(0.015, 0.055, 0.095),
+        envIntensity: 1.3,
+      },
+      glows: {
+        mat_lamp_glow: { color: c(1.0, 0.82, 0.55), intensity: 0.35 },
+        mat_rostrum_led: { color: c(1.0, 0.36, 0.28), intensity: 0.8 },
+        mat_curtain_b6: { color: c(0.95, 0.90, 0.80), intensity: 0.05 },
+        mat_glass_blue: { color: c(0.45, 0.65, 0.90), intensity: 0.04 },
+      },
+    },
+    sunset: {
+      sky: {
+        zenith: c(0.10, 0.22, 0.44),
+        mid: c(0.58, 0.41, 0.52),
+        horizon: c(1.0, 0.60, 0.32),
+        below: c(0.34, 0.27, 0.30),
+        sunColor: c(1.0, 0.72, 0.38),
+        cloudColor: c(1.0, 0.74, 0.50),
+        cloudShadow: c(0.40, 0.32, 0.44),
+        sunGlow: 1.35,
+        sunDiscCos: 0.99972,
+        cloudAmount: 0.68,
+        stars: 0.03,
+        cloudSpeed: 1.15,
+      },
+      sunDir: dir(0.696, -0.342, -0.63),
+      sunIntensity: 2.4,
+      sunDiffuse: c(1.0, 0.68, 0.42),
+      sunSpecular: c(1.0, 0.78, 0.52),
+      hemiIntensity: 0.58,
+      hemiDiffuse: c(1.0, 0.84, 0.72),
+      hemiGround: c(0.30, 0.34, 0.58),
+      hemiSpecular: c(0.40, 0.30, 0.22),
+      fogColor: c(0.90, 0.78, 0.68),
+      fogStart: 220,
+      fogEnd: 480,
+      exposure: 1.05,
+      contrast: 1.06,
+      envIntensity: 0.6,
+      shadowDarkness: 0.24,
+      water: {
+        albedo: c(0.09, 0.13, 0.17),
+        emissive: c(0.13, 0.075, 0.045),
+        envIntensity: 1.25,
+      },
+      glows: {
+        mat_lamp_glow: { color: c(1.0, 0.68, 0.32), intensity: 1.15 },
+        mat_rostrum_led: { color: c(1.0, 0.26, 0.18), intensity: 1.35 },
+        mat_curtain_b6: { color: c(0.65, 0.76, 0.90), intensity: 0.14 },
+        mat_glass_blue: { color: c(0.65, 0.72, 0.85), intensity: 0.06 },
+      },
+    },
+    dusk: {
+      sky: {
+        zenith: c(0.045, 0.085, 0.22),
+        mid: c(0.13, 0.19, 0.36),
+        horizon: c(0.46, 0.30, 0.28),
+        below: c(0.10, 0.12, 0.17),
+        sunColor: c(1.0, 0.55, 0.32),
+        cloudColor: c(0.36, 0.38, 0.52),
+        cloudShadow: c(0.10, 0.12, 0.22),
+        sunGlow: 0.45,
+        sunDiscCos: 0.9998,
+        cloudAmount: 0.46,
+        stars: 0.85,
+        cloudSpeed: 0.8,
+      },
+      sunDir: dir(0.78, -0.156, -0.61),
+      sunIntensity: 0.42,
+      sunDiffuse: c(0.88, 0.62, 0.50),
+      sunSpecular: c(0.50, 0.36, 0.30),
+      hemiIntensity: 0.36,
+      hemiDiffuse: c(0.36, 0.44, 0.72),
+      hemiGround: c(0.12, 0.14, 0.26),
+      hemiSpecular: c(0.12, 0.14, 0.24),
+      fogColor: c(0.26, 0.34, 0.46),
+      fogStart: 180,
+      fogEnd: 430,
+      exposure: 1.10,
+      contrast: 1.06,
+      envIntensity: 0.4,
+      shadowDarkness: 0.34,
+      water: {
+        albedo: c(0.025, 0.045, 0.13),
+        emissive: c(0.02, 0.04, 0.12),
+        envIntensity: 1.15,
+      },
+      glows: {
+        mat_lamp_glow: { color: c(1.0, 0.62, 0.24), intensity: 2.6 },
+        mat_rostrum_led: { color: c(1.0, 0.20, 0.12), intensity: 2.1 },
+        mat_curtain_b6: { color: c(0.32, 0.52, 0.78), intensity: 0.24 },
+        mat_glass_blue: { color: c(0.38, 0.56, 0.82), intensity: 0.09 },
+      },
+    },
+  };
+}
+
+function cloneState(state: MoodState): MoodState {
+  const glows = {} as Record<GlowKey, GlowValue>;
+  for (const key of GLOW_KEYS) {
+    glows[key] = {
+      color: state.glows[key].color.clone(),
+      intensity: state.glows[key].intensity,
+    };
+  }
+  return {
+    sky: {
+      zenith: state.sky.zenith.clone(),
+      mid: state.sky.mid.clone(),
+      horizon: state.sky.horizon.clone(),
+      below: state.sky.below.clone(),
+      sunColor: state.sky.sunColor.clone(),
+      cloudColor: state.sky.cloudColor.clone(),
+      cloudShadow: state.sky.cloudShadow.clone(),
+      sunGlow: state.sky.sunGlow,
+      sunDiscCos: state.sky.sunDiscCos,
+      cloudAmount: state.sky.cloudAmount,
+      stars: state.sky.stars,
+      cloudSpeed: state.sky.cloudSpeed,
+    },
+    sunDir: state.sunDir.clone(),
+    sunIntensity: state.sunIntensity,
+    sunDiffuse: state.sunDiffuse.clone(),
+    sunSpecular: state.sunSpecular.clone(),
+    hemiIntensity: state.hemiIntensity,
+    hemiDiffuse: state.hemiDiffuse.clone(),
+    hemiGround: state.hemiGround.clone(),
+    hemiSpecular: state.hemiSpecular.clone(),
+    fogColor: state.fogColor.clone(),
+    fogStart: state.fogStart,
+    fogEnd: state.fogEnd,
+    exposure: state.exposure,
+    contrast: state.contrast,
+    envIntensity: state.envIntensity,
+    shadowDarkness: state.shadowDarkness,
+    water: {
+      albedo: state.water.albedo.clone(),
+      emissive: state.water.emissive.clone(),
+      envIntensity: state.water.envIntensity,
+    },
+    glows,
+  };
+}
+
+function hover(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpState(a: MoodState, b: MoodState, t: number): MoodState {
+  const glows = {} as Record<GlowKey, GlowValue>;
+  for (const key of GLOW_KEYS) {
+    glows[key] = {
+      color: Color3.Lerp(a.glows[key].color, b.glows[key].color, t),
+      intensity: hover(a.glows[key].intensity, b.glows[key].intensity, t),
+    };
+  }
+  return {
+    sky: {
+      zenith: Color3.Lerp(a.sky.zenith, b.sky.zenith, t),
+      mid: Color3.Lerp(a.sky.mid, b.sky.mid, t),
+      horizon: Color3.Lerp(a.sky.horizon, b.sky.horizon, t),
+      below: Color3.Lerp(a.sky.below, b.sky.below, t),
+      sunColor: Color3.Lerp(a.sky.sunColor, b.sky.sunColor, t),
+      cloudColor: Color3.Lerp(a.sky.cloudColor, b.sky.cloudColor, t),
+      cloudShadow: Color3.Lerp(a.sky.cloudShadow, b.sky.cloudShadow, t),
+      sunGlow: hover(a.sky.sunGlow, b.sky.sunGlow, t),
+      sunDiscCos: hover(a.sky.sunDiscCos, b.sky.sunDiscCos, t),
+      cloudAmount: hover(a.sky.cloudAmount, b.sky.cloudAmount, t),
+      stars: hover(a.sky.stars, b.sky.stars, t),
+      cloudSpeed: hover(a.sky.cloudSpeed, b.sky.cloudSpeed, t),
+    },
+    sunDir: Vector3.Lerp(a.sunDir, b.sunDir, t).normalize(),
+    sunIntensity: hover(a.sunIntensity, b.sunIntensity, t),
+    sunDiffuse: Color3.Lerp(a.sunDiffuse, b.sunDiffuse, t),
+    sunSpecular: Color3.Lerp(a.sunSpecular, b.sunSpecular, t),
+    hemiIntensity: hover(a.hemiIntensity, b.hemiIntensity, t),
+    hemiDiffuse: Color3.Lerp(a.hemiDiffuse, b.hemiDiffuse, t),
+    hemiGround: Color3.Lerp(a.hemiGround, b.hemiGround, t),
+    hemiSpecular: Color3.Lerp(a.hemiSpecular, b.hemiSpecular, t),
+    fogColor: Color3.Lerp(a.fogColor, b.fogColor, t),
+    fogStart: hover(a.fogStart, b.fogStart, t),
+    fogEnd: hover(a.fogEnd, b.fogEnd, t),
+    exposure: hover(a.exposure, b.exposure, t),
+    contrast: hover(a.contrast, b.contrast, t),
+    envIntensity: hover(a.envIntensity, b.envIntensity, t),
+    shadowDarkness: hover(a.shadowDarkness, b.shadowDarkness, t),
+    water: {
+      albedo: Color3.Lerp(a.water.albedo, b.water.albedo, t),
+      emissive: Color3.Lerp(a.water.emissive, b.water.emissive, t),
+      envIntensity: hover(a.water.envIntensity, b.water.envIntensity, t),
+    },
+    glows,
+  };
+}
+
+const TRANSITION_SECONDS = 1.1;
+const SUN_POSITION_DISTANCE = 226;
+
+type EmissiveMaterial = Material & {
+  emissiveColor?: Color3;
+  emissiveIntensity?: number;
+};
+
+export class AtmosphereController {
+  private readonly presets: Record<MoodMode, MoodState>;
+  private current: MoodState;
+  private mood: MoodMode = "morning";
+  private transitionFrom: MoodState | null = null;
+  private transitionTo: MoodState | null = null;
+  private transitionT = 0;
+  private transitioning = false;
+  private elapsed = 0;
+  private water: WaterHandle | null = null;
+  private readonly skySunDir = new Vector3(0, 1, 0);
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly hemi: HemisphericLight,
+    private readonly sun: DirectionalLight,
+    private readonly shadowGenerator: ShadowGenerator,
+    private readonly skyMaterial: ShaderMaterial,
+  ) {
+    this.presets = createPresets();
+    this.current = cloneState(this.presets.morning);
+    this.elapsed = 0;
+    this.skyMaterial.setFloat("uTime", 0);
+    this.applyState(this.current);
+  }
+
+  getMood(): MoodMode {
+    return this.mood;
+  }
+
+  setMood(mode: MoodMode, instant = false): MoodMode {
+    if (!isMoodMode(mode)) return this.mood;
+    if (mode === this.mood && !this.transitioning) return this.mood;
+    this.mood = mode;
+    const target = this.presets[mode];
+    if (instant) {
+      this.transitioning = false;
+      this.transitionFrom = null;
+      this.transitionTo = null;
+      this.transitionT = 0;
+      this.current = cloneState(target);
+      this.applyState(this.current);
+      return this.mood;
+    }
+    this.transitionFrom = cloneState(this.current);
+    this.transitionTo = target;
+    this.transitionT = 0;
+    this.transitioning = true;
+    return this.mood;
+  }
+
+  bindWater(water: WaterHandle | null): void {
+    this.water = water;
+    this.applyWater(this.current.water);
+  }
+
+  refresh(): void {
+    this.applyState(this.current);
+  }
+
+  update(rawDt: number): void {
+    const dt = Math.min(Math.max(rawDt, 0), 0.1);
+    this.elapsed += dt;
+    this.skyMaterial.setFloat("uTime", this.elapsed);
+
+    if (this.transitioning && this.transitionFrom && this.transitionTo) {
+      this.transitionT = Math.min(1, this.transitionT + dt / TRANSITION_SECONDS);
+      const t = this.transitionT;
+      const eased = t * t * (3 - 2 * t);
+      this.current = lerpState(this.transitionFrom, this.transitionTo, eased);
+      this.applyState(this.current);
+      if (this.transitionT >= 1) {
+        this.transitioning = false;
+        this.transitionFrom = null;
+        this.transitionTo = null;
+        this.current = cloneState(this.presets[this.mood]);
+        this.applyState(this.current);
+      }
+    }
+
+    this.water?.update(dt);
+  }
+
+  private applyState(state: MoodState): void {
+    this.sun.direction.copyFrom(state.sunDir);
+    this.sun.position.copyFrom(state.sunDir.scale(-SUN_POSITION_DISTANCE));
+    this.sun.intensity = state.sunIntensity;
+    this.sun.diffuse.copyFrom(state.sunDiffuse);
+    this.sun.specular.copyFrom(state.sunSpecular);
+
+    this.hemi.intensity = state.hemiIntensity;
+    this.hemi.diffuse.copyFrom(state.hemiDiffuse);
+    this.hemi.groundColor.copyFrom(state.hemiGround);
+    this.hemi.specular.copyFrom(state.hemiSpecular);
+
+    this.scene.fogColor.copyFrom(state.fogColor);
+    this.scene.fogStart = state.fogStart;
+    this.scene.fogEnd = state.fogEnd;
+    this.scene.clearColor.copyFromFloats(
+      state.fogColor.r,
+      state.fogColor.g,
+      state.fogColor.b,
+      1,
+    );
+
+    const ipc = this.scene.imageProcessingConfiguration;
+    ipc.exposure = state.exposure;
+    ipc.contrast = state.contrast;
+    this.scene.environmentIntensity = state.envIntensity;
+    this.shadowGenerator.darkness = state.shadowDarkness;
+
+    this.skySunDir.copyFrom(state.sunDir).scaleInPlace(-1).normalize();
+    const sky = this.skyMaterial;
+    sky.setColor3("uZenith", state.sky.zenith);
+    sky.setColor3("uMid", state.sky.mid);
+    sky.setColor3("uHorizon", state.sky.horizon);
+    sky.setColor3("uBelow", state.sky.below);
+    sky.setVector3("uSunDir", this.skySunDir);
+    sky.setColor3("uSunColor", state.sky.sunColor);
+    sky.setColor3("uCloudColor", state.sky.cloudColor);
+    sky.setColor3("uCloudShadow", state.sky.cloudShadow);
+    sky.setFloat("uSunGlow", state.sky.sunGlow);
+    sky.setFloat("uSunDiscCos", state.sky.sunDiscCos);
+    sky.setFloat("uCloudAmount", state.sky.cloudAmount);
+    sky.setFloat("uStars", state.sky.stars);
+    sky.setFloat("uCloudSpeed", state.sky.cloudSpeed);
+
+    this.applyWater(state.water);
+    this.applyGlows(state.glows);
+  }
+
+  private applyWater(tint: WaterTint): void {
+    this.water?.setPalette(tint.albedo, tint.emissive, tint.envIntensity);
+  }
+
+  private applyGlows(glows: Record<GlowKey, GlowValue>): void {
+    for (const material of this.scene.materials) {
+      if (!material) continue;
+      const lower = material.name.toLowerCase();
+      let matched: GlowKey | null = null;
+      for (const key of GLOW_KEYS) {
+        if (lower.includes(key)) {
+          matched = key;
+          break;
+        }
+      }
+      if (!matched) continue;
+      const glow = glows[matched];
+      const target = material as EmissiveMaterial;
+      if (target.emissiveColor instanceof Color3) {
+        target.emissiveColor.copyFrom(glow.color);
+      } else {
+        target.emissiveColor = glow.color.clone();
+      }
+      if (typeof target.emissiveIntensity === "number") {
+        target.emissiveIntensity = glow.intensity;
+      }
+    }
+  }
+}

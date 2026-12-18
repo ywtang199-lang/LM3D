@@ -1,3 +1,4 @@
+import { isMoodMode, type MoodMode } from "../systems/atmosphere";
 import type { QualityLevel } from "../systems/quality";
 import type { Viewpoint } from "../world/layout";
 import { MinimapRenderer } from "./minimap";
@@ -7,6 +8,7 @@ export interface HudCallbacks {
   onRetry: () => void;
   onQualityToggle: () => void;
   onViewpoint: (id: string) => void;
+  onMoodSelect: (mode: MoodMode) => void;
 }
 
 export interface LiveStats {
@@ -30,11 +32,18 @@ function formatFps(n: number): string {
 const HUD_TEMPLATE = `
   <div class="hud" id="campus-hud" data-mode="fps">
     <div class="hud-top-left">
-      <div class="campus-badge glass">
-        <div class="badge-mark" aria-hidden="true">麓</div>
-        <div class="badge-text">
-          <div class="badge-title">麓山梅溪湖实验中学</div>
-          <div class="badge-sub">3D 校园漫游 · CAMPUS WALK</div>
+      <div class="top-badge-row">
+        <div class="campus-badge glass">
+          <div class="badge-mark" aria-hidden="true">麓</div>
+          <div class="badge-text">
+            <div class="badge-title">麓山梅溪湖实验中学</div>
+            <div class="badge-sub">3D 校园漫游 · CAMPUS WALK</div>
+          </div>
+        </div>
+        <div class="zone-badge glass" title="当前位置">
+          <span class="zone-dot" aria-hidden="true"></span>
+          <span class="zone-kicker">区域</span>
+          <span class="zone-value" id="zone-badge">主校门广场</span>
         </div>
       </div>
       <div class="stats-row glass">
@@ -43,6 +52,13 @@ const HUD_TEMPLATE = `
         <span class="stat"><span class="stat-label">三角面</span><span class="stat-value" id="stat-tris">--</span></span>
         <span class="stat-divider" aria-hidden="true"></span>
         <button id="btn-quality" class="btn-chip" type="button" title="切换画质 (Q)">画质 · 高</button>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <div class="mood-switch" role="group" aria-label="时段光影">
+          <button class="mood-pill" type="button" data-mood="morning" aria-pressed="true" title="晴朗上午 (T)">上午</button>
+          <button class="mood-pill" type="button" data-mood="sunset" aria-pressed="false" title="金色夕阳 (T)">夕阳</button>
+          <button class="mood-pill" type="button" data-mood="dusk" aria-pressed="false" title="校园黄昏 (T)">黄昏</button>
+        </div>
+        <kbd class="mood-key" title="切换时段 (T)">T</kbd>
       </div>
     </div>
 
@@ -70,7 +86,8 @@ const HUD_TEMPLATE = `
         <span><kbd>鼠标</kbd>视角</span><i>·</i>
         <span><kbd>Shift</kbd>奔跑</span><i>·</i>
         <span><kbd>Space</kbd>跳跃</span><i>·</i>
-        <span><kbd>ESC</kbd>释放</span><i>·</i>
+        <span><kbd>T</kbd>时段</span><i>·</i>
+        <span><kbd>H</kbd>界面</span><i>·</i>
         <span><kbd>1-7</kbd>观景点</span>
       </span>
       <span class="hint-group hint-free">
@@ -79,6 +96,8 @@ const HUD_TEMPLATE = `
         <span><kbd>Space</kbd>上升</span><i>·</i>
         <span><kbd>C</kbd>下降</span><i>·</i>
         <span><kbd>Shift</kbd>加速</span><i>·</i>
+        <span><kbd>T</kbd>时段</span><i>·</i>
+        <span><kbd>H</kbd>界面</span><i>·</i>
         <span><kbd>R</kbd>返回地面</span>
       </span>
     </div>
@@ -131,7 +150,9 @@ export class Hud {
   private readonly qualityBtn: HTMLButtonElement;
   private readonly fpsEl: HTMLElement;
   private readonly trisEl: HTMLElement;
+  private readonly zoneEl: HTMLElement;
   private readonly pillsEl: HTMLElement;
+  private readonly moodPills: HTMLButtonElement[];
   private readonly minimapPanel: HTMLElement;
   private readonly minimapToggleLabel: HTMLElement;
   private readonly minimapCanvas: HTMLCanvasElement;
@@ -139,7 +160,10 @@ export class Hud {
   private readonly minimap = new MinimapRenderer();
   private introVisible = true;
   private minimapOpen = true;
+  private hudVisible = true;
   private lockPromptVisible = false;
+  private currentMood: MoodMode = "morning";
+  private currentZone = "";
   private lastMinimapDraw = 0;
   private readonly callbacks: HudCallbacks;
 
@@ -164,7 +188,9 @@ export class Hud {
     this.qualityBtn = root.querySelector<HTMLButtonElement>("#btn-quality")!;
     this.fpsEl = root.querySelector<HTMLElement>("#stat-fps")!;
     this.trisEl = root.querySelector<HTMLElement>("#stat-tris")!;
+    this.zoneEl = root.querySelector<HTMLElement>("#zone-badge")!;
     this.pillsEl = root.querySelector<HTMLElement>("#viewpoint-pills")!;
+    this.moodPills = Array.from(root.querySelectorAll<HTMLButtonElement>(".mood-pill"));
     this.minimapPanel = root.querySelector<HTMLElement>("#minimap-panel")!;
     this.minimapToggleLabel = root.querySelector<HTMLElement>("#minimap-toggle-label")!;
     this.minimapCanvas = root.querySelector<HTMLCanvasElement>("#minimap-canvas")!;
@@ -201,8 +227,16 @@ export class Hud {
       (e.currentTarget as HTMLElement).blur();
       this.toggleMinimap();
     });
+    root.querySelector<HTMLElement>(".mood-switch")?.addEventListener("click", (e) => {
+      const target = (e.target as HTMLElement).closest<HTMLButtonElement>(".mood-pill");
+      if (!target) return;
+      const mode = target.dataset.mood;
+      target.blur();
+      if (isMoodMode(mode)) this.callbacks.onMoodSelect(mode);
+    });
 
     this.setQuality(initialQuality);
+    this.setMood(this.currentMood);
     window.setInterval(() => {
       const stats = getLiveStats();
       this.fpsEl.textContent = formatFps(stats.fps);
@@ -271,6 +305,36 @@ export class Hud {
     this.qualityBtn.textContent = `画质 · ${level === "high" ? "高" : "低"}`;
     this.qualityBtn.classList.toggle("is-low", level === "low");
     this.qualityBtn.title = `切换画质 (Q) · 当前：${level === "high" ? "高画质" : "低画质"}`;
+  }
+
+  setMood(mode: MoodMode): void {
+    this.currentMood = mode;
+    for (const pill of this.moodPills) {
+      const active = pill.dataset.mood === mode;
+      pill.classList.toggle("active", active);
+      pill.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  setZone(zone: string): void {
+    if (zone === this.currentZone) return;
+    this.currentZone = zone;
+    this.zoneEl.textContent = zone;
+  }
+
+  setHudVisible(visible: boolean): void {
+    if (visible === this.hudVisible) return;
+    this.hudVisible = visible;
+    this.root.classList.toggle("is-hidden", !visible);
+  }
+
+  isHudVisible(): boolean {
+    return this.hudVisible;
+  }
+
+  toggleHud(): boolean {
+    this.setHudVisible(!this.hudVisible);
+    return this.hudVisible;
   }
 
   setActiveViewpoint(id: string | null): void {

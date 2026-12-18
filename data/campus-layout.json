@@ -115,6 +115,20 @@
       "size": [4.2, 5.2, 3.1],
       "refs": ["corridor_pergola_walkway.webp"],
       "uncertain": ["按连廊照片左侧红砖小屋合理近似"]
+    },
+    "garbageStation": {
+      "id": "GARBAGE_STATION",
+      "center": [-101.0, 53.5],
+      "size": [8.6, 6.2, 3.5],
+      "refs": ["aerial_real_oblique.jpg"],
+      "uncertain": ["位于校园左上角（NW_COMPLEX 西南/跑道西北外侧），用户实景确认用途为垃圾站，尺寸按航拍近似"]
+    },
+    "rockeryPond": {
+      "id": "ROCKERY_POND",
+      "center": [82.0, -32.0],
+      "size": [22.0, 28.0],
+      "refs": ["aerial_topdown.jpg"],
+      "uncertain": ["用户实景确认东配楼南侧最后一片草地为假山配池塘，具体山石轮廓与水池曲线按园林常规比例近似"]
     }
   },
   "corridors": [

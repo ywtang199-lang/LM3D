@@ -318,6 +318,45 @@ function drawFence(ctx: CanvasRenderingContext2D): void {
   ctx.fillText("主校门", mapX((gate[0] + gate[1]) / 2), mapY(fence.minY) - 10);
 }
 
+function drawLandmarks(ctx: CanvasRenderingContext2D): void {
+  const landmarks = layoutJson.landmarks as Record<string, { center?: number[]; size?: number[] }>;
+  // East-south rockery & koi pond (假山配池塘)
+  if (landmarks.rockeryPond?.center && landmarks.rockeryPond?.size) {
+    const [rcx, rcy] = landmarks.rockeryPond.center;
+    const [rw, rd] = landmarks.rockeryPond.size;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(mapX(rcx), mapY(rcy), rw * 0.42 * SX, rd * 0.36 * SY, 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = "#6fa7c4";
+    ctx.fill();
+    ctx.strokeStyle = "#8a857b";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Rockery mound dot
+    ctx.beginPath();
+    ctx.arc(mapX(rcx + 2.8), mapY(rcy + 4.4), 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#777268";
+    ctx.fill();
+    ctx.fillStyle = "#2d3a46";
+    ctx.font = `600 11px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("假山池塘", mapX(rcx), mapY(rcy - 1.5));
+    ctx.restore();
+  }
+  // Top-left garbage station (垃圾站)
+  if (landmarks.garbageStation?.center && landmarks.garbageStation?.size) {
+    const [gx, gy] = landmarks.garbageStation.center;
+    const [gw, gd] = landmarks.garbageStation.size;
+    fillRoundRect(ctx, mapX(gx - gw / 2), mapY(gy + gd / 2), gw * SX, gd * SY, 2, "#8f6150");
+    ctx.fillStyle = "#4b382f";
+    ctx.font = `600 10px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("垃圾站", mapX(gx), mapY(gy - gd / 2) + 2);
+  }
+}
+
 function drawBuildings(ctx: CanvasRenderingContext2D): void {
   for (const building of buildingsJson.buildings) {
     const cx = building.center[0];
@@ -391,6 +430,7 @@ function buildBaseCanvas(): HTMLCanvasElement {
   drawTrack(ctx);
   drawBasketball(ctx);
   drawPond(ctx);
+  drawLandmarks(ctx);
   drawBuildings(ctx);
 
   const border = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78);

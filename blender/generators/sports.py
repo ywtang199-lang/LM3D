@@ -63,15 +63,36 @@ def build_sports_zone(
     # Subtle outer blue straight bumper on east & west sides
     mb_ground.add_box_bounds(cx - r_in - tw - aw, cx + r_in + tw + aw, cy - s_len * 0.5, cy + s_len * 0.5, -0.02, 0.022, mats["apron_blue"], 12.0)
 
+    mb_courts = MeshBuilder("GROUND_BASKETBALL", col, mat_list)
+    mb_hoops = MeshBuilder("COLLIDE_HOOPS_AND_LIGHTS", col, mat_list)
+    mb_nets = MeshBuilder("DECOR_SPORTS_DETAILS", col, mat_list)
+
+    # Football pitch corner flags + white team dugout benches (west touchline) + long-jump sandpit!
+    for (fx_c, fy_c) in [
+        (cx - pw * 0.45, cy - s_len * 0.46),
+        (cx + pw * 0.45, cy - s_len * 0.46),
+        (cx - pw * 0.45, cy + s_len * 0.46),
+        (cx + pw * 0.45, cy + s_len * 0.46),
+    ]:
+        mb_nets.add_cylinder((fx_c, fy_c, 0.72), 0.025, 0.02, 1.45, 6, mats["metal_white"])
+        mb_nets.add_box((fx_c + 0.22, fy_c, 1.28), (0.42, 0.02, 0.28), mats["rim_orange"], 1.0)
+    # Two team dugout shelters along West straight outside touchline
+    for dy_d in (-18.0, 12.0):
+        dx_d = cx - r_in - tw - 1.0
+        mb_nets.add_box((dx_d, cy + dy_d, 0.42), (1.3, 4.4, 0.14), mats["bleacher_blue"], 1.5)
+        mb_nets.add_box((dx_d - 0.6, cy + dy_d, 1.15), (0.10, 4.4, 2.2), mats["glass_rail"], 2.0)
+        mb_nets.add_box((dx_d - 0.1, cy + dy_d, 2.26), (1.35, 4.6, 0.12), mats["metal_white"], 1.5)
+    # Long-jump sandpit & white runway lane near SE track straight (subtle athletic detail!)
+    mb_ground.add_box((cx + r_in - 3.6, cy - 28.0, 0.046), (2.9, 8.5, 0.02), mats["sandpit"], 3.0)
+    mb_ground.add_box((cx + r_in - 3.6, cy - 12.0, 0.045), (1.2, 23.0, 0.018), mats["track_red"], 3.0)
+    mb_ground.add_box((cx + r_in - 3.6, cy - 23.5, 0.052), (1.2, 0.28, 0.02), mats["metal_white"], 1.0)
+
     # Basketball courts (2 North + 2 South split around center flagpole plaza)
     bb = layout["sports"]["basketballStrip"]
     bcx = float(bb["centerX"])
     bw = float(bb["width"])
     cl = float(bb["courtLength"])
     cw = float(bb["courtWidth"])
-    mb_courts = MeshBuilder("GROUND_BASKETBALL", col, mat_list)
-    mb_hoops = MeshBuilder("COLLIDE_HOOPS_AND_LIGHTS", col, mat_list)
-    mb_nets = MeshBuilder("DECOR_SPORTS_DETAILS", col, mat_list)
 
     for grp in bb["groups"]:
         y0, y1 = grp["yRange"]
@@ -90,12 +111,19 @@ def build_sports_zone(
                 arm_dir = -side
                 mb_hoops.add_box((bcx, base_y, 1.6), (0.24, 0.24, 3.2), mats["hoop_green"], 2.0)
                 mb_hoops.add_box((bcx, base_y + arm_dir * 0.65, 3.1), (0.18, 1.3, 0.18), mats["hoop_green"], 2.0)
-                # Tempered glass backboard + border
-                mb_nets.add_box((bcx, base_y + arm_dir * 1.25, 3.4), (1.82, 0.06, 1.08), mats["glass_rail"], 2.0)
-                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 2.88), (1.86, 0.08, 0.08), mats["metal_white"], 1.5)
-                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 3.92), (1.86, 0.08, 0.08), mats["metal_white"], 1.5)
-                # Orange rim
-                mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.52, 3.05), 0.24, 0.24, 0.06, 12, mats["rim_orange"], cap_ends=False)
+                # Tempered glass backboard with red shooter's target square + hoop net ring!
+                mb_nets.add_textured_panel_y(bcx - 0.92, bcx + 0.92, base_y + arm_dir * 1.28, 2.86, 3.94, mats["backboard"], facing="-Y" if side == 1 else "+Y")
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.24, 3.4), (1.84, 0.05, 1.08), mats["glass_rail"], 2.0)
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 2.86), (1.88, 0.08, 0.08), mats["metal_white"], 1.5)
+                mb_nets.add_box((bcx, base_y + arm_dir * 1.23, 3.94), (1.88, 0.08, 0.08), mats["metal_white"], 1.5)
+                # Orange rim + subtle white tapered net ring
+                mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.54, 3.05), 0.24, 0.24, 0.06, 12, mats["rim_orange"], cap_ends=False)
+                mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.54, 2.80), 0.14, 0.22, 0.44, 10, mats["goal_net"], cap_ends=False)
+        # Tall slim court floodlight poles along East edge of basketball strip (matches basketball_courts.jpg!)
+        for ly_c in (y0 + 2.0, 0.5 * (y0 + y1), y1 - 2.0):
+            mb_hoops.add_cylinder((bcx + bw * 0.5 + 0.9, ly_c, 4.6), 0.10, 0.06, 9.2, 6, mats["metal_white"])
+            mb_nets.add_box((bcx + bw * 0.5 + 0.55, ly_c, 9.15), (0.75, 0.28, 0.18), mats["metal_dark"], 1.0)
+            mb_nets.add_box((bcx + bw * 0.5 + 0.42, ly_c, 9.04), (0.58, 0.22, 0.08), mats["lamp_glow"], 1.0)
 
     objs.append(mb_ground.build())
     objs.append(mb_courts.build())
@@ -162,8 +190,17 @@ def build_sports_zone(
             sz = (s + 1) * 0.48
             mb_gs.add_box((sx, by_c, sz * 0.5), (0.98, bleach_len, sz), mats["concrete_dark"], 3.0)
             mb_gs.add_box((sx + 0.05, by_c, sz + 0.08), (0.76, bleach_len - 0.4, 0.16), mats["bleacher_blue"], 3.0)
-        # Side concrete stairs divider next to rostrum
+        # Side concrete stairs divider + silver metal handrails next to rostrum
         mb_gs.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.9), ph * 0.42), (pd - 0.4, 1.8, ph * 0.84), mats["concrete_dark"], 3.0)
+        mb_canopy.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.1), ph * 0.88 + 0.5), (pd - 0.4, 0.08, 0.95), mats["metal_white"], 1.5)
+        # Protective rear rail behind bleachers
+        mb_canopy.add_box((gx - pd * 0.5 - 1.8, by_c, steps * 0.48 + 0.6), (0.08, bleach_len, 1.15), mats["metal_dark"], 2.0)
+    # Flanking PA speaker line-array towers on North & South corners of rostrum (rostrum_canopy_front.webp!)
+    for side in (-1, 1):
+        sy_sp = gy + side * (pl * 0.5 + 0.95)
+        sx_sp = gx + pd * 0.5 + 0.55
+        mb_hoops.add_cylinder((sx_sp, sy_sp, ph + 1.25), 0.09, 0.07, 2.5, 6, mats["metal_white"])
+        mb_nets.add_box((sx_sp + 0.14, sy_sp, ph + 2.05), (0.42, 0.56, 1.25), mats["metal_dark"], 1.5)
 
     # Iconic Dual-Bay Arched White Tensile Fabric Canopy + curved steel ribs!
     for bay_side in (-1, 1):
@@ -187,9 +224,10 @@ def build_sports_zone(
         for px in (gx - pd * 0.36, gx + pd * 0.38):
             mb_canopy.add_cylinder((px, by_c - bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
             mb_canopy.add_cylinder((px, by_c + bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
-        # Curved truss arch ribs underneath fabric
+        # Curved truss arch ribs + diagonal cross-braces + hanging PA speaker boxes under canopy eaves!
         for rx_off in (-2.0, 0.5, 3.0):
             mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.25), (0.14, bay_w + 0.4, 0.18), mats["metal_white"], 2.0)
+        mb_canopy.add_box((gx + pd * 0.42, by_c + bay_side * (bay_w * 0.42), canopy_h - 1.05), (0.42, 0.46, 0.72), mats["metal_dark"], 1.5)
 
     # 3. Three-flagpole raised stone platform (facing West across football field!)
     fp = layout["sports"]["flagpoles"]
@@ -197,16 +235,24 @@ def build_sports_zone(
     fw, fd, fh = fp["platformSize"]
     mb_gs.add_box((fx, fy, fh * 0.5), (fw, fd, fh), mats["stone_light"], 3.0)
     mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.72, fd * 0.72, 0.28), mats["stone_light"], 3.0)
-    flag_mats = [mats["flag_blue"], mats["flag_red"], mats["flag_white"]]
+    flag_mats = [mats["flag_blue"], mats["flag_china"], mats["flag_white"]]
     for idx, (oy, h, fmat) in enumerate(zip((-2.6, 0.0, 2.6), fp["heights"], flag_mats)):
         mb_hoops.add_cylinder((fx, fy + oy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])
-        # Gold/white finial ball
         mb_nets.add_icosphere((fx, fy + oy, fh + h + 0.12), (0.13, 0.13, 0.13), 1, mats["stone_warm"])
-        # Fluttering stylized rectangular flag (slightly wavy via two segments)
-        fw_flag = 1.9 if idx == 1 else 1.55
-        fh_flag = 1.25 if idx == 1 else 1.05
-        mb_nets.add_box((fx - fw_flag * 0.28, fy + oy + 0.04, fh + h - fh_flag * 0.55), (fw_flag * 0.55, 0.04, fh_flag), fmat, 2.0, rot_z=0.10)
-        mb_nets.add_box((fx - fw_flag * 0.78, fy + oy - 0.05, fh + h - fh_flag * 0.58), (fw_flag * 0.5, 0.04, fh_flag), fmat, 2.0, rot_z=-0.16)
+        fw_flag = 2.05 if idx == 1 else 1.65
+        fh_flag = 1.35 if idx == 1 else 1.10
+        if idx == 1:
+            # Double-sided textured 5-star China flag waving cleanly West!
+            z_top = fh + h - 0.12
+            z_bot = z_top - fh_flag
+            mb_nets.add_textured_panel_y(fx - fw_flag, fx, fy + oy + 0.03, z_bot, z_top, fmat, facing="-Y")
+            mb_nets.add_textured_panel_y(fx - fw_flag, fx, fy + oy - 0.03, z_bot, z_top, fmat, facing="+Y")
+        else:
+            mb_nets.add_box((fx - fw_flag * 0.28, fy + oy + 0.04, fh + h - fh_flag * 0.55), (fw_flag * 0.55, 0.04, fh_flag), fmat, 2.0, rot_z=0.10)
+            mb_nets.add_box((fx - fw_flag * 0.78, fy + oy - 0.05, fh + h - fh_flag * 0.58), (fw_flag * 0.5, 0.04, fh_flag), fmat, 2.0, rot_z=-0.16)
+    # Stone corner bollard planters on flagpole platform
+    for (bx_f, by_f) in [(-fw * 0.42, -fd * 0.42), (fw * 0.42, -fd * 0.42), (-fw * 0.42, fd * 0.42), (fw * 0.42, fd * 0.42)]:
+        mb_gs.add_box((fx + bx_f, fy + by_f, fh + 0.36), (0.48, 0.48, 0.72), mats["stone_light"], 2.0)
 
     objs.append(mb_gs.build())
     objs.append(mb_hoops.build())

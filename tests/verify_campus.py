@@ -133,6 +133,49 @@ def main() -> int:
             page.screenshot(path=str(SHOTS_DIR / "game_pond_wings.png"))
             print("Saved game_pond_wings.png")
 
+            # 8b. User-requested landmarks: Rockery + Koi Pond (假山配池塘) & Garbage Station (垃圾站)
+            page.evaluate("() => window.__campusDebug.setCameraBlender([70.0, -45.5, 2.2], [84.5, -28.5, 1.6], true)")
+            wait_frames(10)
+            page.screenshot(path=str(SHOTS_DIR / "game_rockery_pond.png"))
+            print("Saved game_rockery_pond.png")
+
+            page.evaluate("() => window.__campusDebug.setCameraBlender([-92.0, 39.0, 2.0], [-101.0, 53.5, 1.8], true)")
+            wait_frames(10)
+            page.screenshot(path=str(SHOTS_DIR / "game_garbage_station.png"))
+            print("Saved game_garbage_station.png")
+
+            # 9. Golden Sunset & Blue-Hour Dusk atmosphere screenshots (if supported)
+            has_moods = page.evaluate("() => typeof window.__campusDebug.setMood === 'function'")
+            if has_moods:
+                page.evaluate("() => window.__campusDebug.setMood('sunset')")
+                page.evaluate("() => window.__campusDebug.setViewpoint('field')")
+                wait_frames(10)
+                page.screenshot(path=str(SHOTS_DIR / "game_sunset_field.png"))
+                print("Saved game_sunset_field.png")
+
+                page.evaluate("() => window.__campusDebug.setMood('dusk')")
+                page.evaluate("() => window.__campusDebug.setCameraBlender([4.5, -78.0, 1.8], [22.0, -22.0, 6.5], false)")
+                wait_frames(10)
+                page.screenshot(path=str(SHOTS_DIR / "game_dusk_pond.png"))
+                print("Saved game_dusk_pond.png")
+
+                page.evaluate("() => window.__campusDebug.setViewpoint('gate_front')")
+                wait_frames(10)
+                page.screenshot(path=str(SHOTS_DIR / "game_dusk_gate.png"))
+                print("Saved game_dusk_gate.png")
+
+                # 10. Clean HUD-hidden cinematic aerial in Golden Sunset
+                page.evaluate("() => window.__campusDebug.setMood('sunset')")
+                page.evaluate("() => window.__campusDebug.setViewpoint('aerial')")
+                page.evaluate("() => typeof window.__campusDebug.setHudVisible === 'function' && window.__campusDebug.setHudVisible(false)")
+                wait_frames(10)
+                page.screenshot(path=str(SHOTS_DIR / "game_sunset_aerial_clean.png"))
+                print("Saved game_sunset_aerial_clean.png")
+
+                page.evaluate("() => typeof window.__campusDebug.setHudVisible === 'function' && window.__campusDebug.setHudVisible(true)")
+                page.evaluate("() => window.__campusDebug.setMood('morning')")
+                wait_frames(6)
+
             # Functional tests: movement, collision, quality toggle, stats, bounds
             stats = page.evaluate("() => window.__campusDebug.getStats()")
             debug_err_count = page.evaluate("() => window.__campusDebug.getErrorCount()")
