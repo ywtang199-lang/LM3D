@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 
+const isSingle = process.env.SINGLE_FILE === "1";
+
 export default defineConfig({
   publicDir: "assets",
   base: "./",
@@ -13,8 +15,16 @@ export default defineConfig({
   },
   build: {
     target: "es2020",
-    outDir: "dist",
+    outDir: isSingle ? "dist-single" : "dist",
     emptyOutDir: true,
+    copyPublicDir: !isSingle,
     chunkSizeWarningLimit: 6000,
+    rollupOptions: isSingle
+      ? {
+          output: {
+            inlineDynamicImports: true,
+          },
+        }
+      : undefined,
   },
 });

@@ -283,12 +283,14 @@ export async function loadCampus(
   scene: Scene,
   onProgress?: ProgressReporter,
 ): Promise<CampusLoadResult> {
-  const rootUrl = `${import.meta.env.BASE_URL}models/`;
+  const inlineGlbUrl = (window as unknown as { __CAMPUS_INLINE_GLB_URL__?: string }).__CAMPUS_INLINE_GLB_URL__;
+  const rootUrl = inlineGlbUrl ? inlineGlbUrl : `${import.meta.env.BASE_URL}models/`;
+  const sceneFilename = inlineGlbUrl ? "" : "campus.glb";
   onProgress?.(0.04, "正在连接校园模型…");
 
   const container = await SceneLoader.LoadAssetContainerAsync(
     rootUrl,
-    "campus.glb",
+    sceneFilename,
     scene,
     (event: ISceneLoaderProgressEvent) => {
       const total = event.total || 0;
@@ -299,7 +301,7 @@ export async function loadCampus(
       } else {
         fraction = Math.min(0.9, 0.08 + loaded / 6_000_000);
       }
-      onProgress?.(Math.max(0.06, fraction), "正在下载校园模型…");
+      onProgress?.(Math.max(0.06, fraction), inlineGlbUrl ? "正在载入校园模型…" : "正在下载校园模型…");
     },
     ".glb",
   );
