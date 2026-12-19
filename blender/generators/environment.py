@@ -78,25 +78,25 @@ def build_environment(
 
     # Red-brick courtyard walkways between teaching wings B1..B6 with pale stone curb borders (supp_13.png!)
     for wy in (-45.5, -18.5, 6.5, 31.5, 57.5):
-        mb_gnd.add_box_bounds(18.0, 66.0, wy - 1.55, wy + 1.55, -0.01, 0.032, mats["paving_red"], 3.2)
-        mb_gnd.add_box_bounds(18.0, 66.0, wy - 1.72, wy - 1.55, -0.01, 0.046, mats["stone_light"], 2.5)
-        mb_gnd.add_box_bounds(18.0, 66.0, wy + 1.55, wy + 1.72, -0.01, 0.046, mats["stone_light"], 2.5)
-    # Diagonal garden paths inside West greenbelt strip
+        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.55, wy + 1.55, -0.01, 0.032, mats["paving_red"], 3.2)
+        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.72, wy - 1.55, -0.01, 0.046, mats["stone_light"], 2.5)
+        mb_gnd.add_box_bounds(24.0, 74.0, wy + 1.55, wy + 1.72, -0.01, 0.046, mats["stone_light"], 2.5)
+    # Diagonal garden paths inside West greenbelt strip (kept strictly west of the wide campus avenue!)
     for (py0, py1) in [(-46.0, -34.0), (-22.0, -10.0), (2.0, 14.0)]:
-        dx, dy = 15.0, py1 - py0
+        dx, dy = 12.0, py1 - py0
         ang = math.atan2(dy, dx)
         ln = math.hypot(dx, dy)
-        mb_gnd.add_box((6.5, 0.5 * (py0 + py1), 0.015), (ln, 2.2, 0.035), mats["paving_courtyard"], 4.0, rot_z=ang)
-    # Smooth plaza connector linking West track road, reflecting pond & B6 entrance walk
-    mb_gnd.add_box_bounds(-12.0, 16.0, -76.0, -50.0, -0.02, 0.020, mats["paving_courtyard"], 4.5)
+        mb_gnd.add_box((5.2, 0.5 * (py0 + py1), 0.015), (ln, 2.2, 0.035), mats["paving_courtyard"], 4.0, rot_z=ang)
+    # Smooth plaza connector linking West track road, reflecting pond & wide B6 entrance avenue
+    mb_gnd.add_box_bounds(-12.0, 24.0, -76.0, -50.0, -0.02, 0.020, mats["paving_courtyard"], 4.5)
 
     # Subtle white dashed lane markings on outer asphalt roads
-    for x in range(-175, 175, 16):
+    for x in range(-175, 185, 16):
         mb_gnd.add_box((x, -102.0, 0.02), (6.0, 0.25, 0.01), mats["road_line"], 2.0)
         mb_gnd.add_box((x, 104.0, 0.02), (6.0, 0.25, 0.01), mats["road_line"], 2.0)
     for y in range(-95, 95, 16):
         mb_gnd.add_box((-124.0, y, 0.02), (0.25, 6.0, 0.01), mats["road_line"], 2.0)
-        mb_gnd.add_box((120.0, y, 0.02), (0.25, 6.0, 0.01), mats["road_line"], 2.0)
+        mb_gnd.add_box((128.0, y, 0.02), (0.25, 6.0, 0.01), mats["road_line"], 2.0)
 
     objs.append(mb_gnd.build())
 
@@ -378,52 +378,52 @@ def build_environment(
         mb_trees.add_icosphere((tx - 0.25 * scale, ty + 0.82 * scale, h_trunk + 1.68 * scale), (1.10 * scale, 1.05 * scale, 0.88 * scale), 2, mats["foliage_a"], rot_z=rng.uniform(0, math.pi), smooth=True)
 
     tree_coords: list[tuple[float, float, float]] = []
-    # West greenbelt park trees (skip Morning Pond footprint at x∈[0,13], y∈[35,56]!)
+    # West greenbelt park trees (kept cleanly WEST of x=10.5 so the boulevard to teaching buildings is 9m+ wide!)
     for ty in range(-44, 34, 12):
-        tree_coords.append((rng.uniform(4.2, 8.8), ty + rng.uniform(-2.0, 2.0), rng.uniform(0.9, 1.25)))
-        if rng.random() > 0.35:
-            tree_coords.append((rng.uniform(9.5, 13.0), ty + rng.uniform(2.0, 5.0), rng.uniform(0.75, 1.05)))
-    # Lush grove framing Morning Pond (晨池) at far north of basketball courts
-    for (tx, ty, sc) in [(-1.5, 38.0, 1.05), (-1.2, 52.0, 1.15), (14.2, 42.0, 0.95), (14.0, 55.0, 1.05)]:
+        tree_coords.append((rng.uniform(3.2, 7.0), ty + rng.uniform(-2.0, 2.0), rng.uniform(0.9, 1.22)))
+        if rng.random() > 0.45:
+            tree_coords.append((rng.uniform(7.6, 10.2), ty + rng.uniform(2.0, 5.0), rng.uniform(0.72, 0.96)))
+    # Lush grove framing Morning Pond (晨池) at far north of basketball courts (kept clear of boulevard!)
+    for (tx, ty, sc) in [(-1.5, 38.0, 1.02), (-1.2, 52.0, 1.12), (9.8, 37.5, 0.88), (10.2, 54.0, 0.98)]:
         tree_coords.append((tx, ty, sc))
-    # Courtyard garden trees between teaching wings B1..B6
+    # Courtyard garden trees between teaching wings B1..B6 (shifted +8m East with buildings!)
     for cy_g in (-45.5, -18.5, 6.5, 31.5, 57.5):
-        for tx_g in (27.0, 36.5, 45.0, 53.0):
+        for tx_g in (35.0, 44.5, 53.0, 61.0):
             tree_coords.append((tx_g + rng.uniform(-1.2, 1.2), cy_g + rng.choice([-3.6, 3.6]), rng.uniform(0.72, 0.98)))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube clear!)
     for (tx, ty, sc) in [
-        (73.5, -19.0, 1.05), (92.0, -21.0, 1.15), (93.5, -43.0, 1.05), (74.0, -45.0, 0.95),
-        (13.8, -51.5, 0.92), (30.5, -75.8, 0.98), (44.0, -76.5, 1.05), (58.0, -76.0, 1.0), (74.0, -76.5, 1.12),
+        (81.5, -19.0, 1.05), (100.0, -21.0, 1.15), (101.5, -43.0, 1.05), (82.0, -45.0, 0.95),
+        (10.8, -52.5, 0.92), (38.5, -75.8, 0.98), (52.0, -76.5, 1.05), (66.0, -76.0, 1.0), (82.0, -76.5, 1.12),
         (-95.0, -78.0, 1.1), (-86.0, -84.0, 0.95), (-65.0, -85.0, 1.05), (-44.0, -85.0, 1.0),
     ]:
         tree_coords.append((tx, ty, sc))
     # Perimeter street trees
     for ty in range(-78, 82, 14):
-        tree_coords.append((101.0 + rng.uniform(-2.0, 2.5), ty, rng.uniform(0.95, 1.25)))
+        tree_coords.append((109.0 + rng.uniform(-2.0, 2.5), ty, rng.uniform(0.95, 1.25)))
         if not (46 <= ty <= 62):
             tree_coords.append((-107.0 + rng.uniform(-1.5, 1.5), ty, rng.uniform(0.95, 1.2)))
-    for tx in range(-100, 100, 18):
-        if not (-22 <= tx <= 32):
+    for tx in range(-100, 110, 18):
+        if not (-22 <= tx <= 38):
             tree_coords.append((tx, -93.0, rng.uniform(0.9, 1.15)))
         tree_coords.append((tx, 89.0, rng.uniform(0.95, 1.2)))
 
     for tx, ty, sc in tree_coords:
-        add_tree(tx, ty, sc, with_pit=(-2.5 <= tx <= 16.0 and -80.0 <= ty <= -50.0))
+        add_tree(tx, ty, sc, with_pit=(-2.5 <= tx <= 14.0 and -80.0 <= ty <= -50.0))
 
-    # Organic layered shrub beds across courtyards (replacing boxy cubes! supp_13.png)
+    # Organic layered shrub beds across courtyards (shifted +8m East with buildings!)
     for (hx, hy, sx) in [
-        (32.0, -49.5, 5.2), (47.0, -49.5, 4.8), (34.0, -22.5, 4.5), (48.0, -14.5, 4.5),
-        (34.0, 10.5, 4.6), (48.0, 27.5, 4.6), (5.0, -34.0, 3.8), (5.0, -6.0, 3.8), (5.0, 22.0, 4.0),
+        (40.0, -49.5, 5.2), (55.0, -49.5, 4.8), (42.0, -22.5, 4.5), (56.0, -14.5, 4.5),
+        (42.0, 10.5, 4.6), (56.0, 27.5, 4.6), (4.8, -34.0, 3.8), (4.8, -6.0, 3.8), (4.8, 22.0, 4.0),
     ]:
         _add_organic_shrub_bed(mb_trees, hx, hy, sx, rng, mats)
 
     objs.append(mb_trees.build())
 
-    # Double-arm curved street lamps & garden bollard lights
+    # Double-arm curved street lamps along edges (keeps center 9m boulevard completely clear!)
     for (lx, ly) in [
-        (16.0, -48.0), (16.0, -26.0), (16.0, -4.0), (16.0, 18.0), (16.0, 40.0),
+        (12.2, -48.0), (12.2, -26.0), (12.2, -4.0), (12.2, 18.0), (12.2, 40.0),
         (7.2, -70.0), (7.2, -55.0), (1.0, -36.0), (1.0, -10.0), (1.0, 18.0),
-        (67.0, -36.0), (67.0, -6.0), (67.0, 24.0), (67.0, 52.0),
+        (75.0, -36.0), (75.0, -6.0), (75.0, 24.0), (75.0, 52.0),
     ]:
         mb_decor.add_cylinder((lx, ly, 2.35), 0.085, 0.055, 4.7, 7, mats["metal_dark"])
         mb_decor.add_cylinder((lx, ly, 0.35), 0.16, 0.12, 0.7, 7, mats["metal_dark"])
@@ -431,15 +431,15 @@ def build_environment(
         mb_decor.add_box((lx - 0.56, ly, 4.62), (0.34, 0.22, 0.10), mats["lamp_glow"], 1.0)
         mb_decor.add_box((lx + 0.56, ly, 4.62), (0.34, 0.22, 0.10), mats["lamp_glow"], 1.0)
     for (blx, bly) in [
-        (25.0, -47.2), (33.0, -47.2), (41.0, -47.2), (49.0, -47.2),
-        (14.0, -58.0), (14.0, -66.0), (14.0, -34.0), (14.0, -20.0), (14.0, 6.0), (14.0, 30.0),
-        (75.0, -36.0), (88.0, -28.0),
+        (33.0, -47.2), (41.0, -47.2), (49.0, -47.2), (57.0, -47.2),
+        (11.8, -58.0), (11.8, -66.0), (11.8, -34.0), (11.8, -20.0), (11.8, 6.0), (11.8, 30.0),
+        (83.0, -36.0), (96.0, -28.0),
     ]:
         mb_decor.add_cylinder((blx, bly, 0.38), 0.075, 0.075, 0.76, 6, mats["metal_dark"])
         mb_decor.add_cylinder((blx, bly, 0.68), 0.082, 0.082, 0.14, 6, mats["lamp_glow"])
 
     # Campus Notice Boards (校园宣传栏)
-    for (nbx, nby, nrot) in [(10.2, -78.2, 0.0), (3.0, -22.5, math.pi * 0.5)]:
+    for (nbx, nby, nrot) in [(21.0, -75.8, 0.0), (3.0, -22.5, math.pi * 0.5)]:
         mb_decor.add_box((nbx, nby, 1.25), (3.4, 0.26, 1.9), mats["metal_dark"], 2.0, rot_z=nrot)
         mb_decor.add_box((nbx, nby, 2.28), (3.7, 0.55, 0.16), mats["brick_warm"], 2.0, rot_z=nrot)
         if nrot == 0.0:
@@ -447,8 +447,8 @@ def build_environment(
         else:
             mb_decor.add_textured_panel_x(nbx - 0.15, nby - 1.55, nby + 1.55, 0.42, 2.05, mats["notice_board"], facing="-X")
 
-    # Student bicycle parking shelter north of E_HALL (keeps Deer Garden completely clear!)
-    bp_x, bp_y = 84.0, 52.5
+    # Student bicycle parking shelter north of E_HALL (shifted +8m East!)
+    bp_x, bp_y = 92.0, 52.5
     mb_props_col.add_box((bp_x - 4.0, bp_y - 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
     mb_props_col.add_box((bp_x + 4.0, bp_y - 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
     mb_props_col.add_box((bp_x - 4.0, bp_y + 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
@@ -459,9 +459,9 @@ def build_environment(
         mb_decor.add_box((bp_x - 1.6, bp_y + by_k, 0.55), (1.3, 0.18, 0.85), mats["metal_dark"], 1.0)
         mb_decor.add_box((bp_x + 1.6, bp_y + by_k, 0.55), (1.3, 0.18, 0.85), mats["navy_accent"], 1.0)
 
-    # Courtyard benches + paired recycling trash bins
+    # Courtyard benches + paired recycling trash bins (clear of pergola pillars at x=26.46!)
     for (bx, by, rot) in [
-        (17.2, -52.5, 0.0), (17.2, -39.5, 0.0), (17.2, -16.5, 0.0), (17.2, 8.5, 0.0),
+        (23.4, -52.0, 0.0), (23.4, -39.5, 0.0), (23.4, -15.5, 0.0), (23.4, 9.2, 0.0),
         (7.5, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
     ]:
         mb_decor.add_box((bx, by, 0.46), (1.8, 0.55, 0.10), mats["wood_trim"], 1.5, rot_z=rot)

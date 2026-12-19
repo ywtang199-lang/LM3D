@@ -11,7 +11,7 @@ export interface MinimapState {
 const W = 480;
 const H = 400;
 const MAP_MIN_X = -117;
-const MAP_MAX_X = 112;
+const MAP_MAX_X = 120;
 const MAP_MIN_Y = -95;
 const MAP_MAX_Y = 96;
 const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
