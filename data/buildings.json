@@ -13,7 +13,7 @@
   "buildings": [
     {
       "id": "B6_SOUTH_MAIN",
-      "name": "南综合教学楼（临时名称）",
+      "name": "麓山楼（办公楼）",
       "type": "landmark_teaching",
       "center": [52.0, -62.0, 0.0],
       "size": [72.0, 16.0, 0.0],
@@ -23,6 +23,7 @@
       "windowBaysX": 14,
       "windowBaysY": 2,
       "portalFrameWest": true,
+      "verticalSign": "lushan_lou",
       "glassCubeWest": {
         "enabled": true,
         "width": 10.5,
@@ -36,12 +37,12 @@
       "entranceWest": true,
       "roofType": "flat_parapet_hvac",
       "material": "brickWarm",
-      "refs": ["main_gate_day.jpg", "main_gate_dusk.jpg", "teaching_wings_pond_day.jpg", "teaching_wings_pond_dusk.jpg", "aerial_real_oblique.jpg"],
-      "uncertain": ["具体楼名牌匾无法辨认", "东半段门窗排布依据航拍合理近似"]
+      "refs": ["supp_14.png", "supp_15.png", "main_gate_day.jpg", "main_gate_dusk.jpg", "teaching_wings_pond_day.jpg"],
+      "uncertain": ["据 supp_14.png 确认主楼名牌为“麓山楼”，东半段门窗排布合理近似"]
     },
     {
       "id": "B5_TEACHING",
-      "name": "教学楼四（临时名称）",
+      "name": "麓辩楼（教学楼）",
       "type": "teaching_wing",
       "center": [39.0, -31.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -51,6 +52,7 @@
       "windowBaysX": 9,
       "windowBaysY": 0,
       "portalFrameWest": true,
+      "verticalSign": "lubian_lou",
       "outerCorridorSouth": true,
       "entranceWest": true,
       "roofType": "flat_parapet_hvac",
@@ -60,7 +62,7 @@
     },
     {
       "id": "B4_TEACHING",
-      "name": "教学楼三（临时名称）",
+      "name": "麓学楼（教学楼）",
       "type": "teaching_wing",
       "center": [39.0, -6.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -70,6 +72,7 @@
       "windowBaysX": 9,
       "windowBaysY": 0,
       "portalFrameWest": true,
+      "verticalSign": "luxue_lou",
       "outerCorridorSouth": true,
       "entranceWest": true,
       "roofType": "flat_parapet_hvac",
@@ -79,7 +82,7 @@
     },
     {
       "id": "B3_TEACHING",
-      "name": "教学楼二（临时名称）",
+      "name": "麓问楼（教学楼）",
       "type": "teaching_wing",
       "center": [39.0, 19.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -89,6 +92,7 @@
       "windowBaysX": 9,
       "windowBaysY": 0,
       "portalFrameWest": true,
+      "verticalSign": "luwen_lou",
       "outerCorridorSouth": true,
       "entranceWest": true,
       "roofType": "flat_parapet_hvac",
@@ -136,18 +140,19 @@
     },
     {
       "id": "NW_COMPLEX",
-      "name": "艺体馆/综合活动楼（临时名称）",
+      "name": "艺体馆/食堂综合楼",
       "type": "folded_roof_hall",
-      "center": [-52.0, 74.0, 0.0],
-      "size": [68.0, 22.0, 0.0],
+      "center": [-52.0, 77.5, 1.1],
+      "size": [68.0, 20.5, 0.0],
+      "terraceHeight": 1.1,
       "rotationDeg": 0.0,
       "floors": 3,
       "floorHeight": 4.1,
       "roofType": "folded_metal",
       "ridgeHeights": [14.8, 10.6, 13.8, 10.2, 13.0],
       "material": "brickWarm",
-      "refs": ["field_view_north_buildings.webp", "field_turf_twilight.webp", "basketball_courts.jpg", "aerial_real_oblique.jpg"],
-      "uncertain": ["折面屋顶确切折点位置与北侧立面细节"]
+      "refs": ["field_view_north_buildings.webp", "field_turf_twilight.webp", "basketball_courts.jpg", "supp_08.png"],
+      "uncertain": ["按用户确认相对操场线后退并抬高 +1.1m 设挡土台基与踏步坡道"]
     },
     {
       "id": "E_HALL",

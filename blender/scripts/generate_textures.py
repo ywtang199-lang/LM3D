@@ -496,6 +496,104 @@ def make_curtain_wall_b6_texture(filename: str = "curtain_b6.png", w: int = 512,
     pil.save(OUT_DIR / filename, optimize=True)
 
 
+def make_motto_boulder_texture(filename: str = "motto_boulder.png", w: int = 768, h: int = 256) -> None:
+    """Pale grey mottled granite landscape boulder inscribed '学会生存 学会关心' in crisp blue (supp_02.gif)."""
+    rng = np.random.default_rng(101)
+    # Multi-scale granite mottling
+    low = np.array(
+        Image.fromarray(np.clip(rng.normal(0, 1, (16, 48)) * 35 + 188, 0, 255).astype(np.uint8)).resize((w, h), Image.BICUBIC),
+        dtype=np.float32,
+    )
+    img = np.zeros((h, w, 3), dtype=np.float32)
+    speck = rng.normal(0, 8.5, (h, w))
+    img[:, :, 0] = low + speck
+    img[:, :, 1] = low + 1 + speck
+    img[:, :, 2] = low + 2 + speck
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    text = "学会生存  学会关心"
+    f = load_calligraphy_font(74)
+    bbox = d.textbbox((0, 0), text, font=f)
+    tx = (w - (bbox[2] - bbox[0])) // 2
+    ty = (h - (bbox[3] - bbox[1])) // 2 - 4
+    d.text((tx + 2, ty + 2), text, font=f, fill=(235, 240, 245))
+    d.text((tx, ty), text, font=f, fill=(24, 72, 168))
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_vertical_building_plaque(filename: str, text: str, seed: int = 109, w: int = 128, h: int = 384) -> None:
+    """Vertical blue metallic building plaque on red-brick pier (supp_14.png / supp_15.png)."""
+    rng = np.random.default_rng(seed)
+    bg = np.full((h, w, 3), (170, 74, 52), dtype=np.float32) + rng.normal(0, 4.0, (h, w, 3))
+    pil = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    f = load_calligraphy_font(82)
+    for idx, ch in enumerate(text):
+        bbox = d.textbbox((0, 0), ch, font=f)
+        tw = bbox[2] - bbox[0]
+        tx = (w - tw) // 2
+        ty = 26 + idx * 114
+        d.text((tx + 3, ty + 3), ch, font=f, fill=(84, 34, 24))
+        d.text((tx, ty), ch, font=f, fill=(24, 62, 118))
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_lushan_lou_texture(filename: str = "lushan_lou.png", w: int = 128, h: int = 384) -> None:
+    make_vertical_building_plaque(filename, "麓山楼", seed=109, w=w, h=h)
+
+
+def make_shutter_door_texture(filename: str = "shutter_door.png", w: int = 256, h: int = 256) -> None:
+    """Horizontal ribbed metallic rolling shutter door for garbage station."""
+    img = np.full((h, w, 3), (134, 140, 146), dtype=np.float32)
+    for y in range(h):
+        rib = math.sin(y * (2 * math.pi / 12.0)) * 18.0
+        img[y, :] += rib
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(72, 78, 84), width=8)
+    d.rectangle([8, h - 22, w - 9, h - 8], fill=(96, 102, 108))
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_stone_fluted_texture(filename: str = "stone_fluted.png", size: int = 256) -> None:
+    """Vertical fluted cream-white precast panels on B6 white cube (supp_14.png)."""
+    img = np.full((size, size, 3), (232, 228, 218), dtype=np.float32)
+    for x in range(size):
+        flute = math.sin(x * (2 * math.pi / 16.0)) * 7.5
+        img[:, x] += flute
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    for y in (0, 128):
+        d.line([(0, y), (size, y)], fill=(202, 198, 188), width=2)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_corridor_gallery_texture(filename: str = "corridor_gallery.png", w: int = 512, h: int = 256) -> None:
+    """Bright white open-air corridor back wall with classroom door, blue transom & window (supp_16.png, supp_17.png)."""
+    pil = Image.new("RGB", (w, h), (232, 232, 228))
+    d = ImageDraw.Draw(pil)
+    # Dark slatted ceiling overhang strip
+    d.rectangle([0, 0, w, 34], fill=(64, 58, 56))
+    for lx in (56, 220, 384):
+        d.rectangle([lx, 12, lx + 72, 22], fill=(244, 248, 255))
+    # Pale tile dado band along lower wall
+    d.rectangle([0, h - 78, w, h], fill=(214, 212, 206))
+    d.line([(0, h - 78), (w, h - 78)], fill=(182, 180, 174), width=3)
+    # Brown wooden classroom door with upper glass window
+    d.rectangle([58, 72, 132, h], fill=(122, 62, 42), outline=(82, 40, 28), width=3)
+    d.rectangle([72, 92, 118, 152], fill=(42, 86, 128))
+    # Large classroom corridor blue window bay
+    d.rectangle([176, 86, 462, 186], fill=(38, 84, 126), outline=(52, 56, 62), width=5)
+    for mx in (270, 366):
+        d.line([(mx, 86), (mx, 186)], fill=(52, 56, 62), width=4)
+    # Small warm orange-wood student desk silhouettes tucked beside window wall (supp_16.png!)
+    for dx in (210, 310, 410):
+        d.rectangle([dx, 198, dx + 52, 210], fill=(208, 146, 72))
+        d.rectangle([dx + 6, 210, dx + 12, 248], fill=(116, 118, 122))
+        d.rectangle([dx + 40, 210, dx + 46, 248], fill=(116, 118, 122))
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
 def make_solar_panel_texture(filename: str = "solar_panel.png", size: int = 256) -> None:
     pil = Image.new("RGB", (size, size), (24, 40, 74))
     d = ImageDraw.Draw(pil)
@@ -530,6 +628,14 @@ def main() -> None:
     make_window_glass_texture("window_glass.png")
     make_curtain_wall_b6_texture("curtain_b6.png")
     make_solar_panel_texture("solar_panel.png")
+    make_motto_boulder_texture("motto_boulder.png")
+    make_lushan_lou_texture("lushan_lou.png")
+    make_vertical_building_plaque("lubian_lou.png", "麓辩楼", seed=111)
+    make_vertical_building_plaque("luxue_lou.png", "麓学楼", seed=113)
+    make_vertical_building_plaque("luwen_lou.png", "麓问楼", seed=115)
+    make_shutter_door_texture("shutter_door.png")
+    make_stone_fluted_texture("stone_fluted.png")
+    make_corridor_gallery_texture("corridor_gallery.png")
 
     files = list(OUT_DIR.glob("*.png"))
     total = sum(p.stat().st_size for p in files)

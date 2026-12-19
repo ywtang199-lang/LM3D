@@ -229,29 +229,28 @@ def build_sports_zone(
             mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.25), (0.14, bay_w + 0.4, 0.18), mats["metal_white"], 2.0)
         mb_canopy.add_box((gx + pd * 0.42, by_c + bay_side * (bay_w * 0.42), canopy_h - 1.05), (0.42, 0.46, 0.72), mats["metal_dark"], 1.5)
 
-    # 3. Three-flagpole raised stone platform (facing West across football field!)
+    # 3. Three-flagpole raised stone platform (directly behind South goal matching field_flagpoles_sunset.webp & user!)
     fp = layout["sports"]["flagpoles"]
     fx, fy = fp["center"]
     fw, fd, fh = fp["platformSize"]
     mb_gs.add_box((fx, fy, fh * 0.5), (fw, fd, fh), mats["stone_light"], 3.0)
-    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.72, fd * 0.72, 0.28), mats["stone_light"], 3.0)
+    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.80, fd * 0.72, 0.28), mats["stone_light"], 3.0)
     flag_mats = [mats["flag_blue"], mats["flag_china"], mats["flag_white"]]
-    for idx, (oy, h, fmat) in enumerate(zip((-2.6, 0.0, 2.6), fp["heights"], flag_mats)):
-        mb_hoops.add_cylinder((fx, fy + oy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])
-        mb_nets.add_icosphere((fx, fy + oy, fh + h + 0.12), (0.13, 0.13, 0.13), 1, mats["stone_warm"])
+    for idx, (ox, h, fmat) in enumerate(zip((-2.8, 0.0, 2.8), fp["heights"], flag_mats)):
+        mb_hoops.add_cylinder((fx + ox, fy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])
+        mb_nets.add_icosphere((fx + ox, fy, fh + h + 0.12), (0.13, 0.13, 0.13), 1, mats["stone_warm"])
         fw_flag = 2.05 if idx == 1 else 1.65
         fh_flag = 1.35 if idx == 1 else 1.10
         if idx == 1:
-            # Double-sided textured 5-star China flag waving cleanly West!
             z_top = fh + h - 0.12
             z_bot = z_top - fh_flag
-            mb_nets.add_textured_panel_y(fx - fw_flag, fx, fy + oy + 0.03, z_bot, z_top, fmat, facing="-Y")
-            mb_nets.add_textured_panel_y(fx - fw_flag, fx, fy + oy - 0.03, z_bot, z_top, fmat, facing="+Y")
+            mb_nets.add_textured_panel_y(fx + ox, fx + ox + fw_flag, fy + 0.03, z_bot, z_top, fmat, facing="+Y")
+            mb_nets.add_textured_panel_y(fx + ox, fx + ox + fw_flag, fy - 0.03, z_bot, z_top, fmat, facing="-Y")
         else:
-            mb_nets.add_box((fx - fw_flag * 0.28, fy + oy + 0.04, fh + h - fh_flag * 0.55), (fw_flag * 0.55, 0.04, fh_flag), fmat, 2.0, rot_z=0.10)
-            mb_nets.add_box((fx - fw_flag * 0.78, fy + oy - 0.05, fh + h - fh_flag * 0.58), (fw_flag * 0.5, 0.04, fh_flag), fmat, 2.0, rot_z=-0.16)
+            mb_nets.add_box((fx + ox + fw_flag * 0.28, fy + 0.04, fh + h - fh_flag * 0.55), (fw_flag * 0.55, 0.04, fh_flag), fmat, 2.0, rot_z=0.10)
+            mb_nets.add_box((fx + ox + fw_flag * 0.78, fy - 0.05, fh + h - fh_flag * 0.58), (fw_flag * 0.5, 0.04, fh_flag), fmat, 2.0, rot_z=-0.16)
     # Stone corner bollard planters on flagpole platform
-    for (bx_f, by_f) in [(-fw * 0.42, -fd * 0.42), (fw * 0.42, -fd * 0.42), (-fw * 0.42, fd * 0.42), (fw * 0.42, fd * 0.42)]:
+    for (bx_f, by_f) in [(-fw * 0.44, -fd * 0.40), (fw * 0.44, -fd * 0.40), (-fw * 0.44, fd * 0.40), (fw * 0.44, fd * 0.40)]:
         mb_gs.add_box((fx + bx_f, fy + by_f, fh + 0.36), (0.48, 0.48, 0.72), mats["stone_light"], 2.0)
 
     objs.append(mb_gs.build())

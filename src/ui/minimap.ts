@@ -17,10 +17,10 @@ const MAP_MAX_Y = 96;
 const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 
 const BUILDING_LABELS: Record<string, string> = {
-  B6_SOUTH_MAIN: "B6",
-  B5_TEACHING: "B5",
-  B4_TEACHING: "B4",
-  B3_TEACHING: "B3",
+  B6_SOUTH_MAIN: "麓山楼",
+  B5_TEACHING: "麓辩楼",
+  B4_TEACHING: "麓学楼",
+  B3_TEACHING: "麓问楼",
   B2_TEACHING: "B2",
   B1_NORTH_LONG: "B1",
   NW_COMPLEX: "艺体馆",
@@ -320,29 +320,37 @@ function drawFence(ctx: CanvasRenderingContext2D): void {
 
 function drawLandmarks(ctx: CanvasRenderingContext2D): void {
   const landmarks = layoutJson.landmarks as Record<string, { center?: number[]; size?: number[] }>;
-  // East-south rockery & koi pond (假山配池塘)
-  if (landmarks.rockeryPond?.center && landmarks.rockeryPond?.size) {
-    const [rcx, rcy] = landmarks.rockeryPond.center;
-    const [rw, rd] = landmarks.rockeryPond.size;
+  // Real Morning Pond / Sunken Rockery Pond (晨池) right of northernmost basketball court
+  if (landmarks.morningPond?.center && landmarks.morningPond?.size) {
+    const [mcx, mcy] = landmarks.morningPond.center;
+    const [mw, md] = landmarks.morningPond.size;
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(mapX(rcx), mapY(rcy), rw * 0.42 * SX, rd * 0.36 * SY, 0.15, 0, Math.PI * 2);
-    ctx.fillStyle = "#6fa7c4";
+    ctx.ellipse(mapX(mcx), mapY(mcy), mw * 0.42 * SX, md * 0.4 * SY, 0.12, 0, Math.PI * 2);
+    ctx.fillStyle = "#5f98b8";
     ctx.fill();
-    ctx.strokeStyle = "#8a857b";
+    ctx.strokeStyle = "#9d6248";
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    // Rockery mound dot
-    ctx.beginPath();
-    ctx.arc(mapX(rcx + 2.8), mapY(rcy + 4.4), 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#777268";
-    ctx.fill();
-    ctx.fillStyle = "#2d3a46";
+    ctx.fillStyle = "#1f2933";
+    ctx.font = `600 10px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("晨池", mapX(mcx), mapY(mcy));
+    ctx.restore();
+  }
+  // East-south Deer Pavilion Garden (鹿苑花园) — NO pond here!
+  if (landmarks.deerGarden?.center && landmarks.deerGarden?.size) {
+    const [dcx, dcy] = landmarks.deerGarden.center;
+    const [dw, dd] = landmarks.deerGarden.size;
+    fillRoundRect(ctx, mapX(dcx - dw * 0.45), mapY(dcy + dd * 0.45), dw * 0.9 * SX, dd * 0.9 * SY, 6, "#87ad6e");
+    // Tiny pavilion square marker
+    fillRoundRect(ctx, mapX(dcx - 0.8), mapY(dcy + 5.8), 10, 10, 2, "#593d2f");
+    ctx.fillStyle = "#2d3a28";
     ctx.font = `600 11px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("假山池塘", mapX(rcx), mapY(rcy - 1.5));
-    ctx.restore();
+    ctx.fillText("鹿苑花园", mapX(dcx), mapY(dcy - 2.5));
   }
   // Top-left garbage station (垃圾站)
   if (landmarks.garbageStation?.center && landmarks.garbageStation?.size) {
