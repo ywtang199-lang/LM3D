@@ -363,6 +363,20 @@ function drawLandmarks(ctx: CanvasRenderingContext2D): void {
     ctx.textBaseline = "top";
     ctx.fillText("垃圾站", mapX(gx), mapY(gy - gd / 2) + 2);
   }
+  // Dual bicycle sheds east of main gate sign wall (inside & outside campus fence)
+  const bikeSheds = (layoutJson.landmarks as Record<string, { inner?: { center: number[]; size: number[] }; outer?: { center: number[]; size: number[] } }>).bikeSheds;
+  if (bikeSheds?.inner && bikeSheds?.outer) {
+    for (const shed of [bikeSheds.inner, bikeSheds.outer]) {
+      const [sx, sy] = shed.center;
+      const [sw, sd] = shed.size;
+      fillRoundRect(ctx, mapX(sx - sw / 2), mapY(sy + sd / 2), sw * SX, sd * SY, 2, "#5b89a6");
+    }
+    ctx.fillStyle = "#2b4d63";
+    ctx.font = `600 10px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("单车棚", mapX(bikeSheds.inner.center[0]), mapY(bikeSheds.inner.center[1] + bikeSheds.inner.size[1] / 2) - 2);
+  }
 }
 
 function drawBuildings(ctx: CanvasRenderingContext2D): void {

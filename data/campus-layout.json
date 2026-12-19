@@ -145,6 +145,13 @@
       "size": [8.6, 0.72, 2.7],
       "refs": ["campus_brochure_collage.webp", "supp_07.png"],
       "uncertain": ["按用户确认移出 B1 寝室楼下，暂置于西南角外侧绿地边待进一步确认"]
+    },
+    "bikeSheds": {
+      "id": "BIKE_SHEDS",
+      "inner": { "center": [52.5, -85.4], "size": [26.0, 4.6, 2.75] },
+      "outer": { "center": [51.0, -92.1], "size": [22.0, 3.2, 2.55] },
+      "refs": [],
+      "uncertain": ["按用户反馈置于主校门牌匾东侧，围墙内外各设一处单车棚；长度与弧形顶棚细节为合理近似"]
     }
   },
   "corridors": [

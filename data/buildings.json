@@ -19,7 +19,8 @@
       "size": [72.0, 16.0, 0.0],
       "rotationDeg": 0.0,
       "floors": 5,
-      "floorHeight": 3.9,
+      "groundFloorHeight": 5.3,
+      "floorHeight": 3.65,
       "windowBaysX": 14,
       "windowBaysY": 2,
       "portalFrameWest": true,
@@ -28,7 +29,7 @@
         "enabled": true,
         "width": 10.5,
         "depth": 11.2,
-        "height": 15.8,
+        "height": 16.5,
         "protrudeX": 3.2,
         "offsetY": -1.8,
         "louverRoof": true

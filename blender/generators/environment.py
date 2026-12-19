@@ -8,43 +8,149 @@ import bpy
 from .common import MeshBuilder
 
 
-def _add_sika_deer(mb: MeshBuilder, x: float, y: float, z: float, yaw: float, lying: bool, mats: dict[str, bpy.types.Material]) -> None:
-    """Stylized orange-and-white-spotted sika deer sculpture (supp_01.webp!)."""
+def _add_sika_deer(
+    mb: MeshBuilder,
+    x: float,
+    y: float,
+    z: float,
+    yaw: float,
+    lying: bool,
+    mats: dict[str, bpy.types.Material],
+    scale: float = 1.0,
+    antlers: bool = True,
+) -> None:
+    """Sculpted stylized orange-and-white-spotted sika deer (supp_01.webp!) with curved neck, ears, tail & hooves."""
     cos_a, sin_a = math.cos(yaw), math.sin(yaw)
 
     def pt(lx: float, ly: float, lz: float) -> tuple[float, float, float]:
-        return (x + lx * cos_a - ly * sin_a, y + lx * sin_a + ly * cos_a, z + lz)
+        return (x + (lx * cos_a - ly * sin_a) * scale, y + (lx * sin_a + ly * cos_a) * scale, z + lz * scale)
 
-    body_z = 0.34 if lying else 0.76
-    mb.add_box(pt(0.0, 0.0, body_z), (0.98, 0.40, 0.36), mats["deer_orange"], 1.5, rot_z=yaw)
-    # White spot accents on flanks
-    for sx, sy, sz in [(-0.22, 0.20, 0.08), (0.14, 0.20, 0.05), (-0.06, -0.20, 0.06), (0.24, -0.20, 0.02)]:
-        mb.add_icosphere(pt(sx, sy, body_z + sz), (0.06, 0.03, 0.05), 1, mats["metal_white"], smooth=True)
-    # Neck & head
-    neck_z = body_z + (0.36 if lying else 0.42)
-    mb.add_box(pt(0.42, 0.0, neck_z), (0.20, 0.18, 0.56), mats["deer_orange"], 1.5, rot_z=yaw, rot_y=0.25)
-    head_z = neck_z + 0.28
-    mb.add_box(pt(0.56, 0.0, head_z), (0.36, 0.18, 0.20), mats["deer_orange"], 1.5, rot_z=yaw)
-    # Antlers
-    for sy in (-0.08, 0.08):
-        mb.add_cylinder(pt(0.52, sy, head_z + 0.24), 0.022, 0.015, 0.34, 5, mats["stone_warm"], rot_x=sy * 2.4)
-    # Legs
+    def sz(sx: float, sy: float, sz_: float) -> tuple[float, float, float]:
+        return (sx * scale, sy * scale, sz_ * scale)
+
+    body_z = 0.30 if lying else 0.78
+    # Rounded torso + chest + haunches for organic sculpted silhouette
+    mb.add_icosphere(pt(0.0, 0.0, body_z), sz(0.56, 0.25, 0.24), 2, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(0.28, 0.0, body_z + 0.03), sz(0.28, 0.23, 0.23), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(-0.30, 0.0, body_z + 0.02), sz(0.29, 0.24, 0.22), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    # Soft white belly/tail accent
+    mb.add_icosphere(pt(-0.56, 0.0, body_z + 0.04), sz(0.09, 0.08, 0.12), 1, mats["metal_white"], rot_z=yaw, smooth=True)
+    # Crisp clusters of white sika spots along both flanks
+    for sx, sy, sz_ in [
+        (-0.26, 0.21, 0.09), (-0.08, 0.23, 0.11), (0.10, 0.22, 0.08), (0.24, 0.19, 0.06),
+        (-0.18, 0.22, -0.01), (0.04, 0.23, -0.02),
+        (-0.26, -0.21, 0.09), (-0.08, -0.23, 0.11), (0.10, -0.22, 0.08), (0.24, -0.19, 0.06),
+        (-0.18, -0.22, -0.01), (0.04, -0.23, -0.02),
+    ]:
+        mb.add_icosphere(pt(sx, sy, body_z + sz_), sz(0.045, 0.024, 0.038), 1, mats["metal_white"], smooth=True)
+    # Graceful tapered neck, sculpted snout & alert ears
+    neck_z = body_z + (0.34 if lying else 0.39)
+    mb.add_cylinder(pt(0.42, 0.0, neck_z), 0.11 * scale, 0.078 * scale, 0.54 * scale, 7, mats["deer_orange"], rot_z=yaw, rot_y=0.34)
+    head_z = neck_z + 0.26
+    mb.add_icosphere(pt(0.56, 0.0, head_z), sz(0.18, 0.10, 0.11), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(0.69, 0.0, head_z - 0.04), sz(0.09, 0.065, 0.068), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(0.76, 0.0, head_z - 0.04), sz(0.028, 0.030, 0.028), 1, mats["couplet_black"], smooth=True)
+    # Ears
+    for sy in (-0.085, 0.085):
+        mb.add_icosphere(pt(0.48, sy, head_z + 0.11), sz(0.04, 0.065, 0.09), 1, mats["deer_orange"], rot_z=yaw + (0.25 if sy > 0 else -0.25), smooth=True)
+    # Branched multi-prong antlers (buck)
+    if antlers:
+        for sy in (-0.075, 0.075):
+            mb.add_cylinder(pt(0.50, sy, head_z + 0.24), 0.020 * scale, 0.011 * scale, 0.34 * scale, 5, mats["stone_warm"], rot_z=yaw, rot_x=sy * 3.0, rot_y=-0.15)
+            mb.add_cylinder(pt(0.55, sy * 1.45, head_z + 0.28), 0.012 * scale, 0.008 * scale, 0.16 * scale, 5, mats["stone_warm"], rot_z=yaw, rot_x=sy * 4.2, rot_y=0.35)
+    # Slender tapered legs & dark hooves (standing or gracefully folded tucked legs!)
     if not lying:
-        for lx, ly in [(-0.34, -0.14), (-0.34, 0.14), (0.34, -0.14), (0.34, 0.14)]:
-            mb.add_cylinder(pt(lx, ly, 0.36), 0.05, 0.038, 0.72, 6, mats["deer_orange"])
+        for lx, ly in [(-0.34, -0.14), (-0.34, 0.14), (0.34, -0.13), (0.34, 0.13)]:
+            mb.add_cylinder(pt(lx, ly, 0.38), 0.044 * scale, 0.032 * scale, 0.76 * scale, 6, mats["deer_orange"])
+            mb.add_cylinder(pt(lx, ly, 0.04), 0.038 * scale, 0.034 * scale, 0.08 * scale, 6, mats["couplet_black"])
+    else:
+        for lx, ly in [(0.32, -0.18), (0.32, 0.18), (-0.28, -0.20), (-0.28, 0.20)]:
+            mb.add_box(pt(lx, ly, 0.10), sz(0.32, 0.08, 0.10), mats["deer_orange"], 1.0, rot_z=yaw + (0.25 if ly > 0 else -0.25))
 
 
-def _add_organic_shrub_bed(mb: MeshBuilder, x: float, y: float, length_x: float, rng: random.Random, mats: dict[str, bpy.types.Material]) -> None:
-    """Natural layered purple loropetalum + green mound + pink blossom bed (replaces boxy green cubes!)."""
-    palette = [mats["shrub"], mats["loropetalum"], mats["foliage_b"], mats["shrub"]]
-    n = max(3, int(round(length_x / 1.15)))
+def _add_organic_shrub_bed(
+    mb: MeshBuilder,
+    x: float,
+    y: float,
+    length_x: float,
+    rng: random.Random,
+    mats: dict[str, bpy.types.Material],
+    rich: bool = False,
+) -> None:
+    """Natural layered purple loropetalum + emerald/chartreuse mounds + pink/gold blossom clusters."""
+    palette = [mats["shrub"], mats["foliage_a"], mats["loropetalum"], mats["foliage_b"], mats["shrub"]]
+    n = max(4, int(round(length_x / (0.85 if rich else 1.15))))
     for i in range(n):
-        ox = -length_x * 0.45 + i * (length_x * 0.9 / max(1, n - 1))
-        oy = rng.uniform(-0.28, 0.28)
+        t = i / max(1, n - 1)
+        ox = -length_x * 0.46 + t * length_x * 0.92
+        oy = rng.uniform(-0.38 if rich else -0.28, 0.38 if rich else 0.28)
         m = mats["loropetalum"] if i % 3 == 1 else rng.choice(palette)
-        mb.add_icosphere((x + ox, y + oy, rng.uniform(0.32, 0.48)), (rng.uniform(0.62, 0.95), rng.uniform(0.55, 0.85), rng.uniform(0.38, 0.56)), 1, m, smooth=True)
-        if rng.random() > 0.55:
-            mb.add_icosphere((x + ox + 0.15, y + oy, 0.66), (0.28, 0.26, 0.18), 1, mats["blossom_pink"], smooth=True)
+        r_xy = rng.uniform(0.54, 0.88)
+        r_z = rng.uniform(0.34, 0.62 if rich else 0.54)
+        mb.add_icosphere((x + ox, y + oy, r_z * 0.72), (r_xy, r_xy * rng.uniform(0.8, 1.1), r_z), 1, m, smooth=True)
+        # Layered smaller upper leaf clusters so silhouette breaks up organically
+        if rich:
+            mb.add_icosphere((x + ox + rng.uniform(-0.22, 0.22), y + oy + rng.uniform(-0.2, 0.2), r_z * 1.12),
+                             (r_xy * 0.55, r_xy * 0.52, r_z * 0.52), 1, rng.choice(palette), smooth=True)
+        if rng.random() > (0.35 if rich else 0.55):
+            bm = mats["blossom_gold"] if (rich and rng.random() > 0.52) else mats["blossom_pink"]
+            for _ in range(3 if rich else 1):
+                mb.add_icosphere((x + ox + rng.uniform(-0.28, 0.28), y + oy + rng.uniform(-0.22, 0.22), r_z * 1.12),
+                                 (0.14, 0.13, 0.10), 1, bm, smooth=True)
+
+
+def _add_bike_shed(
+    mb_col: MeshBuilder,
+    mb_decor: MeshBuilder,
+    cx: float,
+    cy: float,
+    length_x: float,
+    depth_y: float,
+    height: float,
+    mats: dict[str, bpy.types.Material],
+) -> None:
+    """Modern steel-and-translucent-polycarbonate campus bicycle shelter with parked bikes."""
+    # Concrete base pad
+    mb_decor.add_box((cx, cy, 0.03), (length_x + 0.8, depth_y + 0.6, 0.08), mats["paving_courtyard"], 3.5)
+    n_bays = max(3, int(round(length_x / 4.2)))
+    x0 = cx - length_x * 0.5
+    dx = length_x / n_bays
+    hy = depth_y * 0.42
+    # Steel columns + curved/sloped roof ribs
+    for i in range(n_bays + 1):
+        px = x0 + i * dx
+        for sy, ph in ((-hy, height - 0.16), (hy, height + 0.18)):
+            mb_col.add_box((px, cy + sy, ph * 0.5), (0.14, 0.14, ph), mats["metal_dark"], 1.5)
+            mb_decor.add_box((px, cy + sy, 0.08), (0.28, 0.28, 0.06), mats["concrete_dark"], 1.0)
+        # Sloped roof rafter beam spanning front-to-back
+        mb_decor.add_box((px, cy, height + 0.02), (0.10, depth_y + 0.35, 0.12), mats["metal_dark"], 1.5, rot_x=0.09)
+    # Longitudinal purlins & crisp white fascia trims
+    mb_decor.add_box((cx, cy - hy - 0.18, height - 0.14), (length_x + 0.5, 0.10, 0.16), mats["metal_white"], 2.5)
+    mb_decor.add_box((cx, cy + hy + 0.18, height + 0.20), (length_x + 0.5, 0.10, 0.16), mats["metal_white"], 2.5)
+    mb_decor.add_box((cx, cy, height + 0.05), (length_x + 0.4, 0.08, 0.08), mats["metal_dark"], 2.0)
+    # Translucent tinted polycarbonate canopy roof
+    mb_decor.add_box((cx, cy, height + 0.10), (length_x + 0.45, depth_y + 0.48, 0.08), mats["glass_rail"], 4.0, rot_x=0.09)
+    # Low ground steel wheel-holder rail + neat rows of parked stylized bicycles
+    mb_decor.add_box((cx, cy + hy * 0.38, 0.14), (length_x - 0.8, 0.12, 0.14), mats["metal_dark"], 2.0)
+    bike_colors = [mats["navy_accent"], mats["metal_dark"], mats["metal_white"], mats["rim_orange"], mats["brick_dark"]]
+    n_bikes = int((length_x - 1.4) / 1.05)
+    bx_start = cx - (n_bikes - 1) * 0.525
+    for k in range(n_bikes):
+        bx = bx_start + k * 1.05
+        if (k * 7) % 5 == 2:
+            continue  # leave realistic occasional empty slots!
+        bm = bike_colors[k % len(bike_colors)]
+        tilt = 0.08 if k % 2 == 0 else -0.06
+        # Two wheels
+        mb_decor.add_cylinder((bx, cy - 0.52, 0.33), 0.30, 0.30, 0.055, 10, mats["metal_dark"], rot_y=math.pi * 0.5)
+        mb_decor.add_cylinder((bx, cy + 0.54, 0.33), 0.30, 0.30, 0.055, 10, mats["metal_dark"], rot_y=math.pi * 0.5)
+        # Frame bar, front fork, seat tube, rear stays, seat & handlebar (grounded cleanly on wheels!)
+        mb_decor.add_box((bx, cy + 0.01, 0.62), (0.05, 0.72, 0.06), bm, 1.0, rot_y=tilt)
+        mb_decor.add_box((bx, cy + 0.44, 0.60), (0.05, 0.05, 0.58), bm, 1.0, rot_x=0.22)
+        mb_decor.add_box((bx, cy - 0.18, 0.58), (0.05, 0.05, 0.54), bm, 1.0, rot_x=-0.18)
+        mb_decor.add_box((bx, cy - 0.36, 0.48), (0.04, 0.04, 0.42), bm, 1.0, rot_x=0.68)
+        mb_decor.add_box((bx, cy + 0.38, 0.88), (0.48, 0.05, 0.04), mats["metal_dark"], 1.0)
+        mb_decor.add_box((bx, cy - 0.24, 0.84), (0.14, 0.22, 0.06), mats["couplet_black"], 1.0)
 
 
 def build_environment(
@@ -188,46 +294,124 @@ def build_environment(
         _add_organic_shrub_bed(mb_decor, mcx - 4.2, mcy - 7.5, 4.0, rng_mp, mats)
         _add_organic_shrub_bed(mb_decor, mcx + 3.2, mcy + 7.2, 4.2, rng_mp, mats)
 
-    # 2d. East-South REAL Garden: Deer Pavilion Garden "鹿苑花园" (supp_01.webp, supp_03.gif, replacing old pond!)
+    # 2d. East-South REAL Garden: Refined 3D Sculpted "鹿苑花园" (supp_01.webp, supp_03.gif!)
     dg = layout["landmarks"].get("deerGarden")
     if dg:
         dcx, dcy = dg["center"]
-        # Winding pale-stone garden walkway + stepping stones across lush lawn
-        for k in range(10):
-            t = k / 9.0
-            px = dcx - 8.5 + t * 17.5
-            py = dcy - 9.0 + math.sin(t * math.pi * 1.15) * 6.5 + t * 8.0
-            mb_decor.add_box((px, py, 0.03), (2.2, 1.6, 0.05), mats["paving_courtyard"], 2.5, rot_z=0.35 * math.cos(t * math.pi))
-        for sx, sy in [(dcx - 1.2, dcy - 6.8), (dcx + 0.2, dcy - 5.8), (dcx + 1.6, dcy - 5.1), (dcx + 2.8, dcy - 4.2)]:
-            mb_decor.add_cylinder((sx, sy, 0.03), 0.36, 0.34, 0.05, 8, mats["concrete_dark"])
-        # Square hipped dark-wood-shingle Pavilion "鹿苑凉亭" (supp_01.webp & supp_03.gif!)
-        pvx, pvy = dcx + 1.2, dcy + 3.5
-        mb_props_col.add_box((pvx, pvy, 0.14), (4.6, 4.6, 0.28), mats["stone_light"], 2.5)
-        for ox, oy in [(-1.75, -1.75), (1.75, -1.75), (-1.75, 1.75), (1.75, 1.75)]:
-            mb_props_col.add_box((pvx + ox, pvy + oy, 1.52), (0.44, 0.44, 2.56), mats["stone_light"], 2.0)
-            # Subtle black-gold vertical couplet plaques on south pillars (supp_03.gif!)
-            if oy < 0:
-                mb_decor.add_box((pvx + ox, pvy + oy - 0.24, 1.58), (0.18, 0.04, 1.28), mats["couplet_black"], 1.0)
-        # Built-in stone bench rails inside pavilion
-        mb_props_col.add_box((pvx, pvy + 1.65, 0.56), (3.1, 0.50, 0.44), mats["stone_light"], 2.0)
-        mb_props_col.add_box((pvx - 1.65, pvy, 0.56), (0.50, 2.8, 0.44), mats["stone_light"], 2.0)
-        # Dark wooden eaves ring & hipped pyramid roof (4 layered tiers for crisp architectural bevel!)
-        mb_decor.add_box((pvx, pvy, 2.86), (4.4, 4.4, 0.28), mats["pavilion_roof"], 2.5)
-        mb_decor.add_cylinder((pvx, pvy, 3.65), 3.65, 0.18, 1.38, 4, mats["pavilion_roof"], rot_z=math.pi * 0.25)
-        # 3 sculpted orange-and-white-spotted sika deer on garden lawn (supp_01.webp!)
-        _add_sika_deer(mb_decor, dcx - 1.6, dcy - 2.6, 0.0, 0.45, lying=False, mats=mats)
-        _add_sika_deer(mb_decor, dcx - 4.0, dcy - 1.2, 0.0, -0.55, lying=True, mats=mats)
-        _add_sika_deer(mb_decor, dcx + 3.2, dcy - 2.0, 0.0, 2.35, lying=True, mats=mats)
-        # Layered purple loropetalum, red maple & blooming garden mounds (supp_01.webp & supp_03.gif!)
         rng_dg = random.Random(707)
-        _add_organic_shrub_bed(mb_decor, dcx - 5.2, dcy + 1.8, 5.2, rng_dg, mats)
-        _add_organic_shrub_bed(mb_decor, dcx + 5.8, dcy + 2.2, 4.4, rng_dg, mats)
-        _add_organic_shrub_bed(mb_decor, dcx - 4.0, dcy - 6.8, 5.6, rng_dg, mats)
-        _add_organic_shrub_bed(mb_decor, dcx + 4.8, dcy - 6.4, 4.8, rng_dg, mats)
-        # Delicate red Japanese maple accents beside pavilion
-        for (mx_r, my_r) in [(pvx + 3.4, pvy - 0.8), (pvx - 3.6, pvy - 2.4)]:
-            mb_decor.add_cylinder((mx_r, my_r, 1.1), 0.08, 0.05, 2.2, 6, mats["bark"])
-            mb_decor.add_icosphere((mx_r, my_r, 2.5), (1.1, 1.0, 0.72), 1, mats["maple_red"], smooth=True)
+        # Gentle 3D rolling grassy berms / terrain mounds flanking borders (kept clear of curved stone walkway!)
+        for (bx_m, by_m, rx_m, ry_m, rz_m) in [
+            (dcx - 4.8, dcy + 4.2, 4.6, 3.6, 0.62),
+            (dcx + 6.2, dcy + 3.2, 4.4, 4.2, 0.68),
+            (dcx + 5.6, dcy - 7.8, 4.8, 3.2, 0.56),
+            (dcx - 1.8, dcy - 9.2, 4.2, 2.4, 0.44),
+        ]:
+            mb_decor.add_icosphere((bx_m, by_m, -0.10), (rx_m, ry_m, rz_m), 2, mats["lawn"], smooth=True)
+        # Embedded pale-grey & moss landscape garden boulders nesting on berm slopes
+        for (rx_b, ry_b, rz_b, s_b, rkey) in [
+            (dcx - 3.6, dcy + 1.2, 0.28, (0.85, 0.68, 0.45), "rock_grey"),
+            (dcx - 2.9, dcy + 0.6, 0.20, (0.55, 0.48, 0.32), "rock_warm"),
+            (dcx + 4.8, dcy - 0.8, 0.32, (0.95, 0.72, 0.52), "rock_grey"),
+            (dcx + 5.6, dcy - 1.4, 0.22, (0.62, 0.52, 0.36), "rock_moss"),
+            (dcx - 4.6, dcy - 4.8, 0.28, (0.88, 0.62, 0.46), "rock_warm"),
+            (dcx + 2.4, dcy - 6.6, 0.24, (0.72, 0.56, 0.40), "rock_grey"),
+        ]:
+            mb_decor.add_icosphere((rx_b, ry_b, rz_b), s_b, 1, mats[rkey], rot_z=rng_dg.uniform(0, math.pi), smooth=False)
+
+        # Continuous smooth curved pale-stone garden walkway with stone edging curbs!
+        n_path = 18
+        for k in range(n_path):
+            t = k / (n_path - 1)
+            px = dcx - 9.2 + t * 19.2
+            py = dcy - 9.2 + math.sin(t * math.pi * 1.1) * 5.6 + t * 11.2
+            t_next = min(1.0, t + 0.05)
+            nx_p = dcx - 9.2 + t_next * 19.2
+            ny_p = dcy - 9.2 + math.sin(t_next * math.pi * 1.1) * 5.6 + t_next * 11.2
+            ang = math.atan2(ny_p - py, nx_p - px)
+            mb_decor.add_box((px, py, 0.08), (1.75, 1.55, 0.14), mats["paving_courtyard"], 2.2, rot_z=ang)
+            # Crisp flanking pale granite curbs
+            nx_n, ny_n = -math.sin(ang) * 0.84, math.cos(ang) * 0.84
+            mb_decor.add_box((px + nx_n, py + ny_n, 0.105), (1.78, 0.14, 0.17), mats["stone_light"], 1.8, rot_z=ang)
+            mb_decor.add_box((px - nx_n, py - ny_n, 0.105), (1.78, 0.14, 0.17), mats["stone_light"], 1.8, rot_z=ang)
+        # Organic circular river-stone stepping stones curving into the deer lawn
+        for sx, sy, sr in [
+            (dcx - 2.6, dcy - 6.4, 0.36), (dcx - 1.3, dcy - 5.6, 0.32), (dcx + 0.0, dcy - 5.0, 0.38),
+            (dcx + 1.4, dcy - 4.5, 0.34), (dcx + 2.7, dcy - 3.8, 0.36), (dcx + 3.9, dcy - 2.8, 0.32),
+        ]:
+            mb_decor.add_cylinder((sx, sy, 0.05), sr + 0.03, sr, 0.09, 10, mats["rock_grey"])
+
+        # Upgraded multi-tiered slatted-wood Pavilion "鹿苑凉亭" (supp_01.webp & supp_03.gif!)
+        pvx, pvy = dcx + 1.2, dcy + 4.0
+        # Two-tier stone base plinth + decorative south approach stairs
+        mb_props_col.add_box((pvx, pvy, 0.10), (5.3, 5.3, 0.20), mats["concrete_dark"], 2.8)
+        mb_props_col.add_box((pvx, pvy, 0.24), (4.6, 4.6, 0.24), mats["stone_light"], 2.5)
+        mb_props_col.add_box((pvx, pvy - 2.55, 0.12), (2.4, 0.72, 0.22), mats["stone_light"], 2.0)
+        # Four banded pale-stone pillars with base plinths, capitals & black-gold couplets (楹联!)
+        for ox, oy in [(-1.75, -1.75), (1.75, -1.75), (-1.75, 1.75), (1.75, 1.75)]:
+            mb_props_col.add_box((pvx + ox, pvy + oy, 0.45), (0.62, 0.62, 0.22), mats["stone_warm"], 1.5)
+            mb_props_col.add_box((pvx + ox, pvy + oy, 1.66), (0.44, 0.44, 2.38), mats["stone_light"], 2.0)
+            mb_decor.add_box((pvx + ox, pvy + oy, 1.66), (0.48, 0.48, 0.08), mats["stone_warm"], 1.5)
+            mb_decor.add_box((pvx + ox, pvy + oy, 2.78), (0.58, 0.58, 0.16), mats["stone_warm"], 1.5)
+            if oy < 0:
+                mb_decor.add_box((pvx + ox, pvy + oy - 0.24, 1.68), (0.20, 0.04, 1.32), mats["couplet_black"], 1.0)
+                mb_decor.add_box((pvx + ox, pvy + oy - 0.26, 1.68), (0.14, 0.02, 1.18), mats["blossom_gold"], 1.0)
+        # Built-in stone & slatted wood benches inside pavilion
+        mb_props_col.add_box((pvx, pvy + 1.65, 0.62), (3.1, 0.52, 0.40), mats["stone_light"], 2.0)
+        mb_decor.add_box((pvx, pvy + 1.65, 0.84), (3.15, 0.56, 0.07), mats["wood_trim"], 1.8)
+        mb_props_col.add_box((pvx - 1.65, pvy, 0.62), (0.52, 2.8, 0.40), mats["stone_light"], 2.0)
+        mb_decor.add_box((pvx - 1.65, pvy, 0.84), (0.56, 2.85, 0.07), mats["wood_trim"], 1.8)
+        # Horizontal front pavilion signboard lintel ("鹿苑") + rich eaves beam frame
+        mb_decor.add_box((pvx, pvy, 2.98), (4.45, 4.45, 0.28), mats["pavilion_roof"], 2.5)
+        mb_decor.add_box((pvx, pvy - 2.02, 2.84), (1.35, 0.10, 0.46), mats["couplet_black"], 1.2)
+        mb_decor.add_box((pvx, pvy - 2.06, 2.84), (1.18, 0.04, 0.34), mats["blossom_gold"], 1.0)
+        # 8-step slatted dark-wood hipped roof (matches ribbed shingle texture in supp_01.webp!) + finial
+        for tier in range(8):
+            t = tier / 7.0
+            span_r = 5.55 * (1.0 - t * 0.88)
+            zt = 3.16 + tier * 0.20
+            mb_decor.add_box((pvx, pvy, zt), (span_r, span_r, 0.16), mats["pavilion_roof"], 2.5)
+            mb_decor.add_box((pvx, pvy, zt + 0.09), (span_r - 0.14, span_r - 0.14, 0.06), mats["wood_trim"], 2.5)
+        # Diagonal corner hip ridges + sculpted bronze/stone roof finial
+        for ang_h in (math.pi * 0.25, math.pi * 0.75, -math.pi * 0.25, -math.pi * 0.75):
+            mb_decor.add_box((pvx + math.cos(ang_h) * 1.9, pvy + math.sin(ang_h) * 1.9, 3.85), (3.85, 0.13, 0.14), mats["couplet_black"], 2.0, rot_z=ang_h, rot_y=0.38)
+        mb_decor.add_cylinder((pvx, pvy, 4.78), 0.26, 0.12, 0.32, 8, mats["blossom_gold"])
+        mb_decor.add_icosphere((pvx, pvy, 5.02), (0.14, 0.14, 0.16), 1, mats["blossom_gold"], smooth=True)
+
+        # Two traditional stone garden lanterns (石灯笼) flanking meadow & pavilion!
+        for (slx, sly) in [(dcx - 2.6, dcy - 3.6), (dcx + 4.4, dcy + 1.2)]:
+            mb_decor.add_cylinder((slx, sly, 0.14), 0.34, 0.28, 0.28, 6, mats["rock_grey"])
+            mb_decor.add_cylinder((slx, sly, 0.56), 0.14, 0.12, 0.58, 6, mats["stone_light"])
+            mb_decor.add_box((slx, sly, 0.96), (0.34, 0.34, 0.26), mats["lamp_glow"], 1.0)
+            mb_decor.add_cylinder((slx, sly, 1.18), 0.42, 0.08, 0.24, 6, mats["rock_grey"])
+
+        # 3 sculpted organic sika deer grouped cleanly on the lush central deer meadow (clear of stone walkway!)
+        _add_sika_deer(mb_decor, dcx - 0.6, dcy - 3.8, 0.0, 0.62, lying=False, mats=mats, scale=1.08, antlers=True)
+        _add_sika_deer(mb_decor, dcx + 1.6, dcy - 4.8, 0.0, -0.52, lying=True, mats=mats, scale=0.98, antlers=False)
+        _add_sika_deer(mb_decor, dcx + 3.4, dcy - 3.2, 0.0, 2.38, lying=False, mats=mats, scale=0.78, antlers=False)
+
+        # Rich layered loropetalum, emerald/chartreuse bush drifts, pink & gold blossoms (zero lonely egg blobs!)
+        for (sx_b, sy_b, sl_b) in [
+            (dcx - 5.4, dcy + 2.4, 5.4), (dcx - 4.2, dcy + 4.6, 4.4),
+            (dcx + 6.0, dcy + 2.6, 5.2), (dcx + 5.8, dcy - 0.6, 4.0),
+            (dcx - 4.0, dcy - 7.0, 6.2), (dcx + 4.8, dcy - 6.8, 5.6),
+            (dcx - 0.8, dcy - 8.2, 4.0),
+        ]:
+            _add_organic_shrub_bed(mb_decor, sx_b, sy_b, sl_b, rng_dg, mats, rich=True)
+
+        # Sculpted multi-branched Japanese red maples (红枫) with layered airy crimson canopy pads (supp_01.webp!)
+        for (mx_r, my_r, sc_m) in [(pvx + 3.8, pvy - 0.6, 1.08), (pvx - 3.9, pvy - 2.2, 0.96), (pvx + 4.8, pvy + 2.4, 0.85)]:
+            mb_decor.add_cylinder((mx_r, my_r, 0.95 * sc_m), 0.11 * sc_m, 0.07 * sc_m, 1.9 * sc_m, 6, mats["bark"], rot_y=0.14)
+            mb_decor.add_cylinder((mx_r + 0.35 * sc_m, my_r + 0.18 * sc_m, 1.85 * sc_m), 0.055 * sc_m, 0.03 * sc_m, 1.05 * sc_m, 5, mats["bark"], rot_y=0.58, rot_z=0.4)
+            mb_decor.add_cylinder((mx_r - 0.38 * sc_m, my_r - 0.16 * sc_m, 1.72 * sc_m), 0.05 * sc_m, 0.028 * sc_m, 0.98 * sc_m, 5, mats["bark"], rot_y=-0.52, rot_z=-0.3)
+            for (ox_f, oy_f, oz_f, rx_f, ry_f, rz_f, fm) in [
+                (0.0, 0.0, 2.38, 1.25, 1.15, 0.42, "maple_red"),
+                (0.68, 0.32, 2.08, 0.86, 0.78, 0.34, "maple_red"),
+                (-0.62, -0.28, 2.15, 0.82, 0.74, 0.32, "loropetalum"),
+                (0.22, -0.58, 2.62, 0.72, 0.66, 0.28, "maple_red"),
+                (-0.28, 0.55, 2.52, 0.68, 0.62, 0.26, "blossom_pink"),
+            ]:
+                mb_decor.add_icosphere((mx_r + ox_f * sc_m, my_r + oy_f * sc_m, oz_f * sc_m),
+                                       (rx_f * sc_m, ry_f * sc_m, rz_f * sc_m), 2, mats[fm], rot_z=rng_dg.uniform(0, math.pi), smooth=True)
 
     objs.append(mb_pond_rim.build())
     objs.append(mb_water.build())
@@ -403,7 +587,7 @@ def build_environment(
         if not (46 <= ty <= 62):
             tree_coords.append((-107.0 + rng.uniform(-1.5, 1.5), ty, rng.uniform(0.95, 1.2)))
     for tx in range(-100, 110, 18):
-        if not (-22 <= tx <= 38):
+        if not (-22 <= tx <= 68):
             tree_coords.append((tx, -93.0, rng.uniform(0.9, 1.15)))
         tree_coords.append((tx, 89.0, rng.uniform(0.95, 1.2)))
 
@@ -447,17 +631,17 @@ def build_environment(
         else:
             mb_decor.add_textured_panel_x(nbx - 0.15, nby - 1.55, nby + 1.55, 0.42, 2.05, mats["notice_board"], facing="-X")
 
-    # Student bicycle parking shelter north of E_HALL (shifted +8m East!)
-    bp_x, bp_y = 92.0, 52.5
-    mb_props_col.add_box((bp_x - 4.0, bp_y - 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
-    mb_props_col.add_box((bp_x + 4.0, bp_y - 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
-    mb_props_col.add_box((bp_x - 4.0, bp_y + 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
-    mb_props_col.add_box((bp_x + 4.0, bp_y + 5.5, 1.3), (0.20, 0.20, 2.6), mats["metal_dark"], 1.0)
+    # Dual Bicycle Parking Sheds EAST of main gate sign wall — BOTH inside & outside campus fence!
+    bs_cfg = layout["landmarks"].get("bikeSheds")
+    if bs_cfg:
+        inner = bs_cfg["inner"]
+        outer = bs_cfg["outer"]
+        _add_bike_shed(mb_props_col, mb_decor, inner["center"][0], inner["center"][1], inner["size"][0], inner["size"][1], inner["size"][2], mats)
+        _add_bike_shed(mb_props_col, mb_decor, outer["center"][0], outer["center"][1], outer["size"][0], outer["size"][1], outer["size"][2], mats)
+        # Paved access paths linking inner bike shed to south plaza & 麓山楼 south front
+        mb_decor.add_box_bounds(24.0, inner["center"][0] - inner["size"][0] * 0.5, -86.6, -83.8, -0.01, 0.024, mats["paving_courtyard"], 3.5)
+        mb_decor.add_box_bounds(inner["center"][0] - 1.8, inner["center"][0] + 1.8, inner["center"][1] + inner["size"][1] * 0.5, -70.0, -0.01, 0.024, mats["paving_courtyard"], 3.5)
     objs.append(mb_props_col.build())
-    mb_decor.add_box((bp_x, bp_y, 2.75), (9.2, 12.2, 0.18), mats["roof_dark"], 4.0, rot_y=0.06)
-    for by_k in range(-4, 5, 2):
-        mb_decor.add_box((bp_x - 1.6, bp_y + by_k, 0.55), (1.3, 0.18, 0.85), mats["metal_dark"], 1.0)
-        mb_decor.add_box((bp_x + 1.6, bp_y + by_k, 0.55), (1.3, 0.18, 0.85), mats["navy_accent"], 1.0)
 
     # Courtyard benches + paired recycling trash bins (clear of pergola pillars at x=26.46!)
     for (bx, by, rot) in [
