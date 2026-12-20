@@ -124,21 +124,21 @@
     {
       "id": "B1_NORTH_LONG",
       "name": "寝室楼",
-      "type": "teaching_wing",
+      "type": "dormitory",
       "center": [56.0, 72.0, 0.0],
       "size": [64.0, 15.0, 0.0],
       "rotationDeg": 0.0,
       "floors": 6,
       "floorHeight": 3.55,
-      "windowBaysX": 13,
+      "windowBaysX": 12,
       "windowBaysY": 0,
-      "portalFrameWest": true,
-      "outerCorridorSouth": true,
+      "portalFrameWest": false,
+      "outerCorridorSouth": false,
       "entranceSouth": true,
-      "roofType": "flat_parapet_hvac",
-      "material": "brickDark",
+      "roofType": "dorm_solar_parapet",
+      "material": "brickWarm",
       "refs": ["field_view_north_buildings.webp", "aerial_real_oblique.jpg", "aerial_topdown.jpg", "aerial_render_overview.jpg"],
-      "uncertain": ["用户已确认为寝室楼并补充标准四人间木质双层床内饰照片；层数据实景校正为 6 层"]
+      "uncertain": ["用户已确认为寝室楼并指出其外观与教学楼不同；按实景鸟瞰与寝室阳台照重制为 6 层独立内凹阳台住宅立面（无巨型西门框、屋顶太阳能热水器阵列）"]
     },
     {
       "id": "NW_COMPLEX",

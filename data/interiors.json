@@ -33,9 +33,9 @@
       "bounds": { "minX": 351.8, "maxX": 378.2, "minY": 249.8, "maxY": 270.2 },
       "enterPos": [363.2, 252.2, 0.0],
       "enterLookAt": [361.5, 266.0, 1.6],
-      "exteriorDoor": [-46.0, 64.6, 1.10],
-      "exteriorReturnPos": [-46.0, 64.0, 1.10],
-      "exteriorReturnLookAt": [-46.0, 77.5, 3.5],
+      "exteriorDoor": [-44.0, 64.6, 1.10],
+      "exteriorReturnPos": [-44.0, 64.0, 1.10],
+      "exteriorReturnLookAt": [-44.0, 77.5, 3.5],
       "triggerRadius": 7.5,
       "lighting": {
         "hemiIntensity": 1.15,

@@ -159,6 +159,36 @@ def _add_west_entrance_lobby(
     mb.add_box_bounds(x_wall - 1.45, x_wall - 0.75, y_center - hw * 0.72, y_center + hw * 0.72, cz + door_h + 0.17, cz + door_h + 0.22, mats["lamp_glow"], 1.0)
 
 
+def _add_south_glass_door(
+    mb: MeshBuilder,
+    x_center: float,
+    y_wall: float,
+    z_base: float,
+    door_w: float,
+    door_h: float,
+    mats: dict[str, bpy.types.Material],
+    add_header_light: bool = True,
+) -> None:
+    """Create a recessed South-facing (-Y) double-leaf glass entrance door with stone threshold & handles."""
+    hw = door_w * 0.5
+    # Low stone landing step threshold
+    mb.add_box_bounds(x_center - hw - 0.30, x_center + hw + 0.30, y_wall - 0.65, y_wall + 0.04, z_base - 0.04, z_base + 0.08, mats["stone_light"], 2.2)
+    # Dark aluminum portal surround jambs & header
+    mb.add_box_bounds(x_center - hw - 0.18, x_center - hw, y_wall - 0.28, y_wall + 0.04, z_base + 0.06, z_base + door_h + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(x_center + hw, x_center + hw + 0.18, y_wall - 0.28, y_wall + 0.04, z_base + 0.06, z_base + door_h + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(x_center - hw - 0.18, x_center + hw + 0.18, y_wall - 0.28, y_wall + 0.04, z_base + door_h - 0.12, z_base + door_h + 0.14, mats["metal_dark"], 1.5)
+    # Glazed double door leaves + central mullion + transom
+    mb.add_box_bounds(x_center - hw, x_center + hw, y_wall - 0.12, y_wall - 0.02, z_base + 0.08, z_base + door_h - 0.12, mats["glass_blue"], 2.4)
+    mb.add_box_bounds(x_center - 0.045, x_center + 0.045, y_wall - 0.17, y_wall - 0.01, z_base + 0.08, z_base + door_h - 0.12, mats["metal_dark"], 1.0)
+    z_tr = z_base + min(2.38, door_h * 0.74)
+    mb.add_box_bounds(x_center - hw, x_center + hw, y_wall - 0.17, y_wall - 0.01, z_tr - 0.04, z_tr + 0.04, mats["metal_dark"], 1.0)
+    # Twin vertical stainless push/pull handles
+    for hx in (x_center - 0.20, x_center + 0.20):
+        mb.add_box_bounds(hx - 0.03, hx + 0.03, y_wall - 0.25, y_wall - 0.18, z_base + 0.96, z_base + 1.62, mats["stone_light"], 1.0)
+    if add_header_light:
+        mb.add_box_bounds(x_center - hw * 0.65, x_center + hw * 0.65, y_wall - 0.40, y_wall - 0.14, z_base + door_h + 0.06, z_base + door_h + 0.13, mats["lamp_glow"], 1.0)
+
+
 def build_teaching_building(
     cfg: dict[str, Any],
     defaults: dict[str, Any],
@@ -437,6 +467,148 @@ def build_teaching_building(
     return [mb_solid.build()]
 
 
+def build_dorm_building(
+    cfg: dict[str, Any],
+    defaults: dict[str, Any],
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    """Build B1_NORTH_LONG (寝室楼): distinct 6-story residential dormitory with private recessed balconies & solar roof."""
+    bid = cfg["id"]
+    cx, cy, cz = cfg["center"]
+    w, d, _ = cfg["size"]
+    floors = int(cfg.get("floors", 6))
+    fh = float(cfg.get("floorHeight", 3.55))
+    parapet_h = 1.25
+    total_h = floors * fh
+    x0, x1 = cx - w * 0.5, cx + w * 0.5
+    y0, y1 = cy - d * 0.5, cy + d * 0.5
+    wall_mat = mats["brick_warm"]
+    trim_mat = mats["stone_light"]
+
+    mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
+
+    # Ground plinth & clean main masonry mass (NO giant cantilevered teaching-wing west portal frame!)
+    mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y1 + 0.18, cz - 0.35, cz + 0.26, mats["concrete_dark"], 4.0)
+    mb.add_box_bounds(x0, x1, y0, y1, cz + 0.26, cz + total_h, wall_mat, 4.2)
+
+    # Distinct light-stone horizontal waist band between 1F base and 2F–6F residential balconies
+    mb.add_box_bounds(x0 - 0.22, x1 + 0.22, y0 - 0.24, y1 + 0.24, cz + fh - 0.16, cz + fh + 0.14, trim_mat, 3.8)
+    # Subtle pale-stone corner vertical pilasters framing dorm block cleanly
+    for px in (x0 - 0.08, x1 - 0.32):
+        mb.add_box_bounds(px, px + 0.40, y0 - 0.12, y0 + 0.28, cz + 0.26, cz + total_h, trim_mat, 3.5)
+        mb.add_box_bounds(px, px + 0.40, y1 - 0.28, y1 + 0.12, cz + 0.26, cz + total_h, trim_mat, 3.5)
+
+    # 12 individual recessed residential dorm room balconies on Floors 2–6 South facade (aerial_real_oblique.jpg!)
+    bays = int(cfg.get("windowBaysX", 12))
+    bx_start = x0 + 2.8
+    bx_end = x1 - 2.8
+    bay_w = (bx_end - bx_start) / max(bays, 1)
+
+    for f in range(floors):
+        zf = cz + f * fh
+        if f == 0:
+            # Ground-floor base: crisp residential casement windows flanking the central dorm lobby entrance
+            for i in range(bays):
+                xc = bx_start + (i + 0.5) * bay_w
+                if abs(xc - cx) < 3.6:
+                    continue
+                _add_recessed_window_y(mb, xc, y0, zf + 0.95, min(2.4, bay_w * 0.56), 1.85, -1, mats)
+            # Central wide dormitory lobby entrance on South face (matching exteriorDoor [56, 63, 0]!)
+            mb.add_box_bounds(cx - 4.4, cx + 4.4, y0 - 2.55, y0, cz, cz + 0.18, trim_mat, 3.0)
+            mb.add_box_bounds(cx - 4.0, cx + 4.0, y0 - 1.85, y0, cz + 0.18, cz + 0.34, trim_mat, 3.0)
+            mb.add_box_bounds(cx - 4.6, cx + 4.6, y0 - 2.45, y0 + 0.04, cz + 3.42, cz + 3.76, mats["metal_dark"], 2.8)
+            mb.add_box_bounds(cx - 4.2, cx - 3.85, y0 - 2.25, y0 - 1.90, cz + 0.34, cz + 3.42, trim_mat, 2.0)
+            mb.add_box_bounds(cx + 3.85, cx + 4.2, y0 - 2.25, y0 - 1.90, cz + 0.34, cz + 3.42, trim_mat, 2.0)
+            mb.add_box_bounds(cx - 1.9, cx + 1.9, y0 - 1.60, y0 - 0.85, cz + 3.36, cz + 3.42, mats["lamp_glow"], 1.0)
+            _add_south_glass_door(mb, cx, y0, cz + 0.26, door_w=4.2, door_h=3.0, mats=mats, add_header_light=False)
+        else:
+            # Private recessed student balconies (cream walls, sliding glass balcony door, dark-metal railing!)
+            bal_y0 = y0 - 1.08
+            for i in range(bays):
+                b0 = bx_start + i * bay_w
+                b1 = b0 + bay_w
+                xc = 0.5 * (b0 + b1)
+                # Pale-cream inner balcony back panel so bays pop brightly like real dormitory facade
+                mb.add_box_bounds(b0 + 0.22, b1 - 0.22, y0 - 0.06, y0 + 0.02, zf + 0.14, zf + fh - 0.16, mats["stone_warm"], 3.0)
+                # Dark-aluminum sliding balcony glass door (matches uploaded_media_1_1797735972996.jpg!)
+                dw_h = min(1.22, bay_w * 0.30)
+                # Bright reflective blue glass pane proudly visible inside 4-sided dark aluminum frame!
+                mb.add_box_bounds(xc - dw_h, xc + dw_h, y0 - 0.145, y0 - 0.05, zf + 0.18, zf + 2.46, mats["glass_blue"], 2.0)
+                # Slim 4-sided outer frame jambs, header, central mullion & upper transom
+                mb.add_box_bounds(xc - dw_h - 0.08, xc - dw_h, y0 - 0.175, y0 - 0.04, zf + 0.16, zf + 2.54, mats["metal_dark"], 1.5)
+                mb.add_box_bounds(xc + dw_h, xc + dw_h + 0.08, y0 - 0.175, y0 - 0.04, zf + 0.16, zf + 2.54, mats["metal_dark"], 1.5)
+                mb.add_box_bounds(xc - dw_h - 0.08, xc + dw_h + 0.08, y0 - 0.175, y0 - 0.04, zf + 2.46, zf + 2.54, mats["metal_dark"], 1.5)
+                mb.add_box_bounds(xc - 0.035, xc + 0.035, y0 - 0.175, y0 - 0.04, zf + 0.18, zf + 2.46, mats["metal_dark"], 1.0)
+                mb.add_box_bounds(xc - dw_h, xc + dw_h, y0 - 0.175, y0 - 0.04, zf + 1.96, zf + 2.04, mats["metal_dark"], 1.0)
+                # Subtle royal-blue dorm curtain glimpsed inside balcony door edge (cleanly visible!)
+                if (i * 3 + f) % 2 == 0:
+                    mb.add_box_bounds(xc - dw_h + 0.06, xc - dw_h + 0.42, y0 - 0.155, y0 - 0.145, zf + 0.22, zf + 1.96, mats["int_curtain_navy"], 1.0)
+                # Cantilevered balcony deck slab + bright stone soffit
+                mb.add_box_bounds(b0 + 0.10, b1 - 0.10, bal_y0, y0, zf - 0.12, zf + 0.14, trim_mat, 3.0)
+                # Open vertical-picket dark-metal balcony guardrail (matching dorm balcony photo!)
+                mb.add_box_bounds(b0 + 0.18, b1 - 0.18, bal_y0 + 0.03, bal_y0 + 0.10, zf + 1.06, zf + 1.13, mats["metal_dark"], 1.5)
+                mb.add_box_bounds(b0 + 0.18, b1 - 0.18, bal_y0 + 0.04, bal_y0 + 0.09, zf + 0.16, zf + 0.22, mats["metal_dark"], 1.2)
+                for kp in range(7):
+                    xp_b = b0 + 0.36 + kp * ((bay_w - 0.72) / 6.0)
+                    mb.add_box_bounds(xp_b - 0.02, xp_b + 0.02, bal_y0 + 0.05, bal_y0 + 0.08, zf + 0.22, zf + 1.06, mats["metal_dark"], 1.0)
+                # Compact white AC outdoor unit tucked neatly on alternating balcony corners
+                if (i + f) % 2 == 1:
+                    mb.add_box((b1 - 0.56, y0 - 0.42, zf + 0.48), (0.58, 0.34, 0.52), mats["metal_white"], 1.2)
+                    mb.add_box((b1 - 0.56, y0 - 0.60, zf + 0.48), (0.34, 0.04, 0.34), mats["metal_dark"], 1.0)
+
+        # North facade: rhythmic paired dormitory casement windows + sills + AC boxes
+        for i in range(bays):
+            xc = bx_start + (i + 0.5) * bay_w
+            _add_recessed_window_y(mb, xc, y1, zf + 1.02, min(2.35, bay_w * 0.52), 1.65, +1, mats)
+            if f >= 1 and (i + f) % 3 == 0:
+                mb.add_box((xc + 1.45, y1 + 0.24, zf + 0.90), (0.72, 0.36, 0.54), mats["metal_white"], 1.2)
+                mb.add_box((xc + 1.45, y1 + 0.43, zf + 0.90), (0.40, 0.04, 0.36), mats["metal_dark"], 1.0)
+
+    # Full-height red-brick room divider fins & vertical rainwater drainpipes (built once outside floor loop!)
+    bal_y0 = y0 - 1.08
+    for i in range(bays + 1):
+        xp = bx_start + i * bay_w
+        mb.add_box_bounds(xp - 0.22, xp + 0.22, bal_y0 - 0.06, y0, cz + fh + 0.14, cz + total_h, wall_mat, 3.8)
+        if i % 3 == 0:
+            mb.add_cylinder((xp + 0.28, bal_y0 + 0.22, cz + fh + (total_h - fh) * 0.5), 0.05, 0.05, total_h - fh, 6, mats["metal_dark"], tile_size=2.0)
+
+    # Clean West & East gable ends: tall recessed vertical stair-core glass strips + ground-floor west side entry
+    for f in range(floors):
+        zf = cz + f * fh
+        _add_recessed_window_x(mb, x0, cy + 2.1, zf + 1.05, 2.2, 2.1, -1, mats)
+        _add_recessed_window_x(mb, x1, cy - 2.2, zf + 1.05, 2.1, 1.9, +1, mats)
+        _add_recessed_window_x(mb, x1, cy + 2.2, zf + 1.05, 2.1, 1.9, +1, mats)
+    # Recessed West ground-floor side entrance (students approaching from north promenade & back gate!)
+    _add_west_entrance_lobby(mb, x0, cy - 2.0, cz, door_w=3.2, door_h=2.95, mats=mats)
+
+    # Dormitory rooftop: crisp light-stone trimmed parapet + stepped central stair penthouse + solar water-heater rows!
+    pw = 0.48
+    zr = cz + total_h
+    mb.add_box_bounds(x0, x1, y0, y0 + pw, zr, zr + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x0, x1, y1 - pw, y1, zr, zr + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x0, x0 + pw, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x1 - pw, x1, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x0 - 0.10, x1 + 0.10, y0 - 0.10, y0 + pw + 0.10, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
+    mb.add_box_bounds(x0 - 0.10, x1 + 0.10, y1 - pw - 0.10, y1 + 0.10, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
+    mb.add_box_bounds(x0 - 0.10, x0 + pw + 0.10, y0, y1, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
+    mb.add_box_bounds(x1 - pw - 0.10, x1 + 0.10, y0, y1, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
+    mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, zr - 0.18, zr + 0.05, mats["roof_slab"], 8.0)
+
+    # Central elevated elevator/stair core penthouse + dual rows of angled dormitory solar hot-water panels!
+    mb.add_box_bounds(cx - 5.2, cx + 5.2, cy - 3.6, cy + 3.6, zr, zr + 3.1, wall_mat, 3.8)
+    mb.add_box_bounds(cx - 5.45, cx + 5.45, cy - 3.85, cy + 3.85, zr + 3.1, zr + 3.4, trim_mat, 3.0)
+    for wing_x in range(int(x0 + 6.0), int(x1 - 5.0), 5):
+        if abs(wing_x - cx) < 6.8:
+            continue
+        for ry in (cy - 2.6, cy + 2.4):
+            mb.add_box((wing_x, ry, zr + 0.85), (3.8, 1.9, 0.10), mats["solar_panel"], 2.0, rot_x=0.38)
+            mb.add_box((wing_x, ry + 0.68, zr + 1.32), (2.7, 0.44, 0.44), mats["metal_white"], 1.5)
+            mb.add_box((wing_x, ry + 0.32, zr + 0.42), (3.1, 0.12, 0.78), mats["metal_dark"], 1.5)
+
+    return [mb.build()]
+
+
 def build_folded_roof_hall(
     cfg: dict[str, Any],
     mats: dict[str, bpy.types.Material],
@@ -517,12 +689,19 @@ def build_folded_roof_hall(
                 continue  # Leave clean bay open for the 2F gym double-leaf entrance door!
             _add_recessed_window_y(mb, xc, y0 - 0.18, sz0 + 0.55, 2.2, min(1.9, sz1 - sz0 - 0.9), -1, mats)
 
-    # Ground-floor glazed entrance arcade along South face (skip bays obscured by solid brick stair under-wall!)
+    # Ground-floor glazed entrance arcade along South face (skip bays obscured by stair wall or replaced by real 1F doors!)
+    door_1f_main_x = x0 + 42.0  # -44.0, centered cleanly under 1F canteen awning (matches interiors.json canteen beacon!)
     for i in range(12):
         xc = x0 + 4.5 + i * ((w - 9.0) / 11.0)
         if x0 + 19.0 <= xc <= x0 + 31.8:
             continue
+        if abs(xc - door_2f_x) < 2.2 or abs(xc - door_1f_main_x) < 2.2:
+            continue
         _add_recessed_window_y(mb, xc, y0, cz + 0.8, 3.0, 2.8, -1, mats)
+
+    # Real 1F ground-floor double-leaf glass entrance doors underneath stair landing & under canteen awning!
+    _add_south_glass_door(mb, door_2f_x, y0, cz, door_w=2.8, door_h=3.15, mats=mats, add_header_light=True)
+    _add_south_glass_door(mb, door_1f_main_x, y0, cz, door_w=3.5, door_h=3.25, mats=mats, add_header_light=True)
 
     # Exterior brick staircase + crisp stone treads + open slim balustrade + upper landing + 2F gym entrance door!
     st_x0 = x0 + 16.5

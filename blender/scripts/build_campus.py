@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "blender"))
 
 from generators.common import clear_scene, get_or_create_collection, link_object, scene_triangle_count
 from generators.materials import create_material_library
-from generators.buildings import build_folded_roof_hall, build_hall_block, build_teaching_building
+from generators.buildings import build_dorm_building, build_folded_roof_hall, build_hall_block, build_teaching_building
 from generators.sports import build_sports_zone
 from generators.environment import build_environment
 from generators.interiors import build_interiors
@@ -92,6 +92,8 @@ def main() -> None:
         btype = b["type"]
         if btype in ("teaching_wing", "landmark_teaching"):
             build_teaching_building(b, defaults, mats, col_bld)
+        elif btype == "dormitory":
+            build_dorm_building(b, defaults, mats, col_bld)
         elif btype == "folded_roof_hall":
             build_folded_roof_hall(b, mats, col_bld)
         elif btype == "hall_block":

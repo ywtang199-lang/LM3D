@@ -1,9 +1,21 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 10 完成 — 8 处校园打卡漫游、小地图点击贴地传送、`晨池` 动态锦鲤与瀑布水雾、`鹿苑花园` 落花、零外部音频环境音与 `KeyE` 室内状态联动修复
+- **当前阶段**：Phase 12 完成 — `NW_COMPLEX` 室外楼梯与上下层双门、独立住宅立面 `寝室楼` 重建、红砖连廊移至教学楼右侧（东端 `x = 74.6`）
 - **更新时间**：2026-12-20
 
-## 第十轮迭代：零 GLB 增量交互与校园生机（Gemini Helium）
+## 第十二轮实景纠偏：一楼双门、寝室楼住宅立面与连廊东移（Gemini Helium）
+
+- **`NW_COMPLEX`（体育馆·食堂）楼下双门**（`blender/generators/buildings.py`、`data/interiors.json`）：新增 `_add_south_glass_door()`；在二楼楼梯平台正下方柱间与右侧一楼食堂雨棚下（`x = -44.0`）各建一扇带门套、中梃、亮子与银色拉手的双开玻璃大门，并对齐 `canteen` 门前暖金圆环至 `[-44.0, 64.6, 1.10]`。
+- **`B1` 寝室楼独立重建**（`build_dorm_building()`、`data/buildings.json`、`build_campus.py`）：改为 `type: "dormitory"`，去除教学楼巨型西门框与公共外廊；按 `aerial_real_oblique.jpg` 与寝室实拍重构 6 层 12 开间独立内凹学生阳台（米白墙腔、透亮蓝玻推拉门与四边细铝框、局部藏青窗帘、竖杆金属栏杆、空调外机、红砖分户翼墙、贴墙竖向雨水管）、一层居中宿舍门厅与西侧辅门、以及屋顶电梯间与双排太阳能热水器阵列。
+  - 实拍验收顺手修复两处 Bug：① `add_cylinder(..., 2.0)` 误传至 `rot_x` 导致雨水管斜倾 114.6° 且 5 倍重复生成（改为 `tile_size=2.0` 并移出楼层循环）；② 阳台玻璃门被实心 `metal_dark` 盒体遮挡（改为四边细框 + 玻璃外探）。
+- **教学楼连廊迁至右侧（东端）**（`data/campus-layout.json`、`environment.py`）：据用户确认及 `corridor_pergola_walkway.webp`，移除教学楼左侧 `CORRIDOR_WEST_SPINE`（`x = 28.2`），迁至东侧步道 `CORRIDOR_EAST_SPINE`（`x = 74.6`，宽 `4.2 m`）；西侧教学楼入口彻底开阔，东侧 4 盏路灯移至 `x = 78.6` 避让柱网。
+- **构建与验收**：`campus.glb` **33 个合批网格，205,148 三角面，11.18 MB**；离线单文件 HTML `release/麓山梅溪湖实验中学-3D校园漫游.html` 为 **17.03 MiB**；Playwright 实测 `p12_nw_two_floors_doors.png`、`p12_dorm_south.png`、`p12_dorm_west.png`、`p12_teaching_west_clear.png`、`p12_east_pergola_ground.png`、`p12_aerial.png`：**`ERRORS: []`**。（无头 Chromium 为 SwiftShader 软件渲染，1–4 FPS，本地 RTX 5060 未实测。）
+
+## 第十一轮实景精修：NW_COMPLEX 室外楼梯重做（提交 `525c527`）
+
+- 对照 `field_view_north_buildings.webp` 重做 `NW_COMPLEX` 南立面楼梯：20 级石材踏步、起始小平台、红砖阶梯托墙、轻量通透斜护栏、带双柱与安全护栏的顶部宽敞石材平台，以及居中对准二楼 `k=2` 开间的 `3.20 m` 宽玻璃双开大门与暖光雨棚；微调 `checkin.ts` 打卡金钻至 `[-51.5, 61.6, 0.9]`。
+
+## 第十轮迭代：零 GLB 增量交互与校园生机（提交 `f8233a6`）
 
 - **8 处校园地标打卡漫游**（`src/systems/checkin.ts`）：`主校门`、`校训石·镜面水池`、`麓山楼`、`鹿苑花园`、`艺术馆·报告厅`、`升旗台·足球场`、`晨池`、`体育馆·食堂`；未打卡点室外悬浮暖金菱形信标、小地图以金/绿点标识状态、`localStorage` 本地存档，触发顶部毛玻璃提示条（`top: 118px`，零 HUD 遮挡）及 `打卡 0/8` 计数。
 - **点击小地图瞬移传送**（`src/ui/minimap.ts`、`src/main.ts`）：点击右上角校园地图任意位置即可自动贴地传送（`3.0 m` 向下射线自动适配 `0.0 m` / `+0.90 m` 操场高台 / `+1.10 m` 体育馆·食堂平台，实测 `[-46, 64.8]` 精准落于 `z = 1.10 m`）。

@@ -164,10 +164,10 @@
   },
   "corridors": [
     {
-      "id": "CORRIDOR_WEST_SPINE",
-      "description": "教学楼西端一层地面敞开红砖连廊（无二层空中连廊）",
-      "x": 28.2,
-      "width": 3.4,
+      "id": "CORRIDOR_EAST_SPINE",
+      "description": "教学楼东端（右侧）一层地面敞开红砖连廊（教学楼左侧无连廊，据用户纠偏与 corridor_pergola_walkway.webp）",
+      "x": 74.6,
+      "width": 4.2,
       "height": 4.1,
       "twoStoryBridge": false,
       "segments": [
@@ -177,7 +177,7 @@
         { "yStart": 25.75, "yEnd": 37.25 },
         { "yStart": 50.75, "yEnd": 64.5 }
       ],
-      "refs": ["corridor_pergola_walkway.webp", "aerial_topdown.jpg", "supp_06.png"]
+      "refs": ["corridor_pergola_walkway.webp", "aerial_real_oblique.jpg"]
     }
   ],
   "roads": [
