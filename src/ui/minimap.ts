@@ -22,9 +22,9 @@ const BUILDING_LABELS: Record<string, string> = {
   B4_TEACHING: "麓学楼",
   B3_TEACHING: "麓问楼",
   B2_TEACHING: "麓行楼",
-  B1_NORTH_LONG: "B1",
-  NW_COMPLEX: "艺体馆",
-  E_HALL: "东配楼",
+  B1_NORTH_LONG: "寝室楼",
+  NW_COMPLEX: "体育馆·食堂",
+  E_HALL: "艺术馆·报告厅",
 };
 
 const SX = W / (MAP_MAX_X - MAP_MIN_X);
@@ -311,6 +311,22 @@ function drawFence(ctx: CanvasRenderingContext2D): void {
   ctx.lineTo(mapX(gate[1]), mapY(fence.minY));
   ctx.stroke();
 
+  const backGate = (layoutJson.landmarks as Record<string, { openingXRange?: number[]; fenceY?: number }>).backGate;
+  if (backGate?.openingXRange && typeof backGate.fenceY === "number") {
+    const [bx0, bx1] = backGate.openingXRange;
+    const by = backGate.fenceY;
+    ctx.strokeStyle = "#a6402b";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(mapX(bx0), mapY(by));
+    ctx.lineTo(mapX(bx1), mapY(by));
+    ctx.stroke();
+    ctx.fillStyle = "#7c2d1e";
+    ctx.font = `700 11px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("后门", mapX((bx0 + bx1) / 2), mapY(by) + 3);
+  }
   ctx.fillStyle = "#7c2d1e";
   ctx.font = `700 13px ${FONT}`;
   ctx.textAlign = "center";
@@ -412,12 +428,19 @@ function drawBuildings(ctx: CanvasRenderingContext2D): void {
 
     const label = BUILDING_LABELS[building.id] ?? building.id;
     ctx.fillStyle = "#fff9f2";
-    ctx.font = `700 ${label.length > 2 ? 17 : 20}px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(60,20,10,0.35)";
     ctx.shadowBlur = 2;
-    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    if (building.id === "E_HALL") {
+      ctx.font = `700 12px ${FONT}`;
+      ctx.fillText("艺术馆", x + w / 2, y + h / 2 - 8);
+      ctx.fillText("报告厅", x + w / 2, y + h / 2 + 8);
+    } else {
+      const fSize = building.id === "NW_COMPLEX" ? 13 : label.length > 2 ? 16 : 19;
+      ctx.font = `700 ${fSize}px ${FONT}`;
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    }
     ctx.shadowBlur = 0;
   }
 }

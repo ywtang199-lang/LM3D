@@ -153,6 +153,13 @@
       "outer": { "center": [51.0, -92.1], "size": [22.0, 3.2, 2.55] },
       "refs": [],
       "uncertain": ["按用户反馈置于主校门牌匾东侧，围墙内外各设一处单车棚；长度与弧形顶棚细节为合理近似"]
+    },
+    "backGate": {
+      "id": "BACK_GATE",
+      "openingXRange": [-3.5, 9.5],
+      "fenceY": 92.0,
+      "refs": [],
+      "uncertain": ["用户确认位于体育馆·食堂(-18)与寝室楼(+24)正中间后方北围墙，东接环校内部马路"]
     }
   },
   "corridors": [
@@ -185,7 +192,11 @@
     { "id": "ROAD_OUTER_SOUTH", "rect": [-190.0, -110.0, 200.0, -94.0], "material": "asphalt" },
     { "id": "ROAD_OUTER_NORTH", "rect": [-190.0, 96.0, 200.0, 112.0], "material": "asphalt" },
     { "id": "ROAD_OUTER_WEST", "rect": [-132.0, -110.0, -116.0, 112.0], "material": "asphalt" },
-    { "id": "ROAD_OUTER_EAST", "rect": [120.0, -110.0, 136.0, 112.0], "material": "asphalt" }
+    { "id": "ROAD_OUTER_EAST", "rect": [120.0, -110.0, 136.0, 112.0], "material": "asphalt" },
+    { "id": "ROAD_INNER_SOUTH_LINK", "rect": [65.0, -83.2, 111.6, -77.2], "material": "asphalt" },
+    { "id": "ROAD_INNER_EAST_SERVICE", "rect": [105.0, -83.2, 111.6, 88.6], "material": "asphalt" },
+    { "id": "ROAD_INNER_NORTH_SERVICE", "rect": [-10.0, 82.0, 111.6, 88.6], "material": "asphalt" },
+    { "id": "ROAD_BACK_GATE_APRON", "rect": [-3.5, 88.4, 9.5, 96.4], "material": "asphalt" }
   ],
   "surroundingTowers": [
     { "center": [-155, -20], "size": [24, 18, 68] },

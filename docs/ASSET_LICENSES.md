@@ -6,6 +6,7 @@
 | 3D 模型 (`assets/models/campus.glb`) | 项目内 Blender 5.3 Python 程序化脚本原创生成（启用 Draco level 6 压缩） | 项目自有 | 可由 `blender/scripts/build_campus.py` 完整复现 |
 | 程序化贴图 (`assets/textures/*.png`) | 项目内 `PIL + numpy` 脚本原创生成 | 项目自有 | 可由 `blender/scripts/generate_textures.py` 完整复现 |
 | 植物透贴叶片 (`assets/textures/foliage/*.png`) | 项目内 `PIL + numpy` 脚本 2× 超采样原创生成（香樟/红枫/红花檵木/粉花/美人蕉） | 项目自有 | 可由 `blender/scripts/generate_foliage_cards.py` 完整复现 |
+| 室内场景贴图与北门铭牌 (`assets/textures/interiors/*.png`) | 项目内 `PIL + numpy` 脚本原创生成（12 张） | 项目自有 | 可由 `blender/scripts/generate_interior_textures.py` 完整复现 |
 | `brick_warm` 贴图套（Diff/Nor/Rough） | [Poly Haven `red_brick`](https://polyhaven.com/a/red_brick) | CC0 1.0 | 经 `fetch_cc0_assets.py` 暖陶砖调色 |
 | `brick_dark` 贴图套（Diff/Nor/Rough） | [Poly Haven `red_bricks_04`](https://polyhaven.com/a/red_bricks_04) | CC0 1.0 | 经 `fetch_cc0_assets.py` 深红砖调色 |
 | `paving_courtyard` 贴图套（Diff/Nor/Rough） | [Poly Haven `concrete_tiles_02`](https://polyhaven.com/a/concrete_tiles_02) | CC0 1.0 | 经 `fetch_cc0_assets.py` 浅冷灰花岗岩调色 |

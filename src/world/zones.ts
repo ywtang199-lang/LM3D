@@ -20,7 +20,13 @@ export function resolveCampusZone(x: number, y: number): string {
   );
   if (Math.hypot(x - trackCenterX, y - clampedY) <= 36) return "足球场与跑道";
 
-  if (x >= -90 && x <= -14 && y >= 61 && y <= 90) return "艺体馆 / 食堂";
+  if (x >= -10 && x <= 14 && y >= 81 && y <= 92) return "后门";
+
+  if ((x >= 104 && x <= 113 && y >= -84 && y <= 89) || (x >= -10 && x <= 113 && y >= 81 && y <= 89)) {
+    return "环校后勤道";
+  }
+
+  if (x >= -90 && x <= -14 && y >= 61 && y <= 90) return "体育馆 / 食堂";
 
   if (x >= 20 && x <= 98 && y >= -74 && y <= -52) return "麓山楼（办公楼）";
 
@@ -32,7 +38,9 @@ export function resolveCampusZone(x: number, y: number): string {
 
   if (x >= 20 && x <= 74 && y >= 35 && y <= 53) return "麓行楼";
 
-  if (x >= 78 && x <= 110 && y >= -8 && y <= 46) return "东配楼";
+  if (x >= 20 && x <= 92 && y >= 62 && y <= 82) return "寝室楼";
+
+  if (x >= 78 && x <= 110 && y >= -8 && y <= 46) return "艺术馆 / 报告厅";
 
   if (x >= 76 && x <= 106 && y >= -50 && y <= -12) return "鹿苑花园";
 

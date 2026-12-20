@@ -189,6 +189,10 @@ export class FpsController {
     }
   }
 
+  setBounds(bounds: PlayableBounds): void {
+    this.options.bounds = bounds;
+  }
+
   requestPointerLock(): void {
     if (this.isPointerLocked()) return;
     try {

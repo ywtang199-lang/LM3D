@@ -15,6 +15,7 @@ from generators.materials import create_material_library
 from generators.buildings import build_folded_roof_hall, build_hall_block, build_teaching_building
 from generators.sports import build_sports_zone
 from generators.environment import build_environment
+from generators.interiors import build_interiors
 
 DATA_DIR = ROOT / "data"
 SCENES_DIR = ROOT / "blender" / "scenes"
@@ -70,15 +71,17 @@ def main() -> None:
 
     layout = json.loads((DATA_DIR / "campus-layout.json").read_text(encoding="utf-8"))
     buildings_cfg = json.loads((DATA_DIR / "buildings.json").read_text(encoding="utf-8"))
+    interiors_cfg = json.loads((DATA_DIR / "interiors.json").read_text(encoding="utf-8"))
     defaults = buildings_cfg["defaults"]
 
     mats = create_material_library()
     col_bld = get_or_create_collection("Buildings")
     col_spt = get_or_create_collection("Sports")
     col_env = get_or_create_collection("Environment")
+    col_int = get_or_create_collection("Interiors")
     col_meta = get_or_create_collection("Meta")
 
-    # 1. Environment (ground, roads, pond, pergolas, gate, fence, trees, skyline)
+    # 1. Environment (ground, roads, pond, pergolas, gate, back gate, trees, skyline)
     build_environment(layout, mats, col_env)
 
     # 2. Sports zone (track, football pitch, rostrum canopy, flagpoles, basketball courts)
@@ -93,6 +96,9 @@ def main() -> None:
             build_folded_roof_hall(b, mats, col_bld)
         elif btype == "hall_block":
             build_hall_block(b, mats, col_bld)
+
+    # 4. Walkable photo-accurate campus interiors (报告厅, 食堂, 二楼体育馆, 学生寝室)
+    build_interiors(interiors_cfg, mats, col_int)
 
     # 4. Spawn empty marker for exact game-engine sync
     spawn_pos = layout["meta"]["spawn"]["positionBlender"]
@@ -126,6 +132,7 @@ def main() -> None:
         export_cameras=False,
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,
+        export_draco_position_quantization=16,
     )
     glb_mb = glb_path.stat().st_size / (1024 * 1024)
 

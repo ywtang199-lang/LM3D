@@ -9,6 +9,8 @@
 - **D-005 坐标系**：Blender 使用 X=东、Y=北、Z=上（米为单位）；导出 glTF 启用 `export_yup=True`；`campus-layout.json` 统一保存 Blender 世界坐标并注明尺寸假设。
 - **D-006 远景天际线**：根据航拍与地面照片（`640.jpg`、`0 (4).webp`、`3.webp`、`0 (5).webp`），在围墙外围 145–210 m 处布置低模淡化高楼剪影（无碰撞、远雾融合），显著增强真实校园的围合感与青春都市氛围。
 - **D-007 放宽原始 20 MB 限制并引入本地 Draco + CC0 1K PBR + HDRI/SSAO2**：原未压缩 `campus.glb` 中 67% 为裸几何体，开启 Blender 5.3 原生 Draco level 6 压缩后，即便加入 11 套 Poly Haven CC0 1K PBR 贴图与 6 张透贴植物叶片，`campus.glb` 反而由 16.00 MB 降至 **9.10 MB**；离线单文件 HTML 内联本地 Draco WASM 与 1K HDRI（总计 14.42 MiB，零外部 CDN）。`SSAO2RenderingPipeline` 与 `DefaultRenderingPipeline`（Bloom/FXAA/锐化）仅在高画质下挂载，低画质自动卸载以确保普通办公电脑流畅运行。
+- **D-008 室内外解耦的传送式可漫游室内架构（Phase 8）**：将 4 处高还原度室内场景（报告厅 / 一楼食堂 / 二楼体育馆 / 学生寝室）集中构建于独立世界坐标偏移区（`X = 310..480, Y = 260`，命名 `INTERIOR_*`），通过 `data/interiors.json` 统一驱动 Blender 建模与前端 `InteriorManager`。进入室内时关闭室外太阳阴影/天空球/雾效，启用各空间专属 `HemisphericLight` + `PointLight` 与墙体边界限制，彻底杜绝室外阳光漏入、阴影污染及远景高楼穿墙。
+- **D-009 Draco 位置量化提升至 16-bit**：`GROUND_CAMPUS` 包围盒跨度达 `532 m`，默认 14-bit 量化步长（`3.25 cm`）会导致 `1.2 cm` 高差的路面与草坪产生 Z-fighting；改为 `export_draco_position_quantization=16`（步长约 `0.8 cm`）并抬高各道路层级解决。
 
 ## 2. 无法从照片精确确认的空间与外观假设（供后续调整）
 

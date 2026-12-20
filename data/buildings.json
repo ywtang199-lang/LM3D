@@ -123,7 +123,7 @@
     },
     {
       "id": "B1_NORTH_LONG",
-      "name": "北长楼/实验或宿舍楼（临时名称）",
+      "name": "寝室楼",
       "type": "teaching_wing",
       "center": [56.0, 72.0, 0.0],
       "size": [64.0, 15.0, 0.0],
@@ -138,11 +138,11 @@
       "roofType": "flat_parapet_hvac",
       "material": "brickDark",
       "refs": ["field_view_north_buildings.webp", "aerial_real_oblique.jpg", "aerial_topdown.jpg", "aerial_render_overview.jpg"],
-      "uncertain": ["具体中文楼名（远景模糊无法确认）；层数据 field_view_north_buildings.webp 校正为 6 层"]
+      "uncertain": ["用户已确认为寝室楼并补充标准四人间木质双层床内饰照片；层数据实景校正为 6 层"]
     },
     {
       "id": "NW_COMPLEX",
-      "name": "艺体馆/食堂综合楼",
+      "name": "体育馆·食堂（1F食堂 / 2F体育馆）",
       "type": "folded_roof_hall",
       "center": [-52.0, 77.5, 1.1],
       "size": [68.0, 20.5, 0.0],
@@ -154,11 +154,11 @@
       "ridgeHeights": [15.4, 9.6, 12.6, 8.6, 9.2],
       "material": "brickWarm",
       "refs": ["field_view_north_buildings.webp", "field_turf_twilight.webp", "basketball_courts.jpg", "supp_08.png"],
-      "uncertain": ["按用户确认相对操场线后退并抬高 +1.1m 设挡土台基与踏步坡道"]
+      "uncertain": ["用户已确认一楼为食堂、二楼为室内体育馆，并补充两层内饰实景图"]
     },
     {
       "id": "E_HALL",
-      "name": "东配楼/食堂报告厅（临时名称）",
+      "name": "艺术馆·报告厅（1F–2F贯通报告厅）",
       "type": "hall_block",
       "center": [91.0, 19.0, 0.0],
       "size": [22.0, 48.0, 0.0],
@@ -170,7 +170,7 @@
       "roofType": "dark_hall_roof",
       "material": "brickDark",
       "refs": ["aerial_real_oblique.jpg", "aerial_topdown.jpg", "aerial_render_overview.jpg"],
-      "uncertain": ["确切建筑功能与东西立面开窗数量"]
+      "uncertain": ["用户已确认为艺术馆与报告厅，报告厅贯通一楼至二楼并补充两张内饰实景图"]
     }
   ]
 }

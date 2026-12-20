@@ -11,6 +11,7 @@ import {
   nextMoodMode,
   type MoodMode,
 } from "./systems/atmosphere";
+import { InteriorManager } from "./systems/interiors";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
 import {
@@ -40,6 +41,7 @@ const {
   sun,
   shadowGenerator,
   skyMat,
+  skyMesh,
   ssaoPipeline,
   defaultPipeline,
 } = createEngineAndScene(canvas);
@@ -62,6 +64,8 @@ const controller = new FpsController(scene, camera, canvas, {
   initialPitch: spawnDef.pitch,
 });
 controller.setPaused(true);
+
+const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere);
 
 let hud: Hud | null = null;
 const quality = new QualityManager(
@@ -88,9 +92,29 @@ function setActiveViewpoint(id: string | null): void {
   hud?.setActiveViewpoint(id);
 }
 
+function enterInterior(id: string): boolean {
+  if (!interiors.enter(id)) return false;
+  const active = interiors.getActive();
+  hud?.setMode("fps");
+  hud?.setActiveInterior(id);
+  hud?.setActiveViewpoint(null);
+  if (active) hud?.setZone(active.building);
+  hud?.setPortalPrompt(interiors.getPromptText());
+  return true;
+}
+
+function exitInterior(): boolean {
+  if (!interiors.exit()) return false;
+  hud?.setMode("fps");
+  hud?.setActiveInterior(null);
+  hud?.setPortalPrompt(null);
+  return true;
+}
+
 function applyViewpointById(idOrIndex: string | number): boolean {
   const vp = resolveViewpoint(idOrIndex);
   if (!vp) return false;
+  if (interiors.getActive()) exitInterior();
   const setup = getViewpointSetup(vp);
   if (setup.free) {
     controller.setFreeCamera(setup.eyeBabylon, setup.yaw, setup.pitch);
@@ -146,7 +170,7 @@ async function startLoad(): Promise<void> {
     loadResult = result;
 
     const probeMeshes = result.meshes
-      .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE")
+      .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE" || (m.tag === "INTERIOR" && m.name.toUpperCase().includes("GROUND")))
       .map((m) => m.mesh);
     controller.setProbeMeshes(probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
@@ -200,6 +224,10 @@ hud = new Hud(
     onMoodSelect: (mode) => {
       setMoodMode(mode, false);
     },
+    onInteriorSelect: (id) => {
+      if (id) enterInterior(id);
+      else exitInterior();
+    },
   },
   viewpoints,
   () => ({ fps: smoothedFps, triangles: lastTriangles }),
@@ -241,12 +269,23 @@ engine.runRenderLoop(() => {
   atmosphere.update(dt);
 
   const pos = controller.getPlayerBlenderPos();
-  const zone = resolveCampusZone(pos[0], pos[1]);
-  if (zone !== currentZone) {
-    currentZone = zone;
-    hudInstance.setZone(zone);
+  const activeInt = interiors.getActive();
+  if (activeInt) {
+    if (currentZone !== activeInt.building) {
+      currentZone = activeInt.building;
+      hudInstance.setZone(activeInt.building);
+    }
+    hudInstance.setPortalPrompt(interiors.getPromptText());
+  } else {
+    const zone = resolveCampusZone(pos[0], pos[1]);
+    if (zone !== currentZone) {
+      currentZone = zone;
+      hudInstance.setZone(zone);
+    }
+    interiors.updateProximity(pos);
+    hudInstance.setPortalPrompt(introVisible ? null : interiors.getPromptText());
   }
-  if (!introVisible) {
+  if (!introVisible && !activeInt) {
     hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free");
   }
 
@@ -294,8 +333,19 @@ window.addEventListener("keydown", (e) => {
     case "KeyH":
       if (!introVisible) hudInstance.toggleHud();
       return;
+    case "KeyE":
+      if (!introVisible) {
+        const res = interiors.togglePortal();
+        hudInstance.setActiveInterior(res);
+        hudInstance.setPortalPrompt(interiors.getPromptText());
+        if (res) hudInstance.setActiveViewpoint(null);
+      }
+      return;
     case "KeyR":
-      if (!introVisible) respawnAtSpawn();
+      if (!introVisible) {
+        if (interiors.getActive()) exitInterior();
+        respawnAtSpawn();
+      }
       return;
     default:
       break;
@@ -333,6 +383,9 @@ exposeDebugApi({
   getActiveViewpointId: () => activeViewpointId,
   setMood: (mode) => setMoodMode(mode, true),
   getMood: () => atmosphere.getMood(),
+  enterInterior,
+  exitInterior,
+  getActiveInterior: () => interiors.getActive()?.id ?? null,
 });
 
 void startLoad();

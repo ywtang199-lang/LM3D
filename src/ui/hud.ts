@@ -9,6 +9,7 @@ export interface HudCallbacks {
   onQualityToggle: () => void;
   onViewpoint: (id: string) => void;
   onMoodSelect: (mode: MoodMode) => void;
+  onInteriorSelect: (id: string | null) => void;
 }
 
 export interface LiveStats {
@@ -78,7 +79,17 @@ const HUD_TEMPLATE = `
     <div class="viewpoint-bar glass" aria-label="观景点快捷传送">
       <div class="viewpoint-title">观景点 <span class="viewpoint-tip">数字键 1-7</span></div>
       <div class="viewpoint-pills" id="viewpoint-pills"></div>
+      <div class="viewpoint-title interior-title">室内漫游 <span class="viewpoint-tip">门前按 E</span></div>
+      <div class="viewpoint-pills" id="interior-pills">
+        <button class="vp-pill int-pill" type="button" data-interior="auditorium"><span>报告厅</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="canteen"><span>食堂</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="gym"><span>体育馆</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="dorm"><span>寝室</span></button>
+        <button class="vp-pill int-pill int-exit-pill" type="button" data-interior="exit" hidden><span>返回室外</span></button>
+      </div>
     </div>
+
+    <div class="portal-prompt glass" id="portal-prompt" hidden></div>
 
     <div class="key-hints glass">
       <span class="hint-group hint-ground">
@@ -152,6 +163,8 @@ export class Hud {
   private readonly trisEl: HTMLElement;
   private readonly zoneEl: HTMLElement;
   private readonly pillsEl: HTMLElement;
+  private readonly interiorPillsEl: HTMLElement;
+  private readonly portalPromptEl: HTMLElement;
   private readonly moodPills: HTMLButtonElement[];
   private readonly minimapPanel: HTMLElement;
   private readonly minimapToggleLabel: HTMLElement;
@@ -190,6 +203,8 @@ export class Hud {
     this.trisEl = root.querySelector<HTMLElement>("#stat-tris")!;
     this.zoneEl = root.querySelector<HTMLElement>("#zone-badge")!;
     this.pillsEl = root.querySelector<HTMLElement>("#viewpoint-pills")!;
+    this.interiorPillsEl = root.querySelector<HTMLElement>("#interior-pills")!;
+    this.portalPromptEl = root.querySelector<HTMLElement>("#portal-prompt")!;
     this.moodPills = Array.from(root.querySelectorAll<HTMLButtonElement>(".mood-pill"));
     this.minimapPanel = root.querySelector<HTMLElement>("#minimap-panel")!;
     this.minimapToggleLabel = root.querySelector<HTMLElement>("#minimap-toggle-label")!;
@@ -208,6 +223,14 @@ export class Hud {
       if (!target) return;
       const id = target.dataset.id;
       if (id) this.callbacks.onViewpoint(id);
+      target.blur();
+    });
+
+    this.interiorPillsEl.addEventListener("click", (e) => {
+      const target = (e.target as HTMLElement).closest<HTMLButtonElement>(".int-pill");
+      if (!target) return;
+      const id = target.dataset.interior;
+      this.callbacks.onInteriorSelect(id === "exit" ? null : (id ?? null));
       target.blur();
     });
 
@@ -344,6 +367,29 @@ export class Hud {
       pill.classList.toggle("active", active);
       pill.setAttribute("aria-pressed", active ? "true" : "false");
     });
+  }
+
+  setActiveInterior(id: string | null): void {
+    const pills = this.interiorPillsEl.querySelectorAll<HTMLButtonElement>(".int-pill");
+    pills.forEach((pill) => {
+      const pid = pill.dataset.interior;
+      if (pid === "exit") {
+        pill.hidden = !id;
+        return;
+      }
+      const active = pid === id;
+      pill.classList.toggle("active", active);
+      pill.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  setPortalPrompt(text: string | null): void {
+    if (!text) {
+      this.portalPromptEl.hidden = true;
+      return;
+    }
+    this.portalPromptEl.textContent = text;
+    this.portalPromptEl.hidden = false;
   }
 
   setMode(mode: "fps" | "free"): void {

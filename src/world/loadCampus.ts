@@ -18,7 +18,7 @@ import {
 import "@babylonjs/loaders/glTF";
 import { type Vec3Tuple } from "./coords";
 
-export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "OTHER";
+export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "INTERIOR" | "OTHER";
 
 export interface WaterHandle {
   material: PBRMaterial;
@@ -68,7 +68,7 @@ export function applyTextureAnisotropy(
   }
 }
 
-const TAGS: MeshTag[] = ["COLLIDE", "GROUND", "WATER", "INST", "DECOR"];
+const TAGS: MeshTag[] = ["COLLIDE", "GROUND", "WATER", "INST", "DECOR", "INTERIOR"];
 
 function tagFromName(name: string): MeshTag | null {
   const upper = name.toUpperCase();
@@ -277,7 +277,7 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene): Mesh | null {
 }
 
 function emptyCounts(): Record<MeshTag, number> {
-  return { COLLIDE: 0, GROUND: 0, WATER: 0, INST: 0, DECOR: 0, OTHER: 0 };
+  return { COLLIDE: 0, GROUND: 0, WATER: 0, INST: 0, DECOR: 0, INTERIOR: 0, OTHER: 0 };
 }
 
 let dracoConfigured = false;
@@ -446,6 +446,15 @@ export async function loadCampus(
         const canopy = isCanopyOrPergolaRoof(mesh);
         mesh.receiveShadows = canopy;
         if (canopy && vertexCount > 0) alwaysCasters.push(mesh);
+        break;
+      }
+      case "INTERIOR": {
+        const upper = mesh.name.toUpperCase();
+        if (upper.includes("GROUND")) {
+          mesh.checkCollisions = true;
+          mesh.collisionGroup = 2;
+        }
+        mesh.receiveShadows = false;
         break;
       }
       default: {

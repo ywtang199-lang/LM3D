@@ -1,9 +1,29 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 7 质感飞跃（CC0 PBR + 植物透贴 + HDRI/SSAO2 + Draco 离线压缩）及三项实景硬伤彻底修正完成
+- **当前阶段**：Phase 8 完成 — 正式楼名校正、环校内部后勤马路与北门、4 处 1:1 实景可漫游室内空间及 Draco 16-bit 量化精修
 - **更新时间**：2026-12-20
 
-## 第七轮质感飞跃与三项用户实景修正（Gemini Helium XHigh）
+## 第八轮：建筑功能定名、环校后勤马路/北门与 4 处可漫游室内空间（Gemini Helium XHigh）
+
+### 1. 正式楼名校正与环校马路/北门
+- **楼栋正式定名**（同步至 `buildings.json`、`minimap.ts`、`zones.ts`）：`B1_NORTH_LONG` → **寝室楼**、`NW_COMPLEX` → **体育馆·食堂（1F 食堂 / 2F 体育馆）**、`E_HALL` → **艺术馆·报告厅（1F–2F 贯通报告厅）**；修复小地图标签双行排版，零溢出零重叠。
+- **环校内部后勤马路与北门（后门）**：自办公楼东侧单车棚旁出发，贴东围墙内侧一路向北绕至寝室楼后方，直通体育馆·食堂（`maxX=-18`）与寝室楼（`minX=+24`）正中间后方北围墙（`x=[-3.5, +9.5], y=92`）的**北门**，含双侧混凝土路缘、白色虚线标线、砖柱门楼、白蓝伸缩门及双面 **`麓山梅溪湖实验中学 · 北门`** 铭牌。
+- **隐藏 Bug 根因修复**：查实 `GROUND_CAMPUS` 包围盒宽约 `532 m`，Draco 默认 14-bit 位置量化步长约 `3.25 cm`，导致原 `1.2 cm` 高差的东侧环校沥青路与草坪产生 Z-fighting；提升至 **`export_draco_position_quantization=16`** 并抬高路面层级后彻底消除。
+
+### 2. 四处可漫游室内空间（门前按 `E` 或点 HUD `室内漫游` 按钮进入，独立照明与墙体边界碰撞）
+- **报告厅（艺术馆·报告厅 1F–2F）**：阶梯蓝灰地毯观众席、带校徽白色椅套座椅（藏青顶边）、红丝绒主桌、原木舞台与钢琴/合唱台、大屏 **“长沙市麓山梅溪湖实验中学鹿鸣合唱团”**（调深对比防过曝）、褶皱红幕布、斜折吊顶筒灯及带分格 2F 放映控制窗。
+- **一楼食堂（体育馆·食堂 1F）**：浅灰高亮瓷砖地面、方格 LED 吊顶、6 扇红框黑底窗口菜单牌、后厨背墙与透明分隔玻璃挡板、不锈钢汤碗长桌、带辐射扇叶的柱面摇头扇及成排不锈钢餐桌椅。
+- **二楼体育馆（体育馆·食堂 2F）**：浅枫木蓝线室内球场、吸音木格栅墙、醒目红字 **“更快  更高  更强”**、二楼玻璃护栏走道、蓝色伸缩看台、金边醒狮道具、挂壁玻璃篮筐及深色铝框窄高窗。
+- **学生寝室（寝室楼 B1 标准四人间）**：松木双层床与爬梯、深蓝紫校徽被褥、暖灰双门衣柜、带 3 双运动鞋的松木鞋架、三折柔和深蓝窗帘与绑带、挂壁空调、阳台玻璃门及外望红砖楼背景。
+
+### 3. 最新构建与浏览器验收数据
+- `assets/models/campus.glb`：**33 个合批网格，196,292 三角面（预算 < 300k），11.12 MB（含 16-bit Draco 量化）**。
+- `npm run build`：`tsc --noEmit && vite build` 通过（0 错误）。
+- `npm run build:single`：离线单文件版 `release/麓山梅溪湖实验中学-3D校园漫游.html` 已同步更新（**16.95 MiB**，零外部 CDN）。
+- Playwright 两轮自迭代实测（`p8_aerial.png`、`p8_rear_road_gate.png`、`p8_east_service_road.png`、`p8_auditorium.png`、`p8_auditorium_back.png`、`p8_canteen.png`、`p8_gym.png`、`p8_dorm.png`）+ 进出室内状态校验（`AFTER_EXIT: None 教学楼群 / 连廊`）：**`EXTERNAL_REQUESTS: []`、`ERRORS: []`**。
+- 性能说明：无头 Chromium 使用 SwiftShader 软件渲染（1–5 FPS），本地 RTX 5060 帧率本次未重新实测。
+
+## 第七轮质感飞跃与三项用户实景修正（提交 `635b4c7`）
 
 ### 1. 材质、植被、光影与离线 Draco 全面升级
 - **11 套免费 CC0 Poly Haven 1K PBR 材质**（`Albedo + Normal + Roughness`，记录于 [ASSET_LICENSES.md](ASSET_LICENSES.md)）：红砖墙（`brick_warm`/`brick_dark`）、花岗岩广场（`paving_courtyard`）、红砖步道（`paving_red_brick`）、浅暖银灰石材（`stone_light`）、沥青（`asphalt`）、鲜绿草坪（`lawn`）、树皮（`bark`）、银灰花岗岩（`rock_grey`）、金黄赭丹霞砂岩（`danxia_rock`）与深木瓦（`pavilion_roof`）。

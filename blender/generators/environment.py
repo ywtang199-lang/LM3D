@@ -190,34 +190,44 @@ def build_environment(
         x0, y0, x1, y1 = r["rect"]
         m_key = r["material"]
         if m_key == "asphalt":
-            mat, z_top, tile = mats["asphalt"], 0.012, 10.0
+            mat, z_top, tile = mats["asphalt"], 0.040, 10.0
         elif m_key == "plaza":
-            mat, z_top, tile = mats["paving_courtyard"], 0.022, 4.5
+            mat, z_top, tile = mats["paving_courtyard"], 0.052, 4.5
         else:
-            mat, z_top, tile = mats["paving_courtyard"], 0.020, 4.5
+            mat, z_top, tile = mats["paving_courtyard"], 0.050, 4.5
         mb_gnd.add_box_bounds(x0, x1, y0, y1, -0.02, z_top, mat, tile)
 
     # Red-brick courtyard walkways between teaching wings B1..B6 with pale stone curb borders (supp_13.png!)
     for wy in (-45.5, -18.5, 6.5, 31.5, 57.5):
-        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.55, wy + 1.55, -0.01, 0.032, mats["paving_red"], 3.2)
-        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.72, wy - 1.55, -0.01, 0.046, mats["stone_light"], 2.5)
-        mb_gnd.add_box_bounds(24.0, 74.0, wy + 1.55, wy + 1.72, -0.01, 0.046, mats["stone_light"], 2.5)
+        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.55, wy + 1.55, -0.01, 0.064, mats["paving_red"], 3.2)
+        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.72, wy - 1.55, -0.01, 0.076, mats["stone_light"], 2.5)
+        mb_gnd.add_box_bounds(24.0, 74.0, wy + 1.55, wy + 1.72, -0.01, 0.076, mats["stone_light"], 2.5)
     # Diagonal garden paths inside West greenbelt strip (kept strictly west of the wide campus avenue!)
     for (py0, py1) in [(-46.0, -34.0), (-22.0, -10.0), (2.0, 14.0)]:
         dx, dy = 12.0, py1 - py0
         ang = math.atan2(dy, dx)
         ln = math.hypot(dx, dy)
-        mb_gnd.add_box((5.2, 0.5 * (py0 + py1), 0.015), (ln, 2.2, 0.035), mats["paving_courtyard"], 4.0, rot_z=ang)
+        mb_gnd.add_box((5.2, 0.5 * (py0 + py1), 0.035), (ln, 2.2, 0.045), mats["paving_courtyard"], 4.0, rot_z=ang)
     # Smooth plaza connector linking West track road, reflecting pond & wide B6 entrance avenue
-    mb_gnd.add_box_bounds(-12.0, 24.0, -76.0, -50.0, -0.02, 0.020, mats["paving_courtyard"], 4.5)
+    mb_gnd.add_box_bounds(-12.0, 24.0, -76.0, -50.0, -0.02, 0.048, mats["paving_courtyard"], 4.5)
+
+    # Crisp concrete curbs & subtle dashed markings along East & North internal service roads!
+    mb_gnd.add_box_bounds(104.8, 105.05, -77.2, 82.0, -0.01, 0.085, mats["stone_light"], 3.0)
+    mb_gnd.add_box_bounds(111.55, 111.82, -83.2, 88.6, -0.01, 0.085, mats["stone_light"], 3.0)
+    mb_gnd.add_box_bounds(-10.0, 105.0, 81.8, 82.05, -0.01, 0.085, mats["stone_light"], 3.0)
+    mb_gnd.add_box_bounds(-10.0, 111.82, 88.55, 88.8, -0.01, 0.085, mats["stone_light"], 3.0)
+    for y in range(-72, 82, 12):
+        mb_gnd.add_box((108.3, y, 0.052), (0.18, 4.2, 0.012), mats["road_line"], 2.0)
+    for x in range(-4, 104, 12):
+        mb_gnd.add_box((x, 85.3, 0.052), (4.2, 0.18, 0.012), mats["road_line"], 2.0)
 
     # Subtle white dashed lane markings on outer asphalt roads
     for x in range(-175, 185, 16):
-        mb_gnd.add_box((x, -102.0, 0.02), (6.0, 0.25, 0.01), mats["road_line"], 2.0)
-        mb_gnd.add_box((x, 104.0, 0.02), (6.0, 0.25, 0.01), mats["road_line"], 2.0)
+        mb_gnd.add_box((x, -102.0, 0.050), (6.0, 0.25, 0.012), mats["road_line"], 2.0)
+        mb_gnd.add_box((x, 104.0, 0.050), (6.0, 0.25, 0.012), mats["road_line"], 2.0)
     for y in range(-95, 95, 16):
-        mb_gnd.add_box((-124.0, y, 0.02), (0.25, 6.0, 0.01), mats["road_line"], 2.0)
-        mb_gnd.add_box((128.0, y, 0.02), (0.25, 6.0, 0.01), mats["road_line"], 2.0)
+        mb_gnd.add_box((-124.0, y, 0.050), (0.25, 6.0, 0.012), mats["road_line"], 2.0)
+        mb_gnd.add_box((128.0, y, 0.050), (0.25, 6.0, 0.012), mats["road_line"], 2.0)
 
     objs.append(mb_gnd.build())
 
@@ -630,7 +640,31 @@ def build_environment(
     fx0, fx1, fy0, fy1 = fence["minX"], fence["maxX"], fence["minY"], fence["maxY"]
     add_fence_run(fx0, fy0, gx0 - 7.8, fy0)  # South-West
     add_fence_run(swx + sww * 0.5 + 4.8, fy0, fx1, fy0)  # South-East
-    add_fence_run(fx0, fy1, fx1, fy1)  # North
+    # North perimeter fence split around the Back Gate (后门) centered between 体育馆·食堂(-18) & 寝室楼(+24)!
+    bg = layout["landmarks"].get("backGate")
+    if bg:
+        bx0, bx1 = bg["openingXRange"]
+        by_f = float(bg["fenceY"])
+        add_fence_run(fx0, by_f, bx0, by_f)
+        add_fence_run(bx1, by_f, fx1, by_f)
+        # Brick gate piers + dark steel sliding gate + crisp overhead sign beam ("后门")
+        for px_b in (bx0 - 0.55, bx1 + 0.55):
+            mb_gate.add_box((px_b, by_f, 1.85), (1.15, 1.15, 3.7), mats["brick_warm"], 2.8)
+            mb_decor.add_box((px_b, by_f, 3.82), (1.35, 1.35, 0.24), mats["stone_light"], 2.2)
+        bg_mid = 0.5 * (bx0 + bx1)
+        mb_decor.add_box((bg_mid, by_f, 3.92), (bx1 - bx0 + 1.4, 0.65, 0.92), mats["navy_accent"], 3.0)
+        mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f - 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="-Y")
+        mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f + 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="+Y")
+        # Retractable double-bar back gate partially parked on east side
+        for k_bg in range(11):
+            gx_k = bx0 + 0.4 + k_bg * ((bx1 - bx0 - 0.8) / 10.0)
+            mb_decor.add_box((gx_k, by_f, 0.92), (0.09, 0.38, 1.72), mats["metal_white"], 1.4)
+            if k_bg < 10:
+                mx_k = gx_k + ((bx1 - bx0 - 0.8) / 20.0)
+                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
+                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
+    else:
+        add_fence_run(fx0, fy1, fx1, fy1)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West
     add_fence_run(fx1, fy0, fx1, fy1, white_diag=True)  # East road white diagonal-louver fence (supp_01.webp!)
 
@@ -729,15 +763,16 @@ def build_environment(
         (-95.0, -78.0, 1.1), (-86.0, -84.0, 0.95), (-65.0, -85.0, 1.05), (-44.0, -85.0, 1.0),
     ]:
         tree_coords.append((tx, ty, sc))
-    # Perimeter street trees
+    # Perimeter street trees (kept cleanly clear of the east & north internal service road + back gate!)
     for ty in range(-78, 82, 14):
-        tree_coords.append((109.0 + rng.uniform(-2.0, 2.5), ty, rng.uniform(0.95, 1.25)))
+        tree_coords.append((113.8, ty, rng.uniform(0.95, 1.22)))
         if not (46 <= ty <= 62):
             tree_coords.append((-107.0 + rng.uniform(-1.5, 1.5), ty, rng.uniform(0.95, 1.2)))
     for tx in range(-100, 110, 18):
         if not (-22 <= tx <= 68):
             tree_coords.append((tx, -93.0, rng.uniform(0.9, 1.15)))
-        tree_coords.append((tx, 89.0, rng.uniform(0.95, 1.2)))
+        if not (-10 <= tx <= 114):
+            tree_coords.append((tx, 89.2, rng.uniform(0.95, 1.2)))
 
     for tx, ty, sc in tree_coords:
         add_tree(

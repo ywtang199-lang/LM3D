@@ -76,6 +76,9 @@ export interface DebugApiDeps {
   getActiveViewpointId: () => string | null;
   setMood: (mode: MoodMode) => string;
   getMood: () => MoodMode;
+  enterInterior: (id: string) => boolean;
+  exitInterior: () => boolean;
+  getActiveInterior: () => string | null;
 }
 
 export interface CampusDebugApi {
@@ -91,6 +94,9 @@ export interface CampusDebugApi {
   setQuality(level: QualityLevel): QualityLevel;
   setMood(mode: MoodMode): string;
   getMood(): MoodMode;
+  enterInterior(id: string): boolean;
+  exitInterior(): boolean;
+  getActiveInterior(): string | null;
   setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
@@ -250,6 +256,18 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     getMood(): MoodMode {
       return deps.getMood();
+    },
+
+    enterInterior(id: string): boolean {
+      return deps.enterInterior(id);
+    },
+
+    exitInterior(): boolean {
+      return deps.exitInterior();
+    },
+
+    getActiveInterior(): string | null {
+      return deps.getActiveInterior();
     },
 
     setHudVisible(visible: boolean): void {

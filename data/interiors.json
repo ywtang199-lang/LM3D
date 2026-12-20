@@ -1,0 +1,100 @@
+{
+  "interiors": [
+    {
+      "id": "auditorium",
+      "label": "报告厅",
+      "building": "艺术馆·报告厅（1F–2F）",
+      "origin": [310.0, 260.0, 0.0],
+      "roomSize": [20.0, 26.0, 9.2],
+      "bounds": { "minX": 300.6, "maxX": 319.4, "minY": 247.8, "maxY": 270.0 },
+      "enterPos": [310.0, 253.8, 1.55],
+      "enterLookAt": [310.0, 270.5, 3.0],
+      "exteriorDoor": [78.5, 19.0, 0.0],
+      "exteriorReturnPos": [76.0, 19.0, 0.0],
+      "exteriorReturnLookAt": [91.0, 19.0, 3.0],
+      "triggerRadius": 7.5,
+      "lighting": {
+        "hemiIntensity": 0.92,
+        "hemiDiffuse": [0.98, 0.98, 1.0],
+        "hemiGround": [0.58, 0.62, 0.70],
+        "clearColor": [0.90, 0.92, 0.95],
+        "lights": [
+          { "pos": [310.0, 269.0, 7.2], "color": [1.0, 0.95, 0.86], "intensity": 1.35, "range": 26.0 },
+          { "pos": [310.0, 256.0, 7.6], "color": [0.94, 0.96, 1.0], "intensity": 1.15, "range": 28.0 }
+        ]
+      }
+    },
+    {
+      "id": "canteen",
+      "label": "一楼食堂",
+      "building": "体育馆·食堂（1F）",
+      "origin": [365.0, 260.0, 0.0],
+      "roomSize": [28.0, 22.0, 4.4],
+      "bounds": { "minX": 351.8, "maxX": 378.2, "minY": 249.8, "maxY": 270.2 },
+      "enterPos": [363.2, 252.2, 0.0],
+      "enterLookAt": [361.5, 266.0, 1.6],
+      "exteriorDoor": [-46.0, 65.0, 1.1],
+      "exteriorReturnPos": [-46.0, 61.5, 1.1],
+      "exteriorReturnLookAt": [-46.0, 77.5, 3.5],
+      "triggerRadius": 7.5,
+      "lighting": {
+        "hemiIntensity": 1.15,
+        "hemiDiffuse": [0.97, 0.99, 1.0],
+        "hemiGround": [0.76, 0.78, 0.80],
+        "clearColor": [0.88, 0.91, 0.94],
+        "lights": [
+          { "pos": [357.0, 260.0, 3.9], "color": [1.0, 0.98, 0.94], "intensity": 1.1, "range": 26.0 },
+          { "pos": [372.0, 260.0, 3.9], "color": [0.96, 0.98, 1.0], "intensity": 1.1, "range": 26.0 }
+        ]
+      }
+    },
+    {
+      "id": "gym",
+      "label": "二楼体育馆",
+      "building": "体育馆·食堂（2F）",
+      "origin": [425.0, 260.0, 0.0],
+      "roomSize": [28.0, 24.0, 10.5],
+      "bounds": { "minX": 411.8, "maxX": 438.2, "minY": 248.8, "maxY": 271.2 },
+      "enterPos": [425.0, 250.8, 0.0],
+      "enterLookAt": [425.0, 268.0, 3.8],
+      "exteriorDoor": [-62.0, 65.0, 1.1],
+      "exteriorReturnPos": [-62.0, 61.5, 1.1],
+      "exteriorReturnLookAt": [-62.0, 77.5, 7.5],
+      "triggerRadius": 7.5,
+      "lighting": {
+        "hemiIntensity": 1.08,
+        "hemiDiffuse": [1.0, 0.98, 0.94],
+        "hemiGround": [0.78, 0.72, 0.62],
+        "clearColor": [0.86, 0.88, 0.90],
+        "lights": [
+          { "pos": [418.0, 260.0, 9.0], "color": [1.0, 0.97, 0.92], "intensity": 1.25, "range": 32.0 },
+          { "pos": [432.0, 260.0, 9.0], "color": [1.0, 0.97, 0.92], "intensity": 1.25, "range": 32.0 }
+        ]
+      }
+    },
+    {
+      "id": "dorm",
+      "label": "学生寝室",
+      "building": "寝室楼（B1 标准四人间）",
+      "origin": [480.0, 260.0, 0.0],
+      "roomSize": [4.2, 6.4, 3.15],
+      "bounds": { "minX": 478.25, "maxX": 481.75, "minY": 257.25, "maxY": 262.7 },
+      "enterPos": [480.0, 257.8, 0.0],
+      "enterLookAt": [480.0, 263.2, 1.45],
+      "exteriorDoor": [56.0, 63.0, 0.0],
+      "exteriorReturnPos": [56.0, 60.0, 0.0],
+      "exteriorReturnLookAt": [56.0, 72.0, 5.0],
+      "triggerRadius": 7.5,
+      "lighting": {
+        "hemiIntensity": 1.02,
+        "hemiDiffuse": [1.0, 0.96, 0.90],
+        "hemiGround": [0.72, 0.70, 0.68],
+        "clearColor": [0.88, 0.90, 0.92],
+        "lights": [
+          { "pos": [480.0, 260.0, 2.85], "color": [1.0, 0.96, 0.88], "intensity": 0.95, "range": 10.0 },
+          { "pos": [480.0, 263.0, 2.1], "color": [0.92, 0.96, 1.0], "intensity": 0.85, "range": 9.0 }
+        ]
+      }
+    }
+  ]
+}

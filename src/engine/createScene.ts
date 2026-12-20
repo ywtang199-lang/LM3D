@@ -26,6 +26,7 @@ export interface SceneBundle {
   sun: DirectionalLight;
   shadowGenerator: ShadowGenerator;
   skyMat: ShaderMaterial;
+  skyMesh: ReturnType<typeof MeshBuilder.CreateSphere>;
   ssaoPipeline: SSAO2RenderingPipeline | null;
   defaultPipeline: DefaultRenderingPipeline | null;
 }
@@ -408,6 +409,7 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
     sun,
     shadowGenerator,
     skyMat,
+    skyMesh: sky,
     ssaoPipeline,
     defaultPipeline,
   };

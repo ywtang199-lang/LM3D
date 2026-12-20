@@ -223,7 +223,7 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         # Glass & frames — crisp low roughness so real sunny-sky HDRI reflects clouds & blue sky!
         "glass_blue": make_textured_mat("mat_glass_blue", "window_glass.png", roughness=0.06, metallic=0.55),
         "curtain_b6": make_textured_mat("mat_curtain_b6", "curtain_b6.png", roughness=0.06, metallic=0.50),
-        "glass_rail": make_solid_mat("mat_glass_rail", (0.62, 0.78, 0.86), roughness=0.08, metallic=0.14, alpha=0.38),
+        "glass_rail": make_solid_mat("mat_glass_rail", (0.62, 0.78, 0.86), roughness=0.08, metallic=0.14, alpha=0.24),
         "metal_dark": make_solid_mat("mat_metal_dark", (0.14, 0.16, 0.18), roughness=0.34, metallic=0.78),
         "metal_white": make_solid_mat("mat_metal_white", (0.87, 0.88, 0.89), roughness=0.30, metallic=0.45),
         "roof_dark": make_solid_mat("mat_roof_dark", (0.19, 0.21, 0.24), roughness=0.42, metallic=0.58),
@@ -302,6 +302,27 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "tower_facade": make_textured_mat("mat_tower_facade", "tower_facade.png", roughness=0.78),
         "tower_facade_cool": make_textured_mat("mat_tower_facade_cool", "tower_facade_cool.png", roughness=0.78),
         "tower_roof": make_solid_mat("mat_tower_roof", (0.56, 0.56, 0.54), roughness=0.86),
+        # Phase 8 walkable campus interiors (photo-accurate!)
+        "int_aud_led": make_textured_mat("mat_int_aud_led", "interiors/aud_led_stage.png", roughness=0.32, emission_strength=0.45),
+        "back_gate_sign": make_textured_mat("mat_back_gate_sign", "interiors/back_gate_sign.png", roughness=0.40),
+        "int_canteen_menu": make_textured_mat("mat_int_canteen_menu", "interiors/canteen_menu.png", roughness=0.26, emission_strength=0.95),
+        "int_gym_floor": make_textured_mat("mat_int_gym_floor", "interiors/gym_floor.png", roughness=0.26, metallic=0.05),
+        "int_acoustic_slat": make_textured_mat("mat_int_acoustic_slat", "interiors/acoustic_slat.png", roughness=0.82),
+        "int_gym_slogan": make_textured_mat("mat_int_gym_slogan", "interiors/gym_slogan_wall.png", roughness=0.78),
+        "int_dorm_quilt": make_textured_mat("mat_int_dorm_quilt", "interiors/dorm_quilt.png", roughness=0.88),
+        "int_tile_floor": make_textured_mat("mat_int_tile_floor", "interiors/tile_floor_light.png", roughness=0.28, metallic=0.04),
+        "int_ceiling_grid": make_textured_mat("mat_int_ceiling_grid", "interiors/ceiling_grid.png", roughness=0.75, emission_strength=0.32),
+        "int_stage_curtain": make_textured_mat("mat_int_stage_curtain", "interiors/stage_curtain.png", roughness=0.88),
+        "int_chair_cover": make_textured_mat("mat_int_chair_cover", "interiors/chair_cover.png", roughness=0.80),
+        "int_pine_wood": make_textured_mat("mat_int_pine_wood", "interiors/pine_wood.png", roughness=0.46),
+        "int_wall_white": make_solid_mat("mat_int_wall_white", (0.94, 0.94, 0.92), roughness=0.82),
+        "int_aud_floor": make_solid_mat("mat_int_aud_floor", (0.50, 0.62, 0.78), roughness=0.58),
+        "int_velvet_red": make_solid_mat("mat_int_velvet_red", (0.62, 0.05, 0.07), roughness=0.82),
+        "int_locker_greige": make_solid_mat("mat_int_locker_greige", (0.64, 0.60, 0.52), roughness=0.48, metallic=0.12),
+        "int_curtain_navy": make_solid_mat("mat_int_curtain_navy", (0.10, 0.16, 0.34), roughness=0.86),
+        "int_steel": make_solid_mat("mat_int_steel", (0.78, 0.80, 0.82), roughness=0.22, metallic=0.85),
+        "int_led_panel": make_solid_mat("mat_int_led_panel", (1.0, 0.99, 0.96), roughness=0.15, emission=(1.0, 0.98, 0.94), emission_strength=1.8),
+        "int_exit_green": make_solid_mat("mat_int_exit_green", (0.10, 0.78, 0.28), roughness=0.25, emission=(0.15, 0.92, 0.32), emission_strength=1.4),
     }
 
 
