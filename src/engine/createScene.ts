@@ -1,8 +1,10 @@
 import {
   Color3,
   Color4,
+  DefaultRenderingPipeline,
   DirectionalLight,
   Engine,
+  HDRCubeTexture,
   HemisphericLight,
   ImageProcessingConfiguration,
   MeshBuilder,
@@ -10,6 +12,7 @@ import {
   Scene,
   ShadowGenerator,
   ShaderMaterial,
+  SSAO2RenderingPipeline,
   Texture,
   UniversalCamera,
   Vector3,
@@ -23,6 +26,8 @@ export interface SceneBundle {
   sun: DirectionalLight;
   shadowGenerator: ShadowGenerator;
   skyMat: ShaderMaterial;
+  ssaoPipeline: SSAO2RenderingPipeline | null;
+  defaultPipeline: DefaultRenderingPipeline | null;
 }
 
 const SKY_VERTEX = `
@@ -237,7 +242,33 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
   const envTex = createProceduralEnvironment(scene);
   if (envTex) {
     scene.environmentTexture = envTex;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.75;
+  }
+
+  const inlineHdrUrl = (window as unknown as { __CAMPUS_INLINE_HDR_URL__?: string }).__CAMPUS_INLINE_HDR_URL__;
+  const hdrUrl =
+    inlineHdrUrl || new URL(`${import.meta.env.BASE_URL}env/campus_sky.hdr`, window.location.href).href;
+  try {
+    const hdrTex = new HDRCubeTexture(
+      hdrUrl,
+      scene,
+      256,
+      false,
+      true,
+      false,
+      true,
+      () => {
+        hdrTex.name = "CAMPUS_SUNNY_HDRI";
+        hdrTex.rotationY = Math.PI * 0.35;
+        scene.environmentTexture = hdrTex;
+        envTex?.dispose();
+      },
+      () => {
+        hdrTex.dispose();
+      },
+    );
+  } catch {
+    // Keep procedural environment cube fallback.
   }
 
   const camera = new UniversalCamera("CAMPUS_FPS_CAMERA", new Vector3(-2, 1.68, 82), scene);
@@ -269,6 +300,7 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
   const shadowGenerator = new ShadowGenerator(2048, sun);
   shadowGenerator.usePercentageCloserFiltering = true;
   shadowGenerator.filteringQuality = ShadowGenerator.QUALITY_HIGH;
+  shadowGenerator.transparencyShadow = true;
   shadowGenerator.bias = 0.0022;
   shadowGenerator.normalBias = 0.025;
   shadowGenerator.darkness = 0.28;
@@ -326,5 +358,57 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
   sky.checkCollisions = false;
   sky.rotationQuaternion = null;
 
-  return { engine, scene, camera, hemi, sun, shadowGenerator, skyMat };
+  let ssaoPipeline: SSAO2RenderingPipeline | null = null;
+  try {
+    if (SSAO2RenderingPipeline.IsSupported) {
+      ssaoPipeline = new SSAO2RenderingPipeline(
+        "CAMPUS_SSAO2",
+        scene,
+        { ssaoRatio: 0.5, blurRatio: 0.5 },
+        [camera],
+        false,
+      );
+      ssaoPipeline.radius = 1.65;
+      ssaoPipeline.totalStrength = 0.58;
+      ssaoPipeline.base = 0.12;
+      ssaoPipeline.samples = 12;
+      ssaoPipeline.maxZ = 220;
+      ssaoPipeline.epsilon = 0.02;
+      ssaoPipeline.expensiveBlur = false;
+    }
+  } catch {
+    ssaoPipeline?.dispose();
+    ssaoPipeline = null;
+  }
+
+  let defaultPipeline: DefaultRenderingPipeline | null = null;
+  try {
+    defaultPipeline = new DefaultRenderingPipeline("CAMPUS_POSTFX", true, scene, [camera]);
+    defaultPipeline.samples = 1;
+    defaultPipeline.fxaaEnabled = true;
+    defaultPipeline.bloomEnabled = true;
+    defaultPipeline.bloomThreshold = 0.9;
+    defaultPipeline.bloomWeight = 0.16;
+    defaultPipeline.bloomKernel = 32;
+    defaultPipeline.bloomScale = 0.5;
+    defaultPipeline.sharpenEnabled = true;
+    defaultPipeline.sharpen.edgeAmount = 0.16;
+    defaultPipeline.sharpen.colorAmount = 1.0;
+    defaultPipeline.imageProcessingEnabled = true;
+  } catch {
+    defaultPipeline?.dispose();
+    defaultPipeline = null;
+  }
+
+  return {
+    engine,
+    scene,
+    camera,
+    hemi,
+    sun,
+    shadowGenerator,
+    skyMat,
+    ssaoPipeline,
+    defaultPipeline,
+  };
 }

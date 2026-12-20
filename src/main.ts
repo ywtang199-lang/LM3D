@@ -32,7 +32,17 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 const hudRoot = document.getElementById("hud-root") ?? document.body;
 
-const { engine, scene, camera, hemi, sun, shadowGenerator, skyMat } = createEngineAndScene(canvas);
+const {
+  engine,
+  scene,
+  camera,
+  hemi,
+  sun,
+  shadowGenerator,
+  skyMat,
+  ssaoPipeline,
+  defaultPipeline,
+} = createEngineAndScene(canvas);
 const bounds = getMovementBoundsBabylon();
 const spawnDef = getDefaultSpawn();
 const atmosphere = new AtmosphereController(scene, hemi, sun, shadowGenerator, skyMat);
@@ -54,10 +64,17 @@ const controller = new FpsController(scene, camera, canvas, {
 controller.setPaused(true);
 
 let hud: Hud | null = null;
-const quality = new QualityManager(engine, scene, sun, shadowGenerator, (level) => {
-  hud?.setQuality(level);
-  applyTextureAnisotropy(loadResult, level);
-});
+const quality = new QualityManager(
+  engine,
+  scene,
+  sun,
+  shadowGenerator,
+  (level) => {
+    hud?.setQuality(level);
+    applyTextureAnisotropy(loadResult, level);
+  },
+  { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
+);
 
 function setMoodMode(mode: MoodMode, instant: boolean): MoodMode {
   if (!isMoodMode(mode)) return atmosphere.getMood();

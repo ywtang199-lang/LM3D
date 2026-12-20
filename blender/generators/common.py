@@ -366,6 +366,138 @@ class MeshBuilder:
         _box_uv_faces(self.bm, [f], self.uv_layer, tile_size=tile_size)
         return f
 
+    def add_foliage_card(
+        self,
+        center: tuple[float, float, float],
+        width: float,
+        height: float,
+        mat: bpy.types.Material | str,
+        rot_z: float = 0.0,
+        rot_x: float = 0.0,
+        rot_y: float = 0.0,
+        bend: float = 0.16,
+        anchor_bottom: bool = False,
+    ) -> list[bmesh.types.BMFace]:
+        """Gently V-curved 2-quad botanical leaf-spray card (mapped [0,1] UV, zero flat-card stiffness!)."""
+        hw = width * 0.5
+        z0 = 0.0 if anchor_bottom else -height * 0.5
+        z1 = height if anchor_bottom else height * 0.5
+        depth = width * bend
+        m = (
+            Matrix.Translation(Vector(center))
+            @ Matrix.Rotation(rot_z, 4, "Z")
+            @ Matrix.Rotation(rot_y, 4, "Y")
+            @ Matrix.Rotation(rot_x, 4, "X")
+        )
+        local = [
+            (-hw, depth, z0),
+            (0.0, -depth * 0.35, z0),
+            (hw, depth, z0),
+            (-hw, depth, z1),
+            (0.0, -depth * 0.35, z1),
+            (hw, depth, z1),
+        ]
+        vs = [self.bm.verts.new(m @ Vector(p)) for p in local]
+        idx = self._mat_idx(mat)
+        f1 = self.bm.faces.new((vs[0], vs[1], vs[4], vs[3]))
+        f2 = self.bm.faces.new((vs[1], vs[2], vs[5], vs[4]))
+        for f, uvs in (
+            (f1, [(0.0, 0.0), (0.5, 0.0), (0.5, 1.0), (0.0, 1.0)]),
+            (f2, [(0.5, 0.0), (1.0, 0.0), (1.0, 1.0), (0.5, 1.0)]),
+        ):
+            f.material_index = idx
+            f.smooth = True
+            for loop, uv in zip(f.loops, uvs):
+                loop[self.uv_layer].uv = uv
+        return [f1, f2]
+
+    def add_sculpted_rock(
+        self,
+        center: tuple[float, float, float],
+        radius_xyz: tuple[float, float, float],
+        subdivisions: int,
+        mat: bpy.types.Material | str,
+        seed: int = 1,
+        rot_z: float = 0.0,
+        flat_bottom: bool = True,
+        flatten_south_y: float | None = None,
+        tile_size: float = 2.6,
+        smooth: bool = True,
+    ) -> list[bmesh.types.BMFace]:
+        """Organic displaced geological boulder using deterministic multi-octave trig fBM."""
+        sx, sy, sz = radius_xyz
+        res = bmesh.ops.create_icosphere(self.bm, subdivisions=subdivisions, radius=1.0)
+        verts = res["verts"]
+        faces = list({f for v in verts for f in v.link_faces})
+        cos_a, sin_a = math.cos(rot_z), math.sin(rot_z)
+        cx, cy, cz = center
+        s1 = seed * 1.73
+        s2 = seed * 3.19
+        for v in verts:
+            px, py, pz = v.co.x, v.co.y, v.co.z
+            # Layered natural strata & angular rock face noise
+            n1 = math.sin(px * 3.1 + s1) * math.cos(py * 2.9 - s2) * math.sin(pz * 3.5 + s1 * 0.5)
+            n2 = math.sin((px + py) * 5.7 + s2) * math.cos((pz - px) * 6.1 - s1)
+            n3 = math.sin(pz * 7.8 + s1 * 1.3) * 0.5  # subtle horizontal sedimentary strata
+            disp = 1.0 + 0.24 * n1 + 0.11 * n2 + 0.06 * n3
+            lx, ly, lz = px * sx * disp, py * sy * disp, pz * sz * disp
+            if flat_bottom and lz < -sz * 0.36:
+                lz = -sz * 0.36 + (lz + sz * 0.36) * 0.22
+            wx = cx + lx * cos_a - ly * sin_a
+            wy = cy + lx * sin_a + ly * cos_a
+            wz = cz + lz
+            if flatten_south_y is not None and wy < flatten_south_y:
+                # Subtle chiseled granite face ripple so 3D carved calligraphy embeds seamlessly
+                wy = flatten_south_y + 0.028 * math.sin(wx * 2.4 + wz * 3.1) + 0.015 * math.cos(wx * 5.3 - wz * 4.2)
+            v.co = Vector((wx, wy, wz))
+        _assign_mat_index(self.bm, faces, self._mat_idx(mat))
+        for f in faces:
+            f.smooth = smooth
+        self.bm.normal_update()
+        _box_uv_faces(self.bm, faces, self.uv_layer, tile_size=tile_size)
+        return faces
+
+    def add_slope_slab(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        z0: float,
+        z1: float,
+        mat: bpy.types.Material | str,
+        tile_size: float = 4.0,
+        axis: str = "x",
+        z_bottom: float = -0.04,
+    ) -> list[bmesh.types.BMFace]:
+        """Solid watertight wedge/embankment slab whose top slopes linearly along X or Y."""
+        if axis == "x":
+            za, zb, zc, zd = z0, z1, z1, z0
+        else:
+            za, zb, zc, zd = z0, z0, z1, z1
+        pts_bot = [(x0, y0, z_bottom), (x1, y0, z_bottom), (x1, y1, z_bottom), (x0, y1, z_bottom)]
+        pts_top = [(x0, y0, za), (x1, y0, zb), (x1, y1, zc), (x0, y1, zd)]
+        vb = [self.bm.verts.new(p) for p in pts_bot]
+        vt = [self.bm.verts.new(p) for p in pts_top]
+        faces = [
+            self.bm.faces.new((vt[0], vt[1], vt[2], vt[3])),
+            self.bm.faces.new((vb[3], vb[2], vb[1], vb[0])),
+            self.bm.faces.new((vb[0], vb[1], vt[1], vt[0])),
+            self.bm.faces.new((vb[1], vb[2], vt[2], vt[1])),
+            self.bm.faces.new((vb[2], vb[3], vt[3], vt[2])),
+            self.bm.faces.new((vb[3], vb[0], vt[0], vt[3])),
+        ]
+        idx = self._mat_idx(mat)
+        _assign_mat_index(self.bm, faces, idx)
+        self.bm.normal_update()
+        _box_uv_faces(self.bm, faces, self.uv_layer, tile_size=tile_size)
+        return faces
+
+    def translate_z(self, dz: float) -> None:
+        if abs(dz) < 1e-6:
+            return
+        bmesh.ops.translate(self.bm, vec=(0.0, 0.0, dz), verts=self.bm.verts)
+
     def build(self) -> bpy.types.Object:
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         mesh = bpy.data.meshes.new(self.name)

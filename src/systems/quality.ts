@@ -1,18 +1,29 @@
 import type {
   AbstractMesh,
+  Camera,
+  DefaultRenderingPipeline,
   DirectionalLight,
   Engine,
   Scene,
   ShadowGenerator,
+  SSAO2RenderingPipeline,
 } from "@babylonjs/core";
 
 export type QualityLevel = "high" | "low";
+
+export interface QualityPipelines {
+  camera: Camera;
+  ssao: SSAO2RenderingPipeline | null;
+  postFx: DefaultRenderingPipeline | null;
+}
 
 export class QualityManager {
   private level: QualityLevel = "high";
   private alwaysCasters: AbstractMesh[] = [];
   private highOnlyCasters: AbstractMesh[] = [];
   private onChange?: (level: QualityLevel) => void;
+  private pipelines: QualityPipelines | null = null;
+  private pipelinesAttached = true;
 
   constructor(
     private readonly engine: Engine,
@@ -20,8 +31,10 @@ export class QualityManager {
     private readonly sun: DirectionalLight,
     private readonly shadowGenerator: ShadowGenerator,
     onChange?: (level: QualityLevel) => void,
+    pipelines?: QualityPipelines,
   ) {
     this.onChange = onChange;
+    this.pipelines = pipelines ?? null;
     this.apply();
   }
 
@@ -55,6 +68,30 @@ export class QualityManager {
   apply(): void {
     this.applyResolution();
     this.applyShadowState();
+    this.applyPipelines();
+  }
+
+  private applyPipelines(): void {
+    if (!this.pipelines) return;
+    const high = this.level === "high";
+    if (high === this.pipelinesAttached) return;
+    const mgr = this.scene.postProcessRenderPipelineManager;
+    if (high) {
+      if (this.pipelines.ssao) {
+        mgr.attachCamerasToRenderPipeline(this.pipelines.ssao.name, this.pipelines.camera);
+      }
+      if (this.pipelines.postFx) {
+        mgr.attachCamerasToRenderPipeline(this.pipelines.postFx.name, this.pipelines.camera);
+      }
+    } else {
+      if (this.pipelines.ssao) {
+        mgr.detachCamerasFromRenderPipeline(this.pipelines.ssao.name, this.pipelines.camera);
+      }
+      if (this.pipelines.postFx) {
+        mgr.detachCamerasFromRenderPipeline(this.pipelines.postFx.name, this.pipelines.camera);
+      }
+    }
+    this.pipelinesAttached = high;
   }
 
   refreshResolution(): void {

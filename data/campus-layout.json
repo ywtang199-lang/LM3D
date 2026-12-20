@@ -22,8 +22,8 @@
       { "id": "aerial", "label": "校园鸟瞰", "pos": [-115.0, -135.0, 92.0], "target": [8.0, -2.0, 4.0] },
       { "id": "teaching_front", "label": "教学楼外廊", "pos": [38.0, -49.0, 1.7], "target": [48.0, -31.0, 8.8] },
       { "id": "courtyard", "label": "红砖连廊道路", "pos": [16.5, -48.0, 1.7], "target": [17.5, 22.0, 3.2] },
-      { "id": "field", "label": "足球场与旗台", "pos": [-55.0, -18.0, 1.7], "target": [-59.0, -56.0, 5.5] },
-      { "id": "basketball", "label": "篮球场与晨池", "pos": [-12.0, -73.0, 1.7], "target": [-8.0, 36.0, 4.5] },
+      { "id": "field", "label": "足球场与旗台", "pos": [-55.0, -18.0, 2.6], "target": [-59.0, -56.0, 6.4] },
+      { "id": "basketball", "label": "篮球场与晨池", "pos": [-15.2, -73.0, 2.6], "target": [-10.0, 36.0, 5.2] },
       { "id": "gate_front", "label": "校门与麓山楼", "pos": [10.0, -108.0, 1.9], "target": [16.0, -72.0, 5.2] }
     ]
   },
@@ -56,6 +56,7 @@
       "innerRadius": 25.0,
       "trackWidth": 7.4,
       "apronWidth": 2.4,
+      "terraceHeight": 0.90,
       "orientation": "north_south",
       "refs": ["aerial_real_oblique.jpg", "aerial_topdown.jpg", "field_turf_twilight.webp"],
       "uncertain": ["跑道确切周长（按约 320m 紧凑校内跑道近似）", "蓝边缓冲区精确宽度"]
@@ -80,10 +81,10 @@
     },
     "basketballStrip": {
       "id": "BASKETBALL_COURTS",
-      "centerX": -12.0,
-      "width": 17.0,
+      "centerX": -15.2,
+      "width": 14.8,
       "courtLength": 26.0,
-      "courtWidth": 14.0,
+      "courtWidth": 13.4,
       "groups": [
         { "id": "BB_NORTH", "yRange": [-2.0, 54.0], "count": 2 },
         { "id": "BB_SOUTH", "yRange": [-76.0, -20.0], "count": 2 }
@@ -95,17 +96,17 @@
   "landmarks": {
     "reflectingPond": {
       "id": "REFLECTING_POND",
-      "center": [-1.0, -64.0],
-      "size": [13.5, 19.5],
+      "center": [1.5, -64.0],
+      "size": [12.0, 19.0],
       "refs": ["supp_15.png", "supp_02.gif", "teaching_wings_pond_day.jpg", "teaching_wings_pond_dusk.jpg"],
-      "uncertain": ["据 supp_15.png 正对电动伸缩门，与东侧麓山楼步道和西侧球场平齐，低平深灰石材压顶"]
+      "uncertain": ["据 supp_15.png 正对电动伸缩门，与东侧麓山楼步道和西侧球场平齐，低平深灰石材压顶，与西侧篮球场留有 ≥2.3m 步道间距"]
     },
     "mottoBoulder": {
       "id": "MOTTO_BOULDER",
-      "center": [-1.0, -51.8],
-      "size": [7.6, 2.2, 2.3],
+      "center": [1.5, -51.8],
+      "size": [7.8, 2.3, 2.45],
       "refs": ["supp_02.gif", "supp_15.png"],
-      "uncertain": ["镜面水池北岸花岗岩景石，蓝色铭文“学会生存 学会关心”"]
+      "uncertain": ["镜面水池北岸花岗岩景石，3D 实刻蓝色行楷铭文“学会生存 学会关心”"]
     },
     "morningPond": {
       "id": "MORNING_POND",

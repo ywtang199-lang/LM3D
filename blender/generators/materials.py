@@ -1,10 +1,12 @@
-"""Clean PBR material library with normal-map support for Blender 5.3 + glTF 2.0 export."""
+"""Hybrid CC0 Poly Haven 1K PBR + botanical alpha-cutout + procedural signage material library for Blender 5.3."""
 from __future__ import annotations
 
 from pathlib import Path
 import bpy
 
 TEX_DIR = Path(__file__).resolve().parents[2] / "assets" / "textures"
+CC0_DIR = TEX_DIR / "cc0"
+FOLIAGE_DIR = TEX_DIR / "foliage"
 
 
 def _get_principled(mat: bpy.types.Material):
@@ -109,78 +111,185 @@ def make_textured_mat(
     return mat
 
 
+def make_cc0_pbr_mat(
+    name: str,
+    cc0_key: str,
+    fallback_tex: str,
+    fallback_normal: str | None = None,
+    normal_strength: float = 0.85,
+    roughness_fallback: float = 0.78,
+    metallic: float = 0.0,
+) -> bpy.types.Material:
+    """Load real CC0 Poly Haven 1K PBR set (Diffuse + Normal + Roughness), falling back gracefully."""
+    diff_path = CC0_DIR / f"{cc0_key}_diff.jpg"
+    nor_path = CC0_DIR / f"{cc0_key}_nor.jpg"
+    rough_path = CC0_DIR / f"{cc0_key}_rough.jpg"
+    if not diff_path.exists():
+        return make_textured_mat(name, fallback_tex, roughness=roughness_fallback, metallic=metallic, normal_file=fallback_normal, normal_strength=normal_strength * 0.65)
+
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    mat = bpy.data.materials.new(name=name)
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+
+    dimg = bpy.data.images.load(str(diff_path), check_existing=True)
+    try:
+        dimg.pack()
+    except Exception:
+        pass
+    dtex = nodes.new("ShaderNodeTexImage")
+    dtex.image = dimg
+    links.new(dtex.outputs["Color"], bsdf.inputs["Base Color"])
+
+    if nor_path.exists():
+        nimg = bpy.data.images.load(str(nor_path), check_existing=True)
+        nimg.colorspace_settings.name = "Non-Color"
+        try:
+            nimg.pack()
+        except Exception:
+            pass
+        ntex = nodes.new("ShaderNodeTexImage")
+        ntex.image = nimg
+        nmap = nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal_strength
+        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    if rough_path.exists():
+        rimg = bpy.data.images.load(str(rough_path), check_existing=True)
+        rimg.colorspace_settings.name = "Non-Color"
+        try:
+            rimg.pack()
+        except Exception:
+            pass
+        rtex = nodes.new("ShaderNodeTexImage")
+        rtex.image = rimg
+        links.new(rtex.outputs["Color"], bsdf.inputs["Roughness"])
+    else:
+        _set_input(bsdf, "Roughness", roughness_fallback)
+
+    _set_input(bsdf, "Metallic", metallic)
+    return mat
+
+
+def make_foliage_card_mat(
+    name: str,
+    card_file: str,
+    roughness: float = 0.62,
+    alpha_cutoff: float = 0.42,
+) -> bpy.types.Material:
+    """Crisp double-sided alpha-cutout (MASK) botanical leaf-spray material."""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    mat = bpy.data.materials.new(name=name)
+    mat.use_backface_culling = False
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+
+    path = FOLIAGE_DIR / card_file
+    if path.exists():
+        img = bpy.data.images.load(str(path), check_existing=True)
+        try:
+            img.pack()
+        except Exception:
+            pass
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        thresh = nodes.new("ShaderNodeMath")
+        thresh.operation = "GREATER_THAN"
+        thresh.inputs[1].default_value = alpha_cutoff
+        links.new(tex.outputs["Alpha"], thresh.inputs[0])
+        links.new(thresh.outputs["Value"], bsdf.inputs["Alpha"])
+
+    _set_input(bsdf, "Roughness", roughness)
+    _set_input(bsdf, "Metallic", 0.0)
+    return mat
+
+
 def create_material_library() -> dict[str, bpy.types.Material]:
     return {
-        # Building masonry & stone with subtle tangent-space normal relief
-        "brick_warm": make_textured_mat("mat_brick_warm", "brick_warm.png", roughness=0.80, normal_file="brick_warm_n.png", normal_strength=0.62),
-        "brick_dark": make_textured_mat("mat_brick_dark", "brick_dark.png", roughness=0.82, normal_file="brick_dark_n.png", normal_strength=0.58),
-        "stone_light": make_textured_mat("mat_stone_light", "stone_light.png", roughness=0.64, normal_file="stone_light_n.png", normal_strength=0.45),
-        "stone_warm": make_textured_mat("mat_stone_warm", "stone_warm.png", roughness=0.70),
-        "concrete_dark": make_solid_mat("mat_concrete_dark", (0.40, 0.41, 0.43), roughness=0.84),
-        "wood_trim": make_solid_mat("mat_wood_trim", (0.56, 0.36, 0.20), roughness=0.70),
-        "navy_accent": make_solid_mat("mat_navy_accent", (0.09, 0.22, 0.36), roughness=0.48, metallic=0.18),
-        # Glass & frames
-        "glass_blue": make_textured_mat("mat_glass_blue", "window_glass.png", roughness=0.12, metallic=0.38),
-        "curtain_b6": make_textured_mat("mat_curtain_b6", "curtain_b6.png", roughness=0.10, metallic=0.35),
-        "glass_rail": make_solid_mat("mat_glass_rail", (0.62, 0.78, 0.86), roughness=0.12, metallic=0.10, alpha=0.42),
-        "metal_dark": make_solid_mat("mat_metal_dark", (0.14, 0.16, 0.18), roughness=0.40, metallic=0.68),
-        "metal_white": make_solid_mat("mat_metal_white", (0.87, 0.88, 0.89), roughness=0.35, metallic=0.35),
-        "roof_dark": make_solid_mat("mat_roof_dark", (0.19, 0.21, 0.24), roughness=0.50, metallic=0.50),
-        "roof_slab": make_solid_mat("mat_roof_slab", (0.60, 0.60, 0.58), roughness=0.86),
-        "solar_panel": make_textured_mat("mat_solar_panel", "solar_panel.png", roughness=0.22, metallic=0.55),
-        # Ground, roads & landscape
-        "paving_courtyard": make_textured_mat("mat_paving_courtyard", "paving_courtyard.png", roughness=0.80, normal_file="paving_courtyard_n.png", normal_strength=0.42),
-        "paving_red": make_textured_mat("mat_paving_red", "paving_red_brick.png", roughness=0.80, normal_file="paving_red_brick_n.png", normal_strength=0.46),
-        "asphalt": make_textured_mat("mat_asphalt", "asphalt_road.png", roughness=0.90),
+        # Building masonry & stone — real CC0 Poly Haven 1K PBR sets (Albedo + Normal + Roughness)!
+        "brick_warm": make_cc0_pbr_mat("mat_brick_warm", "brick_warm", "brick_warm.png", "brick_warm_n.png", normal_strength=0.92),
+        "brick_dark": make_cc0_pbr_mat("mat_brick_dark", "brick_dark", "brick_dark.png", "brick_dark_n.png", normal_strength=0.90),
+        "stone_light": make_cc0_pbr_mat("mat_stone_light", "stone_light", "stone_light.png", "stone_light_n.png", normal_strength=0.55, roughness_fallback=0.68),
+        "stone_warm": make_textured_mat("mat_stone_warm", "stone_warm.png", roughness=0.72),
+        "concrete_dark": make_solid_mat("mat_concrete_dark", (0.34, 0.35, 0.37), roughness=0.88),
+        "wood_trim": make_cc0_pbr_mat("mat_wood_trim", "pavilion_roof", "stone_warm.png", None, normal_strength=0.70, roughness_fallback=0.72),
+        "navy_accent": make_solid_mat("mat_navy_accent", (0.09, 0.22, 0.36), roughness=0.38, metallic=0.25),
+        # Glass & frames — crisp low roughness so real sunny-sky HDRI reflects clouds & blue sky!
+        "glass_blue": make_textured_mat("mat_glass_blue", "window_glass.png", roughness=0.06, metallic=0.55),
+        "curtain_b6": make_textured_mat("mat_curtain_b6", "curtain_b6.png", roughness=0.06, metallic=0.50),
+        "glass_rail": make_solid_mat("mat_glass_rail", (0.62, 0.78, 0.86), roughness=0.08, metallic=0.14, alpha=0.38),
+        "metal_dark": make_solid_mat("mat_metal_dark", (0.14, 0.16, 0.18), roughness=0.34, metallic=0.78),
+        "metal_white": make_solid_mat("mat_metal_white", (0.87, 0.88, 0.89), roughness=0.30, metallic=0.45),
+        "roof_dark": make_solid_mat("mat_roof_dark", (0.19, 0.21, 0.24), roughness=0.42, metallic=0.58),
+        "roof_slab": make_solid_mat("mat_roof_slab", (0.58, 0.58, 0.56), roughness=0.86),
+        "solar_panel": make_textured_mat("mat_solar_panel", "solar_panel.png", roughness=0.14, metallic=0.65),
+        # Ground, roads & landscape — real CC0 Poly Haven 1K PBR sets!
+        "paving_courtyard": make_cc0_pbr_mat("mat_paving_courtyard", "paving_courtyard", "paving_courtyard.png", "paving_courtyard_n.png", normal_strength=0.72),
+        "paving_red": make_cc0_pbr_mat("mat_paving_red", "paving_red_brick", "paving_red_brick.png", "paving_red_brick_n.png", normal_strength=0.80),
+        "asphalt": make_cc0_pbr_mat("mat_asphalt", "asphalt", "asphalt_road.png", None, normal_strength=0.85, roughness_fallback=0.90),
         "road_line": make_solid_mat("mat_road_line", (0.90, 0.90, 0.88), roughness=0.72),
-        "lawn": make_textured_mat("mat_lawn", "lawn_green.png", roughness=0.92),
+        "lawn": make_cc0_pbr_mat("mat_lawn", "lawn", "lawn_green.png", None, normal_strength=0.85, roughness_fallback=0.92),
         "sandpit": make_solid_mat("mat_sandpit", (0.80, 0.72, 0.56), roughness=0.94),
-        "outer_ground": make_solid_mat("mat_outer_ground", (0.44, 0.48, 0.40), roughness=0.95),
+        "outer_ground": make_solid_mat("mat_outer_ground", (0.36, 0.43, 0.34), roughness=0.95),
         # Sports
         "turf_pitch": make_textured_mat("mat_turf_pitch", "turf_pitch.png", roughness=0.88),
-        "track_red": make_textured_mat("mat_track_red", "track_red.png", roughness=0.76),
-        "apron_blue": make_solid_mat("mat_apron_blue", (0.22, 0.60, 0.74), roughness=0.72),
-        "court_blue": make_textured_mat("mat_court_blue", "basketball_court.png", roughness=0.72),
-        "bleacher_blue": make_solid_mat("mat_bleacher_blue", (0.12, 0.36, 0.72), roughness=0.48),
-        "canopy_white": make_solid_mat("mat_canopy_white", (0.94, 0.92, 0.87), roughness=0.58),
-        "hoop_green": make_solid_mat("mat_hoop_green", (0.14, 0.42, 0.24), roughness=0.42, metallic=0.38),
-        "rim_orange": make_solid_mat("mat_rim_orange", (0.86, 0.32, 0.12), roughness=0.40, metallic=0.38),
-        "backboard": make_textured_mat("mat_backboard", "backboard.png", roughness=0.22, metallic=0.10, alpha=0.88),
-        "goal_net": make_solid_mat("mat_goal_net", (0.94, 0.96, 0.98), roughness=0.55, alpha=0.20),
+        "track_red": make_textured_mat("mat_track_red", "track_red.png", roughness=0.72),
+        "apron_blue": make_solid_mat("mat_apron_blue", (0.22, 0.60, 0.74), roughness=0.68),
+        "court_blue": make_textured_mat("mat_court_blue", "basketball_court.png", roughness=0.66),
+        "bleacher_blue": make_solid_mat("mat_bleacher_blue", (0.12, 0.36, 0.72), roughness=0.42),
+        "canopy_white": make_solid_mat("mat_canopy_white", (0.94, 0.92, 0.87), roughness=0.55),
+        "hoop_green": make_solid_mat("mat_hoop_green", (0.14, 0.42, 0.24), roughness=0.36, metallic=0.45),
+        "rim_orange": make_solid_mat("mat_rim_orange", (0.86, 0.32, 0.12), roughness=0.35, metallic=0.45),
+        "backboard": make_textured_mat("mat_backboard", "backboard.png", roughness=0.14, metallic=0.15, alpha=0.88),
+        "goal_net": make_solid_mat("mat_goal_net", (0.94, 0.96, 0.98), roughness=0.55, alpha=0.22),
         # Landmarks & signs
-        "school_sign": make_textured_mat("mat_school_sign", "school_sign_wall.png", roughness=0.62),
-        "motto_wall": make_textured_mat("mat_motto_wall", "motto_wall.png", roughness=0.62),
+        "school_sign": make_textured_mat("mat_school_sign", "school_sign_wall.png", roughness=0.58),
+        "motto_wall": make_textured_mat("mat_motto_wall", "motto_wall.png", roughness=0.58),
         "motto_boulder": make_textured_mat("mat_motto_boulder", "motto_boulder.png", roughness=0.86),
-        "lushan_lou": make_textured_mat("mat_lushan_lou", "lushan_lou.png", roughness=0.72),
-        "lubian_lou": make_textured_mat("mat_lubian_lou", "lubian_lou.png", roughness=0.72),
-        "luxue_lou": make_textured_mat("mat_luxue_lou", "luxue_lou.png", roughness=0.72),
-        "luwen_lou": make_textured_mat("mat_luwen_lou", "luwen_lou.png", roughness=0.72),
-        "luxing_lou": make_textured_mat("mat_luxing_lou", "luxing_lou.png", roughness=0.72),
-        "stone_fluted": make_textured_mat("mat_stone_fluted", "stone_fluted.png", roughness=0.62),
-        "corridor_gallery": make_textured_mat("mat_corridor_gallery", "corridor_gallery.png", roughness=0.72),
-        "shutter_door": make_textured_mat("mat_shutter_door", "shutter_door.png", roughness=0.45, metallic=0.62),
-        "danxia_rock": make_solid_mat("mat_danxia_rock", (0.62, 0.36, 0.25), roughness=0.90),
-        "danxia_dark": make_solid_mat("mat_danxia_dark", (0.48, 0.27, 0.19), roughness=0.92),
-        "deer_orange": make_solid_mat("mat_deer_orange", (0.82, 0.42, 0.16), roughness=0.58),
-        "loropetalum": make_solid_mat("mat_loropetalum", (0.30, 0.14, 0.22), roughness=0.86),
-        "maple_red": make_solid_mat("mat_maple_red", (0.58, 0.20, 0.16), roughness=0.80),
-        "pavilion_roof": make_solid_mat("mat_pavilion_roof", (0.28, 0.19, 0.15), roughness=0.72),
-        "couplet_black": make_solid_mat("mat_couplet_black", (0.10, 0.08, 0.07), roughness=0.55),
-        "notice_board": make_textured_mat("mat_notice_board", "notice_board.png", roughness=0.40),
-        "rostrum_led": make_textured_mat("mat_rostrum_led", "rostrum_led.png", roughness=0.32, emission_strength=0.95),
-        "water_pond": make_solid_mat("mat_water_pond", (0.05, 0.14, 0.23), roughness=0.05, metallic=0.25),
-        "water_spray": make_solid_mat("mat_water_spray", (0.86, 0.94, 1.0), roughness=0.18, metallic=0.0, alpha=0.45, emission=(0.75, 0.88, 1.0), emission_strength=0.35),
-        "rock_grey": make_solid_mat("mat_rock_grey", (0.42, 0.41, 0.39), roughness=0.90),
-        "rock_warm": make_solid_mat("mat_rock_warm", (0.50, 0.47, 0.41), roughness=0.88),
+        "motto_ink": make_solid_mat("mat_motto_ink", (0.05, 0.22, 0.56), roughness=0.38, metallic=0.06),
+        "lushan_lou": make_textured_mat("mat_lushan_lou", "lushan_lou.png", roughness=0.68),
+        "lubian_lou": make_textured_mat("mat_lubian_lou", "lubian_lou.png", roughness=0.68),
+        "luxue_lou": make_textured_mat("mat_luxue_lou", "luxue_lou.png", roughness=0.68),
+        "luwen_lou": make_textured_mat("mat_luwen_lou", "luwen_lou.png", roughness=0.68),
+        "luxing_lou": make_textured_mat("mat_luxing_lou", "luxing_lou.png", roughness=0.68),
+        "stone_fluted": make_textured_mat("mat_stone_fluted", "stone_fluted.png", roughness=0.60),
+        "corridor_gallery": make_textured_mat("mat_corridor_gallery", "corridor_gallery.png", roughness=0.70),
+        "shutter_door": make_textured_mat("mat_shutter_door", "shutter_door.png", roughness=0.38, metallic=0.68),
+        "danxia_rock": make_cc0_pbr_mat("mat_danxia_rock", "danxia_rock", "stone_warm.png", None, normal_strength=1.0, roughness_fallback=0.90),
+        "danxia_dark": make_solid_mat("mat_danxia_dark", (0.44, 0.25, 0.17), roughness=0.92),
+        "deer_orange": make_solid_mat("mat_deer_orange", (0.82, 0.42, 0.16), roughness=0.50),
+        "loropetalum": make_solid_mat("mat_loropetalum", (0.30, 0.14, 0.22), roughness=0.84),
+        "maple_red": make_solid_mat("mat_maple_red", (0.58, 0.20, 0.16), roughness=0.78),
+        "pavilion_roof": make_cc0_pbr_mat("mat_pavilion_roof", "pavilion_roof", "stone_warm.png", None, normal_strength=0.90, roughness_fallback=0.76),
+        "couplet_black": make_solid_mat("mat_couplet_black", (0.10, 0.08, 0.07), roughness=0.48),
+        "notice_board": make_textured_mat("mat_notice_board", "notice_board.png", roughness=0.34),
+        "rostrum_led": make_textured_mat("mat_rostrum_led", "rostrum_led.png", roughness=0.28, emission_strength=0.95),
+        "water_pond": make_solid_mat("mat_water_pond", (0.05, 0.14, 0.23), roughness=0.04, metallic=0.30),
+        "water_spray": make_solid_mat("mat_water_spray", (0.86, 0.94, 1.0), roughness=0.14, metallic=0.0, alpha=0.48, emission=(0.75, 0.88, 1.0), emission_strength=0.42),
+        "rock_grey": make_cc0_pbr_mat("mat_rock_grey", "rock_grey", "stone_light.png", "stone_light_n.png", normal_strength=1.0, roughness_fallback=0.88),
+        "rock_warm": make_solid_mat("mat_rock_warm", (0.52, 0.48, 0.42), roughness=0.88),
         "rock_moss": make_solid_mat("mat_rock_moss", (0.28, 0.36, 0.22), roughness=0.92),
-        "pebble_dark": make_solid_mat("mat_pebble_dark", (0.22, 0.23, 0.25), roughness=0.85),
-        "koi_orange": make_solid_mat("mat_koi_orange", (0.90, 0.38, 0.12), roughness=0.35),
-        "shutter_grey": make_solid_mat("mat_shutter_grey", (0.34, 0.37, 0.40), roughness=0.52, metallic=0.55),
+        "pebble_dark": make_solid_mat("mat_pebble_dark", (0.20, 0.21, 0.23), roughness=0.82),
+        "koi_orange": make_solid_mat("mat_koi_orange", (0.90, 0.38, 0.12), roughness=0.30),
+        "shutter_grey": make_solid_mat("mat_shutter_grey", (0.34, 0.37, 0.40), roughness=0.46, metallic=0.60),
         "lamp_glow": make_solid_mat("mat_lamp_glow", (1.0, 0.95, 0.82), roughness=0.2, emission=(1.0, 0.92, 0.72), emission_strength=1.6),
-        "bin_blue": make_solid_mat("mat_bin_blue", (0.14, 0.42, 0.68), roughness=0.55),
-        "bin_green": make_solid_mat("mat_bin_green", (0.18, 0.50, 0.28), roughness=0.55),
-        # Vegetation & skyline
-        "bark": make_solid_mat("mat_bark", (0.28, 0.20, 0.15), roughness=0.92),
+        "bin_blue": make_solid_mat("mat_bin_blue", (0.14, 0.42, 0.68), roughness=0.48),
+        "bin_green": make_solid_mat("mat_bin_green", (0.18, 0.50, 0.28), roughness=0.48),
+        # Vegetation — real CC0 bark + crisp alpha-cutout botanical leaf-spray cards!
+        "bark": make_cc0_pbr_mat("mat_bark", "bark", "stone_warm.png", None, normal_strength=1.0, roughness_fallback=0.94),
+        "leaf_camphor_a": make_foliage_card_mat("mat_leaf_camphor_a", "leaf_camphor_a.png", roughness=0.62),
+        "leaf_camphor_b": make_foliage_card_mat("mat_leaf_camphor_b", "leaf_camphor_b.png", roughness=0.60),
+        "leaf_maple_red": make_foliage_card_mat("mat_leaf_maple_red", "leaf_maple_red.png", roughness=0.62),
+        "leaf_loropetalum": make_foliage_card_mat("mat_leaf_loropetalum", "leaf_loropetalum.png", roughness=0.64),
+        "leaf_blossom_pink": make_foliage_card_mat("mat_leaf_blossom_pink", "leaf_blossom_pink.png", roughness=0.60),
+        "leaf_canna": make_foliage_card_mat("mat_leaf_canna", "leaf_canna.png", roughness=0.58),
+        # Legacy solid greens retained only for small planters/accents
         "foliage_a": make_solid_mat("mat_foliage_a", (0.14, 0.34, 0.12), roughness=0.82),
         "foliage_b": make_solid_mat("mat_foliage_b", (0.22, 0.42, 0.14), roughness=0.80),
         "foliage_c": make_solid_mat("mat_foliage_c", (0.10, 0.27, 0.11), roughness=0.84),
@@ -190,8 +299,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "flag_china": make_textured_mat("mat_flag_china", "flag_china.png", roughness=0.72),
         "flag_blue": make_solid_mat("mat_flag_blue", (0.12, 0.24, 0.48), roughness=0.72),
         "flag_white": make_solid_mat("mat_flag_white", (0.94, 0.95, 0.96), roughness=0.72),
-        "tower_facade": make_textured_mat("mat_tower_facade", "tower_facade.png", roughness=0.82),
-        "tower_facade_cool": make_textured_mat("mat_tower_facade_cool", "tower_facade_cool.png", roughness=0.82),
+        "tower_facade": make_textured_mat("mat_tower_facade", "tower_facade.png", roughness=0.78),
+        "tower_facade_cool": make_textured_mat("mat_tower_facade_cool", "tower_facade_cool.png", roughness=0.78),
         "tower_roof": make_solid_mat("mat_tower_roof", (0.56, 0.56, 0.54), roughness=0.86),
     }
 

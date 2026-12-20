@@ -7,6 +7,9 @@ const root = path.resolve(import.meta.dirname, "..");
 const distDir = path.join(root, "dist-single");
 const assetsDir = path.join(distDir, "assets");
 const glbPath = path.join(root, "assets", "models", "campus.glb");
+const hdrPath = path.join(root, "assets", "env", "campus_sky.hdr");
+const dracoJsPath = path.join(root, "assets", "draco", "draco_wasm_wrapper_gltf.js");
+const dracoWasmPath = path.join(root, "assets", "draco", "draco_decoder_gltf.wasm");
 const outDir = path.join(root, "release");
 const outHtml = path.join(outDir, "麓山梅溪湖实验中学-3D校园漫游.html");
 
@@ -28,10 +31,16 @@ if (assetFiles.filter((f) => f.endsWith(".js")).length !== 1) {
 const jsBuf = fs.readFileSync(path.join(assetsDir, jsFile));
 const cssText = cssFile ? fs.readFileSync(path.join(assetsDir, cssFile), "utf8") : "";
 const glbBuf = fs.readFileSync(glbPath);
+const hdrBuf = fs.readFileSync(hdrPath);
+const dracoJsBuf = fs.readFileSync(dracoJsPath);
+const dracoWasmBuf = fs.readFileSync(dracoWasmPath);
 
-console.log("[2/3] Gzipping JS + campus.glb for compact single-file delivery...");
+console.log("[2/3] Gzipping JS + campus.glb + HDRI + local Draco decoder...");
 const jsGzB64 = zlib.gzipSync(jsBuf, { level: 9 }).toString("base64");
 const glbGzB64 = zlib.gzipSync(glbBuf, { level: 9 }).toString("base64");
+const hdrGzB64 = zlib.gzipSync(hdrBuf, { level: 9 }).toString("base64");
+const dracoJsGzB64 = zlib.gzipSync(dracoJsBuf, { level: 9 }).toString("base64");
+const dracoWasmGzB64 = zlib.gzipSync(dracoWasmBuf, { level: 9 }).toString("base64");
 
 // Escape accidental </style in CSS (defensive)
 const safeCss = cssText.replace(/<\/style/gi, "<\\/style");
@@ -56,17 +65,30 @@ const bootstrap = `
       for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
       return bytes;
     };
-    const gunzipToBlob = async (b64, mime) => {
+    const gunzipToBuffer = async (b64) => {
       const bytes = b64ToBytes(b64);
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-      const raw = await new Response(stream).arrayBuffer();
-      return new Blob([raw], { type: mime });
+      return await new Response(stream).arrayBuffer();
     };
-    const [jsBlob, glbBlob] = await Promise.all([
-      gunzipToBlob(document.getElementById("campus-app-gz").textContent, "text/javascript"),
-      gunzipToBlob(document.getElementById("campus-glb-gz").textContent, "model/gltf-binary"),
+    const [jsRaw, glbRaw, hdrRaw, dracoJsRaw, dracoWasmRaw] = await Promise.all([
+      gunzipToBuffer(document.getElementById("campus-app-gz").textContent),
+      gunzipToBuffer(document.getElementById("campus-glb-gz").textContent),
+      gunzipToBuffer(document.getElementById("campus-hdr-gz").textContent),
+      gunzipToBuffer(document.getElementById("campus-draco-js-gz").textContent),
+      gunzipToBuffer(document.getElementById("campus-draco-wasm-gz").textContent),
     ]);
+    const jsBlob = new Blob([jsRaw], { type: "text/javascript" });
+    const glbBlob = new Blob([glbRaw], { type: "model/gltf-binary" });
+    const hdrBlob = new Blob([hdrRaw], { type: "application/octet-stream" });
+    const dracoJsBlob = new Blob([dracoJsRaw], { type: "text/javascript" });
+    const dracoWasmBlob = new Blob([dracoWasmRaw], { type: "application/wasm" });
     window.__CAMPUS_INLINE_GLB_URL__ = URL.createObjectURL(glbBlob);
+    window.__CAMPUS_INLINE_HDR_URL__ = URL.createObjectURL(hdrBlob);
+    window.__CAMPUS_INLINE_DRACO_URLS__ = {
+      wasmUrl: URL.createObjectURL(dracoJsBlob),
+      wasmBinaryUrl: URL.createObjectURL(dracoWasmBlob),
+      wasmBinary: dracoWasmRaw,
+    };
     const appUrl = URL.createObjectURL(jsBlob);
     const mod = document.createElement("script");
     mod.type = "module";
@@ -104,6 +126,9 @@ const html = `<!doctype html>
     </div>
     <script type="text/plain" id="campus-app-gz">${jsGzB64}</script>
     <script type="text/plain" id="campus-glb-gz">${glbGzB64}</script>
+    <script type="text/plain" id="campus-hdr-gz">${hdrGzB64}</script>
+    <script type="text/plain" id="campus-draco-js-gz">${dracoJsGzB64}</script>
+    <script type="text/plain" id="campus-draco-wasm-gz">${dracoWasmGzB64}</script>
     <script>${bootstrap}</script>
   </body>
 </html>
@@ -116,5 +141,5 @@ fs.rmSync(distDir, { recursive: true, force: true });
 const totalMB = fs.statSync(outHtml).size / (1024 * 1024);
 console.log(`[3/3] Single HTML ready: ${outHtml}`);
 console.log(
-  `      JS gz b64=${(jsGzB64.length / 1048576).toFixed(2)} MiB | GLB gz b64=${(glbGzB64.length / 1048576).toFixed(2)} MiB | Total=${totalMB.toFixed(2)} MiB`,
+  `      JS=${(jsGzB64.length / 1048576).toFixed(2)} MiB | GLB=${(glbGzB64.length / 1048576).toFixed(2)} MiB | HDR=${(hdrGzB64.length / 1048576).toFixed(2)} MiB | Draco=${((dracoJsGzB64.length + dracoWasmGzB64.length) / 1048576).toFixed(2)} MiB | Total=${totalMB.toFixed(2)} MiB`,
 );

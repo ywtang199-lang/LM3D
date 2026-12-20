@@ -1,0 +1,90 @@
+{
+  "brick_warm": {
+    "slug": "red_brick",
+    "source": "https://polyhaven.com/a/red_brick",
+    "license": "CC0",
+    "diff": "brick_warm_diff.jpg",
+    "nor": "brick_warm_nor.jpg",
+    "rough": "brick_warm_rough.jpg"
+  },
+  "brick_dark": {
+    "slug": "red_bricks_04",
+    "source": "https://polyhaven.com/a/red_bricks_04",
+    "license": "CC0",
+    "diff": "brick_dark_diff.jpg",
+    "nor": "brick_dark_nor.jpg",
+    "rough": "brick_dark_rough.jpg"
+  },
+  "paving_courtyard": {
+    "slug": "concrete_tiles_02",
+    "source": "https://polyhaven.com/a/concrete_tiles_02",
+    "license": "CC0",
+    "diff": "paving_courtyard_diff.jpg",
+    "nor": "paving_courtyard_nor.jpg",
+    "rough": "paving_courtyard_rough.jpg"
+  },
+  "paving_red_brick": {
+    "slug": "red_brick_pavers",
+    "source": "https://polyhaven.com/a/red_brick_pavers",
+    "license": "CC0",
+    "diff": "paving_red_brick_diff.jpg",
+    "nor": "paving_red_brick_nor.jpg",
+    "rough": "paving_red_brick_rough.jpg"
+  },
+  "stone_light": {
+    "slug": "brushed_concrete",
+    "source": "https://polyhaven.com/a/brushed_concrete",
+    "license": "CC0",
+    "diff": "stone_light_diff.jpg",
+    "nor": "stone_light_nor.jpg",
+    "rough": "stone_light_rough.jpg"
+  },
+  "asphalt": {
+    "slug": "clean_asphalt",
+    "source": "https://polyhaven.com/a/clean_asphalt",
+    "license": "CC0",
+    "diff": "asphalt_diff.jpg",
+    "nor": "asphalt_nor.jpg",
+    "rough": "asphalt_rough.jpg"
+  },
+  "lawn": {
+    "slug": "grass_ground",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "license": "CC0",
+    "diff": "lawn_diff.jpg",
+    "nor": "lawn_nor.jpg",
+    "rough": "lawn_rough.jpg"
+  },
+  "bark": {
+    "slug": "bark_brown_02",
+    "source": "https://polyhaven.com/a/bark_brown_02",
+    "license": "CC0",
+    "diff": "bark_diff.jpg",
+    "nor": "bark_nor.jpg",
+    "rough": "bark_rough.jpg"
+  },
+  "rock_grey": {
+    "slug": "rock_face_03",
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "license": "CC0",
+    "diff": "rock_grey_diff.jpg",
+    "nor": "rock_grey_nor.jpg",
+    "rough": "rock_grey_rough.jpg"
+  },
+  "danxia_rock": {
+    "slug": "rock_boulder_dry",
+    "source": "https://polyhaven.com/a/rock_boulder_dry",
+    "license": "CC0",
+    "diff": "danxia_rock_diff.jpg",
+    "nor": "danxia_rock_nor.jpg",
+    "rough": "danxia_rock_rough.jpg"
+  },
+  "pavilion_roof": {
+    "slug": "dark_wooden_planks",
+    "source": "https://polyhaven.com/a/dark_wooden_planks",
+    "license": "CC0",
+    "diff": "pavilion_roof_diff.jpg",
+    "nor": "pavilion_roof_nor.jpg",
+    "rough": "pavilion_roof_rough.jpg"
+  }
+}

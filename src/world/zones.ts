@@ -1,13 +1,13 @@
 export function resolveCampusZone(x: number, y: number): string {
   if (x < -112 || x > 116 || y < -91 || y > 93) return "校外道路";
 
-  if (x >= -9 && x <= 7 && y >= -75 && y <= -50) return "镜面水池";
+  if (x >= -6 && x <= 9 && y >= -75 && y <= -50) return "镜面水池";
 
   if (x >= -2 && x <= 12 && y >= 34 && y <= 57) return "晨池 / 假山";
 
   if (x >= -67 && x <= -51 && y >= -58 && y <= -47) return "升旗台";
 
-  if (x >= -22 && x <= -2 && y >= -78 && y <= 57) return "室外篮球场";
+  if (x >= -24 && x <= -7 && y >= -78 && y <= 57) return "室外篮球场";
 
   if (y <= -70 && x >= -16 && x <= 48) return "主校门广场";
 

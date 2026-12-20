@@ -1,9 +1,30 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：第六轮全量 33 份参考素材等比例精修完成（详见 `docs/PHOTO_AUDIT.md`）
+- **当前阶段**：Phase 7 质感飞跃（CC0 PBR + 植物透贴 + HDRI/SSAO2 + Draco 离线压缩）及三项实景硬伤彻底修正完成
 - **更新时间**：2026-12-20
 
-## 第六轮全量照片等比例精修完成事项（Gemini Helium XHigh）
+## 第七轮质感飞跃与三项用户实景修正（Gemini Helium XHigh）
+
+### 1. 材质、植被、光影与离线 Draco 全面升级
+- **11 套免费 CC0 Poly Haven 1K PBR 材质**（`Albedo + Normal + Roughness`，记录于 [ASSET_LICENSES.md](ASSET_LICENSES.md)）：红砖墙（`brick_warm`/`brick_dark`）、花岗岩广场（`paving_courtyard`）、红砖步道（`paving_red_brick`）、浅暖银灰石材（`stone_light`）、沥青（`asphalt`）、鲜绿草坪（`lawn`）、树皮（`bark`）、银灰花岗岩（`rock_grey`）、金黄赭丹霞砂岩（`danxia_rock`）与深木瓦（`pavilion_roof`）。
+- **植物与假山重制**：2× 超采样原创 **6 张 RGBA 透贴叶片卡**（`leaf_camphor_a/b`、`leaf_maple_red`、`leaf_loropetalum`、`leaf_blossom_pink`、`leaf_canna`，`ALPHATEST` 双面透光 + 枝干分叉与顶端收细），彻底告别球体树与椭圆灌木；晨池与校训石全面改为程序化 fBM 雕刻岩石（移除残留光滑肉色石块），晨池跌水改为分裂柔化三层水帘与浪花。
+- **HDRI 环境反射 + 后处理（仅高画质启用）**：接入 Poly Haven 晴天 `kloofendal_48d_partly_cloudy_puresky` 1K HDRI 驱动玻璃幕墙、水面与金属 IBL 反射（保留动态云层天空球）；接入 `SSAO2RenderingPipeline` 接触环境光遮蔽与 `DefaultRenderingPipeline`（Bloom/FXAA/锐化），并接入 `QualityManager` 高/低画质一键切换（低画质自动分离后处理保办公本流畅度）。
+- **本地离线 Draco 压缩与零 CDN**：`build_campus.py` 启用 Draco level 6 压缩；拷贝本地 `assets/draco/` 解码器（`draco_wasm_wrapper_gltf.js` + `draco_decoder_gltf.wasm`），`build_single_html.mjs` 同步内联 gzip 压缩后的 HDRI 与 Draco 解码器，支持离线 `file://` 直接打开。
+
+### 2. 三项用户实景修正
+- **彻底消除水池与篮球场重叠**：将篮球场西移略收窄（`centerX: -15.2, width: 14.8, courtWidth: 13.4` → 东边缘 `-7.2`，西边缘距跑道留净距 `1.0 m`），镜面水池东移对齐校门（`center: [1.5, -64.0], size: [12.0, 19.0]` → 西压顶 `-4.88`），两者彻底分离，并同步修正东侧路灯/长椅/树木与 `zones.ts`。
+- **取消“贴膜式”校训石**：移除矩形贴图板，将 `rock_grey` 调色为浅银灰天然花岗岩并凿平南向石面，用 `STXINGKA.TTF`（华文行楷）生成 **真实 3D 实体倒角雕刻汉字 `DECOR_MOTTO_TEXT`（“学会生存  学会关心”，深钴蓝色）** 直接嵌刻进岩石表面，同步缩小喷头雾团。
+- **西侧运动区整体抬高 `+0.90 m`（半个身子）及草坪/石材缓坡过渡**：对照 `aerial_real_oblique.jpg` 放大核查，将田径场、足球场、主席台、旗台、篮球场、高杆灯及垃圾站整体抬升至 `Z = +0.90 m` 并浇筑密封实心台基；沿球场东缘修筑 **4.8 m 宽草坪缓坡（`y = -53.8..+54.6`）** 与 **5 条带路缘的灰石人行斜坡道**（`y = -49.0 / -22.5 / -5.5 / 19.5 / 42.5`，北端直通晨池），水池西侧段留出紧贴收边斜坡与南端石坡道，并在北/南/西三侧平滑收坡、同步抬升外围树木与宣传栏。
+
+## 最新构建与浏览器验收数据
+
+- `assets/models/campus.glb`：**25 个合批网格，184,032 三角面（预算 < 300k），9.10 MB（较上轮 16.00 MB 下降 43%！）**。
+- `npm run build`：`tsc --noEmit && vite build` 通过（0 错误）。
+- `npm run build:single`：离线单文件版 `release/麓山梅溪湖实验中学-3D校园漫游.html` 已同步更新（**14.42 MiB**，含 JS + Draco GLB + 1K HDRI + 本地 Draco 解码器，零外部 CDN 请求）。
+- Playwright 验收：`dist/` 10 视角 + 8 视角专项复测 + `file://` 单文件直开实测（`p7_aerial.png`、`p7_gate_b6_glass.png`、`p7_pond_boulder.png`、`p7_boulder_closeup.png`、`p7_dusk_pond.png`、`p7_terrace_slope.png`、`p7_wide_boulevard.png`、`p7_morning_pond.png`、`p7_deer_garden.png`、`p7_teaching_gallery.png`、`p7_rostrum.png`、`p7_sunset_aerial.png`、`p7_single_html_test.png`）及高/低画质切换（`low=low high=high`）：**`EXTERNAL_REQUESTS: []`、`ERRORS: []`**。
+- 性能说明：无头 Chromium 使用 SwiftShader 软件渲染（1–3 FPS），本地 RTX 5060 硬件帧率本次未重新实测。
+
+## 第六轮全量照片等比例精修完成事项（提交 `ddeb579`，详见 `docs/PHOTO_AUDIT.md`）
 
 - 逐张/逐帧审查 `references/` 全部 **33 份独立素材**（并 SHA-256 核验 `raw/` 19 份原图零缺失），生成 [PHOTO_AUDIT.md](PHOTO_AUDIT.md)。
 - **`B2` 确认命名为“麓行楼”**（`supp_04.gif` 末帧蓝底牌匾放大清晰可读）：新增 `luxing_lou.png`，同步至 `materials.py`、`buildings.json`、`minimap.ts` 与 `zones.ts`。

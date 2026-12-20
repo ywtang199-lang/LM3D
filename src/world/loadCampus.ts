@@ -1,5 +1,6 @@
 import {
   Color3,
+  DracoCompression,
   DynamicTexture,
   Material,
   Mesh,
@@ -279,10 +280,48 @@ function emptyCounts(): Record<MeshTag, number> {
   return { COLLIDE: 0, GROUND: 0, WATER: 0, INST: 0, DECOR: 0, OTHER: 0 };
 }
 
+let dracoConfigured = false;
+
+interface InlineDracoConfig {
+  wasmUrl: string;
+  wasmBinaryUrl: string;
+  wasmBinary?: ArrayBuffer;
+}
+
+function configureDracoDecoder(): void {
+  if (dracoConfigured) return;
+  const win = window as unknown as { __CAMPUS_INLINE_DRACO_URLS__?: InlineDracoConfig };
+  const inline = win.__CAMPUS_INLINE_DRACO_URLS__;
+  if (inline?.wasmUrl && inline?.wasmBinaryUrl) {
+    DracoCompression.DefaultNumWorkers = 0;
+    DracoCompression.Configuration = {
+      decoder: {
+        wasmUrl: inline.wasmUrl,
+        wasmBinaryUrl: inline.wasmBinaryUrl,
+        ...(inline.wasmBinary ? { wasmBinary: inline.wasmBinary } : {}),
+        numWorkers: 0,
+      },
+    };
+  } else {
+    const base = new URL(`${import.meta.env.BASE_URL}draco/`, window.location.href);
+    DracoCompression.DefaultNumWorkers = window.location.protocol === "file:" ? 0 : 1;
+    DracoCompression.Configuration = {
+      decoder: {
+        wasmUrl: new URL("draco_wasm_wrapper_gltf.js", base).href,
+        wasmBinaryUrl: new URL("draco_decoder_gltf.wasm", base).href,
+        ...(window.location.protocol === "file:" ? { numWorkers: 0 } : {}),
+      },
+    };
+  }
+  DracoCompression.ResetDefault();
+  dracoConfigured = true;
+}
+
 export async function loadCampus(
   scene: Scene,
   onProgress?: ProgressReporter,
 ): Promise<CampusLoadResult> {
+  configureDracoDecoder();
   const inlineGlbUrl = (window as unknown as { __CAMPUS_INLINE_GLB_URL__?: string }).__CAMPUS_INLINE_GLB_URL__;
   const rootUrl = inlineGlbUrl ? inlineGlbUrl : `${import.meta.env.BASE_URL}models/`;
   const sceneFilename = inlineGlbUrl ? "" : "campus.glb";
@@ -324,6 +363,31 @@ export async function loadCampus(
   ]);
   for (const texture of importedTextures) {
     texture.anisotropicFilteringLevel = 4;
+  }
+
+  for (const material of container.materials ?? []) {
+    if (!(material instanceof PBRMaterial)) continue;
+    const lower = material.name.toLowerCase();
+    if (lower.includes("mat_leaf_")) {
+      material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
+      material.alphaCutOff = 0.42;
+      material.backFaceCulling = false;
+      material.twoSidedLighting = true;
+      material.useAlphaFromAlbedoTexture = true;
+      if (material.albedoTexture) {
+        material.albedoTexture.hasAlpha = true;
+        material.albedoTexture.wrapU = Texture.CLAMP_ADDRESSMODE;
+        material.albedoTexture.wrapV = Texture.CLAMP_ADDRESSMODE;
+      }
+      material.environmentIntensity = 0.72;
+    } else if (lower.includes("mat_glass_blue") || lower.includes("mat_curtain_b6")) {
+      material.environmentIntensity = 1.25;
+      material.roughness = Math.min(material.roughness ?? 0.08, 0.08);
+    } else if (lower.includes("mat_solar_panel")) {
+      material.environmentIntensity = 1.1;
+    } else if (lower.includes("mat_metal_")) {
+      material.environmentIntensity = 1.05;
+    }
   }
 
   for (const mesh of container.meshes) {

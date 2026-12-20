@@ -123,7 +123,7 @@ function createPresets(): Record<MoodMode, MoodState> {
       fogEnd: 520,
       exposure: 1.02,
       contrast: 1.05,
-      envIntensity: 0.55,
+      envIntensity: 0.75,
       shadowDarkness: 0.28,
       water: {
         albedo: c(0.04, 0.16, 0.26),
@@ -165,7 +165,7 @@ function createPresets(): Record<MoodMode, MoodState> {
       fogEnd: 480,
       exposure: 1.05,
       contrast: 1.06,
-      envIntensity: 0.6,
+      envIntensity: 0.62,
       shadowDarkness: 0.24,
       water: {
         albedo: c(0.09, 0.13, 0.17),
@@ -207,7 +207,7 @@ function createPresets(): Record<MoodMode, MoodState> {
       fogEnd: 430,
       exposure: 1.10,
       contrast: 1.06,
-      envIntensity: 0.4,
+      envIntensity: 0.36,
       shadowDarkness: 0.34,
       water: {
         albedo: c(0.025, 0.045, 0.13),

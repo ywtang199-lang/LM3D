@@ -124,6 +124,8 @@ def main() -> None:
         export_normals=True,
         export_lights=False,
         export_cameras=False,
+        export_draco_mesh_compression_enable=True,
+        export_draco_mesh_compression_level=6,
     )
     glb_mb = glb_path.stat().st_size / (1024 * 1024)
 

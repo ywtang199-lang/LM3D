@@ -119,11 +119,59 @@ def build_sports_zone(
                 # Orange rim + subtle white tapered net ring
                 mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.54, 3.05), 0.24, 0.24, 0.06, 12, mats["rim_orange"], cap_ends=False)
                 mb_nets.add_cylinder((bcx, base_y + arm_dir * 1.54, 2.80), 0.14, 0.22, 0.44, 10, mats["goal_net"], cap_ends=False)
-        # Tall slim court floodlight poles along East edge of basketball strip (matches basketball_courts.jpg!)
+        # Tall slim court floodlight poles seated solidly on east edge of raised basketball terrace
         for ly_c in (y0 + 2.0, 0.5 * (y0 + y1), y1 - 2.0):
-            mb_hoops.add_cylinder((bcx + bw * 0.5 + 0.9, ly_c, 4.6), 0.10, 0.06, 9.2, 6, mats["metal_white"])
-            mb_nets.add_box((bcx + bw * 0.5 + 0.55, ly_c, 9.15), (0.75, 0.28, 0.18), mats["metal_dark"], 1.0)
-            mb_nets.add_box((bcx + bw * 0.5 + 0.42, ly_c, 9.04), (0.58, 0.22, 0.08), mats["lamp_glow"], 1.0)
+            mb_hoops.add_cylinder((bcx + bw * 0.5 + 0.12, ly_c, 4.6), 0.10, 0.06, 9.2, 6, mats["metal_white"])
+            mb_nets.add_box((bcx + bw * 0.5 - 0.22, ly_c, 9.15), (0.75, 0.28, 0.18), mats["metal_dark"], 1.0)
+            mb_nets.add_box((bcx + bw * 0.5 - 0.35, ly_c, 9.04), (0.58, 0.22, 0.08), mats["lamp_glow"], 1.0)
+
+    # Elevate the entire western sports complex (track, pitch, rostrum, flagpoles, courts, hoops, lights)
+    # onto the +0.90m raised terrace ("高半个身子") matching aerial_real_oblique.jpg!
+    tz = float(tr.get("terraceHeight", 0.90))
+    mb_ground.translate_z(tz)
+    mb_courts.translate_z(tz)
+
+    # Watertight raised terrace deck (bottom anchored at -0.04m) + gentle grassy embankments + 5 stone pedestrian ramps!
+    bb_east = bcx + bw * 0.5 + 0.6  # -7.2
+    bb_west = bcx - bw * 0.5 - 0.6  # -23.2
+    mb_ground.add_box_bounds(-105.0, bb_west, -84.2, 60.6, -0.04, tz, mats["lawn"], 8.0)
+    mb_ground.add_box_bounds(bb_west, bb_east, -76.6, 54.6, -0.04, tz, mats["lawn"], 8.0)
+
+    # East slope alongside reflecting pool (stops cleanly at x=-4.96, clear of pool coping x=-4.88!)
+    mb_ground.add_slope_slab(bb_east, -4.96, -76.6, -53.8, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
+    mb_ground.add_box_bounds(bb_east - 0.22, bb_east + 0.02, -76.6, -53.8, tz, tz + 0.07, mats["stone_light"], 3.0)
+    # Gentle south stone access ramp next to south gate plaza & reflecting pool
+    mb_ground.add_slope_slab(bb_east, -4.96, -76.2, -72.8, tz + 0.015, 0.012, mats["paving_courtyard"], tile_size=3.0, axis="x")
+
+    # East grassy embankment north of reflecting pool (y=-53.8..+54.6) dropping smoothly over 4.8m (~10.6 deg)
+    # interrupted by 5 crisp pale-grey granite sloped pedestrian ramps connecting to courtyard walkways & 晨池!
+    slope_east_x = bb_east + 4.8  # -2.4
+    ramp_ys = [-49.0, -22.5, -5.5, 19.5, 42.5]
+    ramp_half = 1.6
+    cur_y = -53.8
+    for ry in ramp_ys:
+        if ry - ramp_half > cur_y:
+            mb_ground.add_slope_slab(bb_east, slope_east_x, cur_y, ry - ramp_half, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
+            mb_ground.add_box_bounds(bb_east - 0.22, bb_east + 0.02, cur_y, ry - ramp_half, tz, tz + 0.06, mats["stone_light"], 3.0)
+        mb_ground.add_slope_slab(bb_east, slope_east_x, ry - ramp_half, ry + ramp_half, tz + 0.015, 0.015, mats["paving_courtyard"], tile_size=3.0, axis="x")
+        # Low stone side kerbs flanking each sloped ramp
+        for ky in (ry - ramp_half - 0.08, ry + ramp_half + 0.08):
+            mb_ground.add_slope_slab(bb_east, slope_east_x, ky - 0.08, ky + 0.08, tz + 0.08, 0.06, mats["stone_light"], tile_size=2.5, axis="x")
+        cur_y = ry + ramp_half
+    if cur_y < 54.6:
+        mb_ground.add_slope_slab(bb_east, slope_east_x, cur_y, 54.6, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
+        mb_ground.add_box_bounds(bb_east - 0.22, bb_east + 0.02, cur_y, 54.6, tz, tz + 0.06, mats["stone_light"], 3.0)
+
+    # North embankment slopes (connecting track toward NW_COMPLEX +1.1m terrace & north promenade!)
+    mb_ground.add_slope_slab(-105.0, bb_west, 60.6, 65.4, tz, 0.005, mats["lawn"], tile_size=6.0, axis="y")
+    mb_ground.add_slope_slab(-56.5, -50.5, 60.6, 65.4, tz + 0.015, 0.015, mats["paving_courtyard"], tile_size=3.0, axis="y")
+    mb_ground.add_slope_slab(bb_west, bb_east, 54.6, 59.4, tz, 0.005, mats["lawn"], tile_size=6.0, axis="y")
+    # South embankment slopes (clear of guard booth at y=-84.0..-88.4!)
+    mb_ground.add_slope_slab(-105.0, bb_west, -89.0, -84.2, 0.005, tz, mats["lawn"], tile_size=6.0, axis="y")
+    mb_ground.add_slope_slab(bb_west, bb_east, -81.0, -76.6, 0.005, tz, mats["lawn"], tile_size=6.0, axis="y")
+    mb_ground.add_slope_slab(bb_west, bb_west + 4.8, -84.2, -76.6, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
+    # West embankment slope behind rostrum & bleachers (inside west fence x=-112)
+    mb_ground.add_slope_slab(-109.5, -105.0, -84.2, 60.6, 0.005, tz, mats["lawn"], tile_size=6.0, axis="x")
 
     objs.append(mb_ground.build())
     objs.append(mb_courts.build())
@@ -266,6 +314,9 @@ def build_sports_zone(
     # Stone corner bollard planters on flagpole platform
     for (bx_f, by_f) in [(-fw * 0.44, -fd * 0.40), (fw * 0.44, -fd * 0.40), (-fw * 0.44, fd * 0.40), (fw * 0.44, fd * 0.40)]:
         mb_gs.add_box((fx + bx_f, fy + by_f, fh + 0.36), (0.48, 0.48, 0.72), mats["stone_light"], 2.0)
+
+    for mb_elev in (mb_gs, mb_hoops, mb_canopy, mb_nets):
+        mb_elev.translate_z(tz)
 
     objs.append(mb_gs.build())
     objs.append(mb_hoops.build())
