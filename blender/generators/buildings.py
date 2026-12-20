@@ -105,21 +105,28 @@ def _add_rooftop_details(
     # Roof slab
     mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, z_roof - 0.2, z_roof + 0.05, mats["roof_slab"], 8.0)
 
-    # Stair penthouse & subtle rooftop HVAC equipment + solar array (aerial_real_oblique.jpg!)
+    # Real rooftop gardens visible in aerial drone photo (green planted lawn beds + cross stone walkways!)
     cx = 0.5 * (x0 + x1)
     cy = 0.5 * (y0 + y1)
     length = x1 - x0
     if length > 26:
+        mb.add_box_bounds(x0 + pw + 0.6, x1 - pw - 0.6, y0 + pw + 0.6, y1 - pw - 0.6, z_roof + 0.05, z_roof + 0.16, mats["lawn"], 6.0)
+        # Cross stone garden walkways dividing rooftop into crisp green beds
+        mb.add_box_bounds(x0 + 10.6, x1 - 11.6, cy - 0.85, cy + 0.85, z_roof + 0.14, z_roof + 0.21, mats["paving_courtyard"], 3.5)
+        for wx_r in (x0 + 18.0, cx, x1 - 18.0):
+            if x0 + 11.5 < wx_r < x1 - 12.5:
+                mb.add_box_bounds(wx_r - 0.65, wx_r + 0.65, y0 + pw + 0.6, y1 - pw - 0.6, z_roof + 0.14, z_roof + 0.21, mats["paving_courtyard"], 3.0)
+        # Low rooftop shrub clusters flanking walkways
+        for sx_g in range(int(x0 + 13.0), int(x1 - 13.0), 6):
+            mb.add_box((sx_g + 1.2, y0 + pw + 2.0, z_roof + 0.42), (1.8, 1.2, 0.52), mats["shrub"], 2.0)
+            mb.add_box((sx_g + 2.2, y1 - pw - 2.0, z_roof + 0.40), (1.6, 1.1, 0.48), mats["foliage_b"], 2.0)
         mb.add_box_bounds(x0 + 4.0, x0 + 10.5, cy - 3.2, cy + 3.2, z_roof, z_roof + 2.6, wall_mat, 4.0)
         mb.add_box_bounds(x0 + 3.8, x0 + 10.7, cy - 3.4, cy + 3.4, z_roof + 2.6, z_roof + 2.85, mats["stone_light"], 3.0)
         mb.add_box_bounds(x1 - 11.5, x1 - 5.5, cy - 2.8, cy + 2.8, z_roof, z_roof + 2.3, wall_mat, 4.0)
         mb.add_box_bounds(x1 - 11.7, x1 - 5.3, cy - 3.0, cy + 3.0, z_roof + 2.3, z_roof + 2.55, mats["stone_light"], 3.0)
-        # Mechanical condenser boxes + tilted rooftop solar arrays
+        # Mechanical condenser boxes tucked neatly along north service edge
         for off in (-6.0, 2.0, 9.0):
-            mb.add_box((cx + off, cy + 2.2, z_roof + 0.65), (2.2, 1.4, 1.2), mats["concrete_dark"], 2.0)
-        for sx in range(int(x0 + 13.5), int(x1 - 13.5), 5):
-            mb.add_box((sx + 1.8, cy - 2.2, z_roof + 0.72), (3.6, 2.4, 0.12), mats["solar_panel"], 2.0, rot_x=0.34)
-            mb.add_box((sx + 1.8, cy - 2.2, z_roof + 0.35), (3.1, 0.12, 0.68), mats["metal_dark"], 1.5)
+            mb.add_box((cx + off, cy + 2.8, z_roof + 0.65), (2.2, 1.4, 1.2), mats["concrete_dark"], 2.0)
         # Rooftop low safety guardrail accent
         mb.add_box_bounds(x0 + pw + 0.4, x1 - pw - 0.4, y0 + pw + 0.3, y0 + pw + 0.38, z_roof + parapet_h, z_roof + parapet_h + 0.42, mats["metal_dark"], 2.0)
         mb.add_box_bounds(x0 + pw + 0.4, x1 - pw - 0.4, y1 - pw - 0.38, y1 - pw - 0.3, z_roof + parapet_h, z_roof + parapet_h + 0.42, mats["metal_dark"], 2.0)
@@ -911,8 +918,13 @@ def build_folded_roof_hall(
         _add_recessed_window_y(mb, xc, y1, cz + 5.4, 2.6, 2.0, +1, mats)
         _add_recessed_window_y(mb, xc, y1, cz + 1.0, 2.6, 2.2, +1, mats)
 
-    # East gable wall facing back-gate road (eliminates blank brick face seen in p9_rear_gate_booth.png!)
+    # East gable wall facing back-gate road (warm golden-ochre U-portal frame matching real back-gate photo!)
     mb.add_box_bounds(x1 - 0.05, x1 + 0.14, y0 - 0.05, y1 + 0.05, cz + 4.15, cz + 4.42, mats["stone_light"], 3.0)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1 - 7.3, cz + 0.35, cz + 8.6, mats["brick_warm"], 3.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 0.9, y1 + 0.0, cz + 0.35, cz + 8.6, mats["brick_warm"], 3.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1, cz + 7.9, cz + 8.6, mats["brick_warm"], 3.2)
+    mb.add_box_bounds(x1 - 0.01, x1 + 0.08, y1 - 7.3, y1 - 0.9, cz + 4.4, cz + 7.9, mats["portal_ochre"], 3.0)
+    mb.add_box_bounds(x1 + 0.35, x1 + 0.42, y1 - 7.2, y1 - 1.0, cz + 4.4, cz + 5.3, mats["glass_rail"], 2.0)
     mb.add_cylinder((x1 + 0.14, y1 - 1.2, cz + 4.5), 0.06, 0.06, 8.6, 6, mats["metal_dark"], tile_size=2.0)
     for wy_e in (cy - 6.0, cy, cy + 6.0):
         _add_recessed_window_x(mb, x1, wy_e, cz + 1.0, 2.4, 2.1, +1, mats)
@@ -939,6 +951,8 @@ def build_hall_block(
     mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
     mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y1 + 0.18, cz - 0.35, cz + 0.35, mats["concrete_dark"], 4.0)
     mb.add_box_bounds(x0, x1, y0, y1, cz + 0.35, cz + h, mats["brick_dark"], 4.2)
+    # Warm golden-ochre 1F accent band facing the east pergola & art exhibition lawn (v3_013128_10.jpg!)
+    mb.add_box_bounds(x0 - 0.05, x0 + 0.02, y0 + 2.0, y1 - 2.0, cz + 0.38, cz + fh - 0.12, mats["portal_ochre"], 3.5)
     # Stone cornice + crisp horizontal waist belts between floors + dark sloped low roof
     mb.add_box_bounds(x0 - 0.35, x1 + 0.35, y0 - 0.35, y1 + 0.35, cz + h, cz + h + 0.5, mats["stone_light"], 3.5)
     mb.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz + h + 0.5, cz + h + 1.15, mats["roof_dark"], 6.0)

@@ -142,10 +142,17 @@
     },
     "mottoWall": {
       "id": "MOTTO_WALL",
-      "center": [-32.0, -86.8],
-      "size": [8.6, 0.72, 2.7],
-      "refs": ["campus_brochure_collage.webp", "supp_07.png"],
-      "uncertain": ["按用户确认移出 B1 寝室楼下，暂置于西南角外侧绿地边待进一步确认"]
+      "center": [55.5, -42.0],
+      "size": [11.2, 0.65, 3.3],
+      "refs": ["campus_brochure_collage.webp", "supp_07.png", "v3_013128_17.jpg"],
+      "uncertain": ["用户确认位于麓山楼(办公楼)与第一栋教学楼(麓辩楼)之间草坪右侧，蓝红立柱镂空光荣榜形式"]
+    },
+    "confuciusPlaza": {
+      "id": "CONFUCIUS_PLAZA",
+      "center": [6.8, 6.5],
+      "radius": 3.2,
+      "refs": ["v3_013128_03.jpg"],
+      "uncertain": ["用户已确认为操场与第2/3栋教学楼(麓学楼/麓问楼)中间草坪，含孔子铜像、石书卷与蓝红宣传框"]
     },
     "bikeSheds": {
       "id": "BIKE_SHEDS",

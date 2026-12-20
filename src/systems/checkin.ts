@@ -72,6 +72,20 @@ export const CHECKIN_LANDMARKS: CheckinLandmark[] = [
     pos: [-51.5, 61.6, 0.9],
     radius: 10.5,
   },
+  {
+    id: "confucius_plaza",
+    label: "孔子像广场",
+    desc: "操场与麓学/麓问楼间草坪的孔子铜像与石书卷",
+    pos: [6.8, 6.5, 0.0],
+    radius: 8.5,
+  },
+  {
+    id: "back_gate_boulder",
+    label: "后门风雨连廊",
+    desc: "红砖门卫室、人脸闸机与校名巨石",
+    pos: [-1.0, 82.0, 0.0],
+    radius: 10.0,
+  },
 ];
 
 const STORAGE_KEY = "lsmxh_campus_checkins_v1";

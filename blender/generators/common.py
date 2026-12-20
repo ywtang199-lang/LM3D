@@ -421,6 +421,7 @@ class MeshBuilder:
         rot_z: float = 0.0,
         flat_bottom: bool = True,
         flatten_south_y: float | None = None,
+        flatten_north_y: float | None = None,
         tile_size: float = 2.6,
         smooth: bool = True,
     ) -> list[bmesh.types.BMFace]:
@@ -449,6 +450,8 @@ class MeshBuilder:
             if flatten_south_y is not None and wy < flatten_south_y:
                 # Subtle chiseled granite face ripple so 3D carved calligraphy embeds seamlessly
                 wy = flatten_south_y + 0.028 * math.sin(wx * 2.4 + wz * 3.1) + 0.015 * math.cos(wx * 5.3 - wz * 4.2)
+            if flatten_north_y is not None and wy > flatten_north_y:
+                wy = flatten_north_y - 0.028 * math.sin(wx * 2.4 + wz * 3.1) - 0.015 * math.cos(wx * 5.3 - wz * 4.2)
             v.co = Vector((wx, wy, wz))
         _assign_mat_index(self.bm, faces, self._mat_idx(mat))
         for f in faces:

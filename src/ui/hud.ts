@@ -61,7 +61,7 @@ const HUD_TEMPLATE = `
         <span class="stat-divider" aria-hidden="true"></span>
         <button id="btn-audio" class="btn-chip" type="button" title="环境音效开关 (V)">音效 · 关</button>
         <span class="stat-divider" aria-hidden="true"></span>
-        <span class="checkin-stat" id="stat-checkin" title="校园打卡进度">打卡 0/8</span>
+        <span class="checkin-stat" id="stat-checkin" title="校园打卡进度">打卡 0/10</span>
         <span class="stat-divider" aria-hidden="true"></span>
         <span class="score-stat" id="stat-score" title="足球场进球数 (G 射门 / B 重置)">进球 0</span>
         <span class="stat-divider" aria-hidden="true"></span>
@@ -96,6 +96,9 @@ const HUD_TEMPLATE = `
         <button class="vp-pill int-pill" type="button" data-interior="canteen"><span>食堂</span></button>
         <button class="vp-pill int-pill" type="button" data-interior="gym"><span>体育馆</span></button>
         <button class="vp-pill int-pill" type="button" data-interior="dorm"><span>寝室</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="art_studio"><span>画室</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="classroom"><span>教室</span></button>
+        <button class="vp-pill int-pill" type="button" data-interior="office"><span>接待室</span></button>
         <button class="vp-pill int-pill int-exit-pill" type="button" data-interior="exit" hidden><span>返回室外</span></button>
       </div>
     </div>

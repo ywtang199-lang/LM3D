@@ -202,8 +202,8 @@ def build_environment(
         mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.55, wy + 1.55, -0.01, 0.064, mats["paving_red"], 3.2)
         mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.72, wy - 1.55, -0.01, 0.076, mats["stone_light"], 2.5)
         mb_gnd.add_box_bounds(24.0, 74.0, wy + 1.55, wy + 1.72, -0.01, 0.076, mats["stone_light"], 2.5)
-    # Diagonal garden paths inside West greenbelt strip (kept strictly west of the wide campus avenue!)
-    for (py0, py1) in [(-46.0, -34.0), (-22.0, -10.0), (2.0, 14.0)]:
+    # Diagonal garden paths inside West greenbelt strip (skip y=2..14 so Confucius plaza sits cleanly on lawn!)
+    for (py0, py1) in [(-46.0, -34.0), (-22.0, -10.0), (16.0, 28.0)]:
         dx, dy = 12.0, py1 - py0
         ang = math.atan2(dy, dx)
         ln = math.hypot(dx, dy)
@@ -656,7 +656,7 @@ def build_environment(
         by_f = float(bg["fenceY"])
         add_fence_run(fx0, by_f, bx0, by_f)
         add_fence_run(bx1, by_f, fx1, by_f)
-        # Brick gate piers + dark steel sliding gate + crisp overhead sign beam ("后门")
+        # Brick gate piers framing North Back Gate (后门) + REAL red-brick guard booth, 4 turnstiles, boulder & rain canopy!
         for px_b in (bx0 - 0.55, bx1 + 0.55):
             mb_gate.add_box((px_b, by_f, 1.85), (1.15, 1.15, 3.7), mats["brick_warm"], 2.8)
             mb_decor.add_box((px_b, by_f, 3.82), (1.35, 1.35, 0.24), mats["stone_light"], 2.2)
@@ -664,28 +664,80 @@ def build_environment(
         mb_decor.add_box((bg_mid, by_f, 3.92), (bx1 - bx0 + 1.4, 0.65, 0.92), mats["navy_accent"], 3.0)
         mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f - 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="-Y")
         mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f + 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="+Y")
-        # Retractable double-bar back gate partially parked on east side + compact white guard booth
-        for k_bg in range(11):
-            gx_k = bx0 + 0.4 + k_bg * ((bx1 - bx0 - 0.8) / 10.0)
+        # Silver X-lattice retractable electric gate on WEST half (x=-3.2..1.8) + 4 stainless turnstiles on EAST half!
+        for k_bg in range(7):
+            gx_k = bx0 + 0.35 + k_bg * (4.9 / 6.0)
             mb_decor.add_box((gx_k, by_f, 0.92), (0.09, 0.38, 1.72), mats["metal_white"], 1.4)
-            if k_bg < 10:
-                mx_k = gx_k + ((bx1 - bx0 - 0.8) / 20.0)
-                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
-                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
-        nbx_g, nby_g = bx1 + 2.8, by_f - 1.65
-        mb_gate.add_box((nbx_g, nby_g, 0.08), (3.8, 3.1, 0.16), mats["concrete_dark"], 2.4)
-        mb_gate.add_box((nbx_g, nby_g, 1.45), (3.1, 2.4, 2.9), mats["stone_light"], 2.4)
-        mb_gate.add_box((nbx_g, nby_g, 3.02), (3.55, 2.85, 0.24), mats["stone_light"], 2.4)
-        mb_decor.add_box((nbx_g, nby_g, 3.18), (3.62, 2.92, 0.08), mats["navy_accent"], 2.4)
-        mb_decor.add_box((nbx_g, nby_g - 1.22, 1.52), (2.25, 0.08, 1.45), mats["glass_blue"], 2.0)
-        mb_decor.add_box((nbx_g - 1.57, nby_g, 1.52), (0.08, 1.65, 1.45), mats["glass_blue"], 2.0)
-        # Compact vehicle boom-barrier housing + striped barrier arm across north back gate entry
-        bb_x, bb_y = bx1 + 0.65, by_f - 1.65
+            if k_bg < 6:
+                mx_k = gx_k + (4.9 / 12.0)
+                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.12, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
+                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.12, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
+        for t_idx in range(5):
+            tx_t = bx0 + 5.75 + t_idx * 0.94
+            mb_decor.add_box((tx_t, by_f, 0.50), (0.18, 1.38, 0.98), mats["int_steel"], 1.4)
+            mb_decor.add_box((tx_t, by_f, 1.01), (0.20, 1.40, 0.06), mats["metal_dark"], 1.0)
+            mb_decor.add_box((tx_t, by_f + 0.36, 1.24), (0.13, 0.08, 0.22), mats["metal_dark"], 1.0)
+        # REAL Red-Brick Guard Booth (uploaded_media_1) on EAST side of back gate (left side looking south into campus!)
+        nbx_g, nby_g = bx1 + 2.8, by_f - 1.55
+        mb_gate.add_box((nbx_g, nby_g, 0.10), (4.2, 3.6, 0.20), mats["concrete_dark"], 2.4)
+        mb_gate.add_box((nbx_g, nby_g, 1.65), (3.8, 3.2, 3.1), mats["brick_warm"], 2.8)
+        mb_decor.add_box((nbx_g, nby_g, 3.28), (4.15, 3.55, 0.22), mats["brick_dark"], 2.6)
+        mb_decor.add_box((nbx_g, nby_g + 1.62, 1.48), (2.35, 0.08, 1.62), mats["glass_blue"], 2.0)
+        mb_decor.add_box((nbx_g - 1.92, nby_g, 1.48), (0.08, 1.95, 1.62), mats["glass_blue"], 2.0)
+        # Vertical stainless school logo plaque & CCTV camera on guard booth corner
+        mb_decor.add_box((nbx_g + 1.38, nby_g + 1.63, 1.42), (0.42, 0.05, 1.65), mats["int_steel"], 1.2)
+        mb_decor.add_box((nbx_g + 1.38, nby_g + 1.66, 1.95), (0.28, 0.03, 0.28), mats["showcase_blue"], 1.0)
+        mb_decor.add_box((nbx_g + 1.72, nby_g + 1.72, 2.75), (0.14, 0.34, 0.12), mats["metal_white"], 1.0)
+        # Vehicle boom barrier on west lane beside retracting gate
+        bb_x, bb_y = bx0 + 0.25, by_f - 1.65
         mb_gate.add_box((bb_x, bb_y, 0.56), (0.38, 0.34, 1.12), mats["navy_accent"], 1.5)
-        for seg_b in range(6):
-            arm_x = bb_x - 0.65 - seg_b * 1.15
+        for seg_b in range(4):
+            arm_x = bb_x + 0.65 + seg_b * 1.15
             arm_mat = mats["hydrant_red"] if seg_b % 2 == 0 else mats["metal_white"]
             mb_decor.add_box((arm_x, bb_y, 0.96), (1.12, 0.08, 0.11), arm_mat, 1.0)
+        # Iconic warm-ochre carved Back-Gate boulder ("麓山梅溪湖实验中学") inside on right lawn (clear of service road y>=82!)
+        b_x, b_y = -6.2, 79.4
+        b_north_y = b_y + 0.96
+        mb_props_col.add_sculpted_rock((b_x, b_y, 1.02), (4.1, 1.45, 1.30), 3, mats["danxia_rock"], seed=811, flatten_south_y=None, flatten_north_y=b_north_y, tile_size=2.6, smooth=True)
+        mb_decor.add_box((b_x, b_y, 0.06), (8.6, 3.6, 0.12), mats["lawn"], 4.0)
+        # Real 3D beveled dark calligraphy mounted proud on north face of back-gate boulder (faces incoming visitors!)
+        bf_curve = bpy.data.curves.new(name="_tmp_back_boulder_curve", type="FONT")
+        bf_curve.body = "麓山梅溪湖实验中学"
+        for font_cand in (r"C:\Windows\Fonts\STXINGKA.TTF", r"C:\Windows\Fonts\STKAITI.TTF", r"C:\Windows\Fonts\simkai.ttf"):
+            try:
+                bf_curve.font = bpy.data.fonts.load(font_cand, check_existing=True)
+                break
+            except Exception:
+                continue
+        bf_curve.align_x = "CENTER"
+        bf_curve.align_y = "CENTER"
+        bf_curve.size = 0.52
+        bf_curve.extrude = 0.08
+        bf_curve.bevel_depth = 0.008
+        bf_curve.resolution_u = 2
+        btmp = bpy.data.objects.new("_tmp_back_boulder_txt", bf_curve)
+        col.objects.link(btmp)
+        btmp.location = (b_x, b_north_y + 0.06, 1.08)
+        btmp.rotation_euler = (math.pi * 0.5, 0.0, math.pi)
+        bpy.context.view_layer.update()
+        beval = btmp.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        bmesh_txt = bpy.data.meshes.new_from_object(beval)
+        bmesh_txt.name = "DECOR_BACK_BOULDER_TEXT"
+        bmesh_txt.materials.clear()
+        bmesh_txt.materials.append(mats["couplet_black"])
+        bobj_txt = bpy.data.objects.new("DECOR_BACK_BOULDER_TEXT", bmesh_txt)
+        bobj_txt.matrix_world = btmp.matrix_world.copy()
+        col.objects.link(bobj_txt)
+        bpy.data.objects.remove(btmp, do_unlink=True)
+        bpy.data.curves.remove(bf_curve, do_unlink=True)
+        objs.append(bobj_txt)
+        # Overhead dark-steel rain canopy corridor (风雨连廊) arching across inner back-gate walkway (uploaded_media_1!)
+        rc_y, rc_h = 74.5, 4.15
+        for rc_x in (-11.5, -5.5, 0.5, 6.5, 12.5):
+            mb_props_col.add_cylinder((rc_x, rc_y - 1.35, rc_h * 0.5), 0.11, 0.10, rc_h, 7, mats["metal_dark"])
+            mb_props_col.add_cylinder((rc_x, rc_y + 1.35, rc_h * 0.5), 0.11, 0.10, rc_h, 7, mats["metal_dark"])
+        mb_decor.add_box((0.5, rc_y, rc_h + 0.16), (25.6, 3.3, 0.28), mats["concrete_dark"], 4.0)
+        mb_decor.add_box((0.5, rc_y, rc_h + 0.34), (25.8, 3.5, 0.10), mats["metal_dark"], 3.5)
     else:
         add_fence_run(fx0, fy1, fx1, fy1)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West
@@ -693,16 +745,81 @@ def build_environment(
 
     objs.append(mb_gate.build())
 
-    # 5. Campus Motto Wall "做豪迈的中国人" moved OFF B1 dormitory to South-West perimeter lawn (supp_07.png!)
+    # 5. "做豪迈的中国人" Royal-Blue & Crimson Honor Showcase Gantry (right lawn between 麓山楼 & 麓辩楼, v3_013128_17.jpg!)
     mw = layout["landmarks"].get("mottoWall")
     if mw:
         mwx, mwy = mw["center"]
-        mww, mwd, mwh = mw["size"]
-        mw_base_z = 0.42
-        mb_props_col.add_box((mwx, mwy, (mw_base_z + mwh) * 0.5), (mww, mwd, mw_base_z + mwh), mats["stone_light"], 3.0)
-        mb_decor.add_textured_panel_y(mwx - mww * 0.48, mwx + mww * 0.48, mwy + mwd * 0.5 + 0.04, mw_base_z + 0.25, mw_base_z + mwh - 0.25, mats["motto_wall"], facing="+Y")
-        mb_decor.add_textured_panel_y(mwx - mww * 0.48, mwx + mww * 0.48, mwy - mwd * 0.5 - 0.04, mw_base_z + 0.25, mw_base_z + mwh - 0.25, mats["motto_wall"], facing="-Y")
-        _add_organic_shrub_bed(mb_decor, mwx, mwy + 0.9, mww, rng, mats)
+        # Blue gantry outer columns + top beam
+        mb_props_col.add_box((mwx - 4.8, mwy, 1.75), (0.55, 0.55, 3.5), mats["showcase_blue"], 2.0)
+        mb_props_col.add_box((mwx - 0.2, mwy, 1.75), (0.55, 0.55, 3.5), mats["showcase_blue"], 2.0)
+        mb_props_col.add_box((mwx + 5.1, mwy, 1.75), (0.55, 0.55, 3.5), mats["showcase_blue"], 2.0)
+        mb_decor.add_box((mwx + 0.15, mwy, 3.42), (10.6, 0.42, 0.42), mats["showcase_blue"], 2.5)
+        # Left white vertical calligraphy pillar: "做豪迈的中国人"
+        mb_decor.add_box((mwx - 3.9, mwy, 1.78), (0.98, 0.22, 2.95), mats["metal_white"], 2.0)
+        mb_decor.add_textured_panel_y(mwx - 4.38, mwx - 3.42, mwy - 0.13, 0.34, 3.22, mats["motto_vertical_blue"], facing="-Y")
+        mb_decor.add_textured_panel_y(mwx - 4.38, mwx - 3.42, mwy + 0.13, 0.34, 3.22, mats["motto_vertical_blue"], facing="+Y")
+        # Vivid crimson vertical crest plaque next to motto with ringed school emblem
+        mb_decor.add_box((mwx - 2.25, mwy, 1.72), (1.35, 0.20, 3.00), mats["showcase_red"], 2.0)
+        mb_decor.add_cylinder((mwx - 2.25, mwy - 0.115, 2.52), 0.42, 0.42, 0.05, 18, mats["showcase_blue"], rot_x=math.pi * 0.5)
+        mb_decor.add_cylinder((mwx - 2.25, mwy - 0.13, 2.52), 0.27, 0.27, 0.04, 16, mats["metal_white"], rot_x=math.pi * 0.5)
+        mb_decor.add_cylinder((mwx - 2.25, mwy - 0.142, 2.52), 0.15, 0.15, 0.04, 14, mats["showcase_blue"], rot_x=math.pi * 0.5)
+        # Right open-frame crimson glass-cased honor showcase board ("教师风采光荣榜")
+        mb_decor.add_box((mwx + 2.45, mwy, 1.72), (4.65, 0.18, 2.45), mats["showcase_red"], 2.0)
+        mb_decor.add_textured_panel_y(mwx + 0.25, mwx + 4.65, mwy - 0.11, 0.62, 2.82, mats["honor_board"], facing="-Y")
+        mb_decor.add_textured_panel_y(mwx + 0.25, mwx + 4.65, mwy + 0.11, 0.62, 2.82, mats["honor_board"], facing="+Y")
+        _add_organic_shrub_bed(mb_decor, mwx + 0.15, mwy + 1.15, 8.8, rng, mats)
+
+    # 5b. Confucius Statue Plaza (between 2nd 麓学楼 & 3rd 麓问楼, v3_013128_03.jpg!)
+    cp_cfg = layout["landmarks"].get("confuciusPlaza")
+    if cp_cfg:
+        cpx, cpy = cp_cfg["center"]
+        cpr = float(cp_cfg.get("radius", 3.6))
+        # Concentric white granite curb + dark-black cobblestone disc + decorative pale ring accent
+        mb_decor.add_cylinder((cpx, cpy, 0.045), cpr + 0.32, cpr + 0.32, 0.09, 28, mats["stone_light"])
+        mb_decor.add_cylinder((cpx, cpy, 0.058), cpr, cpr, 0.09, 28, mats["pebble_dark"])
+        mb_decor.add_cylinder((cpx, cpy, 0.066), cpr - 0.52, cpr - 0.52, 0.088, 28, mats["stone_light"])
+        mb_decor.add_cylinder((cpx, cpy, 0.072), cpr - 0.68, cpr - 0.68, 0.088, 28, mats["pebble_dark"])
+        # Crimson-red polished square pedestal + gold-bordered "孔子" front plaque
+        mb_props_col.add_box((cpx, cpy + 0.35, 0.85), (1.72, 1.62, 1.62), mats["crimson_pedestal"], 2.0)
+        mb_decor.add_box((cpx, cpy + 0.35, 1.70), (1.88, 1.78, 0.10), mats["crimson_pedestal"], 2.0)
+        mb_decor.add_textured_panel_x(cpx - 0.88, cpy - 0.20, cpy + 0.90, 0.48, 1.28, mats["confucius_plaque"], facing="-X")
+        mb_decor.add_textured_panel_y(cpx - 0.56, cpx + 0.56, cpy - 0.48, 0.48, 1.28, mats["confucius_plaque"], facing="-Y")
+        # Sculpted antique bronze Confucius statue (flowing robes, sleeves, hands in bow, bearded head & topknot!)
+        st_z = 1.75
+        mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.08), 0.58, 0.54, 0.16, 14, mats["statue_bronze"])
+        mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.96), 0.48, 0.34, 1.64, 12, mats["statue_bronze"])
+        mb_decor.add_icosphere((cpx, cpy + 0.35, st_z + 1.66), (0.42, 0.32, 0.34), 2, mats["statue_bronze"], smooth=True)
+        # Wide flowing scholar sleeves & clasped teaching hands
+        for sy_s in (-0.36, 0.36):
+            mb_decor.add_icosphere((cpx - 0.10, cpy + 0.35 + sy_s, st_z + 1.28), (0.28, 0.18, 0.42), 1, mats["statue_bronze"], smooth=True)
+        mb_decor.add_icosphere((cpx - 0.30, cpy + 0.35, st_z + 1.38), (0.16, 0.22, 0.16), 1, mats["statue_bronze"], smooth=True)
+        # Head, beard & traditional topknot bun
+        mb_decor.add_icosphere((cpx - 0.02, cpy + 0.35, st_z + 2.04), (0.19, 0.17, 0.22), 2, mats["statue_bronze"], smooth=True)
+        mb_decor.add_icosphere((cpx - 0.16, cpy + 0.35, st_z + 1.84), (0.09, 0.12, 0.16), 1, mats["statue_bronze"], smooth=True)
+        mb_decor.add_icosphere((cpx + 0.02, cpy + 0.35, st_z + 2.26), (0.10, 0.10, 0.10), 1, mats["statue_bronze"], smooth=True)
+        # Carved white marble open scroll/book sculpture in front of pedestal
+        bk_x, bk_y = cpx - 1.55, cpy - 0.85
+        mb_props_col.add_box((bk_x, bk_y, 0.32), (1.15, 1.55, 0.48), mats["stone_light"], 1.5, rot_z=0.35)
+        mb_decor.add_box((bk_x - 0.05, bk_y - 0.34, 0.62), (1.02, 0.72, 0.16), mats["metal_white"], 1.2, rot_z=0.35, rot_x=0.22)
+        mb_decor.add_box((bk_x + 0.18, bk_y + 0.34, 0.62), (1.02, 0.72, 0.16), mats["metal_white"], 1.2, rot_z=0.35, rot_x=-0.22)
+        mb_decor.add_cylinder((bk_x - 0.32, bk_y - 0.66, 0.68), 0.14, 0.14, 1.02, 10, mats["metal_white"], rot_y=math.pi * 0.5, rot_z=0.35)
+        mb_decor.add_cylinder((bk_x + 0.42, bk_y + 0.66, 0.68), 0.14, 0.14, 1.02, 10, mats["metal_white"], rot_y=math.pi * 0.5, rot_z=0.35)
+        # Flanking blue-and-red cultural showcase frame on NE lawn corner behind Confucius (kept clear of boulevard!)
+        for f_off in (-2.0, 2.0):
+            mb_decor.add_box((cpx + 3.2, cpy + 5.2 + f_off * 0.85, 1.45), (0.28, 0.30, 2.9), mats["showcase_blue"], 1.5)
+        mb_decor.add_box((cpx + 3.2, cpy + 5.2, 2.75), (0.34, 4.0, 0.32), mats["showcase_blue"], 1.8)
+        mb_decor.add_box((cpx + 3.2, cpy + 5.2, 1.55), (0.14, 3.2, 1.85), mats["showcase_red"], 1.5)
+        mb_decor.add_textured_panel_x(cpx + 3.11, cpy + 3.72, cpy + 6.68, 0.72, 2.38, mats["honor_board"], facing="-X")
+
+    # 5c. Outdoor Art Exhibition Easels along East Pergola facing 艺术馆·报告厅 (v3_013128_10.jpg!)
+    for idx_e, ey_e in enumerate((12.8, 16.0, 22.8)):
+        ex_e = 78.6
+        pmat = mats["art_painting_a"] if idx_e % 2 == 0 else mats["art_painting_b"]
+        mb_decor.add_box((ex_e - 0.22, ey_e - 0.26, 0.85), (0.06, 0.06, 1.72), mats["int_pine_wood"], 1.0, rot_y=0.14)
+        mb_decor.add_box((ex_e - 0.22, ey_e + 0.26, 0.85), (0.06, 0.06, 1.72), mats["int_pine_wood"], 1.0, rot_y=0.14)
+        mb_decor.add_box((ex_e + 0.26, ey_e, 0.78), (0.06, 0.06, 1.62), mats["int_pine_wood"], 1.0, rot_y=-0.26)
+        mb_decor.add_box((ex_e - 0.18, ey_e, 1.08), (0.06, 0.86, 0.68), mats["int_pine_wood"], 1.0, rot_y=0.14)
+        mb_decor.add_textured_panel_x(ex_e - 0.24, ey_e - 0.38, ey_e + 0.38, 0.78, 1.38, pmat, facing="-X")
 
     # 6. Stylized Forked Multi-Crown Trees, Organic Flowerbeds, Lamps, Notice Boards, Bike Shelter, Benches
     mb_trees = MeshBuilder("INST_TREES_AND_SHRUBS", col, mat_list)
@@ -767,19 +884,27 @@ def build_environment(
                 )
 
     tree_coords: list[tuple[float, float, float]] = []
-    # West greenbelt park trees (kept cleanly WEST of x=10.5 so the boulevard to teaching buildings is 9m+ wide!)
+    # West greenbelt park trees (clear Confucius statue plaza at x=2.5..11.8, y=0..15!)
     for ty in range(-44, 34, 12):
-        tree_coords.append((rng.uniform(3.2, 7.0), ty + rng.uniform(-2.0, 2.0), rng.uniform(0.9, 1.22)))
+        tx_cand = rng.uniform(3.2, 7.0)
+        ty_cand = ty + rng.uniform(-2.0, 2.0)
+        if not (0.5 <= ty_cand <= 15.0):
+            tree_coords.append((tx_cand, ty_cand, rng.uniform(0.9, 1.22)))
         if rng.random() > 0.45:
-            tree_coords.append((rng.uniform(7.6, 10.2), ty + rng.uniform(2.0, 5.0), rng.uniform(0.72, 0.96)))
+            tx2 = rng.uniform(7.6, 10.2)
+            ty2 = ty + rng.uniform(2.0, 5.0)
+            if not (0.5 <= ty2 <= 15.0):
+                tree_coords.append((tx2, ty2, rng.uniform(0.72, 0.96)))
     # Lush grove framing Morning Pond (晨池) at far north of basketball courts (kept clear of boulevard!)
     for (tx, ty, sc) in [(-1.5, 38.0, 1.02), (-1.2, 52.0, 1.12), (9.8, 37.5, 0.88), (10.2, 54.0, 0.98)]:
         tree_coords.append((tx, ty, sc))
-    # Courtyard garden trees between teaching wings B1..B6 (shifted +8m East with buildings!)
+    # Courtyard garden trees between teaching wings B1..B6 (keep B1 lobby & honor wall clear!)
     for cy_g in (-45.5, -18.5, 6.5, 31.5, 57.5):
         for tx_g in (35.0, 44.5, 53.0, 61.0):
             if cy_g == 57.5 and 48.0 <= tx_g <= 64.0:
                 continue  # Keep B1 dorm front lobby entrance canopy & steps completely clear!
+            if cy_g == -45.5 and 49.0 <= tx_g <= 64.0:
+                continue  # Keep "做豪迈的中国人" gantry & honor board wide open!
             tree_coords.append((tx_g + rng.uniform(-1.2, 1.2), cy_g + rng.choice([-3.6, 3.6]), rng.uniform(0.72, 0.98)))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube & pool edge clear!)
     for (tx, ty, sc) in [
@@ -857,7 +982,7 @@ def build_environment(
         mb_decor.add_box((lx + 0.56, ly, 4.62), (0.34, 0.22, 0.10), mats["lamp_glow"], 1.0)
     for (blx, bly) in [
         (33.0, -47.2), (41.0, -47.2), (49.0, -47.2), (57.0, -47.2),
-        (11.8, -58.0), (11.8, -66.0), (11.8, -34.0), (11.8, -20.0), (11.8, 6.0), (11.8, 30.0),
+        (11.8, -58.0), (11.8, -66.0), (11.8, -34.0), (11.8, -20.0), (11.8, 30.0),
         (83.0, -36.0), (96.0, -28.0),
     ]:
         mb_decor.add_cylinder((blx, bly, 0.38), 0.075, 0.075, 0.76, 6, mats["metal_dark"])

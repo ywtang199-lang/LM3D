@@ -1,9 +1,32 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 18 完成 — 零 GLB 增量足球场踢球互动系统（自动带球、射门/抽射、门柱横梁弹性碰撞、球网缓冲、彩带庆祝、Web Audio 音效与小地图球位追踪）+ 第三人称右肩视角微偏优化
-- **更新时间**：2026-12-20
+- **当前阶段**：Phase 19 完成 — 航拍与后门实景纠偏、视频素材还原（教学楼屋顶花园、孔子像广场、`做豪迈的中国人` 与光荣榜、看台横幅、室外画展连廊、后门风雨连廊/人脸闸机/校名巨石）、3 个新可漫游室内（画室/教室/接待室）及 CSS/巨石书法字修复
+- **更新时间**：2026-12-21
 
-## 第十八轮：足球场踢球互动与第三人称右肩视角（Gemini Helium）
+## 第十九轮：航拍/后门实景与 4 段 2K 视频还原升级（Gemini Helium）
+
+- **素材提取与贴图**：
+  - 从 `raw/` 新增 4 段 2K 微信视频（只读不改）提取 68 帧关键帧及 6 张总览拼图至 `references/video_frames/`（gitignored）；
+  - 新增 `blender/scripts/gen_p19_textures.py` 生成 8 张程序化贴图（`bleacher_banner.png`、`confucius_plaque.png`、`honor_board.png`、`motto_vertical_blue.png`、`art_painting_a.png`、`art_painting_b.png`、`classroom_smartboard.png`、`classroom_motto_banner.png`）。
+- **室外实景纠偏与新增景观**：
+  - **教学楼屋顶花园与门框/连廊立面**（`buildings.py`、`sports.py`）：`B2–B6` 屋顶铺设十字石材步道、草坪与低矮灌木；`NW_COMPLEX` 东山墙补齐金赭石 U 形门框与玻璃护栏；`E_HALL` 西侧一楼更新为暖金赭石艺术展墙；西看台背板新增 **`做有理想 有本领 有担当`** 红金横幅，跑道西侧增设 2 座白色五人制小球门与双道并列跳远沙坑；
+  - **真实北门 / 后门重构**（`environment.py`）：东侧红砖门卫室（蓝玻窗、不锈钢竖向校徽牌、监控摄像头）、西侧银色 X 格栅伸缩门与红白道闸、4 组紧凑不锈钢人脸识别闸机通道、暗钢风雨连廊，以及内侧草坪上的 **削平北面暖赭石校名巨石（`麓山梅溪湖实验中学`，`STXINGKA.TTF` 3D 浮雕书法，修正中段岩脊吞字，加大岩体至 `4.1×1.45×1.30 m` 并使用 `flatten_north_y` 对齐贴合）**；
+  - **孔子像广场**（`[6.8, 6.5, 0.0]`，`campus-layout.json` / `environment.py`）：移至操场与 `麓学楼`/`麓问楼` 中间草坪，含同心黑白卵石圆盘、朱红方座与双面 `孔子` 铭牌、青铜孔子立像、展开白石书卷及东北角 `教师风采光荣榜` 蓝红宣传栏；
+  - **`做豪迈的中国人` 校训柱与光荣榜**（`[55.5, -42.0, 0.0]`）：置于 `麓山楼` 与 `麓辩楼` 间草坪右侧（办公楼前视角），含蓝白校徽圆环柱、竖向 `做豪迈的中国人` 立柱与 `教师风采光荣榜`；
+  - **东连廊室外画展**：沿 `E_HALL` 走廊西侧（`x=78.6`）摆放 3 座带框油画展架。
+- **3 个全新可漫游室内空间**（`data/interiors.json`、`blender/generators/interiors.py`、`hud.ts`）：
+  - **`art_studio`（美术画室）**：开放居中展廊通道 + 3×4 画架画凳 + 墙面油画挂展；
+  - **`classroom`（标准教室）**：双块绿黑板、发光希沃白板、`学会生存 ★ 学会关心` 标语、挂钟、红门、藏青遮光窗帘及 5×4 蓝色课桌书堆；
+  - **`office`（行政接待室）**：竖纹木饰格栅背景墙、山水挂画、胡桃木奶油扶手椅、茶几茶杯与多簇绿植；
+  - 打卡地标扩展至 **10 处**（新增 `confucius_plaza` 与 `back_gate_boulder`，`打卡 0/10`）。
+- **样式与细节修复**：修复 `src/style.css` 中 `.vp-pill` 提前闭合括号导致的 CSS 语法错误（恢复圆角毛玻璃胶囊样式，Vite/esbuild 零 CSS 警告），并修复北门巨石书法字中段嵌入岩脊问题。
+- **验收数据**：
+  - `assets/models/campus.glb`：**40 个网格，279,534 三角面（预算 < 300k），12,158,508 bytes（11.60 MiB）**；
+  - 离线单文件 HTML `release/麓山梅溪湖实验中学-3D校园漫游.html`：**18,279,709 bytes（17.43 MiB）**（`JS=1.56 | GLB=14.53 | HDR=1.23 | Draco=0.10 MiB`）；
+  - Playwright 验证：室内落地 `INT_art_studio`（`grounded=True, 1364 tris`）、`INT_classroom`（`grounded=True, 2396 tris`）、`INT_office`（`grounded=True, 746 tris`）；复测 `VP_PILL_STYLE: {'borderRadius': '999px', 'padding': '4px 10px 4px 4px', 'background': 'rgba(255, 255, 255, 0.56)'}`，**`P19_RECHECK_ERRORS: []`**，打卡触发 `2/10`；
+  - `file://` 单文件直开实测（`p19_single_html.png`）：**`410 meshes / 573 drawCalls / 277,165 tris`，`EXT: []`，`ERR: []`**。（无头 Chromium 为 SwiftShader 软件渲染，2–6 FPS，本地 RTX 5060 帧率未实测。）
+
+## 第十八轮：足球场踢球互动与第三人称右肩视角（提交 `b50a19f`）
 
 - **足球场物理与互动系统**（`src/systems/football.ts`，零 GLB 增量）：
   - 程序化 512×256 经典黑白五边形皮纹足球（`BALL_RADIUS = 0.24 m`）、随高度缩放的接地阴影 disc 与脉冲金色定位环，速度驱动四元数翻滚；

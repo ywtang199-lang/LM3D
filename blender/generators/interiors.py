@@ -362,6 +362,151 @@ def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: b
     return [mb_g.build(), mb_d.build()]
 
 
+def _build_art_studio(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+    """艺术馆·报告厅 2F 美术画室 matching v3_013128_12.jpg."""
+    ox, oy, oz = cfg["origin"]
+    w, d, h = cfg["roomSize"]
+    mb_g = MeshBuilder("INTERIOR_ART_GROUND", col, mat_list)
+    mb_d = MeshBuilder("INTERIOR_ART_DECOR", col, mat_list)
+
+    mb_g.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz - 0.1, oz, mats["int_aud_floor"], 3.0)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz + h, oz + h + 0.18, mats["int_ceiling_grid"], 3.0)
+    t = 0.2
+    mb_d.add_box_bounds(ox - w * 0.5 - t, ox - w * 0.5, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox + w * 0.5, ox + w * 0.5 + t, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy + d * 0.5, oy + d * 0.5 + t, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5 - t, oy - d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    # Tall daylight studio windows on East (+X) wall
+    for wy in (-3.2, 0.2, 3.6):
+        mb_d.add_box((ox + w * 0.5 - 0.05, oy + wy, oz + 2.05), (0.06, 2.3, 2.15), mats["int_daylight_win"], 2.0)
+        mb_d.add_box((ox + w * 0.5 - 0.08, oy + wy, oz + 0.96), (0.10, 2.42, 0.08), mats["metal_dark"], 1.0)
+        mb_d.add_box((ox + w * 0.5 - 0.08, oy + wy, oz + 3.14), (0.10, 2.42, 0.08), mats["metal_dark"], 1.0)
+    # Display gallery framed paintings along north wall
+    for i, gx in enumerate((-3.2, -1.1, 1.1, 3.2)):
+        pm = mats["art_painting_a"] if i % 2 == 0 else mats["art_painting_b"]
+        mb_d.add_textured_panel_y(ox + gx - 0.68, ox + gx + 0.68, oy + d * 0.5 - 0.06, oz + 1.45, oz + 2.45, pm, facing="-Y")
+    # 3×2 rows of wooden painting/drafting easels flanking an open sunlit central gallery aisle!
+    for ri, ry in enumerate((-2.4, 0.6, 3.6)):
+        for ci, cx in enumerate((-3.4, -1.65, 1.65, 3.4)):
+            ex, ey = ox + cx, oy + ry
+            pm = mats["art_painting_a"] if (ri + ci) % 2 == 0 else mats["art_painting_b"]
+            # Cabinet drawer base
+            mb_d.add_box((ex, ey, oz + 0.42), (0.68, 0.56, 0.72), mats["int_pine_wood"], 1.4)
+            mb_d.add_box((ex, ey - 0.29, oz + 0.62), (0.56, 0.04, 0.14), mats["wood_trim"], 1.0)
+            # Angled tall wooden easel frame
+            mb_d.add_box((ex, ey + 0.16, oz + 1.16), (0.72, 0.08, 0.86), mats["int_pine_wood"], 1.4, rot_x=-0.18)
+            mb_d.add_textured_panel_y(ex - 0.30, ex + 0.30, ey + 0.10, oz + 0.82, oz + 1.44, pm, facing="-Y")
+            # Square student wooden stool right behind/beside easel
+            mb_d.add_box((ex, ey - 0.62, oz + 0.44), (0.34, 0.34, 0.05), mats["int_pine_wood"], 1.0)
+            for lx in (-0.12, 0.12):
+                for ly in (-0.12, 0.12):
+                    mb_d.add_box((ex + lx, ey - 0.62 + ly, oz + 0.22), (0.04, 0.04, 0.44), mats["int_pine_wood"], 1.0)
+
+    return [mb_g.build(), mb_d.build()]
+
+
+def _build_classroom(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+    """麓学楼 2F 标准教室 matching v4_013350_05.jpg & 06.jpg."""
+    ox, oy, oz = cfg["origin"]
+    w, d, h = cfg["roomSize"]
+    mb_g = MeshBuilder("INTERIOR_CLASS_GROUND", col, mat_list)
+    mb_d = MeshBuilder("INTERIOR_CLASS_DECOR", col, mat_list)
+
+    mb_g.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz - 0.1, oz, mats["int_tile_floor"], 2.2)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz + h, oz + h + 0.18, mats["int_wall_white"], 3.0)
+    for ly in (-3.2, 0.0, 3.2):
+        for lx in (-2.0, 2.0):
+            mb_d.add_box((ox + lx, oy + ly, oz + h - 0.05), (1.35, 0.36, 0.06), mats["int_led_panel"], 1.5)
+    t = 0.2
+    mb_d.add_box_bounds(ox - w * 0.5 - t, ox - w * 0.5, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox + w * 0.5, ox + w * 0.5 + t, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy + d * 0.5, oy + d * 0.5 + t, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5 - t, oy - d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    # Warm beige dado wainscoting band along lower walls
+    mb_d.add_box_bounds(ox - w * 0.5 + 0.01, ox - w * 0.5 + 0.04, oy - d * 0.5, oy + d * 0.5, oz, oz + 1.15, mats["stone_warm"], 2.5)
+    mb_d.add_box_bounds(ox + w * 0.5 - 0.04, ox + w * 0.5 - 0.01, oy - d * 0.5, oy + d * 0.5, oz, oz + 1.15, mats["stone_warm"], 2.5)
+    # Front wall (+Y): dual green chalkboards + center glowing Seewo smartboard + "学会生存 ★ 学会关心" banner + clock + podium!
+    mb_d.add_textured_panel_y(ox - 2.9, ox + 2.9, oy + d * 0.5 - 0.06, oz + 1.05, oz + 2.48, mats["classroom_smartboard"], facing="-Y")
+    mb_d.add_textured_panel_y(ox - 2.4, ox + 2.4, oy + d * 0.5 - 0.05, oz + 2.66, oz + 3.28, mats["classroom_motto_banner"], facing="-Y")
+    mb_d.add_cylinder((ox + 3.45, oy + d * 0.5 - 0.06, oz + 2.55), 0.22, 0.22, 0.06, 14, mats["metal_white"], rot_x=math.pi * 0.5)
+    # Teacher podium desk & raised step
+    mb_d.add_box((ox, oy + d * 0.5 - 1.15, oz + 0.09), (3.8, 1.3, 0.18), mats["stone_light"], 2.0)
+    mb_d.add_box((ox - 1.1, oy + d * 0.5 - 1.12, oz + 0.60), (1.15, 0.58, 0.88), mats["int_pine_wood"], 1.5)
+    # Red steel classroom front door on right corner (+X) matching v4_013350_06.jpg!
+    mb_d.add_box((ox + w * 0.5 - 0.08, oy + d * 0.5 - 1.1, oz + 1.08), (0.08, 0.96, 2.12), mats["corridor_door_wood"], 1.5)
+    mb_d.add_box((ox + w * 0.5 - 0.10, oy + d * 0.5 - 1.1, oz + 1.48), (0.09, 0.34, 0.48), mats["glass_blue"], 1.0)
+    # West (-X) window wall draped with deep navy blackout curtains
+    for wy in (-2.6, 0.8, 3.6):
+        mb_d.add_box((ox - w * 0.5 + 0.05, oy + wy, oz + 2.0), (0.06, 2.15, 1.95), mats["int_daylight_win"], 2.0)
+        for cp in (-0.98, 0.98):
+            mb_d.add_cylinder((ox - w * 0.5 + 0.16, oy + wy + cp, oz + 2.02), 0.11, 0.10, 2.35, 8, mats["int_curtain_navy"])
+    # 5 rows × 4 sky-blue student desks & chairs with stacked books!
+    for r in range(5):
+        ry = oy + 2.2 - r * 1.48
+        for c_i in (-2.45, -1.15, 1.15, 2.45):
+            dx = ox + c_i
+            mb_d.add_box((dx, ry, oz + 0.72), (0.72, 0.48, 0.05), mats["desk_blue"], 1.2)
+            mb_d.add_box((dx, ry, oz + 0.58), (0.64, 0.40, 0.18), mats["metal_white"], 1.0)
+            for lx in (-0.30, 0.30):
+                mb_d.add_box((dx + lx, ry, oz + 0.36), (0.04, 0.40, 0.70), mats["int_steel"], 1.0)
+            # Neat book stack corner on desk
+            mb_d.add_box((dx + 0.18, ry + 0.08, oz + 0.80), (0.24, 0.18, 0.12), mats["metal_white"] if (r + int(c_i)) % 2 == 0 else mats["stone_warm"], 1.0)
+            # Chair seat + blue backrest
+            mb_d.add_box((dx, ry - 0.46, oz + 0.43), (0.42, 0.38, 0.05), mats["desk_blue"], 1.0)
+            mb_d.add_box((dx, ry - 0.64, oz + 0.68), (0.42, 0.05, 0.32), mats["desk_blue"], 1.0)
+            mb_d.add_box((dx, ry - 0.46, oz + 0.21), (0.36, 0.34, 0.42), mats["int_steel"], 1.0)
+
+    return [mb_g.build(), mb_d.build()]
+
+
+def _build_office(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+    """麓山楼 2F 行政接待室 matching v3_013128_07.jpg."""
+    ox, oy, oz = cfg["origin"]
+    w, d, h = cfg["roomSize"]
+    mb_g = MeshBuilder("INTERIOR_OFFICE_GROUND", col, mat_list)
+    mb_d = MeshBuilder("INTERIOR_OFFICE_DECOR", col, mat_list)
+
+    mb_g.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz - 0.1, oz, mats["int_pine_wood"], 2.4)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5, oy + d * 0.5, oz + h, oz + h + 0.18, mats["int_wall_white"], 3.0)
+    mb_d.add_box((ox, oy, oz + h - 0.05), (4.2, 2.2, 0.06), mats["int_led_panel"], 1.5)
+    t = 0.2
+    mb_d.add_box_bounds(ox - w * 0.5 - t, ox - w * 0.5, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox + w * 0.5, ox + w * 0.5 + t, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5 - t, oy - d * 0.5, oz, oz + h, mats["int_wall_white"], 3.5)
+    # Warm fluted acoustic wood accent wall behind reception sofas (v3_013128_07.jpg!)
+    mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy + d * 0.5, oy + d * 0.5 + t, oz, oz + h, mats["int_acoustic_slat"], 2.6)
+    mb_d.add_textured_panel_y(ox - 1.6, ox + 1.6, oy + d * 0.5 - 0.05, oz + 1.65, oz + 2.85, mats["art_painting_a"], facing="-Y")
+    # Dark wood door on left (-X) wall & sunlit window overlooking red-brick campus on East (+X) wall
+    mb_d.add_box((ox - w * 0.5 + 0.08, oy + 1.6, oz + 1.1), (0.08, 1.05, 2.18), mats["corridor_door_wood"], 1.5)
+    mb_d.add_box((ox + w * 0.5 - 0.05, oy, oz + 1.9), (0.06, 3.6, 1.9), mats["int_daylight_win"], 2.0)
+    mb_d.add_box((ox + w * 0.5 + 4.5, oy, oz + 1.5), (0.3, 10.0, 7.0), mats["brick_warm"], 3.5)
+    # Cream upholstered reception armchairs with walnut armrests, white lace headrests & side tea tables!
+    for sx in (-2.4, 0.0, 2.4):
+        cx_s = ox + sx
+        cy_s = oy + d * 0.5 - 1.15
+        mb_d.add_box((cx_s, cy_s, oz + 0.28), (1.12, 0.86, 0.42), mats["stone_light"], 1.6)
+        mb_d.add_box((cx_s, cy_s + 0.34, oz + 0.68), (1.10, 0.22, 0.62), mats["stone_light"], 1.5)
+        mb_d.add_box((cx_s, cy_s + 0.22, oz + 0.88), (0.76, 0.06, 0.24), mats["metal_white"], 1.0)
+        for ax in (-0.54, 0.54):
+            mb_d.add_box((cx_s + ax, cy_s, oz + 0.50), (0.14, 0.84, 0.46), mats["corridor_door_wood"], 1.2)
+    for tx_s in (-1.2, 1.2):
+        mb_d.add_box((ox + tx_s, oy + d * 0.5 - 1.15, oz + 0.32), (0.62, 0.62, 0.62), mats["corridor_door_wood"], 1.4)
+        mb_d.add_cylinder((ox + tx_s - 0.12, oy + d * 0.5 - 1.15, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+        mb_d.add_cylinder((ox + tx_s + 0.14, oy + d * 0.5 - 1.10, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+    # Central coffee table + potted green plant accent
+    mb_d.add_box((ox, oy - 0.75, oz + 0.28), (1.85, 0.88, 0.50), mats["corridor_door_wood"], 1.8)
+    mb_d.add_box((ox, oy - 0.75, oz + 0.55), (1.76, 0.80, 0.04), mats["glass_rail"], 1.5)
+    mb_d.add_cylinder((ox + 3.4, oy + 2.4, oz + 0.28), 0.24, 0.18, 0.54, 12, mats["stone_warm"])
+    for leaf_ox, leaf_oy, leaf_oz, leaf_s in [
+        (0.0, 0.0, 0.86, (0.28, 0.28, 0.30)),
+        (-0.18, 0.08, 0.72, (0.20, 0.18, 0.22)),
+        (0.18, -0.06, 0.74, (0.22, 0.20, 0.22)),
+    ]:
+        mb_d.add_icosphere((ox + 3.4 + leaf_ox, oy + 2.4 + leaf_oy, oz + leaf_oz), leaf_s, 2, mats["foliage_a"], smooth=True)
+
+    return [mb_g.build(), mb_d.build()]
+
+
 def build_interiors(
     interiors_cfg: dict[str, Any],
     mats: dict[str, bpy.types.Material],
@@ -374,6 +519,9 @@ def build_interiors(
         "canteen": _build_canteen,
         "gym": _build_gym,
         "dorm": _build_dorm,
+        "art_studio": _build_art_studio,
+        "classroom": _build_classroom,
+        "office": _build_office,
     }
     for cfg in interiors_cfg["interiors"]:
         fn = builders.get(cfg["id"])

@@ -499,6 +499,10 @@ body {
     box-shadow 0.15s ease, transform 0.15s ease;
 }
 
+.vp-pill[hidden] {
+  display: none;
+}
+
 .vp-pill kbd {
   display: grid;
   place-items: center;

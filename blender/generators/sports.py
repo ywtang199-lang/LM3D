@@ -82,10 +82,11 @@ def build_sports_zone(
         mb_nets.add_box((dx_d, cy + dy_d, 0.42), (1.3, 4.4, 0.14), mats["bleacher_blue"], 1.5)
         mb_nets.add_box((dx_d - 0.6, cy + dy_d, 1.15), (0.10, 4.4, 2.2), mats["glass_rail"], 2.0)
         mb_nets.add_box((dx_d - 0.1, cy + dy_d, 2.26), (1.35, 4.6, 0.12), mats["metal_white"], 1.5)
-    # Long-jump sandpit & white runway lane near SE track straight (subtle athletic detail!)
-    mb_ground.add_box((cx + r_in - 3.6, cy - 28.0, 0.046), (2.9, 8.5, 0.02), mats["sandpit"], 3.0)
-    mb_ground.add_box((cx + r_in - 3.6, cy - 12.0, 0.045), (1.2, 23.0, 0.018), mats["track_red"], 3.0)
-    mb_ground.add_box((cx + r_in - 3.6, cy - 23.5, 0.052), (1.2, 0.28, 0.02), mats["metal_white"], 1.0)
+    # Dual long-jump sandpits & twin white takeoff lanes near SE track straight (v2_011926_08.jpg!)
+    for l_off in (0.0, 2.8):
+        mb_ground.add_box((cx + r_in - 3.6 - l_off, cy - 28.0, 0.046), (2.2, 8.6, 0.02), mats["sandpit"], 3.0)
+        mb_ground.add_box((cx + r_in - 3.6 - l_off, cy - 12.0, 0.045), (1.15, 23.0, 0.018), mats["track_red"], 3.0)
+        mb_ground.add_box((cx + r_in - 3.6 - l_off, cy - 23.5, 0.052), (1.15, 0.28, 0.02), mats["metal_white"], 1.0)
 
     # Basketball courts (2 North + 2 South split around center flagpole plaza)
     bb = layout["sports"]["basketballStrip"]
@@ -272,6 +273,17 @@ def build_sports_zone(
         for kp in range(9):
             yp_bl = by_c - bleach_len * 0.48 + kp * (bleach_len * 0.96 / 8.0)
             mb_canopy.add_box((rx_bl, yp_bl, rz_bl + 0.56), (0.06, 0.06, 1.08), mats["metal_dark"], 1.2)
+        # Red-and-gold motto banner mounted on rear safety railing ("做有理想 有本领 有担当", v2_011926_06.jpg!)
+        mb_canopy.add_textured_panel_x(rx_bl + 0.09, by_c - bleach_len * 0.44, by_c + bleach_len * 0.44, rz_bl + 0.16, rz_bl + 1.02, mats["bleacher_banner"], facing="+X")
+    # Two white portable 5-a-side mini-goals parked cleanly on west apron in front of north bleachers (v2_011926_06.jpg!)
+    for mg_y in (gy + 14.5, gy + 18.8):
+        mg_x = gx + pd * 0.5 + 1.85
+        mb_nets.add_cylinder((mg_x, mg_y - 1.5, 0.92), 0.045, 0.045, 1.84, 6, mats["metal_white"])
+        mb_nets.add_cylinder((mg_x, mg_y + 1.5, 0.92), 0.045, 0.045, 1.84, 6, mats["metal_white"])
+        mb_nets.add_cylinder((mg_x, mg_y, 1.84), 0.045, 0.045, 3.04, 6, mats["metal_white"], rot_x=math.pi * 0.5)
+        mb_nets.add_box((mg_x - 0.85, mg_y, 0.92), (0.04, 3.0, 1.82), mats["goal_net"], 1.0)
+        mb_nets.add_box((mg_x - 0.42, mg_y - 1.5, 1.82), (0.85, 0.04, 0.04), mats["metal_white"], 1.0)
+        mb_nets.add_box((mg_x - 0.42, mg_y + 1.5, 1.82), (0.85, 0.04, 0.04), mats["metal_white"], 1.0)
     # Flanking twin-pole PA line-array speaker towers on North & South corners (rostrum_canopy_front.webp!)
     for side in (-1, 1):
         sy_sp = gy + side * (pl * 0.5 + 1.05)
