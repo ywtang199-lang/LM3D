@@ -69,8 +69,8 @@ export const CHECKIN_LANDMARKS: CheckinLandmark[] = [
     id: "nw_complex_door",
     label: "体育馆·食堂",
     desc: "门前按 E 键进入一楼食堂或二楼体育馆",
-    pos: [-51.5, 64.6, 1.1],
-    radius: 9.5,
+    pos: [-51.5, 61.6, 0.9],
+    radius: 10.5,
   },
 ];
 

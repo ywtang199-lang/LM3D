@@ -502,6 +502,7 @@ def build_folded_roof_hall(
         mb.add_prism_y(slab_prof, y0 - over, y1 + over, mats["roof_dark"], tile_size=6.0)
 
     # Recessed cream/warm-beige upper colonnade window bands matching asymmetric NW_COMPLEX roof (field_view_north_buildings.webp!)
+    door_2f_x = x0 + 26.0 + (2 + 0.5) * (22.0 / 6.0)  # x0 + 35.17, exact center of k=2 bay!
     for (sx0, sx1, sz0, sz1) in [
         (x0 + 4.0, x0 + 18.0, cz + 5.0, cz + 8.3),
         (x0 + 26.0, x0 + 48.0, cz + 4.8, cz + 7.9),
@@ -512,18 +513,95 @@ def build_folded_roof_hall(
         cols = max(2, int(span / 3.4))
         for k in range(cols):
             xc = sx0 + (k + 0.5) * (span / cols)
+            if abs(xc - door_2f_x) < 1.2:
+                continue  # Leave clean bay open for the 2F gym double-leaf entrance door!
             _add_recessed_window_y(mb, xc, y0 - 0.18, sz0 + 0.55, 2.2, min(1.9, sz1 - sz0 - 0.9), -1, mats)
 
-    # Ground-floor glazed entrance arcade along South face (facing football field!)
+    # Ground-floor glazed entrance arcade along South face (skip bays obscured by solid brick stair under-wall!)
     for i in range(12):
         xc = x0 + 4.5 + i * ((w - 9.0) / 11.0)
+        if x0 + 19.0 <= xc <= x0 + 31.8:
+            continue
         _add_recessed_window_y(mb, xc, y0, cz + 0.8, 3.0, 2.8, -1, mats)
-    # Iconic sweeping diagonal exterior brick staircase ramp along South facade (field_turf_twilight.webp!)
-    ramp_s_prof = [(x0 + 16.5, cz + 0.2), (x0 + 34.5, cz + 4.4), (x0 + 34.5, cz + 5.2), (x0 + 16.5, cz + 1.0)]
-    mb.add_prism_y(ramp_s_prof, y0 - 2.1, y0 - 0.15, mats["brick_warm"], tile_size=3.8)
-    mb.add_box((x0 + 25.5, y0 - 2.02, cz + 3.2), (18.6, 0.10, 0.95), mats["metal_dark"], 2.0, rot_y=-0.23)
-    # Ground-floor entrance awning east of the sweeping diagonal brick staircase (zero stair/awning clash!)
-    mb.add_box_bounds(x0 + 35.0, x0 + 54.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
+
+    # Exterior brick staircase + crisp stone treads + open slim balustrade + upper landing + 2F gym entrance door!
+    st_x0 = x0 + 16.5
+    st_x1 = x0 + 32.5
+    ld_x1 = x0 + 38.2
+    st_y_out = y0 - 2.45
+    st_y_in = y0 - 0.12
+    ld_z = cz + 4.45
+    # Lower landing threshold pad flush with terrace (+1.10m)
+    mb.add_box_bounds(st_x0 - 1.8, st_x0 + 0.05, st_y_out, st_y_in, cz - 0.04, cz + 0.14, mats["stone_light"], 3.0)
+    # Solid tapered red-brick under-stair cheek wall supporting treads cleanly (no floating wedge!)
+    stair_wall_prof = [(st_x0, cz), (st_x1, cz), (st_x1, ld_z - 0.36), (st_x0, cz + 0.14)]
+    mb.add_prism_y(stair_wall_prof, st_y_out + 0.14, st_y_in, mats["brick_warm"], tile_size=3.8)
+    # Sloped red-brick outer parapet edge stringer (slim architectural profile)
+    stringer_prof = [(st_x0, cz), (st_x0 + 0.32, cz), (st_x1, ld_z - 0.44), (st_x1, ld_z), (st_x0, cz + 0.30)]
+    mb.add_prism_y(stringer_prof, st_y_out, st_y_out + 0.22, mats["brick_warm"], tile_size=3.2)
+    # 20 crisp pale-grey granite stair treads rising uniformly from cz+0.14 to ld_z
+    n_treads = 20
+    tread_w = (st_x1 - st_x0) / n_treads
+    tread_h = (ld_z - (cz + 0.14)) / n_treads
+    for t in range(n_treads):
+        tx_a = st_x0 + t * tread_w
+        tx_b = tx_a + tread_w + 0.03
+        tz_top = cz + 0.14 + (t + 1) * tread_h
+        tz_bot = max(cz, tz_top - tread_h - 0.08)
+        mb.add_box_bounds(tx_a, tx_b, st_y_out + 0.16, st_y_in, tz_bot, tz_top, mats["stone_light"], 2.4)
+    # Open slim dark-metal sloped balustrade along stair run (top rail + mid rail + vertical posts!)
+    rail_len = math.hypot(st_x1 - st_x0, ld_z - (cz + 0.30))
+    rail_ang = -math.atan2(ld_z - (cz + 0.30), st_x1 - st_x0)
+    rail_cx = (st_x0 + st_x1) * 0.5
+    rail_cz_base = ((cz + 0.30) + ld_z) * 0.5
+    rail_y = st_y_out + 0.10
+    mb.add_box((rail_cx, rail_y, rail_cz_base + 1.00), (rail_len, 0.06, 0.055), mats["metal_dark"], 1.5, rot_y=rail_ang)
+    mb.add_box((rail_cx, rail_y, rail_cz_base + 0.54), (rail_len, 0.04, 0.035), mats["metal_dark"], 1.5, rot_y=rail_ang)
+    for t in range(0, n_treads + 1, 2):
+        frac = t / n_treads
+        px = st_x0 + frac * (st_x1 - st_x0)
+        pz_base = (cz + 0.30) + frac * (ld_z - (cz + 0.30))
+        mb.add_box_bounds(px - 0.03, px + 0.03, rail_y - 0.03, rail_y + 0.03, pz_base - 0.06, pz_base + 1.00, mats["metal_dark"], 1.5)
+
+    # Upper landing platform (wide stone slab + red-brick fascia + 2 crisp support columns!)
+    mb.add_box_bounds(st_x1, ld_x1, st_y_out - 0.12, y0 - 0.02, ld_z - 0.42, ld_z - 0.08, mats["brick_warm"], 3.0)
+    mb.add_box_bounds(st_x1 - 0.05, ld_x1 + 0.08, st_y_out - 0.18, y0, ld_z - 0.08, ld_z + 0.02, mats["stone_light"], 2.8)
+    for col_x in (st_x1 + 0.28, ld_x1 - 0.32):
+        mb.add_box_bounds(col_x - 0.24, col_x + 0.24, st_y_out - 0.06, st_y_out + 0.42, cz - 0.04, ld_z - 0.42, mats["brick_warm"], 2.8)
+        mb.add_box_bounds(col_x - 0.28, col_x + 0.28, st_y_out - 0.10, st_y_out + 0.46, cz - 0.04, cz + 0.36, mats["concrete_dark"], 2.0)
+
+    # Open wrap-around dark-metal safety railing along south front & east edge of upper landing
+    ld_y_rail = st_y_out - 0.08
+    mb.add_box_bounds(st_x1, ld_x1 + 0.02, ld_y_rail - 0.03, ld_y_rail + 0.03, ld_z + 0.98, ld_z + 1.04, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(st_x1, ld_x1 + 0.02, ld_y_rail - 0.02, ld_y_rail + 0.02, ld_z + 0.52, ld_z + 0.56, mats["metal_dark"], 1.5)
+    for px in (st_x1 + 0.08, st_x1 + 1.45, st_x1 + 2.85, st_x1 + 4.25, ld_x1 - 0.04):
+        mb.add_box_bounds(px - 0.03, px + 0.03, ld_y_rail - 0.03, ld_y_rail + 0.03, ld_z, ld_z + 1.02, mats["metal_dark"], 1.5)
+    # East edge railing closing the landing side cleanly back to facade
+    mb.add_box_bounds(ld_x1 - 0.04, ld_x1 + 0.02, ld_y_rail, y0 - 0.16, ld_z + 0.98, ld_z + 1.04, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(ld_x1 - 0.03, ld_x1 + 0.01, ld_y_rail, y0 - 0.16, ld_z + 0.52, ld_z + 0.56, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(ld_x1 - 0.04, ld_x1 + 0.02, (ld_y_rail + y0) * 0.5 - 0.03, (ld_y_rail + y0) * 0.5 + 0.03, ld_z, ld_z + 1.02, mats["metal_dark"], 1.5)
+
+    # 2F Gym Double-Leaf Glass Entrance Door centered cleanly on upper landing (bay k=2)!
+    dw_h = 1.60  # half width -> 3.20m wide double door + frame
+    dz_top = ld_z + 2.95
+    y_door_face = y0 - 0.18
+    # Low pale stone door threshold + dark aluminum outer portal frame
+    mb.add_box_bounds(door_2f_x - dw_h - 0.18, door_2f_x + dw_h + 0.18, y_door_face - 0.24, y_door_face + 0.04, ld_z, ld_z + 0.08, mats["stone_light"], 2.0)
+    mb.add_box_bounds(door_2f_x - dw_h - 0.14, door_2f_x - dw_h, y_door_face - 0.22, y_door_face + 0.04, ld_z + 0.06, dz_top + 0.10, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_2f_x + dw_h, door_2f_x + dw_h + 0.14, y_door_face - 0.22, y_door_face + 0.04, ld_z + 0.06, dz_top + 0.10, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_2f_x - dw_h - 0.14, door_2f_x + dw_h + 0.14, y_door_face - 0.22, y_door_face + 0.04, dz_top - 0.12, dz_top + 0.10, mats["metal_dark"], 1.5)
+    # Recessed glass double door leaves + central mullion + transom + twin brushed-silver handles
+    mb.add_box_bounds(door_2f_x - dw_h, door_2f_x + dw_h, y_door_face - 0.11, y_door_face - 0.03, ld_z + 0.08, dz_top - 0.12, mats["glass_blue"], 2.0)
+    mb.add_box_bounds(door_2f_x - 0.04, door_2f_x + 0.04, y_door_face - 0.16, y_door_face - 0.02, ld_z + 0.08, dz_top - 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_2f_x - dw_h, door_2f_x + dw_h, y_door_face - 0.16, y_door_face - 0.02, ld_z + 2.28, ld_z + 2.38, mats["metal_dark"], 1.5)
+    for hx in (door_2f_x - 0.20, door_2f_x + 0.20):
+        mb.add_box_bounds(hx - 0.03, hx + 0.03, y_door_face - 0.24, y_door_face - 0.18, ld_z + 0.92, ld_z + 1.52, mats["stone_light"], 1.0)
+    # Warm backlit overhead door canopy projecting cleanly over 2F entrance landing
+    mb.add_box_bounds(door_2f_x - dw_h - 0.65, door_2f_x + dw_h + 0.65, y_door_face - 1.95, y_door_face + 0.06, dz_top + 0.28, dz_top + 0.46, mats["metal_dark"], 2.5)
+    mb.add_box_bounds(door_2f_x - dw_h + 0.2, door_2f_x + dw_h - 0.2, y_door_face - 1.25, y_door_face - 0.55, dz_top + 0.21, dz_top + 0.28, mats["lamp_glow"], 1.0)
+
+    # Ground-floor canteen entrance awning east of the upper stair landing (zero overlap!)
+    mb.add_box_bounds(ld_x1 + 0.4, x0 + 55.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
     for fx_l in (x0 + 20.5, x0 + 22.0, x0 + 23.5, x0 + 50.0, x0 + 51.4):
         mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.3, mats["wood_trim"], 2.0)
     # Exterior brick terrace ramp on South-West corner
