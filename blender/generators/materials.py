@@ -325,6 +325,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "int_exit_green": make_solid_mat("mat_int_exit_green", (0.10, 0.78, 0.28), roughness=0.25, emission=(0.15, 0.92, 0.32), emission_strength=1.4),
         "int_daylight_win": make_solid_mat("mat_int_daylight_win", (0.58, 0.78, 0.96), roughness=0.14, emission=(0.50, 0.72, 0.94), emission_strength=0.62),
         "int_brass": make_solid_mat("mat_int_brass", (0.80, 0.64, 0.30), roughness=0.28, metallic=0.82),
+        "portal_ochre": make_solid_mat("mat_portal_ochre", (0.76, 0.59, 0.34), roughness=0.78),
+        "corridor_door_wood": make_solid_mat("mat_corridor_door_wood", (0.46, 0.21, 0.14), roughness=0.52),
         "mountain_haze": make_solid_mat("mat_mountain_haze", (0.54, 0.63, 0.71), roughness=0.98),
     }
 

@@ -1,9 +1,20 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 12 完成 — `NW_COMPLEX` 室外楼梯与上下层双门、独立住宅立面 `寝室楼` 重建、红砖连廊移至教学楼右侧（东端 `x = 74.6`）
+- **当前阶段**：Phase 13 完成 — 教学楼（`B2–B5` & `B6` 北门框）1:1 复刻 `supp_17.png` 敞开可步行一楼走廊 + `supp_14.png` 暖金赭石门框内衬
 - **更新时间**：2026-12-20
 
-## 第十二轮实景纠偏：一楼双门、寝室楼住宅立面与连廊东移（Gemini Helium）
+## 第十三轮实景精修：教学楼西侧敞开可步行入口走廊与金赭石门框（Gemini Helium）
+
+- **彻底移除教学楼 1F 错误门面**（`blender/generators/buildings.py`、`materials.py`）：据用户提供的 [supp_17.png](file:///D:/lsmxh/references/supplementary/supp_17.png)，移除 `B2–B5` 与 `B6` 北门框内原本封闭的蓝玻双开门、玻璃护栏、突兀白色雨棚与台阶。
+- **真实挖通 `22 m` 深可步行一楼敞开走廊**（`COLLIDE_B2–B5`，Babylon 精确三角面碰撞可直接进入）：
+  - 齐平浅灰水磨石瓷砖地面（同步避让 `concrete_dark` 勒脚防止地面凸起）；
+  - 左侧亮白墙面与墙裙 + 4 扇红棕色木质教室门（`corridor_door_wood`，配深色门框、门窗、银把手与发光绿色安全出口灯）+ 教室窗；
+  - 右侧红砖敞开结构柱（跳过首跨 `corridor_gallery` 封板与 `i=0` 护栏，采光通透）；
+  - 顶部深灰格栅吊顶与 7 条纵向白色 LED 灯带，远端延伸感还原 `supp_17.png`。
+- **暖金赭石门框内衬**（`portal_ochre`）：对照 `supp_14.png`、`teaching_wings_pond_dusk.jpg` 与 `supp_04.gif`，将全部教学楼巨型红砖 U 形门框内壁升级为暖金赭石色（仅 2F–5F 保留错层白色挑台与玻璃护栏）。
+- **构建与验收**：`campus.glb` **33 个合批网格，206,348 三角面，11.22 MB**；离线单文件 HTML `release/麓山梅溪湖实验中学-3D校园漫游.html` 为 **17.05 MiB**；Playwright 实拍 `p13_luxing_portal_walkin.png`、`p13_corridor_inside.png`、`p13_portals_west_lineup.png`、`p13_b6_portal_ochre.png`：**`P13_ERRORS: []`**。（无头 Chromium 为 SwiftShader 软件渲染，1–3 FPS，本地 RTX 5060 未实测。）
+
+## 第十二轮实景纠偏：一楼双门、寝室楼住宅立面与连廊东移（提交 `7f14f0c`）
 
 - **`NW_COMPLEX`（体育馆·食堂）楼下双门**（`blender/generators/buildings.py`、`data/interiors.json`）：新增 `_add_south_glass_door()`；在二楼楼梯平台正下方柱间与右侧一楼食堂雨棚下（`x = -44.0`）各建一扇带门套、中梃、亮子与银色拉手的双开玻璃大门，并对齐 `canteen` 门前暖金圆环至 `[-44.0, 64.6, 1.10]`。
 - **`B1` 寝室楼独立重建**（`build_dorm_building()`、`data/buildings.json`、`build_campus.py`）：改为 `type: "dormitory"`，去除教学楼巨型西门框与公共外廊；按 `aerial_real_oblique.jpg` 与寝室实拍重构 6 层 12 开间独立内凹学生阳台（米白墙腔、透亮蓝玻推拉门与四边细铝框、局部藏青窗帘、竖杆金属栏杆、空调外机、红砖分户翼墙、贴墙竖向雨水管）、一层居中宿舍门厅与西侧辅门、以及屋顶电梯间与双排太阳能热水器阵列。

@@ -215,13 +215,23 @@ def build_teaching_building(
 
     mb_solid = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
 
-    # Plinth base strip (concrete grounding so walls never appear to float!)
-    mb_solid.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
+    # Horizontal classroom windows & authentic open-air outer corridor gallery (supp_16.png, supp_17.png!)
+    has_outer_cor = bool(cfg.get("outerCorridorSouth"))
+    has_portal_west = bool(cfg.get("portalFrameWest"))
+    gc_cfg_pre = cfg.get("glassCubeWest")
+    has_cube_pre = bool(gc_cfg_pre and gc_cfg_pre.get("enabled"))
+    open_1f_hall = has_outer_cor and has_portal_west and not has_cube_pre
+    pf_d = 3.6
+    y_cor_n = y0 + 4.15
+    hall_end_x = x0 + 22.0
 
-    # Main masonry volume
-    mb_solid.add_box_bounds(x0, x1, y0, y1, cz + 0.24, cz + total_h, wall_mat, 4.2)
+    # Plinth base strip (avoid blocking the open-air flush 1F terrazzo walk-in corridor!)
+    if open_1f_hall:
+        mb_solid.add_box_bounds(x0 - 0.15, x1 + 0.15, y_cor_n - 0.05, y1 + 0.15, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
+        mb_solid.add_box_bounds(hall_end_x - 0.1, x1 + 0.15, y0 - 0.15, y_cor_n, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
+    else:
+        mb_solid.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
 
-    # Subtle vertical brick pilasters & rainwater drainpipes along N & S facades
     bays = int(cfg.get("windowBaysX", 9))
     usable_x0 = x0 + 3.2
     usable_x1 = x1 - 3.6
@@ -230,8 +240,47 @@ def build_teaching_building(
     win_h = float(defaults["windowHeight"])
     sill_off = float(defaults["windowSill"])
 
-    # Horizontal classroom windows & authentic open-air outer corridor gallery (supp_16.png, supp_17.png!)
-    has_outer_cor = bool(cfg.get("outerCorridorSouth"))
+    # Main masonry volume: split 1F on teaching wings (B2-B5) to carve REAL walk-in supp_17.png open-air corridor!
+    if open_1f_hall:
+        z_f1 = floor_z(1)
+        # Upper floors (2F-5F) solid masonry mass
+        mb_solid.add_box_bounds(x0, x1, y0, y1, z_f1, cz + total_h, wall_mat, 4.2)
+        # 1F north classroom wing solid mass (north wall of interior corridor at y_cor_n!)
+        mb_solid.add_box_bounds(x0, x1, y_cor_n, y1, cz + 0.24, z_f1, wall_mat, 4.2)
+        # 1F east seal block past the 22m deep walkable corridor vista
+        mb_solid.add_box_bounds(hall_end_x, x1, y0, y_cor_n, cz + 0.24, z_f1, wall_mat, 4.2)
+        # Glossy pale-grey terrazzo floor flush from outside portal straight 22m deep inside (supp_17.png!)
+        mb_solid.add_box_bounds(x0 - pf_d - 0.6, hall_end_x + 0.05, y0 - 1.32, y_cor_n + 0.02, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.2)
+        # Crisp bright white interior north wall + subtle wainscot band (supp_17.png left wall!)
+        mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.05, y_cor_n + 0.04, cz + 0.14, z_f1 - 0.10, mats["int_wall_white"], 4.0)
+        mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.06, y_cor_n - 0.04, cz + 0.14, cz + 1.25, mats["stone_light"], 3.5)
+        # Dark interior back end wall closing vista smoothly
+        mb_solid.add_box_bounds(hall_end_x - 0.08, hall_end_x + 0.04, y0, y_cor_n, cz + 0.14, z_f1 - 0.10, mats["stone_warm"], 3.0)
+        # Warm reddish-brown wooden classroom doors + green EXIT signs + corridor windows along north inner wall!
+        for k_door, dx_d in enumerate((x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)):
+            mb_solid.add_box_bounds(dx_d - 0.62, dx_d + 0.62, y_cor_n - 0.12, y_cor_n - 0.04, cz + 0.14, cz + 2.48, mats["corridor_door_wood"], 1.8)
+            mb_solid.add_box_bounds(dx_d - 0.68, dx_d - 0.60, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
+            mb_solid.add_box_bounds(dx_d + 0.60, dx_d + 0.68, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
+            mb_solid.add_box_bounds(dx_d - 0.22, dx_d + 0.22, y_cor_n - 0.14, y_cor_n - 0.09, cz + 1.48, cz + 2.08, mats["glass_blue"], 1.0)
+            mb_solid.add_box_bounds(dx_d + 0.44, dx_d + 0.50, y_cor_n - 0.17, y_cor_n - 0.11, cz + 1.04, cz + 1.16, mats["stone_light"], 1.0)
+            # Iconic tiny glowing green EXIT sign beside classroom door (supp_17.png lower left!)
+            mb_solid.add_box_bounds(dx_d - 0.96, dx_d - 0.72, y_cor_n - 0.11, y_cor_n - 0.05, cz + 0.48, cz + 0.72, mats["int_exit_green"], 1.0)
+            if k_door < 3:
+                wx = dx_d + 2.9
+                mb_solid.add_box_bounds(wx - 1.35, wx + 1.35, y_cor_n - 0.12, y_cor_n - 0.05, cz + 1.05, cz + 2.42, mats["glass_blue"], 2.0)
+                mb_solid.add_box_bounds(wx - 1.42, wx + 1.42, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.98, cz + 1.06, mats["metal_dark"], 1.0)
+        # Dark-grey aluminum slatted louver ceiling + row of crisp glowing white linear LED strips (supp_17.png!)
+        z_ceil = z_f1 - 0.22
+        mb_solid.add_box_bounds(x0 - 0.05, hall_end_x, y0 + 0.02, y_cor_n, z_ceil, z_f1, mats["metal_dark"], 2.5)
+        for lx_s in range(0, 7):
+            sx_l = x0 + 1.6 + lx_s * 3.05
+            mb_solid.add_box_bounds(sx_l - 0.18, sx_l + 0.18, y0 + 1.18, y_cor_n - 0.78, z_ceil - 0.05, z_ceil + 0.01, mats["int_led_panel"], 1.0)
+        # Rhythmic recessed red-brick piers on south corridor wall side framing open daylight bays (supp_17.png right!)
+        for sx_p in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
+            mb_solid.add_box_bounds(sx_p - 0.42, sx_p + 0.42, y0 - 0.22, y0 + 0.85, cz + 0.14, z_ceil, wall_mat, 3.0)
+    else:
+        mb_solid.add_box_bounds(x0, x1, y0, y1, cz + 0.24, cz + total_h, wall_mat, 4.2)
+
     for f in range(floors):
         zf = floor_z(f)
         cur_fh = gfh if f == 0 else fh
@@ -241,6 +290,8 @@ def build_teaching_building(
             # North facade keeps crisp flush red-brick wall with recessed blue classroom windows
             _add_recessed_window_y(mb_solid, xc, y1, zf + sill_off, win_w, cur_win_h, +1, mats)
             if has_outer_cor:
+                if open_1f_hall and f == 0 and xc < hall_end_x - 0.5:
+                    continue  # Leave 1F corridor completely open to daylight & south gallery!
                 z_deck = cz + 0.24 if f == 0 else zf + 0.16
                 bx0 = xc - bay_span * 0.46
                 bx1 = xc + bay_span * 0.46
@@ -249,19 +300,22 @@ def build_teaching_building(
             else:
                 _add_recessed_window_y(mb_solid, xc, y0, zf + sill_off, win_w, cur_win_h, -1, mats)
 
-        # Authentic South Open-Air Gallery Slab + Open Dark-Metal Picket Railing on ALL FLOORS incl. Floor 1 (supp_16.png!)
+        # Authentic South Open-Air Gallery Slab + Open Dark-Metal Picket Railing (open 1F west entry bay!)
         if has_outer_cor:
             gal_y0 = y0 - 1.32
             if f >= 1:
                 mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0, y0, zf - 0.14, zf + 0.16, mats["stone_light"], 3.5)
                 z_deck = zf + 0.16
             else:
-                mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0, y0, cz, cz + 0.24, mats["stone_light"], 3.5)
-                z_deck = cz + 0.24
-            # Open top & bottom dark metallic railing bars on every floor (1F through top!)
-            mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0 + 0.04, gal_y0 + 0.13, z_deck + 0.86, z_deck + 0.96, mats["metal_dark"], 2.0)
-            mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0 + 0.05, gal_y0 + 0.11, z_deck, z_deck + 0.08, mats["metal_dark"], 2.0)
+                mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0, y0, cz, cz + 0.14 if open_1f_hall else cz + 0.24, mats["stone_light"], 3.5)
+                z_deck = cz + 0.14 if open_1f_hall else cz + 0.24
+            # Open top & bottom dark metallic railing bars (skip 1F bay i==0 so west portal corridor opens freely!)
+            rail_x0 = usable_x0 + bay_span if (open_1f_hall and f == 0) else usable_x0 - 0.4
+            mb_solid.add_box_bounds(rail_x0, usable_x1 + 0.4, gal_y0 + 0.04, gal_y0 + 0.13, z_deck + 0.86, z_deck + 0.96, mats["metal_dark"], 2.0)
+            mb_solid.add_box_bounds(rail_x0, usable_x1 + 0.4, gal_y0 + 0.05, gal_y0 + 0.11, z_deck, z_deck + 0.08, mats["metal_dark"], 2.0)
             for i in range(bays):
+                if open_1f_hall and f == 0 and i == 0:
+                    continue  # Walk-in open south-west corner connecting straight to courtyard!
                 bx_c = usable_x0 + (i + 0.5) * bay_span
                 n_bars = 6
                 for kb in range(n_bars):
@@ -296,11 +350,10 @@ def build_teaching_building(
         _add_recessed_window_x(mb_solid, x1, cy - 2.4, zf + sill_off, 2.1, cur_win_h, +1, mats)
         _add_recessed_window_x(mb_solid, x1, cy + 2.4, zf + sill_off, 2.1, cur_win_h, +1, mats)
 
-    # Iconic West Giant Red-Brick Portal Frame with real recessed ground-floor doorway opening on ALL wings!
+    # Iconic West Giant Red-Brick Portal Frame (warm golden-ochre inner lining + open-air 1F walk-in corridor matching supp_17.png & supp_14.png!)
     if cfg.get("portalFrameWest"):
         gc_cfg = cfg.get("glassCubeWest")
         has_cube = bool(gc_cfg and gc_cfg.get("enabled"))
-        pf_d = 3.2
         pf_t = 1.05
         pf_h = total_h + parapet_h + 1.35
         if has_cube:
@@ -310,19 +363,25 @@ def build_teaching_building(
             mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y0, pf_y0 + pf_t, cz, cz + pf_h, wall_mat, 4.0)
             mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y1 - pf_t, pf_y1, cz, cz + pf_h, wall_mat, 4.0)
             mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y0, pf_y1, cz + pf_h - 1.15, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y0 + pf_t + 0.14, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y1 - pf_t - 0.14, pf_y1 - pf_t, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
+            # Authentic warm golden-ochre inner ceramic portal lining (supp_14.png!)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y0 + pf_t + 0.14, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y1 - pf_t - 0.14, pf_y1 - pf_t, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
             for f in range(1, floors):
                 zf = floor_z(f)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0, pf_y0 + pf_t + 0.15, pf_y1 - pf_t - 0.15, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.58, x0 - pf_d * 0.48, pf_y0 + pf_t + 0.25, pf_y1 - pf_t - 0.25, zf + 0.12, zf + 1.02, mats["metal_dark"], 2.0)
                 _add_recessed_window_x(mb_solid, x0, 0.5 * (pf_y0 + pf_y1), zf + 0.75, 2.2, 1.85, -1, mats)
-            # Ground-floor side entrance opening inside B6's north red-brick portal bay
-            _add_west_entrance_lobby(mb_solid, x0, 0.5 * (pf_y0 + pf_y1), cz, door_w=3.1, door_h=3.6, mats=mats)
+            # Clean open-air recessed foyer inside B6's north red-brick portal (NO protruding office awning or glass barrier!)
+            mb_solid.add_box_bounds(x0 - pf_d - 0.3, x0 + 0.02, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.0)
+            mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.02, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, cz + 0.14, floor_z(1) - 0.18, mats["int_wall_white"], 3.0)
+            mb_solid.add_box_bounds(x0 - 0.20, x0 - 0.10, 0.5 * (pf_y0 + pf_y1) - 1.1, 0.5 * (pf_y0 + pf_y1) + 1.1, cz + 0.14, cz + 2.85, mats["corridor_door_wood"], 2.0)
+            mb_solid.add_box_bounds(x0 - 0.24, x0 - 0.18, 0.5 * (pf_y0 + pf_y1) - 0.04, 0.5 * (pf_y0 + pf_y1) + 0.04, cz + 0.14, cz + 2.85, mats["metal_dark"], 1.0)
+            mb_solid.add_box_bounds(x0 - pf_d * 0.7, x0, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, floor_z(1) - 0.24, floor_z(1) - 0.16, mats["metal_dark"], 2.0)
+            mb_solid.add_box_bounds(x0 - pf_d * 0.45, x0 - pf_d * 0.25, pf_y0 + pf_t + 0.5, pf_y1 - pf_t - 0.5, floor_z(1) - 0.29, floor_z(1) - 0.24, mats["int_led_panel"], 1.0)
             for k in range(5):
-                xk = x0 - pf_d + 0.45 + k * 0.55
-                mb_solid.add_box_bounds(xk, xk + 0.16, pf_y0 + pf_t + 0.12, pf_y1 - pf_t - 0.12, cz + pf_h - 1.0, cz + pf_h - 0.72, mats["metal_white"], 2.0)
+                xk = x0 - pf_d + 0.45 + k * 0.62
+                mb_solid.add_box_bounds(xk, xk + 0.18, pf_y0 + pf_t + 0.12, pf_y1 - pf_t - 0.12, cz + pf_h - 1.0, cz + pf_h - 0.72, mats["metal_white"], 2.0)
             if cfg.get("verticalSign") == "lushan_lou":
                 mb_solid.add_textured_panel_y(x0 - pf_d + 0.25, x0 - pf_d + 1.55, pf_y0 - 0.04, cz + pf_h - 4.9, cz + pf_h - 1.15, mats["lushan_lou"], facing="-Y")
                 mb_solid.add_textured_panel_x(x0 - pf_d - 0.04, pf_y0 + 0.08, pf_y0 + pf_t - 0.08, cz + pf_h - 4.9, cz + pf_h - 1.15, mats["lushan_lou"], facing="-X")
@@ -330,39 +389,41 @@ def build_teaching_building(
             mb_solid.add_box_bounds(x0 - pf_d, x0, y0 - 0.25, y0 + pf_t, cz, cz + pf_h, wall_mat, 4.0)
             mb_solid.add_box_bounds(x0 - pf_d, x0, y1 - pf_t, y1 + 0.25, cz, cz + pf_h, wall_mat, 4.0)
             mb_solid.add_box_bounds(x0 - pf_d, x0, y0 - 0.25, y1 + 0.25, cz + pf_h - 1.15, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y0 + pf_t + 0.14, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y1 - pf_t - 0.14, y1 - pf_t, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
-            # Warm off-white/cream recessed back wall inside West portal frame (plaque_b2.png & field_view_north_buildings.webp!)
+            # Authentic warm golden-ochre ceramic inner portal lining (teaching_wings_pond_dusk.jpg & supp_04.gif!)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y0 + pf_t + 0.14, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y1 - pf_t - 0.14, y1 - pf_t, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
+            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
+            # Warm cream recessed back wall on UPPER floors (2F-5F) & 1F north classroom wall ONLY (1F south bay is 100% OPEN walk-in hallway!)
             mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y0 + pf_t + 0.14, y1 - pf_t - 0.14, floor_z(1) - 0.16, cz + total_h - 0.10, mats["stone_warm"], 4.0)
-            # Staggered asymmetric cantilevered white balcony slabs + glass/thin-metal railings per floor (plaque_b2.png!)
+            if open_1f_hall:
+                mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y_cor_n, y1 - pf_t - 0.14, cz + 0.14, floor_z(1) - 0.16, mats["int_wall_white"], 3.5)
+                _add_recessed_window_x(mb_solid, x0 - 0.12, 0.5 * (y_cor_n + y1 - pf_t), cz + 0.95, 2.2, 1.85, -1, mats)
+                # Flush terrazzo apron pad right under the portal frame (zero door, zero steps, zero glass guardrail!)
+                mb_solid.add_box_bounds(x0 - pf_d - 0.4, x0 + 0.04, y0 + pf_t + 0.14, y1 - pf_t - 0.14, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.2)
+            # Staggered asymmetric cantilevered white balcony slabs + glass/thin-metal railings on UPPER FLOORS ONLY (f >= 1)!
             inner_y0 = y0 + pf_t + 0.15
             inner_y1 = y1 - pf_t - 0.15
             inner_mid = 0.5 * (inner_y0 + inner_y1)
             for f in range(1, floors):
                 zf = floor_z(f)
-                # Alternate wide slab left/right so the portal cavity reads crisp & sculpted
                 sl_a, sl_b = (inner_y0, inner_mid + 2.8) if (f % 2 == 1) else (inner_mid - 2.8, inner_y1)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0, sl_a, sl_b, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.68, x0 - pf_d * 0.62, sl_a + 0.1, sl_b - 0.1, zf + 0.12, zf + 0.98, mats["glass_rail"], 2.0)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.69, x0 - pf_d * 0.61, sl_a + 0.08, sl_b - 0.08, zf + 0.98, zf + 1.06, mats["metal_dark"], 1.5)
-                # Continuous thin side walkway tie connecting to main corridor
                 mb_solid.add_box_bounds(x0 - pf_d * 0.36, x0, inner_y0, inner_y1, zf - 0.14, zf + 0.06, mats["stone_light"], 3.0)
                 mb_solid.add_box_bounds(x0 - pf_d * 0.34, x0 - pf_d * 0.22, cy - 2.6, cy + 2.6, zf - 0.20, zf - 0.14, mats["lamp_glow"], 1.5)
-            # REAL wide recessed ground-floor entrance doorway opening on ALL teaching wings (B1..B5)!
-            _add_west_entrance_lobby(mb_solid, x0, cy, cz, door_w=4.8, door_h=3.15, mats=mats)
-            # Horizontal slender accent window slits on red-brick portal south flank wall (plaque_b2.png & teaching_wings_pond_dusk.jpg!)
+            # Horizontal slender accent window slits on red-brick portal south flank wall (teaching_wings_pond_dusk.jpg!)
             for f in range(1, floors):
                 zf = floor_z(f) + 1.25
                 mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0 - pf_d * 0.18, y0 - 0.29, y0 - 0.20, zf, zf + 0.56, mats["glass_blue"], 1.5)
-            # Upper floors (f >= 1) west wall glazing strips; f == 0 is replaced by the full entrance lobby!
+            # Upper floors (f >= 1) west wall glazing strips; 1F stays wide open!
             for f in range(1, floors):
                 zf = floor_z(f)
                 win_y = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
                 _add_recessed_window_x(mb_solid, x0 - 0.12, win_y, zf + sill_off, 2.8, win_h + 0.1, -1, mats)
             # Crisp 5 white pergola louver rafters spanning upper portal opening
             for k in range(5):
-                xk = x0 - pf_d + 0.38 + k * 0.56
+                xk = x0 - pf_d + 0.38 + k * 0.64
                 mb_solid.add_box_bounds(xk, xk + 0.20, y0 + pf_t + 0.15, y1 - pf_t - 0.15, cz + pf_h - 1.0, cz + pf_h - 0.68, mats["metal_white"], 2.0)
             vsign = cfg.get("verticalSign")
             if vsign and vsign in mats:
