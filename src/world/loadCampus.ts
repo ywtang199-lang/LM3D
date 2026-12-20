@@ -2,6 +2,7 @@ import {
   Color3,
   DracoCompression,
   DynamicTexture,
+  InstancedMesh,
   Material,
   Mesh,
   PBRMaterial,
@@ -13,12 +14,17 @@ import {
   VertexBuffer,
   VertexData,
   type AbstractMesh,
+  type AssetContainer,
   type ISceneLoaderProgressEvent,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { type Vec3Tuple } from "./coords";
+import { resolveGlbLoadTarget, resolvePublicAssetUrl } from "./modelUrls";
 
 export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "INTERIOR" | "OTHER";
+
+export const EXTERIOR_PACKAGE_NAME = "campus_exterior.glb" as const;
+export const EXTERIOR_MODEL_PATH = "models/campus_exterior.glb";
 
 export interface WaterHandle {
   material: PBRMaterial;
@@ -48,10 +54,28 @@ export interface CampusLoadResult {
   probeMeshes: AbstractMesh[];
   water: WaterHandle | null;
   textures: Texture[];
+  instanceCount: number;
+  packageName: typeof EXTERIOR_PACKAGE_NAME;
 }
 
 export interface ProgressReporter {
   (fraction: number, label: string): void;
+}
+
+export interface ProxyBuckets {
+  collisionProxies: Mesh[];
+  groundProxies: Mesh[];
+  probeMeshes: AbstractMesh[];
+}
+
+export function createProxyBuckets(): ProxyBuckets {
+  return { collisionProxies: [], groundProxies: [], probeMeshes: [] };
+}
+
+export interface GlbContainerLoadResult {
+  container: AssetContainer;
+  isInline: boolean;
+  url: string;
 }
 
 export function applyTextureAnisotropy(
@@ -81,7 +105,7 @@ function tagFromName(name: string): MeshTag | null {
   return null;
 }
 
-function resolveTag(mesh: AbstractMesh): MeshTag {
+export function resolveTag(mesh: AbstractMesh): MeshTag {
   let node: { name?: string; parent?: unknown } | null = mesh;
   let depth = 0;
   while (node && depth < 12) {
@@ -93,7 +117,7 @@ function resolveTag(mesh: AbstractMesh): MeshTag {
   return "OTHER";
 }
 
-function collectNames(mesh: AbstractMesh): string {
+export function collectNameChain(mesh: AbstractMesh): string {
   let node: { name?: string; parent?: unknown } | null = mesh;
   const parts: string[] = [];
   let depth = 0;
@@ -105,8 +129,14 @@ function collectNames(mesh: AbstractMesh): string {
   return parts.join("|");
 }
 
+export function isCollideProxyShell(mesh: AbstractMesh): boolean {
+  return collectNameChain(mesh)
+    .split("|")
+    .some((part) => part.startsWith("COLLIDE_PROXY_"));
+}
+
 function isCanopyOrPergolaRoof(mesh: AbstractMesh): boolean {
-  const names = collectNames(mesh);
+  const names = collectNameChain(mesh);
   return /(CANOPY|PERGOLA|ROSTRUM.*ROOF|ROOF.*ROSTRUM)/.test(names);
 }
 
@@ -207,7 +237,7 @@ function createWaterMaterial(scene: Scene): WaterHandle {
   };
 }
 
-function collectMaterialTextures(materials: Material[]): Texture[] {
+export function collectMaterialTextures(materials: Material[]): Texture[] {
   const textures: Texture[] = [];
   const seen = new Set<Texture>();
   const add = (candidate: unknown): void => {
@@ -228,7 +258,12 @@ function collectMaterialTextures(materials: Material[]): Texture[] {
   return textures;
 }
 
-function buildBakedCollider(mesh: AbstractMesh, scene: Scene, collisionGroup = 1): Mesh | null {
+export function buildBakedCollider(
+  mesh: AbstractMesh,
+  scene: Scene,
+  collisionGroup = 1,
+  namePrefix = "COLLISION_PROXY_",
+): Mesh | null {
   if (!(mesh instanceof Mesh)) return null;
   const vertexCount = mesh.getTotalVertices ? mesh.getTotalVertices() : 0;
   if (vertexCount === 0) return null;
@@ -255,6 +290,9 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene, collisionGroup = 1
     baked[i + 1] = tmp.y;
     baked[i + 2] = tmp.z;
   }
+  for (let i = 0; i < baked.length; i++) {
+    if (!Number.isFinite(baked[i])) return null;
+  }
 
   const newIndices = new Uint32Array(indices.length);
   if (det < 0) {
@@ -269,7 +307,7 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene, collisionGroup = 1
     }
   }
 
-  const collider = new Mesh(`COLLISION_PROXY_${mesh.name}`, scene);
+  const collider = new Mesh(`${namePrefix}${mesh.name}`, scene);
   const vertexData = new VertexData();
   vertexData.positions = baked;
   vertexData.indices = newIndices;
@@ -279,10 +317,114 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene, collisionGroup = 1
   collider.checkCollisions = true;
   collider.collisionGroup = collisionGroup;
   collider.collisionMask = 0;
+  collider.receiveShadows = false;
   collider.alwaysSelectAsActiveMesh = false;
   collider.computeWorldMatrix(true);
   (collider as unknown as { _createGlobalSubMesh(force: boolean): unknown })._createGlobalSubMesh(true);
   return collider;
+}
+
+export function registerProxyMeshes(
+  mesh: AbstractMesh,
+  scene: Scene,
+  kind: "collider" | "ground",
+  buckets: ProxyBuckets,
+  options?: { disabled?: boolean },
+): void {
+  const proxy = buildBakedCollider(mesh, scene, kind === "collider" ? 1 : 2);
+  if (proxy) {
+    if (options?.disabled) proxy.setEnabled(false);
+    if (kind === "collider") buckets.collisionProxies.push(proxy);
+    else buckets.groundProxies.push(proxy);
+    buckets.probeMeshes.push(proxy);
+  } else {
+    buckets.probeMeshes.push(mesh);
+  }
+}
+
+export function instanceCountForMesh(mesh: AbstractMesh): number {
+  if (mesh instanceof InstancedMesh) return 1;
+  if (!(mesh instanceof Mesh)) return 1;
+  const thinCount = (mesh as unknown as { thinInstanceCount?: number }).thinInstanceCount ?? 0;
+  return thinCount > 0 ? thinCount : 1;
+}
+
+const LEAF_NAME_KEYWORDS = ["leaf", "leaves", "foliage", "frond", "needle"];
+const LEAF_SOURCE_KEYWORDS = [
+  "tree",
+  "shrub",
+  "plant",
+  "bush",
+  "fern",
+  "hedge",
+  "palm",
+  "pine",
+  "fir",
+  "jacaranda",
+  "sapling",
+];
+const PROTECTED_MATERIAL_KEYWORDS = ["glass", "water", "window", "curtain", "sky"];
+
+export function isLeafLikeMaterial(material: PBRMaterial): boolean {
+  const lower = material.name.toLowerCase();
+  if (PROTECTED_MATERIAL_KEYWORDS.some((word) => lower.includes(word))) return false;
+  if (lower.includes("mat_leaf_")) return true;
+  if (LEAF_NAME_KEYWORDS.some((word) => lower.includes(word))) return true;
+  const alphaTest =
+    material.transparencyMode === PBRMaterial.PBRMATERIAL_ALPHATEST ||
+    material.transparencyMode === Material.MATERIAL_ALPHATEST;
+  const foliageSourceName = LEAF_SOURCE_KEYWORDS.some((word) => lower.includes(word));
+  return alphaTest && foliageSourceName;
+}
+
+/**
+ * V2 material rules applied ONLY to the supplied container materials (never scene.materials).
+ * Leaf/foliage alpha masking is two-sided with source cutoff preserved (default 0.42),
+ * without clamping UV wrap modes or touching glass/water alpha blending.
+ */
+export function applyV2MaterialRules(materials: Material[]): void {
+  for (const material of materials) {
+    if (!(material instanceof PBRMaterial)) continue;
+    const lower = material.name.toLowerCase();
+
+    if (isLeafLikeMaterial(material)) {
+      const alphaBlend =
+        material.transparencyMode === PBRMaterial.PBRMATERIAL_ALPHABLEND ||
+        material.transparencyMode === Material.MATERIAL_ALPHABLEND;
+      if (alphaBlend) continue;
+      const wasAlphaTest =
+        material.transparencyMode === PBRMaterial.PBRMATERIAL_ALPHATEST ||
+        material.transparencyMode === Material.MATERIAL_ALPHATEST;
+      material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
+      // glTF loader falls back to glTF's 0.5 default when alphaCutoff is omitted;
+      // treat that default (and opaque conversions) as "unset" and use 0.42 instead.
+      const cutoffUnset =
+        !wasAlphaTest ||
+        !Number.isFinite(material.alphaCutOff) ||
+        material.alphaCutOff <= 0 ||
+        Math.abs(material.alphaCutOff - 0.5) < 1e-6;
+      if (cutoffUnset) {
+        material.alphaCutOff = 0.42;
+      }
+      material.backFaceCulling = false;
+      material.twoSidedLighting = true;
+      material.useAlphaFromAlbedoTexture = true;
+      if (material.albedoTexture) {
+        material.albedoTexture.hasAlpha = true;
+      }
+      material.environmentIntensity = 0.72;
+      continue;
+    }
+
+    if (lower.includes("mat_glass_blue") || lower.includes("mat_curtain_b6")) {
+      material.environmentIntensity = 1.25;
+      material.roughness = Math.min(material.roughness ?? 0.08, 0.08);
+    } else if (lower.includes("mat_solar_panel")) {
+      material.environmentIntensity = 1.1;
+    } else if (lower.includes("mat_metal_")) {
+      material.environmentIntensity = 1.05;
+    }
+  }
 }
 
 function emptyCounts(): Record<MeshTag, number> {
@@ -297,7 +439,7 @@ interface InlineDracoConfig {
   wasmBinary?: ArrayBuffer;
 }
 
-function configureDracoDecoder(): void {
+export function configureDracoDecoder(): void {
   if (dracoConfigured) return;
   const win = window as unknown as { __CAMPUS_INLINE_DRACO_URLS__?: InlineDracoConfig };
   const inline = win.__CAMPUS_INLINE_DRACO_URLS__;
@@ -312,7 +454,7 @@ function configureDracoDecoder(): void {
       },
     };
   } else {
-    const base = new URL(`${import.meta.env.BASE_URL}draco/`, window.location.href);
+    const base = new URL(resolvePublicAssetUrl("draco/"));
     DracoCompression.DefaultNumWorkers = window.location.protocol === "file:" ? 0 : 1;
     DracoCompression.Configuration = {
       decoder: {
@@ -326,21 +468,46 @@ function configureDracoDecoder(): void {
   dracoConfigured = true;
 }
 
+let gltfLoaderPolicyInstalled = false;
+
+export function configureGltfLoaderPolicy(): void {
+  if (gltfLoaderPolicyInstalled) return;
+  gltfLoaderPolicyInstalled = true;
+  SceneLoader.OnPluginActivatedObservable.add((loader) => {
+    if (loader.name === "gltf") {
+      (loader as unknown as { createInstances?: boolean }).createInstances = true;
+    }
+  });
+}
+
+export async function loadGlbContainer(
+  scene: Scene,
+  relativePath: string,
+  onProgress?: (event: ISceneLoaderProgressEvent, isInline: boolean) => void,
+): Promise<GlbContainerLoadResult> {
+  configureDracoDecoder();
+  configureGltfLoaderPolicy();
+  const target = await resolveGlbLoadTarget(relativePath);
+  const container = await SceneLoader.LoadAssetContainerAsync(
+    target.rootUrl,
+    target.sceneFilename,
+    scene,
+    onProgress ? (event: ISceneLoaderProgressEvent) => onProgress(event, target.isInline) : undefined,
+    ".glb",
+  );
+  return { container, isInline: target.isInline, url: target.url };
+}
+
 export async function loadCampus(
   scene: Scene,
   onProgress?: ProgressReporter,
 ): Promise<CampusLoadResult> {
-  configureDracoDecoder();
-  const inlineGlbUrl = (window as unknown as { __CAMPUS_INLINE_GLB_URL__?: string }).__CAMPUS_INLINE_GLB_URL__;
-  const rootUrl = inlineGlbUrl ? inlineGlbUrl : `${import.meta.env.BASE_URL}models/`;
-  const sceneFilename = inlineGlbUrl ? "" : "campus.glb";
   onProgress?.(0.04, "正在连接校园模型…");
 
-  const container = await SceneLoader.LoadAssetContainerAsync(
-    rootUrl,
-    sceneFilename,
+  const { container, isInline } = await loadGlbContainer(
     scene,
-    (event: ISceneLoaderProgressEvent) => {
+    EXTERIOR_MODEL_PATH,
+    (event: ISceneLoaderProgressEvent, inline: boolean) => {
       const total = event.total || 0;
       const loaded = event.loaded || 0;
       let fraction: number;
@@ -349,9 +516,11 @@ export async function loadCampus(
       } else {
         fraction = Math.min(0.9, 0.08 + loaded / 6_000_000);
       }
-      onProgress?.(Math.max(0.06, fraction), inlineGlbUrl ? "正在载入校园模型…" : "正在下载校园模型…");
+      onProgress?.(
+        Math.max(0.06, fraction),
+        inline ? "正在载入校园模型…" : "正在下载校园模型…",
+      );
     },
-    ".glb",
   );
 
   onProgress?.(0.95, "正在装配教学楼、操场与植被…");
@@ -362,42 +531,13 @@ export async function loadCampus(
   const meshes: LoadedMeshInfo[] = [];
   const alwaysCasters: AbstractMesh[] = [];
   const highOnlyCasters: AbstractMesh[] = [];
-  const collisionProxies: Mesh[] = [];
-  const probeMeshes: AbstractMesh[] = [];
+  const buckets = createProxyBuckets();
   const waterHandle = createWaterMaterial(scene);
   let waterMaterialUsed = false;
 
-  const importedTextures = collectMaterialTextures([
-    ...(container.materials ?? []),
-    ...scene.materials,
-  ]);
-  for (const texture of importedTextures) {
+  applyV2MaterialRules(container.materials ?? []);
+  for (const texture of collectMaterialTextures(container.materials ?? [])) {
     texture.anisotropicFilteringLevel = 4;
-  }
-
-  for (const material of container.materials ?? []) {
-    if (!(material instanceof PBRMaterial)) continue;
-    const lower = material.name.toLowerCase();
-    if (lower.includes("mat_leaf_")) {
-      material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
-      material.alphaCutOff = 0.42;
-      material.backFaceCulling = false;
-      material.twoSidedLighting = true;
-      material.useAlphaFromAlbedoTexture = true;
-      if (material.albedoTexture) {
-        material.albedoTexture.hasAlpha = true;
-        material.albedoTexture.wrapU = Texture.CLAMP_ADDRESSMODE;
-        material.albedoTexture.wrapV = Texture.CLAMP_ADDRESSMODE;
-      }
-      material.environmentIntensity = 0.72;
-    } else if (lower.includes("mat_glass_blue") || lower.includes("mat_curtain_b6")) {
-      material.environmentIntensity = 1.25;
-      material.roughness = Math.min(material.roughness ?? 0.08, 0.08);
-    } else if (lower.includes("mat_solar_panel")) {
-      material.environmentIntensity = 1.1;
-    } else if (lower.includes("mat_metal_")) {
-      material.environmentIntensity = 1.05;
-    }
   }
 
   for (const mesh of container.meshes) {
@@ -407,6 +547,22 @@ export async function loadCampus(
     mesh.isPickable = false;
     mesh.checkCollisions = false;
     mesh.receiveShadows = false;
+
+    // Refresh thin-instance bounds so culling/statistics reflect the batch extent.
+    if (mesh instanceof Mesh) {
+      const thinCount = (mesh as unknown as { thinInstanceCount?: number }).thinInstanceCount ?? 0;
+      const refresh = (
+        mesh as unknown as { thinInstanceRefreshBoundingInfo?: (force?: boolean) => void }
+      ).thinInstanceRefreshBoundingInfo;
+      if (thinCount > 0 && typeof refresh === "function") {
+        try {
+          refresh.call(mesh, false);
+        } catch {
+          // Best effort only; source bounds still apply.
+        }
+      }
+    }
+
     mesh.computeWorldMatrix(true);
 
     const bb = mesh.getBoundingInfo().boundingBox;
@@ -426,26 +582,28 @@ export async function loadCampus(
 
     switch (tag) {
       case "COLLIDE": {
+        const proxyShell = isCollideProxyShell(mesh);
         mesh.checkCollisions = true;
         mesh.collisionGroup = 2;
         mesh.collisionMask = 0;
-        mesh.receiveShadows = true;
-        if (vertexCount > 0) alwaysCasters.push(mesh);
-        const proxy = buildBakedCollider(mesh, scene);
-        if (proxy) {
-          collisionProxies.push(proxy);
-          probeMeshes.push(proxy);
+        if (proxyShell) {
+          // COLLIDE_PROXY_* is a render-hidden collision shell: keep its baked proxy,
+          // cast no shadows, and show nothing.
+          mesh.isVisible = false;
+          mesh.receiveShadows = false;
         } else {
-          probeMeshes.push(mesh);
+          mesh.receiveShadows = true;
+          if (vertexCount > 0) alwaysCasters.push(mesh);
         }
+        registerProxyMeshes(mesh, scene, "collider", buckets);
         break;
       }
       case "GROUND": {
         mesh.checkCollisions = true;
         mesh.collisionGroup = 2;
+        mesh.collisionMask = 0;
         mesh.receiveShadows = true;
-        const gProxy = buildBakedCollider(mesh, scene, 2);
-        probeMeshes.push(gProxy ?? mesh);
+        registerProxyMeshes(mesh, scene, "ground", buckets);
         break;
       }
       case "WATER": {
@@ -466,12 +624,12 @@ export async function loadCampus(
         break;
       }
       case "INTERIOR": {
-        const upper = mesh.name.toUpperCase();
+        const upper = collectNameChain(mesh);
         if (upper.includes("GROUND")) {
           mesh.checkCollisions = true;
           mesh.collisionGroup = 2;
-          const igProxy = buildBakedCollider(mesh, scene, 2);
-          probeMeshes.push(igProxy ?? mesh);
+          mesh.collisionMask = 0;
+          registerProxyMeshes(mesh, scene, "ground", buckets);
         }
         mesh.receiveShadows = false;
         break;
@@ -483,6 +641,11 @@ export async function loadCampus(
     }
   }
 
+  let instanceCount = 0;
+  for (const mesh of container.meshes) {
+    if (mesh.isVisible) instanceCount += instanceCountForMesh(mesh);
+  }
+
   let activeWater: WaterHandle | null = null;
   if (waterMaterialUsed) {
     activeWater = waterHandle;
@@ -491,10 +654,7 @@ export async function loadCampus(
     waterHandle.normalMap.dispose();
   }
 
-  const textures = collectMaterialTextures([
-    ...(container.materials ?? []),
-    ...scene.materials,
-  ]);
+  const textures = collectMaterialTextures(container.materials ?? []);
   if (activeWater && !textures.includes(activeWater.normalMap)) {
     textures.push(activeWater.normalMap);
   }
@@ -510,7 +670,10 @@ export async function loadCampus(
     if (spawnNode instanceof TransformNode) {
       spawnNode.computeWorldMatrix(true);
       worldPos = spawnNode.getAbsolutePosition().clone();
-    } else if ("getAbsolutePosition" in spawnNode && typeof (spawnNode as AbstractMesh).getAbsolutePosition === "function") {
+    } else if (
+      "getAbsolutePosition" in spawnNode &&
+      typeof (spawnNode as AbstractMesh).getAbsolutePosition === "function"
+    ) {
       const m = spawnNode as AbstractMesh;
       m.computeWorldMatrix(true);
       worldPos = m.getAbsolutePosition().clone();
@@ -533,9 +696,11 @@ export async function loadCampus(
     highOnlyCasters,
     spawnPosition,
     spawnSource,
-    collisionProxyCount: collisionProxies.length,
-    probeMeshes,
+    collisionProxyCount: buckets.collisionProxies.length,
+    probeMeshes: buckets.probeMeshes,
     water: activeWater,
     textures,
+    instanceCount,
+    packageName: EXTERIOR_PACKAGE_NAME,
   };
 }

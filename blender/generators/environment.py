@@ -5,7 +5,8 @@ import math
 import random
 from typing import Any
 import bpy
-from .common import MeshBuilder
+from .common import MeshBuilder, get_or_create_collection
+from .asset_library import AssetLibrary
 
 
 def _add_sika_deer(
@@ -123,6 +124,8 @@ def _add_bike_shed(
     depth_y: float,
     height: float,
     mats: dict[str, bpy.types.Material],
+    asset_lib: AssetLibrary | None = None,
+    col: bpy.types.Collection | None = None,
 ) -> None:
     """Modern steel-and-translucent-polycarbonate campus bicycle shelter with parked bikes."""
     # Concrete base pad
@@ -145,17 +148,40 @@ def _add_bike_shed(
     mb_decor.add_box((cx, cy, height + 0.05), (length_x + 0.4, 0.08, 0.08), mats["metal_dark"], 2.0)
     # Translucent tinted polycarbonate canopy roof
     mb_decor.add_box((cx, cy, height + 0.10), (length_x + 0.45, depth_y + 0.48, 0.08), mats["glass_rail"], 4.0, rot_x=0.09)
-    # Low ground steel wheel-holder rail + neat rows of parked stylized bicycles
+    # Low ground steel wheel-holder rail + neat rows of parked bicycles
     mb_decor.add_box((cx, cy + hy * 0.38, 0.14), (length_x - 0.8, 0.12, 0.14), mats["metal_dark"], 2.0)
     bike_colors = [mats["navy_accent"], mats["metal_dark"], mats["metal_white"], mats["rim_orange"], mats["brick_dark"]]
+    bike_keys = ["navy_accent", "metal_dark", "metal_white", "rim_orange", "brick_dark"]
     n_bikes = int((length_x - 1.4) / 1.05)
     bx_start = cx - (n_bikes - 1) * 0.525
+    has_custom_bike = bool(asset_lib is not None and col is not None and asset_lib.has_valid_custom_slot("bicycle"))
     for k in range(n_bikes):
         bx = bx_start + k * 1.05
         if (k * 7) % 5 == 2:
             continue  # leave realistic occasional empty slots!
-        bm = bike_colors[k % len(bike_colors)]
+        no_color_idx = k % len(bike_colors)
+        bm = bike_colors[no_color_idx]
         tilt = 0.08 if k % 2 == 0 else -0.06
+        placed = None
+        if asset_lib is not None and col is not None:
+            # Wheel-axle midpoint projected onto the inner shed pad (Z = 0.07 m); front rolls North (+Y).
+            bike_pos = (bx, cy + 0.01, 0.07)
+            if has_custom_bike:
+                placed = asset_lib.place_custom_slot(
+                    "bicycle", bike_pos, math.pi, 1.0, col, tilt_y=tilt
+                )
+            if placed is None:
+                placed = asset_lib.place_prop(
+                    "bicycle",
+                    bike_pos,
+                    col,
+                    variant=bike_keys[no_color_idx],
+                    rotation_euler=(0.0, tilt, math.pi),
+                    tag="INST",
+                )
+        if placed is not None:
+            continue
+        # Legacy fallback geometry (kept intact for offline/missing-cache builds)
         # Two wheels
         mb_decor.add_cylinder((bx, cy - 0.52, 0.33), 0.30, 0.30, 0.055, 10, mats["metal_dark"], rot_y=math.pi * 0.5)
         mb_decor.add_cylinder((bx, cy + 0.54, 0.33), 0.30, 0.30, 0.055, 10, mats["metal_dark"], rot_y=math.pi * 0.5)
@@ -168,14 +194,107 @@ def _add_bike_shed(
         mb_decor.add_box((bx, cy - 0.24, 0.84), (0.14, 0.22, 0.06), mats["couplet_black"], 1.0)
 
 
+# ---------------------------------------------------------------------------
+# V2 instanced vegetation helpers (legacy RNG stream preserved exactly!)
+# ---------------------------------------------------------------------------
+
+def _advance_legacy_tree_rng(rng: random.Random) -> None:
+    """Consume the exact RNG calls legacy `add_tree` used so downstream random layout is unchanged."""
+    rng.uniform(0.0, math.pi * 2.0)  # rot_seed
+    for n_cards in (9, 10, 5):
+        for _k in range(n_cards):
+            for _ in range(8):
+                rng.uniform(-0.5, 0.5)
+
+
+def _advance_legacy_shrub_bed_rng(rng: random.Random, length_x: float, rich: bool) -> None:
+    """Consume the exact RNG calls legacy `_add_organic_shrub_bed` used (same branches/order)."""
+    n = max(4, int(round(length_x / (0.68 if rich else 0.90))))
+    palette = (0, 1, 2, 3)
+    for i in range(n):
+        rng.uniform(-0.34 if rich else -0.24, 0.34 if rich else 0.24)  # oy
+        if i % 3 == 1:
+            pass
+        elif rich and rng.random() > 0.62:
+            pass
+        else:
+            rng.choice(palette)
+        rng.uniform(1.05, 1.48 if rich else 1.28)  # w_c
+        rng.uniform(0.78, 1.18 if rich else 0.98)  # h_c
+        rng.uniform(0.0, math.pi)  # yaw0
+        for _da in (0.0, 1.047, 2.094):
+            rng.uniform(-0.14, 0.14)
+            rng.uniform(-0.14, 0.14)
+            rng.uniform(-0.22, 0.22)
+
+
+def _place_shrub_bed(
+    asset_lib: AssetLibrary,
+    col: bpy.types.Collection,
+    x: float,
+    y: float,
+    length_x: float,
+    rng: random.Random,
+    mats: dict[str, bpy.types.Material],
+    mb_fallback: MeshBuilder | None = None,
+    rich: bool = False,
+) -> None:
+    """Instanced shared-mesh shrub bed (Poly Haven CC0 shrub ids, alpha-cutout MASK cards).
+
+    Consumes the legacy RNG stream identically, then uses a deterministic local stream for
+    placement so every bed stays visually varied yet reproducible.
+    """
+    _advance_legacy_shrub_bed_rng(rng, length_x, rich)
+    seed = (int(round(x * 37.0)) * 73856093) ^ (int(round(y * 53.0)) * 19349663) ^ (int(round(length_x * 17.0)) * 83492791) ^ (0x9E37 if rich else 0)
+    brng = random.Random(seed & 0x7FFFFFFF)
+    n = max(4, int(round(length_x / (0.68 if rich else 0.90))))
+    choices_green = (("shrub_01", "green"), ("shrub_02", "green"), ("shrub_03", "green"))
+    for i in range(n):
+        t = i / max(1, n - 1)
+        ox = -length_x * 0.46 + t * length_x * 0.92
+        oy = brng.uniform(-0.34 if rich else -0.24, 0.34 if rich else 0.24)
+        if i % 3 == 1:
+            asset, variant = "shrub_01", "loropetalum"
+        elif rich and brng.random() > 0.62:
+            asset, variant = "shrub_03", "blossom"
+        else:
+            asset, variant = choices_green[brng.randrange(3)]
+        w_mul = brng.uniform(0.92, 1.12) * (1.08 if rich else 1.0)
+        yaw0 = brng.uniform(0.0, math.pi * 2.0)
+        px = x + ox + brng.uniform(-0.14, 0.14)
+        py = y + oy + brng.uniform(-0.14, 0.14)
+        placed = asset_lib.place_cc0(asset, (px, py, 0.0), col, variant=variant, yaw=yaw0, scale=w_mul, tag="INST")
+        if placed is None and mb_fallback is not None:
+            # Offline fallback: legacy alpha-cutout card trio using the local stream.
+            _add_legacy_shrub_cards(
+                mb_fallback, px, py, [mats["leaf_camphor_a"], mats["leaf_loropetalum"], mats["leaf_camphor_b"], mats["leaf_blossom_pink"]],
+                brng, rich,
+            )
+
+
+def _add_legacy_shrub_cards(mb: MeshBuilder, x: float, y: float, palette: list, rng: random.Random, rich: bool = False) -> None:
+    m = rng.choice(palette) if not (rich and rng.random() > 0.62) else palette[1]
+    w_c = rng.uniform(1.05, 1.48 if rich else 1.28)
+    h_c = rng.uniform(0.78, 1.18 if rich else 0.98)
+    yaw0 = rng.uniform(0.0, math.pi)
+    for da in (0.0, 1.047, 2.094):
+        mb.add_foliage_card(
+            (x + rng.uniform(-0.14, 0.14), y + rng.uniform(-0.14, 0.14), -0.04),
+            w_c, h_c, m, rot_z=yaw0 + da, rot_x=rng.uniform(-0.22, 0.22), bend=0.22, anchor_bottom=True,
+        )
+
+
 def build_environment(
     layout: dict[str, Any],
     mats: dict[str, bpy.types.Material],
     col: bpy.types.Collection,
+    asset_lib: AssetLibrary | None = None,
 ) -> list[bpy.types.Object]:
     objs: list[bpy.types.Object] = []
     mat_list = list(mats.values())
     rng = random.Random(2026)
+    if asset_lib is None:
+        asset_lib = AssetLibrary(mats, get_or_create_collection("MASTERS_HIDDEN"))
 
     bounds = layout["meta"]["worldBounds"]
     ext = bounds["groundExtent"]
@@ -334,25 +453,54 @@ def build_environment(
             pond_pts.append((mcx + math.cos(ang) * rx, mcy + math.sin(ang) * ry))
         mb_decor.add_filled_poly_z(pond_pts, 0.03, mats["pebble_dark"], tile_size=4.0)
         mb_water.add_filled_poly_z(pond_pts, 0.12, mats["water_pond"], tile_size=4.0)
-        # Sculpted warm terracotta-ochre Danxia sandstone shoreline boulders & rockery waterfall (CC0 rock_boulder_dry PBR!)
+        # Sculpted warm terracotta-ochre Danxia sandstone shoreline boulders (instanced CC0 rock_moss_set_01
+        # variants with danxia_ochre grading) & hero waterfall peak rockery (custom slot `rockery` override).
         rng_mp = random.Random(404)
+        rock_variants = ("rock01", "rock02", "rock03", "rock04", "rock05", "rock06")
         for i, (bx, by) in enumerate(pond_pts):
+            # Consume the legacy RNG calls in the exact same order (stream preservation).
+            dz_b = rng_mp.uniform(-0.04, 0.14)
+            rx_b = rng_mp.uniform(0.72, 1.22)
+            ry_b = rng_mp.uniform(0.66, 1.12)
+            rz_b = rng_mp.uniform(0.42, 0.70)
+            rot_b = rng_mp.uniform(0, math.pi)
             rm = mats["danxia_rock"] if i % 3 != 0 else mats["rock_grey"]
-            mb_decor.add_sculpted_rock(
-                (bx, by, 0.20 + rng_mp.uniform(-0.04, 0.14)),
-                (rng_mp.uniform(0.72, 1.22), rng_mp.uniform(0.66, 1.12), rng_mp.uniform(0.42, 0.70)),
-                2, rm, seed=100 + i * 7, rot_z=rng_mp.uniform(0, math.pi), tile_size=2.2, smooth=True,
+            placed = asset_lib.place_cc0(
+                "rock_moss_set_01",
+                (bx, by, 0.035),
+                col,
+                variant=f"danxia_ochre@{rock_variants[i % 6]}",
+                yaw=rot_b,
+                scale=max(0.55, rz_b / 0.65),
+                tag="INST",
             )
+            if placed is None:
+                mb_decor.add_sculpted_rock(
+                    (bx, by, 0.20 + dz_b), (rx_b, ry_b, rz_b),
+                    2, rm, seed=100 + i * 7, rot_z=rot_b, tile_size=2.2, smooth=True,
+                )
         rx0, ry0 = mcx + 1.8, mcy + 4.8
-        for idx_r, (ox, oy, oz, rad, rkey) in enumerate([
+        peak_specs = [
             (0.0, 0.0, 1.12, (2.35, 1.95, 1.52), "danxia_rock"),
             (-1.45, 0.55, 0.92, (1.62, 1.40, 1.20), "danxia_rock"),
             (1.35, -0.48, 0.88, (1.52, 1.32, 1.12), "danxia_rock"),
             (-0.22, 0.42, 2.02, (1.48, 1.28, 1.32), "danxia_rock"),
             (0.72, 0.12, 2.42, (1.12, 0.96, 1.22), "danxia_rock"),
             (-0.92, -0.35, 1.62, (1.02, 0.90, 0.95), "rock_grey"),
-        ]):
-            mb_decor.add_sculpted_rock((rx0 + ox, ry0 + oy, oz), rad, 2, mats[rkey], seed=300 + idx_r * 13, rot_z=rng_mp.uniform(0, math.pi), tile_size=2.5, smooth=True)
+        ]
+        # Always consume the 6 legacy rot_z RNG draws, even when a custom rockery override replaces the peaks.
+        peak_rots = [rng_mp.uniform(0, math.pi) for _ in peak_specs]
+        rockery_placed = None
+        if asset_lib is not None:
+            rockery_placed = asset_lib.place_custom_slot(
+                "rockery", (rx0, ry0, 0.0), math.radians(-25.0), 1.0, col
+            )
+        if rockery_placed is None:
+            for idx_r, (ox, oy, oz, rad, rkey) in enumerate(peak_specs):
+                mb_decor.add_sculpted_rock(
+                    (rx0 + ox, ry0 + oy, oz), rad, 2, mats[rkey], seed=300 + idx_r * 13,
+                    rot_z=peak_rots[idx_r], tile_size=2.5, smooth=True,
+                )
         # 3-tier natural split cascading waterfall ribbons + soft aerated foam puffs (supp_04.gif!)
         for (wx_c, wy_c, wz_c, ww_c, wh_c, rot_w) in [
             (rx0 - 0.35, ry0 - 1.15, 2.06, 0.54, 0.82, 0.58),
@@ -372,9 +520,9 @@ def build_environment(
         # Subtle orange koi swimming in Morning Pond
         for (kx, ky, ka) in [(mcx - 1.6, mcy - 1.5, 0.4), (mcx + 0.8, mcy - 3.0, 1.3), (mcx - 0.6, mcy + 0.4, -0.8)]:
             mb_decor.add_box((kx, ky, 0.095), (0.42, 0.12, 0.03), mats["koi_orange"], 1.0, rot_z=ka)
-        # Lush framing shrubs overhanging Danxia rocks (supp_04.gif!)
-        _add_organic_shrub_bed(mb_decor, mcx - 4.2, mcy - 7.5, 4.0, rng_mp, mats)
-        _add_organic_shrub_bed(mb_decor, mcx + 3.2, mcy + 7.2, 4.2, rng_mp, mats)
+        # Lush framing shrubs overhanging Danxia rocks (instanced Poly Haven CC0 shrub masters)
+        _place_shrub_bed(asset_lib, col, mcx - 4.2, mcy - 7.5, 4.0, rng_mp, mats, mb_fallback=mb_decor)
+        _place_shrub_bed(asset_lib, col, mcx + 3.2, mcy + 7.2, 4.2, rng_mp, mats, mb_fallback=mb_decor)
 
     # 2d. East-South REAL Garden: Refined 3D Sculpted "鹿苑花园" (supp_01.webp, supp_03.gif!)
     dg = layout["landmarks"].get("deerGarden")
@@ -389,7 +537,8 @@ def build_environment(
             (dcx - 1.8, dcy - 9.2, 4.2, 2.4, 0.44),
         ]:
             mb_decor.add_icosphere((bx_m, by_m, -0.10), (rx_m, ry_m, rz_m), 2, mats["lawn"], smooth=True)
-        # Embedded sculpted pale-grey & moss landscape garden boulders nesting on berm slopes (CC0 rock_face_03 PBR!)
+        # Embedded moorland boulders nesting on berm slopes: instanced CC0 rock_moss_set_01 (moss_grey).
+        deer_rock_variants = ("rock02", "rock06", "rock04", "rock01", "rock05", "rock03")
         for idx_g, (rx_b, ry_b, rz_b, s_b, rkey) in enumerate([
             (dcx - 3.6, dcy + 1.2, 0.28, (0.85, 0.68, 0.45), "rock_grey"),
             (dcx - 2.9, dcy + 0.6, 0.20, (0.55, 0.48, 0.32), "rock_grey"),
@@ -398,7 +547,18 @@ def build_environment(
             (dcx - 4.6, dcy - 4.8, 0.28, (0.88, 0.62, 0.46), "rock_grey"),
             (dcx + 2.4, dcy - 6.6, 0.24, (0.72, 0.56, 0.40), "rock_grey"),
         ]):
-            mb_decor.add_sculpted_rock((rx_b, ry_b, rz_b), s_b, 2, mats[rkey], seed=500 + idx_g * 19, rot_z=rng_dg.uniform(0, math.pi), tile_size=2.0, smooth=True)
+            rot_g = rng_dg.uniform(0, math.pi)
+            placed = asset_lib.place_cc0(
+                "rock_moss_set_01",
+                (rx_b, ry_b, 0.02),
+                col,
+                variant=f"moss_grey@{deer_rock_variants[idx_g % 6]}",
+                yaw=rot_g,
+                scale=max(0.6, (s_b[2] * 1.5) / 0.65),
+                tag="DECOR",
+            )
+            if placed is None:
+                mb_decor.add_sculpted_rock((rx_b, ry_b, rz_b), s_b, 2, mats[rkey], seed=500 + idx_g * 19, rot_z=rot_g, tile_size=2.0, smooth=True)
 
         # Continuous smooth curved pale-stone garden walkway with stone edging curbs!
         n_path = 18
@@ -466,43 +626,76 @@ def build_environment(
             mb_decor.add_box((slx, sly, 0.96), (0.34, 0.34, 0.26), mats["lamp_glow"], 1.0)
             mb_decor.add_cylinder((slx, sly, 1.18), 0.42, 0.08, 0.24, 6, mats["rock_grey"])
 
-        # 4 sculpted organic sika deer matching supp_03.gif top-left (grazing, walking, resting, standing!)
-        _add_sika_deer(mb_decor, dcx - 2.2, dcy - 4.0, 0.0, 0.22, lying=False, mats=mats, scale=1.02, antlers=False, grazing=True)
-        _add_sika_deer(mb_decor, dcx - 0.2, dcy - 3.4, 0.0, 0.65, lying=False, mats=mats, scale=1.08, antlers=True)
-        _add_sika_deer(mb_decor, dcx + 1.7, dcy - 4.9, 0.0, -0.52, lying=True, mats=mats, scale=0.98, antlers=False)
-        _add_sika_deer(mb_decor, dcx + 3.5, dcy - 3.0, 0.0, 2.38, lying=False, mats=mats, scale=0.82, antlers=False)
-        # Black garden park bench behind stepping stones (supp_03.gif top-left!)
-        mb_decor.add_box((dcx - 0.2, dcy - 0.8, 0.44), (1.75, 0.50, 0.08), mats["wood_trim"], 1.5)
-        mb_decor.add_box((dcx - 0.2, dcy - 0.58, 0.76), (1.75, 0.07, 0.40), mats["metal_dark"], 1.5)
-        mb_decor.add_box((dcx - 0.85, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
-        mb_decor.add_box((dcx + 0.45, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
+        # 4 sika deer matching supp_03.gif (grazing, antlered buck, resting, young doe).
+        # Custom override slot `deer` (front mapped from -Y to +X convention via +90° site yaw);
+        # falls back to legacy sculpted deer when no valid custom GLB is present.
+        deer_specs = [
+            (dcx - 2.2, dcy - 4.0, 0.0, 0.22, 1.02, False, False, True),
+            (dcx - 0.2, dcy - 3.4, 0.0, 0.65, 1.08, False, True, False),
+            (dcx + 1.7, dcy - 4.9, 0.0, -0.52, 0.98, True, False, False),
+            (dcx + 3.5, dcy - 3.0, 0.0, 2.38, 0.82, False, False, False),
+        ]
+        deer_placed = False
+        if asset_lib.has_valid_custom_slot("deer"):
+            ok_all = True
+            for (dx_d, dy_d, dz_d, yaw_l, sc_l, _lying, _ant, _graz) in deer_specs:
+                ob = asset_lib.place_custom_slot("deer", (dx_d, dy_d, dz_d), yaw_l + math.pi * 0.5, sc_l, col)
+                if ob is None:
+                    ok_all = False
+                    break
+            deer_placed = ok_all
+        if not deer_placed:
+            for (dx_d, dy_d, dz_d, yaw_l, sc_l, lying, antlers, grazing) in deer_specs:
+                _add_sika_deer(mb_decor, dx_d, dy_d, dz_d, yaw_l, lying=lying, mats=mats, scale=sc_l, antlers=antlers, grazing=grazing)
+        # Black garden park bench behind stepping stones → instanced CC0 modular_street_seating
+        deer_bench = asset_lib.place_cc0(
+            "modular_street_seating", (dcx - 0.2, dcy - 0.8, 0.02), col,
+            variant="charcoal_teak", yaw=0.0, scale=1.0, tag="DECOR",
+        )
+        if deer_bench is None:
+            mb_decor.add_box((dcx - 0.2, dcy - 0.8, 0.44), (1.75, 0.50, 0.08), mats["wood_trim"], 1.5)
+            mb_decor.add_box((dcx - 0.2, dcy - 0.58, 0.76), (1.75, 0.07, 0.40), mats["metal_dark"], 1.5)
+            mb_decor.add_box((dcx - 0.85, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
+            mb_decor.add_box((dcx + 0.45, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
 
-        # Rich layered loropetalum, emerald/chartreuse bush drifts, pink & gold blossoms (zero lonely egg blobs!)
+        # Rich layered loropetalum, emerald/chartreuse bush drifts, pink & gold blossoms (instanced shrubs)
         for (sx_b, sy_b, sl_b) in [
             (dcx - 5.4, dcy + 2.4, 5.4), (dcx - 4.2, dcy + 4.6, 4.4),
             (dcx + 6.0, dcy + 2.6, 5.2), (dcx + 5.8, dcy - 0.6, 4.0),
             (dcx - 4.0, dcy - 7.0, 6.2), (dcx + 4.8, dcy - 6.8, 5.6),
             (dcx - 0.8, dcy - 8.2, 4.0),
         ]:
-            _add_organic_shrub_bed(mb_decor, sx_b, sy_b, sl_b, rng_dg, mats, rich=True)
+            _place_shrub_bed(asset_lib, col, sx_b, sy_b, sl_b, rng_dg, mats, mb_fallback=mb_decor, rich=True)
 
-        # Sculpted multi-branched Japanese red maples (红枫) with layered alpha-cutout crimson sprays (supp_01.webp!)
+        # Japanese red maples (红枫) flanking the pavilion: instanced tree_small_02 `red_maple` variant (3.2 m).
         for (mx_r, my_r, sc_m) in [(pvx + 3.8, pvy - 0.6, 1.08), (pvx - 3.9, pvy - 2.2, 0.96), (pvx + 4.8, pvy + 2.4, 0.85)]:
-            mb_decor.add_cylinder((mx_r, my_r, 0.95 * sc_m), 0.11 * sc_m, 0.065 * sc_m, 1.9 * sc_m, 6, mats["bark"], rot_y=0.14)
-            mb_decor.add_cylinder((mx_r + 0.35 * sc_m, my_r + 0.18 * sc_m, 1.85 * sc_m), 0.055 * sc_m, 0.028 * sc_m, 1.05 * sc_m, 5, mats["bark"], rot_y=0.58, rot_z=0.4)
-            mb_decor.add_cylinder((mx_r - 0.38 * sc_m, my_r - 0.16 * sc_m, 1.72 * sc_m), 0.05 * sc_m, 0.026 * sc_m, 0.98 * sc_m, 5, mats["bark"], rot_y=-0.52, rot_z=-0.3)
-            for k_m in range(14):
-                ang_m = (2.0 * math.pi * k_m) / 14.0 + rng_dg.uniform(-0.2, 0.2)
-                ring = 0.0 if k_m < 3 else (0.72 if k_m < 9 else 1.15)
-                zc_m = (2.55 if k_m < 3 else (2.25 if k_m < 9 else 1.95)) * sc_m
-                mb_decor.add_foliage_card(
-                    (mx_r + math.cos(ang_m) * ring * sc_m, my_r + math.sin(ang_m) * ring * sc_m, zc_m + rng_dg.uniform(-0.18, 0.22)),
-                    1.65 * sc_m, 1.35 * sc_m,
-                    mats["leaf_maple_red"] if k_m % 5 != 4 else mats["leaf_loropetalum"],
-                    rot_z=ang_m + math.pi * 0.5,
-                    rot_x=rng_dg.uniform(0.65, 1.22),
-                    bend=0.20,
-                )
+            maple_rng = random.Random(int(abs(mx_r * 131.0 + my_r * 977.0)) & 0x7FFFFFFF)
+            # Preserve legacy rng_dg consumption for the 14-card maple crown.
+            for _k_m in range(14):
+                rng_dg.uniform(-0.2, 0.2)
+                rng_dg.uniform(-0.18, 0.22)
+                rng_dg.uniform(0.65, 1.22)
+            maple = asset_lib.place_cc0(
+                "tree_small_02", (mx_r, my_r, -0.08), col,
+                variant="red_maple", yaw=maple_rng.uniform(0.0, math.pi * 2.0),
+                scale=sc_m * (3.2 / 6.2), tag="INST",
+            )
+            if maple is None:
+                mb_decor.add_cylinder((mx_r, my_r, 0.95 * sc_m), 0.11 * sc_m, 0.065 * sc_m, 1.9 * sc_m, 6, mats["bark"], rot_y=0.14)
+                mb_decor.add_cylinder((mx_r + 0.35 * sc_m, my_r + 0.18 * sc_m, 1.85 * sc_m), 0.055 * sc_m, 0.028 * sc_m, 1.05 * sc_m, 5, mats["bark"], rot_y=0.58, rot_z=0.4)
+                mb_decor.add_cylinder((mx_r - 0.38 * sc_m, my_r - 0.16 * sc_m, 1.72 * sc_m), 0.05 * sc_m, 0.026 * sc_m, 0.98 * sc_m, 5, mats["bark"], rot_y=-0.52, rot_z=-0.3)
+                for k_m in range(14):
+                    ang_m = (2.0 * math.pi * k_m) / 14.0 + rng_dg.uniform(-0.2, 0.2)
+                    ring = 0.0 if k_m < 3 else (0.72 if k_m < 9 else 1.15)
+                    zc_m = (2.55 if k_m < 3 else (2.25 if k_m < 9 else 1.95)) * sc_m
+                    mb_decor.add_foliage_card(
+                        (mx_r + math.cos(ang_m) * ring * sc_m, my_r + math.sin(ang_m) * ring * sc_m, zc_m + rng_dg.uniform(-0.18, 0.22)),
+                        1.65 * sc_m, 1.35 * sc_m,
+                        mats["leaf_maple_red"] if k_m % 5 != 4 else mats["leaf_loropetalum"],
+                        rot_z=ang_m + math.pi * 0.5,
+                        rot_x=rng_dg.uniform(0.65, 1.22),
+                        bend=0.20,
+                    )
 
     objs.append(mb_pond_rim.build())
     objs.append(mb_water.build())
@@ -600,8 +793,19 @@ def build_environment(
         mb_decor.add_box((gbx2, gby2, gbh2 + 0.30), (gbw2 - 0.35, gbd2 - 0.35, 0.08), mats["concrete_dark"], 3.0)
         mb_decor.add_box((gbx2, gby2 - gbd2 * 0.5 - 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
         mb_decor.add_box((gbx2, gby2 + gbd2 * 0.5 + 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
-        mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.66), (0.82, 0.48, 0.66), mats["roof_slab"], 1.5)
-        mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.30, gbh2 + 0.66), (0.48, 0.04, 0.44), mats["metal_dark"], 1.0)
+        # Rooftop split AC unit → instanced CC0 exterior_aircon_unit (clean grey variant)
+        ac_roof = asset_lib.place_cc0(
+            "exterior_aircon_unit", (gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.34), col,
+            variant="clean_grey", yaw=0.0, tag="DECOR",
+        )
+        if ac_roof is None:
+            mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.66), (0.82, 0.48, 0.66), mats["roof_slab"], 1.5)
+            mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.30, gbh2 + 0.66), (0.48, 0.04, 0.44), mats["metal_dark"], 1.0)
+        # Guard booth CCTV camera → instanced CC0 security_camera_01 facing south plaza
+        cam_guard = asset_lib.place_cc0(
+            "security_camera_01", (gbx2 + gbw2 * 0.5 - 0.55, gby2 - gbd2 * 0.5 - 0.02, gbh2 + 0.22), col,
+            variant="clean_white", yaw=0.0, tag="DECOR",
+        )
         # 3 low stainless pedestrian facial-recognition turnstile gates beside guard booth (supp_15.png!)
         for tg_x in (gbx2 + gbw2 * 0.5 + 0.65, gbx2 + gbw2 * 0.5 + 1.55, gbx2 + gbw2 * 0.5 + 2.45):
             mb_decor.add_box((tg_x, gby2 - 0.4, 0.48), (0.20, 1.35, 0.96), mats["metal_white"], 1.5)
@@ -687,7 +891,12 @@ def build_environment(
         # Vertical stainless school logo plaque & CCTV camera on guard booth corner
         mb_decor.add_box((nbx_g + 1.38, nby_g + 1.63, 1.42), (0.42, 0.05, 1.65), mats["int_steel"], 1.2)
         mb_decor.add_box((nbx_g + 1.38, nby_g + 1.66, 1.95), (0.28, 0.03, 0.28), mats["showcase_blue"], 1.0)
-        mb_decor.add_box((nbx_g + 1.72, nby_g + 1.72, 2.75), (0.14, 0.34, 0.12), mats["metal_white"], 1.0)
+        cam_back = asset_lib.place_cc0(
+            "security_camera_01", (nbx_g + 1.72, nby_g + 1.55, 2.66), col,
+            variant="clean_white", yaw=math.pi, tag="DECOR",
+        )
+        if cam_back is None:
+            mb_decor.add_box((nbx_g + 1.72, nby_g + 1.72, 2.75), (0.14, 0.34, 0.12), mats["metal_white"], 1.0)
         # Vehicle boom barrier on west lane beside retracting gate
         bb_x, bb_y = bx0 + 0.25, by_f - 1.65
         mb_gate.add_box((bb_x, bb_y, 0.56), (0.38, 0.34, 1.12), mats["navy_accent"], 1.5)
@@ -767,7 +976,7 @@ def build_environment(
         mb_decor.add_box((mwx + 2.45, mwy, 1.72), (4.65, 0.18, 2.45), mats["showcase_red"], 2.0)
         mb_decor.add_textured_panel_y(mwx + 0.25, mwx + 4.65, mwy - 0.11, 0.62, 2.82, mats["honor_board"], facing="-Y")
         mb_decor.add_textured_panel_y(mwx + 0.25, mwx + 4.65, mwy + 0.11, 0.62, 2.82, mats["honor_board"], facing="+Y")
-        _add_organic_shrub_bed(mb_decor, mwx + 0.15, mwy + 1.15, 8.8, rng, mats)
+        _place_shrub_bed(asset_lib, col, mwx + 0.15, mwy + 1.15, 8.8, rng, mats, mb_fallback=mb_decor)
 
     # 5b. Confucius Statue Plaza (between 2nd 麓学楼 & 3rd 麓问楼, v3_013128_03.jpg!)
     cp_cfg = layout["landmarks"].get("confuciusPlaza")
@@ -784,19 +993,27 @@ def build_environment(
         mb_decor.add_box((cpx, cpy + 0.35, 1.70), (1.88, 1.78, 0.10), mats["crimson_pedestal"], 2.0)
         mb_decor.add_textured_panel_x(cpx - 0.88, cpy - 0.20, cpy + 0.90, 0.48, 1.28, mats["confucius_plaque"], facing="-X")
         mb_decor.add_textured_panel_y(cpx - 0.56, cpx + 0.56, cpy - 0.48, 0.48, 1.28, mats["confucius_plaque"], facing="-Y")
-        # Sculpted antique bronze Confucius statue (flowing robes, sleeves, hands in bow, bearded head & topknot!)
+        # Bronze Confucius statue: custom override slot `confucius` (anchor at pedestal top, facing West -X);
+        # pedestal, plaques and marble scroll are preserved; legacy statue remains as fallback.
         st_z = 1.75
-        mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.08), 0.58, 0.54, 0.16, 14, mats["statue_bronze"])
-        mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.96), 0.48, 0.34, 1.64, 12, mats["statue_bronze"])
-        mb_decor.add_icosphere((cpx, cpy + 0.35, st_z + 1.66), (0.42, 0.32, 0.34), 2, mats["statue_bronze"], smooth=True)
-        # Wide flowing scholar sleeves & clasped teaching hands
-        for sy_s in (-0.36, 0.36):
-            mb_decor.add_icosphere((cpx - 0.10, cpy + 0.35 + sy_s, st_z + 1.28), (0.28, 0.18, 0.42), 1, mats["statue_bronze"], smooth=True)
-        mb_decor.add_icosphere((cpx - 0.30, cpy + 0.35, st_z + 1.38), (0.16, 0.22, 0.16), 1, mats["statue_bronze"], smooth=True)
-        # Head, beard & traditional topknot bun
-        mb_decor.add_icosphere((cpx - 0.02, cpy + 0.35, st_z + 2.04), (0.19, 0.17, 0.22), 2, mats["statue_bronze"], smooth=True)
-        mb_decor.add_icosphere((cpx - 0.16, cpy + 0.35, st_z + 1.84), (0.09, 0.12, 0.16), 1, mats["statue_bronze"], smooth=True)
-        mb_decor.add_icosphere((cpx + 0.02, cpy + 0.35, st_z + 2.26), (0.10, 0.10, 0.10), 1, mats["statue_bronze"], smooth=True)
+        confucius_placed = None
+        if asset_lib is not None:
+            confucius_placed = asset_lib.place_custom_slot(
+                "confucius", (cpx, cpy + 0.35, st_z), math.radians(-90.0), 1.0, col
+            )
+        if confucius_placed is None:
+            # Sculpted antique bronze Confucius statue (flowing robes, sleeves, hands in bow, bearded head & topknot!)
+            mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.08), 0.58, 0.54, 0.16, 14, mats["statue_bronze"])
+            mb_decor.add_cylinder((cpx, cpy + 0.35, st_z + 0.96), 0.48, 0.34, 1.64, 12, mats["statue_bronze"])
+            mb_decor.add_icosphere((cpx, cpy + 0.35, st_z + 1.66), (0.42, 0.32, 0.34), 2, mats["statue_bronze"], smooth=True)
+            # Wide flowing scholar sleeves & clasped teaching hands
+            for sy_s in (-0.36, 0.36):
+                mb_decor.add_icosphere((cpx - 0.10, cpy + 0.35 + sy_s, st_z + 1.28), (0.28, 0.18, 0.42), 1, mats["statue_bronze"], smooth=True)
+            mb_decor.add_icosphere((cpx - 0.30, cpy + 0.35, st_z + 1.38), (0.16, 0.22, 0.16), 1, mats["statue_bronze"], smooth=True)
+            # Head, beard & traditional topknot bun
+            mb_decor.add_icosphere((cpx - 0.02, cpy + 0.35, st_z + 2.04), (0.19, 0.17, 0.22), 2, mats["statue_bronze"], smooth=True)
+            mb_decor.add_icosphere((cpx - 0.16, cpy + 0.35, st_z + 1.84), (0.09, 0.12, 0.16), 1, mats["statue_bronze"], smooth=True)
+            mb_decor.add_icosphere((cpx + 0.02, cpy + 0.35, st_z + 2.26), (0.10, 0.10, 0.10), 1, mats["statue_bronze"], smooth=True)
         # Carved white marble open scroll/book sculpture in front of pedestal
         bk_x, bk_y = cpx - 1.55, cpy - 0.85
         mb_props_col.add_box((bk_x, bk_y, 0.32), (1.15, 1.55, 0.48), mats["stone_light"], 1.5, rot_z=0.35)
@@ -924,27 +1141,99 @@ def build_environment(
         if not (-10 <= tx <= 114):
             tree_coords.append((tx, 89.2, rng.uniform(0.95, 1.2)))
 
-    for tx, ty, sc in tree_coords:
-        add_tree(
+    def place_tree(tx: float, ty: float, sc: float, with_pit: bool, with_stakes: bool, idx: int) -> None:
+        # Always mirror legacy add_tree RNG consumption first (preserves downstream random layout).
+        _advance_legacy_tree_rng(rng)
+        tz_g = ground_z_at(tx, ty)
+        trng = random.Random(((idx * 2654435761) ^ int(round(tx * 100.0)) ^ (int(round(ty * 100.0)) << 7)) & 0x7FFFFFFF)
+        in_pit = (-2.5 <= tx <= 14.0 and -80.0 <= ty <= -50.0)
+        in_west = (2.0 <= tx <= 12.5 and -48.0 <= ty <= 36.0)
+        near_pond = (-4.0 < tx < 14.0 and 34.0 <= ty <= 58.0)
+        in_deer = (78.0 <= tx <= 104.0 and -47.0 <= ty <= -17.0)
+        is_perim = (tx > 108.0 or tx < -95.0 or ty < -88.0 or ty > 85.0)
+        r = trng.random()
+        if in_pit:
+            asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+        elif is_perim:
+            if trng.random() < 0.30:
+                asset, variant, s_mul = "fir_tree_01", "cedar", 0.92
+            elif r < 0.48:
+                asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.86
+            else:
+                asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+        elif in_west or near_pond:
+            if r < 0.56:
+                asset = "island_tree_01" if trng.random() < 0.5 else "island_tree_02"
+                variant, s_mul = "camphor_light", 1.08
+            elif r < 0.86:
+                asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+            else:
+                asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.82
+        elif in_deer:
+            if r < 0.52:
+                asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.86
+            else:
+                asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+        else:
+            if r < 0.58:
+                asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+            elif r < 0.82:
+                asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.84
+            else:
+                asset, variant, s_mul = "island_tree_01", "camphor_light", 1.05
+        yaw = trng.uniform(0.0, math.pi * 2.0)
+        placed = asset_lib.place_cc0(
+            asset, (tx, ty, tz_g - 0.10), col, variant=variant, yaw=yaw, scale=sc * s_mul, tag="INST"
+        )
+        if placed is None:
+            add_tree(tx, ty, sc, with_pit=with_pit, with_stakes=with_stakes)
+            return
+        if with_pit:
+            mb_trees.add_box((tx, ty, tz_g + 0.08), (1.75 * sc, 1.75 * sc, 0.16), mats["stone_light"], 2.0)
+            mb_trees.add_box((tx, ty, tz_g + 0.14), (1.42 * sc, 1.42 * sc, 0.08), mats["lawn"], 2.0)
+        if with_stakes:
+            # Green-painted wooden tripod support stakes (teaching_facade_sunset.webp!)
+            for a_st in (0.0, 2.094, 4.188):
+                sx_st = tx + math.cos(a_st) * 0.55 * sc
+                sy_st = ty + math.sin(a_st) * 0.55 * sc
+                mb_trees.add_cylinder((sx_st, sy_st, tz_g + 0.85 * sc), 0.032, 0.025, 1.75 * sc, 5, mats["foliage_a"], rot_z=a_st, rot_y=-0.30)
+
+    for idx_t, (tx, ty, sc) in enumerate(tree_coords):
+        place_tree(
             tx,
             ty,
             sc,
             with_pit=(-2.5 <= tx <= 14.0 and -80.0 <= ty <= -50.0),
             with_stakes=(2.5 <= tx <= 11.0 and -46.0 <= ty <= 34.0),
+            idx=idx_t,
         )
 
-    # Organic layered shrub beds across courtyards (shifted +8m East with buildings!)
+    # Organic layered shrub beds across courtyards (instanced shared-mesh CC0 shrub masters)
     for (hx, hy, sx) in [
         (40.0, -49.5, 5.2), (55.0, -49.5, 4.8), (42.0, -22.5, 4.5), (56.0, -14.5, 4.5),
         (42.0, 10.5, 4.6), (56.0, 27.5, 4.6), (4.8, -34.0, 3.8), (4.8, -6.0, 3.8), (4.8, 22.0, 4.0),
     ]:
-        _add_organic_shrub_bed(mb_trees, hx, hy, sx, rng, mats)
+        _place_shrub_bed(asset_lib, col, hx, hy, sx, rng, mats, mb_fallback=mb_trees)
 
-    # Outer greenbelt background tree belt beyond perimeter roads (eliminates bare horizon edge!)
-    def add_bg_tree(tx: float, ty: float, scale: float = 1.0) -> None:
+    # Outer greenbelt background tree belt beyond perimeter roads (instanced conifer/camphor masters)
+    def place_bg_tree(tx: float, ty: float, scale: float = 1.0) -> None:
+        rot_seed = rng.uniform(0, math.pi * 2.0)  # mirror legacy rng consumption
+        trng = random.Random(int(abs(tx * 131.0 + ty * 977.0)) & 0x7FFFFFFF)
+        r = trng.random()
+        if r < 0.55:
+            asset, variant, s_mul = "fir_tree_01", "cedar", 0.95
+        elif r < 0.82:
+            asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.88
+        else:
+            asset, variant, s_mul = "tree_small_02", "camphor", 1.05
+        placed = asset_lib.place_cc0(
+            asset, (tx, ty, -0.10), col, variant=variant, yaw=trng.uniform(0.0, math.pi * 2.0), scale=scale * s_mul, tag="INST"
+        )
+        if placed is not None:
+            return
+        # Legacy background billboard fallback
         h_trunk = 3.4 * scale
         mb_trees.add_cylinder((tx, ty, h_trunk * 0.45), 0.28 * scale, 0.12 * scale, h_trunk * 0.90, 6, mats["bark"], tile_size=2.0)
-        rot_seed = rng.uniform(0, math.pi * 2.0)
         for k in range(8):
             ang_k = (2.0 * math.pi * k) / 8.0 + rot_seed
             r_k = (1.15 if k < 6 else 0.35) * scale
@@ -959,14 +1248,15 @@ def build_environment(
             )
 
     for ty in range(-96, 108, 17):
-        add_bg_tree(-136.0 + rng.uniform(-3.0, 2.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.35, 1.85))
-        add_bg_tree(140.0 + rng.uniform(-2.0, 3.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.30, 1.75))
+        place_bg_tree(-136.0 + rng.uniform(-3.0, 2.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.35, 1.85))
+        place_bg_tree(140.0 + rng.uniform(-2.0, 3.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.30, 1.75))
     for tx in range(-124, 130, 19):
-        add_bg_tree(tx + rng.uniform(-2.5, 2.5), 116.0 + rng.uniform(-2.0, 3.5), rng.uniform(1.35, 1.85))
+        place_bg_tree(tx + rng.uniform(-2.5, 2.5), 116.0 + rng.uniform(-2.0, 3.5), rng.uniform(1.35, 1.85))
 
     objs.append(mb_trees.build())
 
-    # Double-arm curved street lamps along edges (keeps center 9m boulevard completely clear!)
+    # Modern dark-charcoal street lamps & bollards (beveled procedural masters; photo-grounded)
+    pathway_lamp_coords = {(1.0, -36.0), (1.0, -10.0), (1.0, 18.0)}
     for (lx, ly) in [
         (12.2, -48.0), (12.2, -26.0), (12.2, -4.0), (12.2, 18.0), (12.2, 40.0),
         (9.2, -70.0), (9.2, -55.0), (1.0, -36.0), (1.0, -10.0), (1.0, 18.0),
@@ -975,6 +1265,10 @@ def build_environment(
         (104.2, -62.0), (104.2, -32.0), (104.2, -2.0), (104.2, 28.0), (104.2, 58.0),
         (18.0, 81.2), (46.0, 81.2), (74.0, 81.2), (98.0, 81.2),
     ]:
+        lamp_key = "street_lamp_pathway" if (lx, ly) in pathway_lamp_coords else "street_lamp_double"
+        placed = asset_lib.place_prop(lamp_key, (lx, ly, ground_z_at(lx, ly)), col, yaw=0.0, tag="INST")
+        if placed is not None:
+            continue
         mb_decor.add_cylinder((lx, ly, 2.35), 0.085, 0.055, 4.7, 7, mats["metal_dark"])
         mb_decor.add_cylinder((lx, ly, 0.35), 0.16, 0.12, 0.7, 7, mats["metal_dark"])
         mb_decor.add_box((lx, ly, 4.72), (1.28, 0.10, 0.09), mats["metal_dark"], 1.0)
@@ -985,6 +1279,9 @@ def build_environment(
         (11.8, -58.0), (11.8, -66.0), (11.8, -34.0), (11.8, -20.0), (11.8, 30.0),
         (83.0, -36.0), (96.0, -28.0),
     ]:
+        placed = asset_lib.place_prop("street_lamp_bollard", (blx, bly, ground_z_at(blx, bly)), col, yaw=0.0, tag="INST")
+        if placed is not None:
+            continue
         mb_decor.add_cylinder((blx, bly, 0.38), 0.075, 0.075, 0.76, 6, mats["metal_dark"])
         mb_decor.add_cylinder((blx, bly, 0.68), 0.082, 0.082, 0.14, 6, mats["lamp_glow"])
 
@@ -1002,28 +1299,83 @@ def build_environment(
     if bs_cfg:
         inner = bs_cfg["inner"]
         outer = bs_cfg["outer"]
-        _add_bike_shed(mb_props_col, mb_decor, inner["center"][0], inner["center"][1], inner["size"][0], inner["size"][1], inner["size"][2], mats)
-        _add_bike_shed(mb_props_col, mb_decor, outer["center"][0], outer["center"][1], outer["size"][0], outer["size"][1], outer["size"][2], mats)
+        _add_bike_shed(mb_props_col, mb_decor, inner["center"][0], inner["center"][1], inner["size"][0], inner["size"][1], inner["size"][2], mats, asset_lib=asset_lib, col=col)
+        _add_bike_shed(mb_props_col, mb_decor, outer["center"][0], outer["center"][1], outer["size"][0], outer["size"][1], outer["size"][2], mats, asset_lib=asset_lib, col=col)
         # Paved access paths linking inner bike shed to south plaza & 麓山楼 south front
         mb_decor.add_box_bounds(24.0, inner["center"][0] - inner["size"][0] * 0.5, -86.6, -83.8, -0.01, 0.024, mats["paving_courtyard"], 3.5)
         mb_decor.add_box_bounds(inner["center"][0] - 1.8, inner["center"][0] + 1.8, inner["center"][1] + inner["size"][1] * 0.5, -70.0, -0.01, 0.024, mats["paving_courtyard"], 3.5)
     objs.append(mb_props_col.build())
 
-    # Courtyard benches + paired recycling trash bins (west boulevard + east pergola avenue matching corridor_pergola_walkway.webp!)
+    # Courtyard benches (instanced CC0 modular_street_seating) + paired recycling trash bins
     for (bx, by, rot) in [
         (23.4, -52.0, 0.0), (23.4, -39.5, 0.0), (23.4, -15.5, 0.0), (23.4, 9.2, 0.0),
         (9.6, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
         (71.4, -46.0, math.pi * 0.5), (71.4, -18.5, math.pi * 0.5), (77.8, 6.5, math.pi * 0.5), (77.8, 31.5, math.pi * 0.5),
     ]:
-        mb_decor.add_box((bx, by, 0.46), (1.8, 0.55, 0.10), mats["wood_trim"], 1.5, rot_z=rot)
-        mb_decor.add_box((bx, by - (0.24 if rot == 0.0 else 0.0), 0.80), (1.8, 0.08, 0.45), mats["wood_trim"], 1.5, rot_z=rot)
-        mb_decor.add_box((bx, by, 0.22), (1.5, 0.46, 0.44), mats["metal_dark"], 1.5, rot_z=rot)
+        bench = asset_lib.place_cc0(
+            "modular_street_seating", (bx, by, ground_z_at(bx, by)), col,
+            variant="charcoal_teak", yaw=rot + math.pi, scale=1.0, tag="INST",
+        )
+        if bench is None:
+            mb_decor.add_box((bx, by, 0.46), (1.8, 0.55, 0.10), mats["wood_trim"], 1.5, rot_z=rot)
+            mb_decor.add_box((bx, by - (0.24 if rot == 0.0 else 0.0), 0.80), (1.8, 0.08, 0.45), mats["wood_trim"], 1.5, rot_z=rot)
+            mb_decor.add_box((bx, by, 0.22), (1.5, 0.46, 0.44), mats["metal_dark"], 1.5, rot_z=rot)
         if bx < 70.0:
             for dbx, bmat in ((1.45, mats["bin_blue"]), (1.92, mats["bin_green"])):
                 mb_decor.add_box((bx + dbx, by, 0.04), (0.42, 0.42, 0.08), mats["concrete_dark"], 1.0)
                 mb_decor.add_box((bx + dbx, by, 0.47), (0.36, 0.36, 0.78), bmat, 1.0)
                 mb_decor.add_box((bx + dbx, by, 0.89), (0.39, 0.39, 0.08), mats["metal_dark"], 1.0)
                 mb_decor.add_box((bx + dbx, by - 0.16, 0.74), (0.24, 0.06, 0.12), mats["couplet_black"], 1.0)
+
+    # V2 CC0 planters, potted plants, aircon units, CCTV cameras & municipal fire hydrants
+    # (anchors and heights follow docs/V2_VISUAL_GROUNDING.md §3.3–3.4)
+    potted_planter_specs = [
+        # (asset_id, variant, x, y, z, yaw, scale)
+        # Main gate sign wall flankers (terracotta pots with bushy camellia/osmanthus)
+        ("potted_plant_01", "terracotta", 8.6, -86.6, 0.05, 0.0, 1.0),
+        ("potted_plant_01", "terracotta", 33.6, -86.6, 0.05, 1.3, 1.0),
+        # B6 麓山楼 south entrance flankers + box planters
+        ("potted_plant_01", "terracotta", 57.4, -71.3, 0.05, 0.4, 1.0),
+        ("potted_plant_01", "terracotta", 62.6, -71.3, 0.05, 2.1, 1.0),
+        ("planter_box_01", "dark_slate", 54.6, -71.2, 0.02, 0.0, 1.0),
+        ("planter_box_01", "dark_slate", 65.4, -71.2, 0.02, 0.0, 1.0),
+        # B1 dormitory south lobby flankers
+        ("planter_box_01", "dark_slate", 51.15, 62.95, 0.02, 0.0, 1.0),
+        ("planter_box_01", "dark_slate", 60.85, 62.95, 0.02, 0.0, 1.0),
+        ("potted_plant_01", "terracotta", 48.4, 63.1, 0.02, 0.8, 1.0),
+        ("potted_plant_01", "terracotta", 63.6, 63.1, 0.02, 1.9, 1.0),
+        # Corridor gallery small pots along East pergola (B2–B5 spine)
+        ("potted_plant_02", None, 73.2, -50.0, 0.05, 0.3, 1.0),
+        ("potted_plant_04", None, 73.2, -42.0, 0.05, 1.1, 1.0),
+        ("potted_plant_02", None, 73.2, -30.0, 0.05, 2.0, 1.0),
+        ("potted_plant_04", None, 73.2, -16.0, 0.05, 0.7, 1.0),
+        ("potted_plant_02", None, 73.2, 4.0, 0.05, 1.5, 1.0),
+        ("potted_plant_04", None, 73.2, 16.0, 0.05, 2.6, 1.0),
+        ("potted_plant_02", None, 73.2, 32.0, 0.05, 0.2, 1.0),
+        ("potted_plant_04", None, 73.2, 54.0, 0.05, 1.8, 1.0),
+    ]
+    # Flagpole podium corner pedestals (4 pots atop the stone corner bollard planters, Z = 2.07 m)
+    fp_cfg = layout.get("sports", {}).get("flagpoles")
+    if fp_cfg:
+        ffx, ffy = fp_cfg["center"]
+        ffw, ffd, ffh = fp_cfg["platformSize"]
+        for (bx_f, by_f) in [(-ffw * 0.44, -ffd * 0.40), (ffw * 0.44, -ffd * 0.40), (-ffw * 0.44, ffd * 0.40), (ffw * 0.44, ffd * 0.40)]:
+            potted_planter_specs.append(("potted_plant_01", "terracotta", ffx + bx_f, ffy + by_f, terrace_z + ffh + 0.72, 0.0, 0.95))
+    for (aid_p, var_p, px_p, py_p, pz_p, yaw_p, sc_p) in potted_planter_specs:
+        asset_lib.place_cc0(aid_p, (px_p, py_p, pz_p), col, variant=var_p, yaw=yaw_p, scale=sc_p, tag="INST")
+    # Extra exterior aircon units (B6 south facade x2, B1 north wall x1, E_HALL west wall x1)
+    for (ax_p, ay_p, az_p, ayaw_p) in [
+        (40.0, -70.22, 4.30, 0.0),
+        (80.0, -70.22, 4.30, 0.0),
+        (36.0, 79.72, 4.60, math.pi),
+        (79.78, 30.0, 3.40, -math.pi * 0.5),
+    ]:
+        asset_lib.place_cc0("exterior_aircon_unit", (ax_p, ay_p, az_p), col, variant="clean_grey", yaw=ayaw_p, tag="DECOR")
+    # East pergola CCTV camera
+    asset_lib.place_cc0("security_camera_01", (74.6, 22.0, 3.62), col, variant="clean_white", yaw=-math.pi * 0.5, tag="DECOR")
+    # Municipal crimson fire hydrants along service roads
+    for (hx_p, hy_p) in [(104.3, -48.0), (104.3, 35.0), (28.0, 81.4)]:
+        asset_lib.place_cc0("fire_hydrant", (hx_p, hy_p, ground_z_at(hx_p, hy_p)), col, variant="municipal_red", yaw=0.0, tag="INST")
 
     objs.append(mb_decor.build())
 

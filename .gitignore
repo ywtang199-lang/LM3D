@@ -15,3 +15,9 @@ test-results/
 # Local reference photos kept on disk untouched, excluded from git history
 raw/
 references/
+# V2 Poly Haven CC0 cache, temporary export scratch & closeup staging
+.cache/campus/
+assets/models/.export_tmp_*/
+assets/models/interiors/.export_tmp_*/
+blender/scenes/cycles_closeup/
+blender/scenes/_closeups/

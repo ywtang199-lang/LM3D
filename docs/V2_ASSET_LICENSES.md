@@ -1,0 +1,65 @@
+# V2 资源来源与许可台账（V2_ASSET_LICENSES.md）
+
+> 本文件由 `blender/scripts/fetch_cc0.py` 自动维护（`--lock`）。
+> 基线为 Phase 19 旧资源台账（见 `docs/ASSET_LICENSES.md`），V2 新增资源逐件登记如下。
+> 获取日期为 UTC 日期；组合 SHA-256 算法见 `docs/V2_UPGRADE_PLAN.md`（相对 POSIX 路径排序后 `路径\t文件SHA256\n` 整体 SHA-256）。
+
+## 1. Poly Haven CC0 3D 模型（1K glTF，缓存于 `.cache/campus/`）
+
+| Asset ID | 作者 | 来源（Poly Haven, CC0 1.0） | 分辨率 | 获取日期 (UTC) | 组合 SHA-256 | 状态 | 加工 / 调色说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `tree_small_02` | Rico Cilliers | [tree_small_02](https://polyhaven.com/a/tree_small_02) · CC0 1.0 | 1k | 2026-12-20 | `11625cc610282cbd8337a5baff9c245470c1837de6e7a5d7228421b0fae8332e` | 已锁定 / 启用 | 长沙香樟主景树；Poly Haven 树干/枝干骨架减面保留 + 项目自有 α 镂空叶簇卡片（MASK 双面，香樟绿）；另派生红枫变体（[0.58,0.16,0.14] 叶色）用于鹿苑；底心归一 6.2m；≤2200 面 |
+| `jacaranda_tree` | Rob Tuytel, Rico Cilliers | [jacaranda_tree](https://polyhaven.com/a/jacaranda_tree) · CC0 1.0 | 1k | 2026-12-20 | `3f40b2709d0f3dcda196afd5137168425082a6c87482a122ff7553da838df75e` | 已锁定 / 启用 | 去除蓝花楹紫色花簇：Poly Haven 树干骨架减面保留 + 项目自有 α 镂空叶簇卡片校色为常绿香樟绿 [0.18,0.40,0.16]；底心归一 7.6m；≤2200 面；叶片 MASK 双面 |
+| `island_tree_01` | Rob Tuytel, Rico Cilliers | [island_tree_01](https://polyhaven.com/a/island_tree_01) · CC0 1.0 | 1k | 2026-12-20 | `d26ddea8d207ca96ea1b8ab204ba1d7ff2d2823eace17b93be72e91337f8a226` | 已锁定 / 启用 | 西侧绿带/晨池滨水阔叶树；Poly Haven 树干骨架减面保留 + 项目自有 α 镂空叶簇卡片调色 [0.24,0.45,0.19]；底心归一 5.0m；≤2200 面；叶片 MASK 双面 |
+| `island_tree_02` | Rob Tuytel, Rico Cilliers | [island_tree_02](https://polyhaven.com/a/island_tree_02) · CC0 1.0 | 1k | 2026-12-20 | `b09ecee47a631ed31a54048bda8ab8403b9f25853fa8ee3884c945000d33bc44` | 已锁定 / 启用 | 西侧绿带/晨池滨水阔叶树；Poly Haven 树干骨架减面保留 + 项目自有 α 镂空叶簇卡片调色 [0.24,0.45,0.19]；底心归一 5.0m；≤2200 面；叶片 MASK 双面 |
+| `fir_tree_01` | Rob Tuytel, Rico Cilliers | [fir_tree_01](https://polyhaven.com/a/fir_tree_01) · CC0 1.0 | 1k | 2026-12-20 | `9f81240a2003d491590ab1b26599d38ba961192e13b321b5715e8d4039626520` | 已锁定 / 启用 | 校园外围/鹿苑雪松针叶树；Poly Haven 树干骨架（c LOD0）减面保留 + 项目自有 α 镂空针叶簇卡片（深雪松绿 [0.14,0.30,0.14]，圆锥分层）；底心归一 8.2m；≤2200 面；叶片 MASK 双面 |
+| `shrub_01` | Rico Cilliers | [shrub_01](https://polyhaven.com/a/shrub_01) · CC0 1.0 | 1k | 2026-12-20 | `add6eb8dcac38604d1b1b2c8747cee079b291c1976f4f6e34a20f15539bc0d73` | 已锁定 / 启用 | 庭院花境灌木球：因 Poly Haven 原始灌木为稀疏野枝/百万面真叶，母版采用项目自有 α 镂空叶簇卡片簇（MASK 双面）；自然绿 + 鹿苑 Plum Loropetalum 红花檵木变体 [0.30,0.14,0.22]；底心归一 0.85m；≤350 面 |
+| `shrub_02` | Rico Cilliers | [shrub_02](https://polyhaven.com/a/shrub_02) · CC0 1.0 | 1k | 2026-12-20 | `78492f3c24ccc0b33f8ee1b0b68385ac8df80b300ac494fe682dcb4cb2d4ce49` | 已锁定 / 启用 | 庭院花境灌木球：项目自有 α 镂空叶簇卡片簇（MASK 双面）；自然绿 + Loropetalum/花簇变体；底心归一 0.85m；≤350 面 |
+| `shrub_03` | Rico Cilliers | [shrub_03](https://polyhaven.com/a/shrub_03) · CC0 1.0 | 1k | 2026-12-20 | `bf414c3eccaf88e4be201f44c50017972276aa77f61c256f1e4a213a0fffb508` | 已锁定 / 启用 | 庭院花境灌木球：项目自有 α 镂空叶簇卡片簇（MASK 双面）；自然绿 + 粉花变体；底心归一 0.85m；≤350 面 |
+| `pachira_aquatica_01` | Rob Tuytel, Rico Cilliers | [pachira_aquatica_01](https://polyhaven.com/a/pachira_aquatica_01) · CC0 1.0 | 1k | 2026-12-20 | `d4c7c13833f363a5a197b0b142012243afe6ce3146d9deb97e5d5336b76f0d7d` | 已锁定 / 启用 | 接待室发财树（编织树干+掌状叶）；底心归一 1.32m；≤800 面；叶片 MASK 双面 |
+| `potted_plant_01` | Rico Cilliers | [potted_plant_01](https://polyhaven.com/a/potted_plant_01) · CC0 1.0 | 1k | 2026-12-20 | `921b13026cbf02e3242b8fdad8e440bcc3ea89069d7b3c37a87c2f38c1d575d5` | 已锁定 / 启用 | 入口/台阶陶盆绿植；Poly Haven 陶盆+茎干减面保留（陶土色覆盖）+ 项目自有 α 镂空叶簇卡片；底心归一 0.92m；≤800 面；叶片 MASK 双面 |
+| `potted_plant_02` | Rico Cilliers | [potted_plant_02](https://polyhaven.com/a/potted_plant_02) · CC0 1.0 | 1k | 2026-12-20 | `3c9594a28bd19b4157c04a2fd436009679d493fa3e4b5a2524cea0b3345749f4` | 已锁定 / 启用 | 连廊栏杆小盆栽；底心归一 0.55m；≤800 面 |
+| `potted_plant_04` | James Ray Cock | [potted_plant_04](https://polyhaven.com/a/potted_plant_04) · CC0 1.0 | 1k | 2026-12-20 | `e89ddee40b11414068465386e58d0a9b6593a2743290a78e0cca3296a1b327c0` | 已锁定 / 启用 | 连廊栏杆小盆栽；底心归一 0.55m；≤800 面 |
+| `planter_box_01` | James Ray Cock | [planter_box_01](https://polyhaven.com/a/planter_box_01) · CC0 1.0 | 1k | 2026-12-20 | `60ec7fe774188e741a0e0a75fc25287d430d55d544f70b1c7b98c41db05e6bfe` | 已锁定 / 启用 | 广场/寝室箱式花箱；外观校色为深石板灰/深雪松；底心归一 0.68m；≤800 面 |
+| `modular_street_seating` | Stuart Attenborrow | [modular_street_seating](https://polyhaven.com/a/modular_street_seating) · CC0 1.0 | 1k | 2026-12-20 | `8c514be57d999d963dc03a1f89ec8724d8aa25be106d98275c2a34f505f3b01a` | 已锁定 / 启用 | 庭院/广场/鹿苑座椅（直段模块）；深炭灰金属腿 + 暖柚木条；底心归一 0.78m；≤1200 面 |
+| `security_camera_01` | Alexander Otterbeck, Yann Kervran | [security_camera_01](https://polyhaven.com/a/security_camera_01) · CC0 1.0 | 1k | 2026-12-20 | `96d99c25d2ffeeca4a03c9db6749dbe5045570e4a7394b2e3a4001aa0d5eac76` | 已锁定 / 启用 | 校园监控摄像头（后门门卫室/东连廊/主门卫室）；清洁白/银外壳；底心归一 0.18m；≤600 面 |
+| `exterior_aircon_unit` | Monsta3D | [exterior_aircon_unit](https://polyhaven.com/a/exterior_aircon_unit) · CC0 1.0 | 1k | 2026-12-20 | `6a44f4380a1f3603c13084d37fb315c79625b4091c96fc3a3ef49919a01b14ee` | 已锁定 / 启用 | 室外分体空调外机；浅灰喷涂钢板；底心归一 0.60m；≤600 面 |
+| `fire_hydrant` | Gonçalo Felício | [fire_hydrant](https://polyhaven.com/a/fire_hydrant) · CC0 1.0 | 1k | 2026-12-20 | `30f63b8fee12057a1414ec894ce6107d753f2e0e45c8b35015924fffa5bf7f4b` | 已锁定 / 启用 | 校园消防栓；市政猩红 [0.78,0.12,0.10]；底心归一 0.82m；≤600 面 |
+| `SchoolDesk_01` | Ethan Place | [SchoolDesk_01](https://polyhaven.com/a/SchoolDesk_01) · CC0 1.0 | 1k | 2026-12-20 | `1907d9770971d98b270940ca7b50ea4c6e871d5f2ca1579b9c6c2d981734ad0c` | 已锁定 / 启用 | 教室课桌（20 张实例化共享网格）；桌面覆盖为石板天蓝 [0.24,0.46,0.66]；底心归一 0.74m；≤300 面 |
+| `SchoolChair_01` | Ethan Place | [SchoolChair_01](https://polyhaven.com/a/SchoolChair_01) · CC0 1.0 | 1k | 2026-12-20 | `3a57b5a3528dea87ed5465fcfe2fc26621dbb12d244f0ad4f20a0f09816f0d91` | 已锁定 / 启用 | 教室学生椅（20 把实例化共享网格）；椅壳校色至 desk_blue [0.24,0.46,0.66]；底心归一 0.76m；≤300 面 |
+| `wooden_stool_01` | Kuutti Siitonen | [wooden_stool_01](https://polyhaven.com/a/wooden_stool_01) · CC0 1.0 | 1k | 2026-12-20 | `21589625fb32e046c6120449647c80efeb0f44dc107ec593f8c0294a81c3563e` | 已锁定 / 启用 | 画室画架后学生木凳（12 张实例化共享网格）；浅蜜松木色调 [0.74,0.56,0.36]；底心归一 0.44m；≤600 面 |
+| `modern_arm_chair_01` | Vibrant Nordic | [modern_arm_chair_01](https://polyhaven.com/a/modern_arm_chair_01) · CC0 1.0 | 1k | 2026-12-20 | `ae91cb5ef4bb8809404256be80ca2c933d4ad35a07dae32637b239905b555720` | 已锁定 / 启用 | 接待室扶手椅（3 把实例化共享网格）；软垫覆盖为奶油象牙白 [0.90,0.88,0.83]，扶手校色为红胡桃木 [0.36,0.17,0.11]；底心归一 0.88m；≤600 面 |
+| `chinese_tea_table` | Kirill Sannikov | [chinese_tea_table](https://polyhaven.com/a/chinese_tea_table) · CC0 1.0 | 1k | 2026-12-20 | `f701e1f6cc6bd3b4dc5bc2f50766e6768a9472d6a636b94a9b1d6573535c5477` | 已锁定 / 启用 | 接待室茶几（2 张）；深胡桃木漆面 [0.34,0.16,0.10]；底心归一 0.62m；≤600 面 |
+| `modern_coffee_table_01` | Amin | [modern_coffee_table_01](https://polyhaven.com/a/modern_coffee_table_01) · CC0 1.0 | 1k | 2026-12-20 | `3edbcd8a98ebd34d02b276459f63cb00bebcaffaef44e6fb31399c9ecb87ce3c` | 已锁定 / 启用 | 接待室中央茶几；深胡桃木框 + 烟灰玻璃/石材台面；底心归一 0.48m；≤600 面 |
+| `tea_set_01` | James Ray Cock, Rico Cilliers, Jurita Burger | [tea_set_01](https://polyhaven.com/a/tea_set_01) · CC0 1.0 | 1k | 2026-12-20 | `b1bf20b094246dfe3c7ca8db141a7cc085eb34697be147328e0345eeff1ff941` | 已锁定 / 启用 | 接待室白瓷茶具；覆盖为洁净白瓷（roughness 0.18）；底心归一 0.12m；≤600 面 |
+| `wall_clock` | PierreB3D | [wall_clock](https://polyhaven.com/a/wall_clock) · CC0 1.0 | 1k | 2026-12-20 | `60d5e8cb67f85b7c2719caa1ffc1477a08151893815403be07ff20a66cbe4fba` | 已锁定 / 启用 | 教室挂钟（智慧黑板右侧）；白盘深框；底心归一 0.42m；≤600 面 |
+| `book_encyclopedia_set_01` | John Malcolm | [book_encyclopedia_set_01](https://polyhaven.com/a/book_encyclopedia_set_01) · CC0 1.0 | 1k | 2026-12-20 | `8851e9e846e73c5d1e9ada2fc4f4fa242ca4fcbfabbcd0cd02f877b48f2cb932` | 已锁定 / 启用 | 教室课本/百科书堆（课桌桌面）；底心归一 0.13m；≤600 面 |
+| `boulder_01` | Rico Cilliers | [boulder_01](https://polyhaven.com/a/boulder_01) · CC0 1.0 | 1k | 2026-12-20 | `85c9a16846f4ce9539fb2e283c709d9b28912c6fc5e681c402df4014d4515040` | 已锁定 / 启用 | 晨池滨岸/假山石块；丹霞赭黄砂岩校色 [0.76,0.52,0.28]；底心归一 0.62m；≤500 面 |
+| `rock_moss_set_01` | Kless Gyzen | [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) · CC0 1.0 | 1k | 2026-12-20 | `03c623ff01912253b831321c18f05a37f638bc5017e0e3e389289cb96ae36af9` | 已锁定 / 启用 | 鹿苑/岸线苔石；冷银灰花岗岩 + 苔藓顶；底心归一 0.65m；≤500 面 |
+
+## 2. 程序化倒角母版（项目自有，Blender 5.3 Python 生成）
+
+| 母版 | 文件 | 来源 | 许可证 | 说明 |
+| --- | --- | --- | --- | --- |
+| 自行车 `bicycle` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（5 色车架材质变体共享网格） | 项目自有 | 倒角轮胎 Ø0.66m、轮毂/辐条、菱形管车架、弯把、坐垫、牙盘/脚踏、脚撑；≤1,800 面；由 `build_campus.py` 复现 |
+| 立式钢琴 `piano` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 1.54×0.62×1.32m 倒角箱体、52 白键+36 黑键、斜置谱架与乐谱、3 黄铜踏板、黄铜合页；≤5,000 面 |
+| 双臂现代路灯 `street_lamp_double` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（照片校准：现代深炭灰 #24282C 市政路灯） | 项目自有 | 4.9m 锥形灯杆、双臂弧臂、斜置 LED 灯头与自发光灯罩；≤700 面 |
+| 庭院矮柱灯 `street_lamp_bollard` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 0.72m 深炭灰圆柱矮柱灯 + 暖光百叶环；≤250 面 |
+
+> 照片校准结论：Poly Haven `street_lamp_01`/`02` 为维多利亚铸铁灯笼，与本校园现代路灯不符，故灯杆类全部采用上述程序化母版，未启用 `street_lamp_01`/`02`。
+
+## 3. 自定义覆盖件槽位（用户/本地提供 GLB，不随仓库分发）
+
+| 槽位 | 文件（投放路径） | 要求 | 许可证 |
+| --- | --- | --- | --- |
+| `confucius` | `assets/custom_models/confucius.glb` | 静态自包含 GLB，高度 2.65m，≤30,000 面 | 投放者须在 `data/custom-models.json` 的 `licenseRef` 登记可追溯授权 |
+| `deer` | `assets/custom_models/deer.glb` | 静态自包含 GLB，高度 1.25m，≤6,000 面 | 同上 |
+| `lion` | `assets/custom_models/lion.glb` | 静态自包含 GLB，高度 2.25m，≤10,000 面 | 同上 |
+| `rockery` | `assets/custom_models/rockery.glb` | 静态自包含 GLB，高度 3.64m，≤20,000 面 | 同上 |
+| `bicycle` | `assets/custom_models/bicycle.glb` | 静态自包含 GLB，高度 1.08m，≤1,800 面 | 同上 |
+| `piano` | `assets/custom_models/piano.glb` | 静态自包含 GLB，高度 1.32m，≤12,000 面 | 同上 |
+| `student_avatar` | `assets/custom_models/student_avatar.glb` | 自包含 GLB（可含骨架/动画 idle/walk/run/jump/sit），高度 1.72m，≤35,000 面，运行时不导入 Blender | 同上 |
+
+## 4. 现有 V1 资源（沿用）
+
+砖石/铺装/路面/草坪/树皮/岩石 PBR 贴图、晴空 HDRI 与程序化贴图/植物透贴的来源与许可见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。

@@ -6,6 +6,14 @@ import {
   StandardMaterial,
   TransformNode,
 } from "@babylonjs/core";
+import {
+  getAvatarSlotManifest,
+  loadCustomAvatar,
+  setActiveAvatarSource,
+  type AvatarSlotConfig,
+  type AvatarSource,
+  type CustomAvatarHandle,
+} from "./loadAvatar";
 
 export interface AvatarAnimState {
   speed: number;
@@ -31,9 +39,13 @@ function makeMat(scene: Scene, name: string, color: Color3, roughness = 0.72, al
  * Lightweight stylized student avatar dressed in Lushan Meixihu HS uniform:
  * royal-blue & white jacket/polo, navy tracksuit trousers with white side stripes,
  * white sneakers, and a slate-navy backpack for third-person exploration & flight.
+ *
+ * Optionally swaps to a user-supplied runtime GLB (custom_models/student_avatar.glb)
+ * on first third-person visibility while keeping the procedural character as fallback.
  */
 export class StudentAvatar {
   readonly root: TransformNode;
+  private readonly scene: Scene;
   private readonly bodyTilt: TransformNode;
   private readonly headGroup: TransformNode;
   private readonly leftArmPivot: TransformNode;
@@ -43,14 +55,26 @@ export class StudentAvatar {
   private readonly shadowDisc: Mesh;
   private readonly flightAura: Mesh;
   private readonly flightAuraMat: StandardMaterial;
+  private readonly customParent: TransformNode;
+  private customHandle: CustomAvatarHandle | null = null;
+  private customLoadStarted = false;
+  private customLoadToken = 0;
+  private visible = false;
+  private source: AvatarSource = "procedural";
+  private disposed = false;
   private walkPhase = 0;
   private elapsed = 0;
   private currentYaw = 0;
 
   constructor(scene: Scene) {
+    this.scene = scene;
     this.root = new TransformNode("PLAYER_AVATAR_ROOT", scene);
     this.bodyTilt = new TransformNode("PLAYER_AVATAR_TILT", scene);
     this.bodyTilt.parent = this.root;
+    this.customParent = new TransformNode("PLAYER_AVATAR_CUSTOM_PARENT", scene);
+    this.customParent.parent = this.root;
+    this.customParent.setEnabled(false);
+    setActiveAvatarSource("procedural");
 
     const skinMat = makeMat(scene, "AVATAR_SKIN", new Color3(0.95, 0.79, 0.68), 0.78);
     const hairMat = makeMat(scene, "AVATAR_HAIR", new Color3(0.10, 0.09, 0.11), 0.85);
@@ -256,8 +280,70 @@ export class StudentAvatar {
     this.root.setEnabled(false);
   }
 
+  getSource(): AvatarSource {
+    return this.source;
+  }
+
   setVisible(visible: boolean): void {
+    this.visible = visible;
     this.root.setEnabled(visible);
+    if (visible) this.ensureCustomAvatarLoaded();
+  }
+
+  private ensureCustomAvatarLoaded(): void {
+    if (this.disposed || this.customLoadStarted || this.customHandle) return;
+    const manifest = getAvatarSlotManifest();
+    if (!manifest.hasCustomAvatar) return;
+    this.customLoadStarted = true;
+    const token = ++this.customLoadToken;
+    void this.loadCustomAvatarAsync(manifest.avatarSlot, token);
+  }
+
+  private async loadCustomAvatarAsync(slot: AvatarSlotConfig, token: number): Promise<void> {
+    try {
+      const handle = await loadCustomAvatar(this.scene, { parent: this.customParent, slot });
+      if (this.disposed || token !== this.customLoadToken) {
+        handle.dispose();
+        return;
+      }
+      this.customHandle = handle;
+      this.source = "custom";
+      setActiveAvatarSource("custom");
+      // Hide the procedural body so 1P/3P switching can never show double avatars.
+      this.bodyTilt.setEnabled(false);
+      this.customParent.setEnabled(true);
+      handle.setEnabled(true);
+      // Re-check visibility after the async load completes.
+      this.root.setEnabled(this.visible);
+    } catch (err) {
+      if (this.disposed || token !== this.customLoadToken) return;
+      this.customHandle = null;
+      this.source = "procedural";
+      setActiveAvatarSource("procedural");
+      this.bodyTilt.setEnabled(true);
+      this.customParent.setEnabled(false);
+      if (typeof console !== "undefined") {
+        console.warn(
+          "[avatar] custom avatar unavailable, keeping procedural avatar:",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.customLoadToken++;
+    if (this.customHandle) {
+      this.customHandle.dispose();
+      this.customHandle = null;
+    }
+    if (this.source === "custom") {
+      this.source = "procedural";
+      setActiveAvatarSource("procedural");
+    }
+    this.root.dispose(false, true);
   }
 
   update(dt: number, x: number, y: number, z: number, groundY: number, state: AvatarAnimState): void {
@@ -283,6 +369,11 @@ export class StudentAvatar {
       const sc = 0.92 + p * 0.18;
       this.flightAura.scaling.set(sc, 1.0, sc);
       this.flightAuraMat.alpha = 0.25 + p * 0.30;
+    }
+
+    if (this.customHandle) {
+      this.customHandle.update(Math.min(Math.max(dt, 0), 0.1), state);
+      return;
     }
 
     if (state.flying) {

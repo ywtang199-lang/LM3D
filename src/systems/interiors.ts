@@ -1,17 +1,20 @@
 import {
   Color3,
+  Color4,
+  DirectionalLight,
   HemisphericLight,
   PointLight,
   Scene,
-  DirectionalLight,
-  AbstractMesh,
   Vector3,
+  type AbstractMesh,
 } from "@babylonjs/core";
 import interiorsJson from "../../data/interiors.json";
 import { blenderToBabylon, clampPitch, yawPitchFromDirection, type Vec3Tuple } from "../world/coords";
 import type { PlayableBounds } from "../world/layout";
-import type { FpsController } from "../player/fpsController";
+import type { ControlMode, FpsController } from "../player/fpsController";
 import type { AtmosphereController } from "./atmosphere";
+import type { QualityLevel } from "./quality";
+import type { RoomHandle } from "../world/loadInterior";
 
 export interface InteriorDef {
   id: string;
@@ -35,13 +38,74 @@ export interface InteriorDef {
   };
 }
 
+export interface InteriorLoadState {
+  active: string | null;
+  pending: string | null;
+  epoch: number;
+  error: string | null;
+}
+
+export interface InteriorManagerHooks {
+  getQualityLevel?: () => QualityLevel;
+  onPendingChange?: (def: InteriorDef | null) => void;
+  onError?: (def: InteriorDef, message: string) => void;
+  onEnterCommitted?: (def: InteriorDef, handle: RoomHandle) => void;
+  onExitCommitted?: (def: InteriorDef) => void;
+  onProbesChanged?: (probes: AbstractMesh[]) => void;
+}
+
+export const EXTERIOR_MAX_FLIGHT_HEIGHT = 72.0;
+
 export const INTERIORS = interiorsJson.interiors as InteriorDef[];
+
+interface ExteriorEnvSnapshot {
+  fogMode: number;
+  sunEnabled: boolean;
+  skyEnabled: boolean;
+  hemiIntensity: number;
+  hemiDiffuse: Color3;
+  hemiGround: Color3;
+  hemiSpecular: Color3;
+  clearColor: Color4;
+  environmentIntensity: number;
+  bloomWeight: number | null;
+}
+
+interface PoseSnapshot {
+  mode: ControlMode;
+  feet: Vector3;
+  yaw: number;
+  pitch: number;
+  freeEye: Vector3;
+}
+
+function boundsFromDef(def: InteriorDef): PlayableBounds {
+  const a = blenderToBabylon([def.bounds.minX, def.bounds.minY, 0]);
+  const b = blenderToBabylon([def.bounds.maxX, def.bounds.maxY, 0]);
+  return {
+    minX: Math.min(a.x, b.x),
+    maxX: Math.max(a.x, b.x),
+    minZ: Math.min(a.z, b.z),
+    maxZ: Math.max(a.z, b.z),
+  };
+}
 
 export class InteriorManager {
   private active: InteriorDef | null = null;
+  private activeHandle: RoomHandle | null = null;
   private nearby: InteriorDef | null = null;
+  private pending: InteriorDef | null = null;
+  private pendingPromise: Promise<boolean> | null = null;
+  private pendingEpoch = 0;
+  private epoch = 0;
+  private error: string | null = null;
+  private exteriorProbeMeshes: AbstractMesh[] = [];
+  private currentBounds: PlayableBounds;
+  private currentMaxFlight = EXTERIOR_MAX_FLIGHT_HEIGHT;
+  private exteriorEnv: ExteriorEnvSnapshot | null = null;
+  private readonly initialFogMode: number;
   private readonly roomLights: PointLight[];
-  private savedFogMode = Scene.FOGMODE_LINEAR;
+  private readonly hooks: InteriorManagerHooks;
 
   constructor(
     private readonly scene: Scene,
@@ -52,8 +116,11 @@ export class InteriorManager {
     private readonly controller: FpsController,
     private readonly atmosphere: AtmosphereController,
     private readonly defaultPipeline: { bloomWeight: number } | null = null,
+    hooks: InteriorManagerHooks = {},
   ) {
-    this.savedFogMode = scene.fogMode;
+    this.hooks = hooks;
+    this.initialFogMode = scene.fogMode;
+    this.currentBounds = exteriorBounds;
     this.roomLights = [0, 1].map((idx) => {
       const pl = new PointLight(`INTERIOR_POINT_${idx}`, new Vector3(0, 5, 0), scene);
       pl.setEnabled(false);
@@ -68,6 +135,10 @@ export class InteriorManager {
     return this.active;
   }
 
+  getActiveHandle(): RoomHandle | null {
+    return this.activeHandle;
+  }
+
   getNearby(): InteriorDef | null {
     return this.nearby;
   }
@@ -76,16 +147,152 @@ export class InteriorManager {
     return INTERIORS.find((item) => item.id === id) ?? null;
   }
 
+  getInteriorLoadState(): InteriorLoadState {
+    return {
+      active: this.active?.id ?? null,
+      pending: this.pending?.id ?? null,
+      epoch: this.epoch,
+      error: this.error,
+    };
+  }
+
+  setExteriorProbes(meshes: AbstractMesh[]): void {
+    this.exteriorProbeMeshes = [...meshes];
+    if (!this.active) {
+      this.controller.setProbeMeshes(this.exteriorProbeMeshes);
+      this.hooks.onProbesChanged?.(this.exteriorProbeMeshes);
+    }
+  }
+
+  /**
+   * Cancel any in-flight interior load (exit, teleport, respawn, viewpoint change).
+   * Always bumps epoch, even when no room is active, so stale loads are discarded.
+   */
+  cancelPending(): void {
+    const hadPending = this.pending !== null || this.pendingPromise !== null;
+    this.epoch++;
+    this.pending = null;
+    this.pendingPromise = null;
+    this.pendingEpoch = 0;
+    if (hadPending) {
+      this.error = null;
+      this.hooks.onPendingChange?.(null);
+    }
+  }
+
+  /**
+   * Synchronously accept an interior entry request.
+   * Returns true when accepted (or already active), false for an invalid id.
+   */
   enter(id: string): boolean {
     const def = this.getById(id);
     if (!def) return false;
-    if (!this.active) {
-      this.savedFogMode = this.scene.fogMode;
+    if (this.active?.id === id) {
+      if (this.pending && this.pending.id !== id) this.cancelPending();
+      return true;
     }
-    this.active = def;
-    this.nearby = null;
+    if (this.pending?.id === id && this.pendingPromise) return true;
+    void this.startEnter(def);
+    return true;
+  }
 
-    // Dedicated interior lighting & zero exterior sunlight/fog leakage!
+  /**
+   * Accept an interior entry request and resolve true only once the room has been
+   * validated, mounted and committed. Duplicate requests share the same Promise.
+   */
+  enterAsync(id: string): Promise<boolean> {
+    const def = this.getById(id);
+    if (!def) return Promise.resolve(false);
+    if (this.active?.id === id) {
+      if (this.pending && this.pending.id !== id) this.cancelPending();
+      return Promise.resolve(true);
+    }
+    if (this.pending?.id === id && this.pendingPromise) return this.pendingPromise;
+    return this.startEnter(def);
+  }
+
+  private startEnter(def: InteriorDef): Promise<boolean> {
+    this.epoch++;
+    const myEpoch = this.epoch;
+    this.pending = def;
+    this.pendingEpoch = myEpoch;
+    this.error = null;
+    this.hooks.onPendingChange?.(def);
+    const promise = this.loadAndCommit(def, myEpoch).finally(() => {
+      if (this.pendingEpoch === myEpoch && this.epoch === myEpoch) {
+        this.pending = null;
+        this.pendingPromise = null;
+        this.pendingEpoch = 0;
+      }
+    });
+    this.pendingPromise = promise;
+    return promise;
+  }
+
+  private isStale(id: string, myEpoch: number): boolean {
+    return this.epoch !== myEpoch || this.pendingEpoch !== myEpoch || this.pending?.id !== id;
+  }
+
+  private async loadAndCommit(def: InteriorDef, myEpoch: number): Promise<boolean> {
+    let handle: RoomHandle | null = null;
+    try {
+      // Dynamic import keeps the interior loader (and all interior-only code) out of the entry chunk.
+      const { loadInterior } = await import("../world/loadInterior");
+      if (this.isStale(def.id, myEpoch)) return false;
+      const quality = this.hooks.getQualityLevel?.() ?? "high";
+      handle = await loadInterior(this.scene, def.id, quality);
+      if (this.isStale(def.id, myEpoch)) {
+        this.safeDispose(handle);
+        return false;
+      }
+      this.commitEnter(def, handle);
+      handle = null;
+      return true;
+    } catch (err) {
+      if (handle) this.safeDispose(handle);
+      if (this.isStale(def.id, myEpoch)) return false;
+      const message = err instanceof Error ? err.message : String(err);
+      this.error = message;
+      this.pending = null;
+      this.pendingPromise = null;
+      this.pendingEpoch = 0;
+      this.hooks.onPendingChange?.(null);
+      this.hooks.onError?.(def, message);
+      return false;
+    }
+  }
+
+  private captureEnv(): ExteriorEnvSnapshot {
+    return {
+      fogMode: this.scene.fogMode,
+      sunEnabled: this.sun.isEnabled(),
+      skyEnabled: this.skyMesh.isEnabled(),
+      hemiIntensity: this.hemi.intensity,
+      hemiDiffuse: this.hemi.diffuse.clone(),
+      hemiGround: this.hemi.groundColor.clone(),
+      hemiSpecular: this.hemi.specular.clone(),
+      clearColor: this.scene.clearColor.clone(),
+      environmentIntensity: this.scene.environmentIntensity,
+      bloomWeight: this.defaultPipeline ? this.defaultPipeline.bloomWeight : null,
+    };
+  }
+
+  private applyEnvSnapshot(snap: ExteriorEnvSnapshot): void {
+    this.scene.fogMode = snap.fogMode;
+    this.sun.setEnabled(snap.sunEnabled);
+    this.skyMesh.setEnabled(snap.skyEnabled);
+    this.hemi.intensity = snap.hemiIntensity;
+    this.hemi.diffuse.copyFrom(snap.hemiDiffuse);
+    this.hemi.groundColor.copyFrom(snap.hemiGround);
+    this.hemi.specular.copyFrom(snap.hemiSpecular);
+    this.scene.clearColor.copyFrom(snap.clearColor);
+    this.scene.environmentIntensity = snap.environmentIntensity;
+    if (this.defaultPipeline && snap.bloomWeight !== null) {
+      this.defaultPipeline.bloomWeight = snap.bloomWeight;
+    }
+  }
+
+  private applyInteriorLighting(def: InteriorDef): void {
     this.sun.setEnabled(false);
     this.skyMesh.setEnabled(false);
     this.scene.fogMode = Scene.FOGMODE_NONE;
@@ -110,43 +317,169 @@ export class InteriorManager {
       pl.range = cfg.range;
       pl.setEnabled(true);
     });
+  }
 
-    // Constrain FPS player cleanly to room interior walls
-    const a = blenderToBabylon([def.bounds.minX, def.bounds.minY, 0]);
-    const b = blenderToBabylon([def.bounds.maxX, def.bounds.maxY, 0]);
-    this.controller.setBounds({
-      minX: Math.min(a.x, b.x),
-      maxX: Math.max(a.x, b.x),
-      minZ: Math.min(a.z, b.z),
-      maxZ: Math.max(a.z, b.z),
-    });
+  private restoreExteriorEnvironment(): void {
+    if (this.exteriorEnv) {
+      this.applyEnvSnapshot(this.exteriorEnv);
+    } else {
+      this.sun.setEnabled(true);
+      this.skyMesh.setEnabled(true);
+      this.scene.fogMode = this.initialFogMode;
+      if (this.defaultPipeline) this.defaultPipeline.bloomWeight = 0.16;
+    }
+  }
 
+  private capturePose(): PoseSnapshot {
+    return {
+      mode: this.controller.getMode(),
+      feet: this.controller.getFeetBabylon().clone(),
+      yaw: this.controller.getYaw(),
+      pitch: this.controller.getPitch(),
+      freeEye: this.controller.camera.position.clone(),
+    };
+  }
+
+  private restorePose(pose: PoseSnapshot): void {
+    if (pose.mode === "free") {
+      this.controller.setFreeCamera(pose.freeEye, pose.yaw, pose.pitch);
+    } else {
+      this.controller.teleportFeet(pose.feet, pose.yaw, pose.pitch);
+    }
+  }
+
+  private teleportIntoRoom(def: InteriorDef): void {
     const enterFeet = blenderToBabylon(def.enterPos);
     const enterEye = new Vector3(enterFeet.x, enterFeet.y + this.controller.eyeHeight, enterFeet.z);
     const lookTarget = blenderToBabylon(def.enterLookAt);
     const { yaw, pitch } = yawPitchFromDirection(lookTarget.subtract(enterEye));
     this.controller.teleportFeet(enterFeet, yaw, clampPitch(pitch));
-    return true;
+  }
+
+  /**
+   * Single synchronous transaction: mount + enable the prebuilt room, atomically swap
+   * probes, apply room lighting/bounds/spawn, update HUD hooks, then dispose any
+   * previous room. Any exception restores the previous probes, pose and lighting.
+   */
+  private commitEnter(def: InteriorDef, handle: RoomHandle): void {
+    const prevDef = this.active;
+    const prevHandle = this.activeHandle;
+    const prevBounds = this.currentBounds;
+    const prevMaxFlight = this.currentMaxFlight;
+    const prevPose = this.capturePose();
+    const wasExterior = prevDef === null;
+    const prevEnv = this.captureEnv();
+    const roomBounds = boundsFromDef(def);
+    const roomMaxFlight = Math.max(2.2, def.roomSize[2] - 2.0);
+
+    try {
+      handle.activate();
+      if (wasExterior) {
+        this.exteriorEnv = prevEnv;
+      }
+      this.applyInteriorLighting(def);
+      this.controller.setMaxFlightHeight(roomMaxFlight);
+      this.controller.setBounds(roomBounds);
+      const roomProbes = handle.probes;
+      this.controller.setProbeMeshes(roomProbes);
+      this.hooks.onProbesChanged?.(roomProbes);
+      this.teleportIntoRoom(def);
+
+      this.active = def;
+      this.activeHandle = handle;
+      this.currentBounds = roomBounds;
+      this.currentMaxFlight = roomMaxFlight;
+      this.pending = null;
+      this.pendingPromise = null;
+      this.pendingEpoch = 0;
+      this.error = null;
+
+      this.hooks.onPendingChange?.(null);
+      this.hooks.onEnterCommitted?.(def, handle);
+    } catch (err) {
+      // Roll back to the previous state (exterior or previously active room).
+      if (wasExterior) this.exteriorEnv = null;
+      this.active = prevDef;
+      this.activeHandle = prevHandle;
+      this.currentBounds = prevBounds;
+      this.currentMaxFlight = prevMaxFlight;
+      this.pending = def;
+      this.pendingEpoch = this.epoch;
+
+      const rollbackProbes = prevHandle ? prevHandle.probes : this.exteriorProbeMeshes;
+      try {
+        this.controller.setProbeMeshes(rollbackProbes);
+        this.hooks.onProbesChanged?.(rollbackProbes);
+      } catch {
+        // ignore rollback probe failure
+      }
+      try {
+        this.roomLights.forEach((pl) => pl.setEnabled(false));
+        if (prevDef) this.applyInteriorLighting(prevDef);
+        else this.applyEnvSnapshot(prevEnv);
+      } catch {
+        // ignore rollback lighting failure
+      }
+      try {
+        this.controller.setBounds(prevBounds);
+        this.controller.setMaxFlightHeight(prevMaxFlight);
+        this.restorePose(prevPose);
+      } catch {
+        // ignore rollback pose failure
+      }
+      throw err;
+    }
+
+    // Switching A->B succeeded: dispose the previous room after the new one is live.
+    if (prevHandle && prevHandle !== handle) {
+      this.safeDispose(prevHandle);
+    }
+  }
+
+  private safeDispose(handle: RoomHandle): void {
+    try {
+      handle.dispose();
+    } catch (err) {
+      console.warn(
+        "[interiors] failed to dispose room handle:",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
   }
 
   exit(): boolean {
+    this.cancelPending();
     if (!this.active) return false;
     const prev = this.active;
-    this.active = null;
+    const prevHandle = this.activeHandle;
 
+    // 1) Restore exterior probes first so no stale room proxy stays registered.
+    this.controller.setProbeMeshes(this.exteriorProbeMeshes);
+    this.hooks.onProbesChanged?.(this.exteriorProbeMeshes);
+
+    // 2) Restore exterior lighting/atmosphere and bounds before teleporting back.
     this.roomLights.forEach((pl) => pl.setEnabled(false));
-    this.sun.setEnabled(true);
-    this.skyMesh.setEnabled(true);
-    this.scene.fogMode = this.savedFogMode || Scene.FOGMODE_LINEAR;
-    if (this.defaultPipeline) this.defaultPipeline.bloomWeight = 0.16;
+    this.restoreExteriorEnvironment();
     this.atmosphere.refresh();
-
+    this.controller.setMaxFlightHeight(EXTERIOR_MAX_FLIGHT_HEIGHT);
     this.controller.setBounds(this.exteriorBounds);
+    this.currentBounds = this.exteriorBounds;
+    this.currentMaxFlight = EXTERIOR_MAX_FLIGHT_HEIGHT;
+
     const retFeet = blenderToBabylon(prev.exteriorReturnPos);
     const retEye = new Vector3(retFeet.x, retFeet.y + this.controller.eyeHeight, retFeet.z);
     const lookTarget = blenderToBabylon(prev.exteriorReturnLookAt);
     const { yaw, pitch } = yawPitchFromDirection(lookTarget.subtract(retEye));
     this.controller.teleportFeet(retFeet, yaw, clampPitch(pitch));
+
+    this.active = null;
+    this.activeHandle = null;
+    this.error = null;
+    this.exteriorEnv = null;
+
+    if (prevHandle) this.safeDispose(prevHandle);
+    this.nearby = null;
+    this.hooks.onExitCommitted?.(prev);
     return true;
   }
 
@@ -183,6 +516,9 @@ export class InteriorManager {
   }
 
   getPromptText(): string | null {
+    if (this.pending) {
+      return `正在加载室内：${this.pending.label}…`;
+    }
     if (this.active) {
       return `当前位于：${this.active.building} · 按 E 返回室外`;
     }

@@ -77,8 +77,23 @@ export interface DebugApiDeps {
   setMood: (mode: MoodMode) => string;
   getMood: () => MoodMode;
   enterInterior: (id: string) => boolean;
+  enterInteriorAsync: (id: string) => Promise<boolean>;
   exitInterior: () => boolean;
   getActiveInterior: () => string | null;
+  getInteriorLoadState: () => {
+    active: string | null;
+    pending: string | null;
+    epoch: number;
+    error: string | null;
+  };
+  getAvatarSource?: () => "procedural" | "custom";
+  getInteriorStats?: () => {
+    activePackage: string | null;
+    collisionProxies: number;
+    groundProxies: number;
+    textures: number;
+    instances: number;
+  };
   teleportMinimap?: (x: number, y: number) => [number, number, number];
   getCheckinState?: () => { count: number; total: number; visited: string[] };
   resetCheckins?: () => void;
@@ -105,8 +120,15 @@ export interface CampusDebugApi {
   setMood(mode: MoodMode): string;
   getMood(): MoodMode;
   enterInterior(id: string): boolean;
+  enterInteriorAsync(id: string): Promise<boolean>;
   exitInterior(): boolean;
   getActiveInterior(): string | null;
+  getInteriorLoadState(): {
+    active: string | null;
+    pending: string | null;
+    epoch: number;
+    error: string | null;
+  };
   teleportMinimap(x: number, y: number): Vec3Tuple | null;
   getCheckinState(): { count: number; total: number; visited: string[] };
   resetCheckins(): void;
@@ -163,6 +185,9 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
     getStats(): Record<string, unknown> {
       const live = deps.getLiveCounters();
       const result = deps.getLoadResult();
+      const loadState = deps.getInteriorLoadState();
+      const interiorStats = deps.getInteriorStats?.() ?? null;
+      const roomStats = loadState.active && interiorStats ? interiorStats : null;
       const playerB = controller.getPlayerBlenderPos();
       const camB = controller.getCameraBlenderPos();
       const playerBab = blenderToBabylon(playerB);
@@ -195,7 +220,14 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
         minimapOpen: hud.isMinimapOpen(),
         errorCount: errors.getErrorCount(),
         totalMeshes: result?.meshes.length ?? 0,
-        collisionProxyCount: result?.collisionProxyCount ?? 0,
+        packageName: roomStats?.activePackage ?? result?.packageName ?? null,
+        collisionProxyCount:
+          (result?.collisionProxyCount ?? 0) + (roomStats?.collisionProxies ?? 0),
+        groundProxyCount: roomStats?.groundProxies ?? 0,
+        instanceCount: (result?.instanceCount ?? 0) + (roomStats?.instances ?? 0),
+        avatarSource: deps.getAvatarSource?.() ?? "procedural",
+        activeTextureCount:
+          (result?.textures.length ?? 0) + (roomStats?.textures ?? 0),
         meshCounts: result?.counts ?? null,
         spawnSource: result?.spawnSource ?? null,
         hardwareScalingLevel: engine.getHardwareScalingLevel(),
@@ -286,12 +318,25 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
       return deps.enterInterior(id);
     },
 
+    enterInteriorAsync(id: string): Promise<boolean> {
+      return deps.enterInteriorAsync(id);
+    },
+
     exitInterior(): boolean {
       return deps.exitInterior();
     },
 
     getActiveInterior(): string | null {
       return deps.getActiveInterior();
+    },
+
+    getInteriorLoadState(): {
+      active: string | null;
+      pending: string | null;
+      epoch: number;
+      error: string | null;
+    } {
+      return deps.getInteriorLoadState();
     },
 
     teleportMinimap(x: number, y: number): Vec3Tuple | null {

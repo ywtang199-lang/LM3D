@@ -1,9 +1,28 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 19 完成 — 航拍与后门实景纠偏、视频素材还原（教学楼屋顶花园、孔子像广场、`做豪迈的中国人` 与光荣榜、看台横幅、室外画展连廊、后门风雨连廊/人脸闸机/校名巨石）、3 个新可漫游室内（画室/教室/接待室）及 CSS/巨石书法字修复
+- **当前阶段**：V2 阶段一（第 1 步架构升级 + 第 2 步免费 CC0 精模/真树与自定义覆盖槽落地）完成
 - **更新时间**：2026-12-21
 
-## 第十九轮：航拍/后门实景与 4 段 2K 视频还原升级（Gemini Helium）
+## V2 阶段一：分包懒加载架构、自定义高精覆盖槽与 CC0 实例化资产替换（多模型协同）
+
+- **分工与规范落地**：
+  - **构思（CA Astra 6.3 medium）**：输出 [V2_UPGRADE_PLAN.md](file:///D:/lsmxh/docs/V2_UPGRADE_PLAN.md)，确立八包拆分、150 万展开面硬上限、`assets/custom_models/` 覆盖槽契约、Poly Haven CC0 缓存与实例化方案、RTX 5060 本地 Hunyuan3D 评估及阶段二/三接口预留。
+  - **实景锚定与看图精修（Gemini Hydrogen XHigh）**：输出 [V2_VISUAL_GROUNDING.md](file:///D:/lsmxh/docs/V2_VISUAL_GROUNDING.md)，随后在实机截图复检中定位并根治 `mesh.materials.clear()` 在 `bm.to_mesh()` 后清空多材质槽索引的底层问题，完成树冠体积化与接地、五槽多材质倒角单车、象牙白键与乐谱钢琴、教室桌椅正向校准与透明表镜挂钟、接待室奶油扶手椅与 `1.60 m` 发财树校准，并通过 5 张 Cycles 32-sample 去噪近景特写自审。
+  - **Workstream A 与 Playwright 验收（minimax ds high）**：更新 [AGENTS.md](file:///D:/lsmxh/AGENTS.md) V2 规范，重构 Vite 标准分包（`babylon-core` / `babylon-loaders` / 入口 + 动态 `loadInterior` 懒加载分块）、白名单复制与 [verify_dist.mjs](file:///D:/lsmxh/scripts/verify_dist.mjs)，实现室内异步事务（epoch 去重/取消/失败回滚/A→B 切换/零纹理探针泄漏）、`student_avatar.glb` 运行时自定义头像异步槽与 [verify_v2.py](file:///D:/lsmxh/tests/verify_v2.py) 全量验收。
+  - **Workstream B（cc ds）**：落地 [fetch_cc0.py](file:///D:/lsmxh/blender/scripts/fetch_cc0.py) 拉取并 SHA-256 锁定 28 件 Poly Haven CC0 1k 资产（缓存至 `.cache/campus/`，登记于 [V2_ASSET_LICENSES.md](file:///D:/lsmxh/docs/V2_ASSET_LICENSES.md)）、[custom-models.json](file:///D:/lsmxh/data/custom-models.json) 7 槽位配置（`confucius` / `deer` / `lion` / `rockery` / `bicycle` / `piano` / `student_avatar`）与 [README.md](file:///D:/lsmxh/assets/custom_models/README.md) 投放指引、[prop_masters.py](file:///D:/lsmxh/blender/generators/prop_masters.py) 倒角母件、[asset_library.py](file:///D:/lsmxh/blender/generators/asset_library.py) 混成树/实例化/覆盖槽引擎、八包原子导出与 [verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py)。
+- **实测验收数据（Blender 5.3.0 + Vite 6.4.6 + Chromium 149.0.7827.55）**：
+  - **八包体积与展开面**（`verify_exports.py` PASS）：`campus_exterior.glb` **15.95 MiB**（459,343 展开面，68 个 `EXT_mesh_gpu_instancing` 批次 / 214 实例 + 32 共享网格）；7 个懒加载室内 GLB：`auditorium` 0.95 MiB、`office` 0.49 MiB、`classroom` 0.38 MiB、`dorm` 0.33 MiB、`canteen` 0.28 MiB、`art_studio` 0.23 MiB、`gym` 0.18 MiB；八包合计 **18.78 MiB**，总展开面 **516,136 / 1,500,000**（全部远低于硬上限）。
+  - **标准分包构建**（`npm run typecheck && npm run build && npm run verify:dist` PASS）：`dist/` 总计 **25.67 MiB**；入口 `147.3 KiB`，`babylon-core` `4.91 MiB`，`babylon-loaders` `208.3 KiB`，动态室内模块 `loadInterior` `3.9 KiB`（未进入入口静态闭包）。
+  - **Playwright 全量验收**（`tests/verify_v2.py` 100% PASS，报告 [verify_v2_report.json](file:///D:/lsmxh/screenshots/verify_v2_report.json)）：
+    - 冷启动（`/` 与 `/campus/` 子路径）：首屏仅请求 `models/campus_exterior.glb`（7 次同源请求，0 室内/头像/外域请求），`instanceCount=1226`、`collisionProxyCount=199`、`activeTextureCount=138`、`avatarSource="procedural"`；
+    - 7 个室内全部按需单包懒加载且 `grounded=true`；3 轮连续进出 `classroom` 计数完全归零（`collisionProxyCount=199`、`groundProxyCount: 1→0`、`activeTextureCount: 160→138`，`leakFree=true`）；
+    - A4 竞态（延迟 `canteen` 被 `gym` 覆盖丢弃）、取消（加载 `dorm` 时退出/切视角）、404 失败与重试（`office`）全通过；
+    - 正常路径错误：`consoleErrors=[]`、`pageErrors=[]`、`debugErrorCount=0`、`failedRequests=[]`、`badResponses=[]`。（无头 Chromium 为 SwiftShader 软件渲染，2–7 FPS，本地 RTX 5060 实机帧率未在本轮实测。）
+- **本机 RTX 5060 本地 Hunyuan3D 评估结论**：
+  - 实测配置：`NVIDIA GeForce RTX 5060 Laptop GPU`（8,151 MiB 显存，桌面开启时剩余 ~3,955 MiB），驱动 `616.56`，`Python 3.13.6` + `PyTorch 2.13.0+cu130`（CUDA 13.0），D 盘剩 `40.8 GB` / C 盘剩 `66.0 GB`。
+  - 完整 `Hunyuan3D-2`（形状+纹理 12–16 GB 显存）在 8 GB 显存上会 OOM 且 Python 3.13 编译 `custom_rasterizer` 摩擦高；仅 `Hunyuan3D-2mini-Turbo` 仅形状（~5–6 GB，需清桌面腾显存 + 独立 Python 3.10/3.11 环境）具备可选试点价值；推荐优先用混元 3D Studio / HF Spaces / Tripo / VRoid 导出标准 GLB 直接投放入 `assets/custom_models/`。
+
+## 第十九轮：航拍/后门实景与 4 段 2K 视频还原升级（提交 `196a2d7`）
 
 - **素材提取与贴图**：
   - 从 `raw/` 新增 4 段 2K 微信视频（只读不改）提取 68 帧关键帧及 6 张总览拼图至 `references/video_frames/`（gitignored）；

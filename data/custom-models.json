@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "slots": {
+    "confucius": {
+      "scope": "exterior",
+      "anchor": "confucius",
+      "heightM": 2.65,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "DECOR",
+      "collision": "existing",
+      "fallback": "legacy",
+      "maxTris": 30000,
+      "licenseRef": null
+    },
+    "deer": {
+      "scope": "exterior",
+      "anchor": "deer",
+      "heightM": 1.25,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "INST",
+      "collision": "none",
+      "fallback": "legacy",
+      "maxTris": 6000,
+      "licenseRef": null
+    },
+    "lion": {
+      "scope": "gym",
+      "anchor": "lion",
+      "heightM": 2.25,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "INST",
+      "collision": "none",
+      "fallback": "legacy",
+      "maxTris": 10000,
+      "licenseRef": null
+    },
+    "rockery": {
+      "scope": "exterior",
+      "anchor": "rockery",
+      "heightM": 3.64,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "DECOR",
+      "collision": "none",
+      "fallback": "legacy",
+      "maxTris": 20000,
+      "licenseRef": null
+    },
+    "bicycle": {
+      "scope": "exterior",
+      "anchor": "bicycle",
+      "heightM": 1.08,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "INST",
+      "collision": "none",
+      "fallback": "master",
+      "maxTris": 1800,
+      "licenseRef": null
+    },
+    "piano": {
+      "scope": "auditorium",
+      "anchor": "piano",
+      "heightM": 1.32,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "DECOR",
+      "collision": "none",
+      "fallback": "master",
+      "maxTris": 12000,
+      "licenseRef": null
+    },
+    "student_avatar": {
+      "scope": "runtime",
+      "anchor": "student_avatar",
+      "heightM": 1.72,
+      "forward": "-Y",
+      "yawDeg": 0.0,
+      "tag": "AVATAR",
+      "collision": "none",
+      "fallback": "procedural",
+      "maxTris": 35000,
+      "licenseRef": null
+    }
+  }
+}

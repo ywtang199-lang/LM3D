@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "长沙市麓山梅溪湖实验中学 3D 校园探索 MVP — Vite + TypeScript + Babylon.js",
+  "description": "长沙市麓山梅溪湖实验中学 V2 高细节 3D 校园探索 — Vite + TypeScript + Babylon.js（拆包部署 + 按需室内 GLB）",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && node scripts/build_single_html.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:dist": "node scripts/verify_dist.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.3",

@@ -4,10 +4,11 @@ from __future__ import annotations
 import math
 from typing import Any
 import bpy
-from .common import MeshBuilder
+from .common import MeshBuilder, get_or_create_collection
+from .asset_library import AssetLibrary
 
 
-def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """艺术馆·报告厅 (1F-2F double-height auditorium) matching ff3fddef & f3c4d9af."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -49,18 +50,30 @@ def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], 
         mb_d.add_textured_panel_y(cx_c - 1.75, cx_c + 1.75, st_y1 - 0.85, st_z, st_z + 7.2, mats["int_stage_curtain"], facing="-Y")
         mb_d.add_box((cx_c, st_y0 + 1.4, st_z + 3.6), (3.4, 0.25, 7.2), mats["int_stage_curtain"], 3.0)
     mb_d.add_box((ox, st_y0 + 1.35, st_z + 7.05), (w - 0.4, 0.32, 1.05), mats["int_stage_curtain"], 3.5)
-    # Detailed upright black piano + bench on left side of stage + 3-tier choir risers
+    # Detailed upright black piano + bench on left side of stage + 3-tier choir risers.
+    # V2: beveled piano master (52 white + 36 ebony keys, score desk, 3 brass pedals) or
+    # custom override slot `piano` at (ox-5.2, st_y0+2.2, st_z), keyboard facing -Y (south).
     px, py = ox - 5.2, st_y0 + 2.2
-    mb_d.add_box((px, py, st_z + 0.64), (1.58, 0.58, 1.28), mats["metal_dark"], 1.5)
-    mb_d.add_box((px, py - 0.32, st_z + 0.94), (1.54, 0.08, 0.56), mats["couplet_black"], 1.2)
-    # Glossy white/black keyboard bed + brass foot pedals + angled sheet-music stand
-    mb_d.add_box((px, py - 0.38, st_z + 0.72), (1.50, 0.28, 0.09), mats["metal_dark"], 1.0)
-    mb_d.add_box((px, py - 0.40, st_z + 0.765), (1.38, 0.22, 0.03), mats["metal_white"], 1.0)
-    for kb_x in (-0.54, -0.34, -0.08, 0.12, 0.36, 0.54):
-        mb_d.add_box((px + kb_x, py - 0.35, st_z + 0.785), (0.09, 0.10, 0.025), mats["couplet_black"], 1.0)
-    mb_d.add_box((px, py - 0.28, st_z + 1.12), (0.68, 0.04, 0.26), mats["metal_white"], 1.0, rot_x=-0.22)
-    for pd_x in (-0.12, 0.0, 0.12):
-        mb_d.add_box((px + pd_x, py - 0.30, st_z + 0.07), (0.04, 0.12, 0.04), mats["int_brass"], 1.0)
+    piano_placed = None
+    if asset_lib is not None:
+        if asset_lib.has_valid_custom_slot("piano"):
+            piano_placed = asset_lib.place_custom_slot("piano", (px, py, st_z), 0.0, 1.0, col)
+        if piano_placed is None:
+            piano_placed = asset_lib.place_prop(
+                "piano", (px, py, st_z), col, yaw=0.0, tag="DECOR", group=False, name="DECOR_PIANO_STAGE"
+            )
+    if piano_placed is None:
+        mb_d.add_box((px, py, st_z + 0.64), (1.58, 0.58, 1.28), mats["metal_dark"], 1.5)
+        mb_d.add_box((px, py - 0.32, st_z + 0.94), (1.54, 0.08, 0.56), mats["couplet_black"], 1.2)
+        # Glossy white/black keyboard bed + brass foot pedals + angled sheet-music stand
+        mb_d.add_box((px, py - 0.38, st_z + 0.72), (1.50, 0.28, 0.09), mats["metal_dark"], 1.0)
+        mb_d.add_box((px, py - 0.40, st_z + 0.765), (1.38, 0.22, 0.03), mats["metal_white"], 1.0)
+        for kb_x in (-0.54, -0.34, -0.08, 0.12, 0.36, 0.54):
+            mb_d.add_box((px + kb_x, py - 0.35, st_z + 0.785), (0.09, 0.10, 0.025), mats["couplet_black"], 1.0)
+        mb_d.add_box((px, py - 0.28, st_z + 1.12), (0.68, 0.04, 0.26), mats["metal_white"], 1.0, rot_x=-0.22)
+        for pd_x in (-0.12, 0.0, 0.12):
+            mb_d.add_box((px + pd_x, py - 0.30, st_z + 0.07), (0.04, 0.12, 0.04), mats["int_brass"], 1.0)
+    # Piano bench preserved at (px, py-0.80, st_z+0.44)
     mb_d.add_box((px, py - 0.80, st_z + 0.44), (0.88, 0.38, 0.07), mats["metal_dark"], 1.0)
     for bl_x in (-0.36, 0.36):
         mb_d.add_box((px + bl_x, py - 0.80, st_z + 0.22), (0.06, 0.30, 0.42), mats["metal_dark"], 1.0)
@@ -124,7 +137,7 @@ def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], 
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_canteen(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_canteen(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """体育馆·食堂 一楼学生餐厅 matching 08eecefe."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -195,7 +208,7 @@ def _build_canteen(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """体育馆·食堂 二楼室内体育馆 matching d3dc41d6 & 0c0f8c6a."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -239,8 +252,15 @@ def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bp
         bx_c = ox + side_b * 8.2
         for tier in range(4):
             mb_d.add_box((bx_c, oy + d * 0.5 - 2.1 + tier * 0.52, oz + 0.24 + tier * 0.36), (8.4, 0.48, 0.48), mats["bleacher_blue"], 2.5)
-    # Two colorful lion-dance mascot stands with flared pleated skirts, white ruff & gold eyes nodding to 0c0f8c6a!
+    # Two southern lion-dance mascots flanking the north bleachers: custom override slot `lion`
+    # (2 linked instances at (ox±4.4, oy+d/2-2.8, oz) facing -Y); legacy mascots remain as fallback.
     for lx_m, lmat in [(ox - 4.4, mats["int_velvet_red"]), (ox + 4.4, mats["bleacher_blue"])]:
+        lion_pos = (lx_m, oy + d * 0.5 - 2.8, oz)
+        lion_placed = None
+        if asset_lib is not None:
+            lion_placed = asset_lib.place_custom_slot("lion", lion_pos, 0.0, 1.0, col)
+        if lion_placed is not None:
+            continue
         mb_d.add_cylinder((lx_m, oy + d * 0.5 - 2.8, oz + 0.72), 0.48, 0.28, 1.38, 10, lmat)
         mb_d.add_cylinder((lx_m, oy + d * 0.5 - 2.8, oz + 0.12), 0.50, 0.48, 0.22, 10, mats["blossom_gold"])
         mb_d.add_icosphere((lx_m, oy + d * 0.5 - 2.8, oz + 1.62), (0.46, 0.46, 0.42), 1, lmat, smooth=True)
@@ -273,7 +293,7 @@ def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bp
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """寝室楼 (B1) 标准四人间内饰 matching 2914de86."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -362,7 +382,7 @@ def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: b
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_art_studio(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_art_studio(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """艺术馆·报告厅 2F 美术画室 matching v3_013128_12.jpg."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -396,16 +416,22 @@ def _build_art_studio(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], 
             # Angled tall wooden easel frame
             mb_d.add_box((ex, ey + 0.16, oz + 1.16), (0.72, 0.08, 0.86), mats["int_pine_wood"], 1.4, rot_x=-0.18)
             mb_d.add_textured_panel_y(ex - 0.30, ex + 0.30, ey + 0.10, oz + 0.82, oz + 1.44, pm, facing="-Y")
-            # Square student wooden stool right behind/beside easel
-            mb_d.add_box((ex, ey - 0.62, oz + 0.44), (0.34, 0.34, 0.05), mats["int_pine_wood"], 1.0)
-            for lx in (-0.12, 0.12):
-                for ly in (-0.12, 0.12):
-                    mb_d.add_box((ex + lx, ey - 0.62 + ly, oz + 0.22), (0.04, 0.04, 0.44), mats["int_pine_wood"], 1.0)
+            # Student wooden stool behind/beside easel → instanced CC0 wooden_stool_01 (honey pine)
+            stool = None
+            if asset_lib is not None:
+                stool = asset_lib.place_cc0(
+                    "wooden_stool_01", (ex, ey - 0.62, oz), col, variant="honey_pine", yaw=0.0, scale=1.0, tag="INST"
+                )
+            if stool is None:
+                mb_d.add_box((ex, ey - 0.62, oz + 0.44), (0.34, 0.34, 0.05), mats["int_pine_wood"], 1.0)
+                for lx in (-0.12, 0.12):
+                    for ly in (-0.12, 0.12):
+                        mb_d.add_box((ex + lx, ey - 0.62 + ly, oz + 0.22), (0.04, 0.04, 0.44), mats["int_pine_wood"], 1.0)
 
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_classroom(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_classroom(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """麓学楼 2F 标准教室 matching v4_013350_05.jpg & 06.jpg."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -428,7 +454,16 @@ def _build_classroom(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], c
     # Front wall (+Y): dual green chalkboards + center glowing Seewo smartboard + "学会生存 ★ 学会关心" banner + clock + podium!
     mb_d.add_textured_panel_y(ox - 2.9, ox + 2.9, oy + d * 0.5 - 0.06, oz + 1.05, oz + 2.48, mats["classroom_smartboard"], facing="-Y")
     mb_d.add_textured_panel_y(ox - 2.4, ox + 2.4, oy + d * 0.5 - 0.05, oz + 2.66, oz + 3.28, mats["classroom_motto_banner"], facing="-Y")
-    mb_d.add_cylinder((ox + 3.45, oy + d * 0.5 - 0.06, oz + 2.55), 0.22, 0.22, 0.06, 14, mats["metal_white"], rot_x=math.pi * 0.5)
+    # Wall clock right of smartboard → instanced CC0 wall_clock (0.42 m, bottom-center pivot),
+    # facing -Y cleanly into the room and seated proud of the +Y wall (oy + d*0.5 = 265.40).
+    clock_obj = None
+    if asset_lib is not None:
+        clock_obj = asset_lib.place_cc0(
+            "wall_clock", (ox + 3.45, oy + d * 0.5 - 0.06, oz + 2.55 - 0.21), col,
+            yaw=0.0, scale=1.0, tag="DECOR",
+        )
+    if clock_obj is None:
+        mb_d.add_cylinder((ox + 3.45, oy + d * 0.5 - 0.06, oz + 2.55), 0.22, 0.22, 0.06, 14, mats["metal_white"], rot_x=math.pi * 0.5)
     # Teacher podium desk & raised step
     mb_d.add_box((ox, oy + d * 0.5 - 1.15, oz + 0.09), (3.8, 1.3, 0.18), mats["stone_light"], 2.0)
     mb_d.add_box((ox - 1.1, oy + d * 0.5 - 1.12, oz + 0.60), (1.15, 0.58, 0.88), mats["int_pine_wood"], 1.5)
@@ -440,26 +475,47 @@ def _build_classroom(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], c
         mb_d.add_box((ox - w * 0.5 + 0.05, oy + wy, oz + 2.0), (0.06, 2.15, 1.95), mats["int_daylight_win"], 2.0)
         for cp in (-0.98, 0.98):
             mb_d.add_cylinder((ox - w * 0.5 + 0.16, oy + wy + cp, oz + 2.02), 0.11, 0.10, 2.35, 8, mats["int_curtain_navy"])
-    # 5 rows × 4 sky-blue student desks & chairs with stacked books!
+    # 5 rows × 4 sky-blue student desks & chairs with stacked books (instanced CC0 masters):
+    # SchoolDesk_01 `sky_blue_desk` (yaw=pi puts open book cubby toward student -Y),
+    # SchoolChair_01 `sky_blue_chair` (yaw=pi faces +Y chalkboard; ry-0.38 gives ~0.10 m seat tuck),
+    # book_encyclopedia_set_01.
     for r in range(5):
         ry = oy + 2.2 - r * 1.48
-        for c_i in (-2.45, -1.15, 1.15, 2.45):
+        for ci_i, c_i in enumerate((-2.45, -1.15, 1.15, 2.45)):
             dx = ox + c_i
-            mb_d.add_box((dx, ry, oz + 0.72), (0.72, 0.48, 0.05), mats["desk_blue"], 1.2)
-            mb_d.add_box((dx, ry, oz + 0.58), (0.64, 0.40, 0.18), mats["metal_white"], 1.0)
-            for lx in (-0.30, 0.30):
-                mb_d.add_box((dx + lx, ry, oz + 0.36), (0.04, 0.40, 0.70), mats["int_steel"], 1.0)
-            # Neat book stack corner on desk
-            mb_d.add_box((dx + 0.18, ry + 0.08, oz + 0.80), (0.24, 0.18, 0.12), mats["metal_white"] if (r + int(c_i)) % 2 == 0 else mats["stone_warm"], 1.0)
-            # Chair seat + blue backrest
-            mb_d.add_box((dx, ry - 0.46, oz + 0.43), (0.42, 0.38, 0.05), mats["desk_blue"], 1.0)
-            mb_d.add_box((dx, ry - 0.64, oz + 0.68), (0.42, 0.05, 0.32), mats["desk_blue"], 1.0)
-            mb_d.add_box((dx, ry - 0.46, oz + 0.21), (0.36, 0.34, 0.42), mats["int_steel"], 1.0)
+            desk_obj = None
+            chair_obj = None
+            if asset_lib is not None:
+                desk_obj = asset_lib.place_cc0(
+                    "SchoolDesk_01", (dx, ry, oz), col, variant="sky_blue_desk", yaw=math.pi, scale=1.0, tag="INST"
+                )
+                chair_obj = asset_lib.place_cc0(
+                    "SchoolChair_01", (dx, ry - 0.38, oz), col, variant="sky_blue_chair", yaw=math.pi, scale=1.0, tag="INST"
+                )
+            if desk_obj is None:
+                mb_d.add_box((dx, ry, oz + 0.72), (0.72, 0.48, 0.05), mats["desk_blue"], 1.2)
+                mb_d.add_box((dx, ry, oz + 0.58), (0.64, 0.40, 0.18), mats["metal_white"], 1.0)
+                for lx in (-0.30, 0.30):
+                    mb_d.add_box((dx + lx, ry, oz + 0.36), (0.04, 0.40, 0.70), mats["int_steel"], 1.0)
+            if chair_obj is None:
+                mb_d.add_box((dx, ry - 0.46, oz + 0.43), (0.42, 0.38, 0.05), mats["desk_blue"], 1.0)
+                mb_d.add_box((dx, ry - 0.64, oz + 0.68), (0.42, 0.05, 0.32), mats["desk_blue"], 1.0)
+                mb_d.add_box((dx, ry - 0.46, oz + 0.21), (0.36, 0.34, 0.42), mats["int_steel"], 1.0)
+            # Textbook stack corner on desk top (Z = 0.74 m, varied yaw ±10°)
+            book_obj = None
+            if asset_lib is not None:
+                book_yaw = 0.17 if (r + ci_i) % 2 == 0 else -0.17
+                book_obj = asset_lib.place_cc0(
+                    "book_encyclopedia_set_01", (dx + 0.18, ry + 0.08, oz + 0.74), col,
+                    yaw=book_yaw, scale=1.0, tag="INST",
+                )
+            if book_obj is None:
+                mb_d.add_box((dx + 0.18, ry + 0.08, oz + 0.80), (0.24, 0.18, 0.12), mats["metal_white"] if (r + int(c_i)) % 2 == 0 else mats["stone_warm"], 1.0)
 
     return [mb_g.build(), mb_d.build()]
 
 
-def _build_office(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list) -> list[bpy.types.Object]:
+def _build_office(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bpy.types.Collection, mat_list: list, asset_lib: AssetLibrary | None = None) -> list[bpy.types.Object]:
     """麓山楼 2F 行政接待室 matching v3_013128_07.jpg."""
     ox, oy, oz = cfg["origin"]
     w, d, h = cfg["roomSize"]
@@ -480,29 +536,66 @@ def _build_office(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col:
     mb_d.add_box((ox - w * 0.5 + 0.08, oy + 1.6, oz + 1.1), (0.08, 1.05, 2.18), mats["corridor_door_wood"], 1.5)
     mb_d.add_box((ox + w * 0.5 - 0.05, oy, oz + 1.9), (0.06, 3.6, 1.9), mats["int_daylight_win"], 2.0)
     mb_d.add_box((ox + w * 0.5 + 4.5, oy, oz + 1.5), (0.3, 10.0, 7.0), mats["brick_warm"], 3.5)
-    # Cream upholstered reception armchairs with walnut armrests, white lace headrests & side tea tables!
+    # Cream-ivory & walnut reception armchairs (instanced CC0 modern_arm_chair_01 `cream_walnut`)
     for sx in (-2.4, 0.0, 2.4):
         cx_s = ox + sx
         cy_s = oy + d * 0.5 - 1.15
-        mb_d.add_box((cx_s, cy_s, oz + 0.28), (1.12, 0.86, 0.42), mats["stone_light"], 1.6)
-        mb_d.add_box((cx_s, cy_s + 0.34, oz + 0.68), (1.10, 0.22, 0.62), mats["stone_light"], 1.5)
-        mb_d.add_box((cx_s, cy_s + 0.22, oz + 0.88), (0.76, 0.06, 0.24), mats["metal_white"], 1.0)
-        for ax in (-0.54, 0.54):
-            mb_d.add_box((cx_s + ax, cy_s, oz + 0.50), (0.14, 0.84, 0.46), mats["corridor_door_wood"], 1.2)
+        chair = None
+        if asset_lib is not None:
+            chair = asset_lib.place_cc0(
+                "modern_arm_chair_01", (cx_s, cy_s, oz), col, variant="cream_walnut", yaw=0.0, scale=1.0, tag="INST"
+            )
+        if chair is None:
+            mb_d.add_box((cx_s, cy_s, oz + 0.28), (1.12, 0.86, 0.42), mats["stone_light"], 1.6)
+            mb_d.add_box((cx_s, cy_s + 0.34, oz + 0.68), (1.10, 0.22, 0.62), mats["stone_light"], 1.5)
+            mb_d.add_box((cx_s, cy_s + 0.22, oz + 0.88), (0.76, 0.06, 0.24), mats["metal_white"], 1.0)
+            for ax in (-0.54, 0.54):
+                mb_d.add_box((cx_s + ax, cy_s, oz + 0.50), (0.14, 0.84, 0.46), mats["corridor_door_wood"], 1.2)
+    # Dark-walnut side tea tables with white porcelain tea sets on top (Z = 0.62 m)
     for tx_s in (-1.2, 1.2):
-        mb_d.add_box((ox + tx_s, oy + d * 0.5 - 1.15, oz + 0.32), (0.62, 0.62, 0.62), mats["corridor_door_wood"], 1.4)
-        mb_d.add_cylinder((ox + tx_s - 0.12, oy + d * 0.5 - 1.15, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
-        mb_d.add_cylinder((ox + tx_s + 0.14, oy + d * 0.5 - 1.10, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
-    # Central coffee table + potted green plant accent
-    mb_d.add_box((ox, oy - 0.75, oz + 0.28), (1.85, 0.88, 0.50), mats["corridor_door_wood"], 1.8)
-    mb_d.add_box((ox, oy - 0.75, oz + 0.55), (1.76, 0.80, 0.04), mats["glass_rail"], 1.5)
-    mb_d.add_cylinder((ox + 3.4, oy + 2.4, oz + 0.28), 0.24, 0.18, 0.54, 12, mats["stone_warm"])
-    for leaf_ox, leaf_oy, leaf_oz, leaf_s in [
-        (0.0, 0.0, 0.86, (0.28, 0.28, 0.30)),
-        (-0.18, 0.08, 0.72, (0.20, 0.18, 0.22)),
-        (0.18, -0.06, 0.74, (0.22, 0.20, 0.22)),
-    ]:
-        mb_d.add_icosphere((ox + 3.4 + leaf_ox, oy + 2.4 + leaf_oy, oz + leaf_oz), leaf_s, 2, mats["foliage_a"], smooth=True)
+        tx_w = ox + tx_s
+        ty_w = oy + d * 0.5 - 1.15
+        table = None
+        if asset_lib is not None:
+            table = asset_lib.place_cc0(
+                "chinese_tea_table", (tx_w, ty_w, oz), col, variant="dark_walnut", yaw=0.0, scale=1.0, tag="INST"
+            )
+            tea = asset_lib.place_cc0(
+                "tea_set_01", (tx_w, ty_w, oz + 0.62), col, variant="white_porcelain", yaw=0.4 if tx_s < 0 else -0.4, scale=1.0, tag="DECOR"
+            )
+            if tea is None:
+                mb_d.add_cylinder((tx_w - 0.12, ty_w, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+                mb_d.add_cylinder((tx_w + 0.14, ty_w + 0.05, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+        if table is None:
+            mb_d.add_box((tx_w, ty_w, oz + 0.32), (0.62, 0.62, 0.62), mats["corridor_door_wood"], 1.4)
+            mb_d.add_cylinder((tx_w - 0.12, ty_w, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+            mb_d.add_cylinder((tx_w + 0.14, ty_w + 0.05, oz + 0.69), 0.055, 0.045, 0.10, 8, mats["metal_white"])
+    # Central coffee table (long axis along X) + pachira money tree in NE corner
+    coffee = None
+    if asset_lib is not None:
+        coffee = asset_lib.place_cc0(
+            "modern_coffee_table_01", (ox, oy - 0.75, oz), col, variant="dark_walnut_glass", yaw=math.pi * 0.5, scale=1.0, tag="INST"
+        )
+    if coffee is None:
+        mb_d.add_box((ox, oy - 0.75, oz + 0.28), (1.85, 0.88, 0.50), mats["corridor_door_wood"], 1.8)
+        mb_d.add_box((ox, oy - 0.75, oz + 0.55), (1.76, 0.80, 0.04), mats["glass_rail"], 1.5)
+    pachira = None
+    if asset_lib is not None:
+        # Stately 1.60 m money tree seated inside a crisp off-white ceramic corner pot
+        # (pot centered under pachira_aquatica_01's braided trunk base at ox+3.32, oy+2.58)
+        mb_d.add_cylinder((ox + 3.32, oy + 2.58, oz + 0.17), 0.16, 0.22, 0.34, 14, mats["stone_light"])
+        mb_d.add_cylinder((ox + 3.32, oy + 2.58, oz + 0.33), 0.20, 0.20, 0.02, 14, mats["pebble_dark"])
+        pachira = asset_lib.place_cc0(
+            "pachira_aquatica_01", (ox + 3.4, oy + 2.4, oz), col, yaw=0.5, scale=1.60 / 1.32, tag="INST"
+        )
+    if pachira is None:
+        mb_d.add_cylinder((ox + 3.4, oy + 2.4, oz + 0.28), 0.24, 0.18, 0.54, 12, mats["stone_warm"])
+        for leaf_ox, leaf_oy, leaf_oz, leaf_s in [
+            (0.0, 0.0, 0.86, (0.28, 0.28, 0.30)),
+            (-0.18, 0.08, 0.72, (0.20, 0.18, 0.22)),
+            (0.18, -0.06, 0.74, (0.22, 0.20, 0.22)),
+        ]:
+            mb_d.add_icosphere((ox + 3.4 + leaf_ox, oy + 2.4 + leaf_oy, oz + leaf_oz), leaf_s, 2, mats["foliage_a"], smooth=True)
 
     return [mb_g.build(), mb_d.build()]
 
@@ -510,10 +603,14 @@ def _build_office(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col:
 def build_interiors(
     interiors_cfg: dict[str, Any],
     mats: dict[str, bpy.types.Material],
-    col: bpy.types.Collection,
+    col_int_root: bpy.types.Collection,
+    asset_lib: AssetLibrary | None = None,
 ) -> list[bpy.types.Object]:
+    """Build each of the 7 walkable interiors inside its own child collection ``Interior_<id>``."""
     mat_list = list(mats.values())
     objs: list[bpy.types.Object] = []
+    if asset_lib is None:
+        asset_lib = AssetLibrary(mats, get_or_create_collection("MASTERS_HIDDEN"))
     builders = {
         "auditorium": _build_auditorium,
         "canteen": _build_canteen,
@@ -526,5 +623,6 @@ def build_interiors(
     for cfg in interiors_cfg["interiors"]:
         fn = builders.get(cfg["id"])
         if fn:
-            objs.extend(fn(cfg, mats, col, mat_list))
+            room_col = get_or_create_collection(f"Interior_{cfg['id']}", parent=col_int_root)
+            objs.extend(fn(cfg, mats, room_col, mat_list, asset_lib))
     return objs

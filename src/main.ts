@@ -18,6 +18,7 @@ import { LivingWorldFx } from "./systems/livingWorld";
 import { CampusSoundscape } from "./systems/soundscape";
 import { FootballGame } from "./systems/football";
 import { InteriorManager } from "./systems/interiors";
+import { getActiveAvatarSource } from "./player/loadAvatar";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
 import {
@@ -91,14 +92,61 @@ const controller = new FpsController(scene, camera, canvas, {
 });
 controller.setPaused(true);
 
-const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere, defaultPipeline);
-const ambientFx = new AmbientCampusFx(scene);
-const livingWorld = new LivingWorldFx(scene);
-const soundscape = new CampusSoundscape();
-
 let hud: Hud | null = null;
 let groundProbeMeshes: import("@babylonjs/core").AbstractMesh[] = [];
 let shiftHeld = false;
+
+const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere, defaultPipeline, {
+  getQualityLevel: () => quality.getLevel(),
+  onPendingChange: (def) => {
+    if (!def) return;
+    hud?.showStatusToast(
+      "室内加载",
+      `正在加载室内：${def.label}…`,
+      "加载完成后自动进入 · 当前场景仍可操作",
+    );
+  },
+  onError: (def, message) => {
+    const detail = message.length > 120 ? `${message.slice(0, 117)}…` : message;
+    hud?.showStatusToast("室内加载失败", `${def.label} 加载失败，可按 E 或点击菜单重试`, detail);
+  },
+  onEnterCommitted: (def) => {
+    currentZone = def.building;
+    ambientFx.setInInterior(true);
+    livingWorld.setInInterior(true);
+    football.setInInterior(true);
+    checkins.setInInterior(true);
+    hud?.setMode("fps");
+    hud?.setActiveInterior(def.id);
+    hud?.setActiveViewpoint(null);
+    hud?.setZone(def.building);
+    hud?.updateMinimap(def.exteriorDoor[0], def.exteriorDoor[1], 0, false, true, getMinimapDots(), null);
+    hud?.setPortalPrompt(interiors.getPromptText());
+    setActiveViewpoint(null);
+    hud?.showStatusToast("室内漫游", `${def.label} · ${def.building}`, "按 E 或“返回室外”回到校园 · WASD 自由探索");
+  },
+  onExitCommitted: () => {
+    ambientFx.setInInterior(false);
+    livingWorld.setInInterior(false);
+    football.setInInterior(false);
+    checkins.setInInterior(false);
+    hud?.setMode("fps");
+    hud?.setActiveInterior(null);
+    hud?.setPortalPrompt(null);
+    const p = controller.getPlayerBlenderPos();
+    const zone = resolveCampusZone(p[0], p[1]);
+    if (zone !== currentZone) {
+      currentZone = zone;
+      hud?.setZone(zone);
+    }
+  },
+  onProbesChanged: (probes) => {
+    groundProbeMeshes = probes;
+  },
+});
+const ambientFx = new AmbientCampusFx(scene);
+const livingWorld = new LivingWorldFx(scene);
+const soundscape = new CampusSoundscape();
 
 const football = new FootballGame(scene, {
   onKick: (intensity) => {
@@ -153,6 +201,7 @@ function sampleGroundZBlender(bx: number, by: number): number {
 }
 
 function teleportFromMinimap(bx: number, by: number): [number, number, number] {
+  interiors.cancelPending();
   if (interiors.getActive()) exitInterior();
   const bab = blenderToBabylon([bx, by, 0]);
   const clampedX = Math.max(bounds.minX + 1.5, Math.min(bounds.maxX - 1.5, bab.x));
@@ -197,40 +246,21 @@ function setActiveViewpoint(id: string | null): void {
 }
 
 function enterInterior(id: string): boolean {
-  if (!interiors.enter(id)) return false;
-  ambientFx.setInInterior(true);
-  livingWorld.setInInterior(true);
-  football.setInInterior(true);
-  checkins.setInInterior(true);
-  const active = interiors.getActive();
-  hud?.setMode("fps");
-  hud?.setActiveInterior(id);
-  hud?.setActiveViewpoint(null);
-  if (active) {
-    controller.setMaxFlightHeight(Math.max(2.2, active.roomSize[2] - 2.0));
-    hud?.setZone(active.building);
-    hud?.updateMinimap(active.exteriorDoor[0], active.exteriorDoor[1], 0, false, true, getMinimapDots());
-  }
-  hud?.setPortalPrompt(interiors.getPromptText());
-  return true;
+  return interiors.enter(id);
+}
+
+function enterInteriorAsync(id: string): Promise<boolean> {
+  return interiors.enterAsync(id);
 }
 
 function exitInterior(): boolean {
-  if (!interiors.exit()) return false;
-  controller.setMaxFlightHeight(72.0);
-  ambientFx.setInInterior(false);
-  livingWorld.setInInterior(false);
-  football.setInInterior(false);
-  checkins.setInInterior(false);
-  hud?.setMode("fps");
-  hud?.setActiveInterior(null);
-  hud?.setPortalPrompt(null);
-  return true;
+  return interiors.exit();
 }
 
 function applyViewpointById(idOrIndex: string | number): boolean {
   const vp = resolveViewpoint(idOrIndex);
   if (!vp) return false;
+  interiors.cancelPending();
   if (interiors.getActive()) exitInterior();
   const setup = getViewpointSetup(vp);
   if (setup.free) {
@@ -258,6 +288,8 @@ function enterCampus(): void {
 }
 
 function respawnAtSpawn(): void {
+  interiors.cancelPending();
+  if (interiors.getActive()) exitInterior();
   const spawnNodePos = loadResult?.spawnPosition ?? null;
   const feet = spawnNodePos ? spawnNodePos.clone() : spawnDef.feetBabylon.clone();
   feet.y = Math.max(0, feet.y);
@@ -269,7 +301,7 @@ function respawnAtSpawn(): void {
 
 function formatLoadError(err: unknown): string {
   const detail = err instanceof Error ? err.message : String(err);
-  return `暂时无法加载校园模型 /models/campus.glb。请确认 assets/models/campus.glb 已由 Blender 流程生成，然后点击“重新加载”。（${detail}）`;
+  return `暂时无法加载校园模型 /models/campus_exterior.glb。请确认 assets/models/campus_exterior.glb 已由 V2 Blender 流程生成，然后点击“重新加载”。（${detail}）`;
 }
 
 let loading = false;
@@ -286,8 +318,7 @@ async function startLoad(): Promise<void> {
     });
     loadResult = result;
 
-    groundProbeMeshes = result.probeMeshes;
-    controller.setProbeMeshes(result.probeMeshes);
+    interiors.setExteriorProbes(result.probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
     atmosphere.bindWater(result.water);
     atmosphere.refresh();
@@ -535,7 +566,6 @@ window.addEventListener("keydown", (e) => {
       return;
     case "KeyR":
       if (!introVisible) {
-        if (interiors.getActive()) exitInterior();
         respawnAtSpawn();
       }
       return;
@@ -576,8 +606,30 @@ exposeDebugApi({
   setMood: (mode) => setMoodMode(mode, true),
   getMood: () => atmosphere.getMood(),
   enterInterior,
+  enterInteriorAsync,
   exitInterior,
   getActiveInterior: () => interiors.getActive()?.id ?? null,
+  getInteriorLoadState: () => interiors.getInteriorLoadState(),
+  getAvatarSource: () => getActiveAvatarSource(),
+  getInteriorStats: () => {
+    const handle = interiors.getActiveHandle();
+    if (!handle) {
+      return {
+        activePackage: null,
+        collisionProxies: 0,
+        groundProxies: 0,
+        textures: 0,
+        instances: 0,
+      };
+    }
+    return {
+      activePackage: handle.packageName,
+      collisionProxies: handle.collisionProxies.length,
+      groundProxies: handle.groundProxies.length,
+      textures: handle.textures.length,
+      instances: handle.instanceCount,
+    };
+  },
   teleportMinimap: teleportFromMinimap,
   getCheckinState: () => checkins.getProgress(),
   resetCheckins: () => {

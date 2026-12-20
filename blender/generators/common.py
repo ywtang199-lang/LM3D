@@ -524,3 +524,206 @@ def scene_triangle_count() -> int:
             for poly in obj.data.polygons:
                 total += max(0, len(poly.vertices) - 2)
     return total
+
+
+# ---------------------------------------------------------------------------
+# V2 shared-mesh instancing helpers (keep all existing MeshBuilder APIs intact)
+# ---------------------------------------------------------------------------
+
+def resolve_mesh(master_obj_or_mesh) -> bpy.types.Mesh:
+    """Accept either a master Object or a Mesh datablock and return the Mesh."""
+    if isinstance(master_obj_or_mesh, bpy.types.Mesh):
+        return master_obj_or_mesh
+    mesh = getattr(master_obj_or_mesh, "data", None)
+    if not isinstance(mesh, bpy.types.Mesh):
+        raise TypeError(f"place_instance expects an Object or Mesh, got {type(master_obj_or_mesh)!r}")
+    return mesh
+
+
+def place_instance(
+    name: str,
+    master_obj_or_mesh,
+    location: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    rotation_euler: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    scale=1.0,
+    collection: bpy.types.Collection | None = None,
+    parent: bpy.types.Object | None = None,
+    collection_fallback: bpy.types.Collection | None = None,
+) -> bpy.types.Object:
+    """Create a transform-only object sharing the master Mesh datablock.
+
+    Never copies mesh data, applies transforms, or duplicates materials: every
+    instance references the exact same ``bpy.types.Mesh`` so the glTF exporter
+    can reuse mesh/accessor data (and optionally emit EXT_mesh_gpu_instancing).
+    """
+    mesh = resolve_mesh(master_obj_or_mesh)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = Vector(location)
+    obj.rotation_mode = "XYZ"
+    obj.rotation_euler = tuple(float(a) for a in rotation_euler)
+    if isinstance(scale, (int, float)):
+        s = float(scale)
+        obj.scale = (s, s, s)
+    else:
+        obj.scale = (float(scale[0]), float(scale[1]), float(scale[2]))
+    col = collection or collection_fallback
+    if col is None and parent is not None:
+        col = parent.users_collection[0] if parent.users_collection else None
+    if col is None:
+        raise ValueError(f"place_instance({name!r}): no collection supplied")
+    col.objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def create_empty(
+    name: str,
+    collection: bpy.types.Collection,
+    location: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    rotation_euler: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    scale=1.0,
+    parent: bpy.types.Object | None = None,
+    empty_display: str = "PLAIN_AXES",
+    size: float = 0.4,
+) -> bpy.types.Object:
+    """Create a lightweight Empty (used for INST_* / DECOR_* group parents and SPAWN_MAIN)."""
+    obj = bpy.data.objects.new(name, None)
+    obj.empty_display_type = empty_display
+    obj.empty_display_size = size
+    obj.location = Vector(location)
+    obj.rotation_euler = tuple(float(a) for a in rotation_euler)
+    if isinstance(scale, (int, float)):
+        obj.scale = (float(scale),) * 3
+    else:
+        obj.scale = (float(scale[0]), float(scale[1]), float(scale[2]))
+    collection.objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def assign_materials_to_mesh(mesh: bpy.types.Mesh, materials: Sequence[bpy.types.Material]) -> None:
+    """Bind materials on mesh DATA (never on the object slot) for clean glTF reuse."""
+    mesh.materials.clear()
+    for m in materials:
+        if m is not None:
+            mesh.materials.append(m)
+
+
+def ensure_mesh_material(mesh: bpy.types.Mesh, mat: bpy.types.Material) -> int:
+    """Return the material slot index on ``mesh``, appending ``mat`` when absent."""
+    for i, existing in enumerate(mesh.materials):
+        if existing == mat:
+            return i
+    mesh.materials.append(mat)
+    return len(mesh.materials) - 1
+
+
+def mesh_triangle_count(mesh: bpy.types.Mesh) -> int:
+    return sum(max(0, len(p.vertices) - 2) for p in mesh.polygons)
+
+
+def mesh_bounds(mesh: bpy.types.Mesh) -> tuple[Vector, Vector]:
+    """Local-space AABB of a mesh's vertices."""
+    if not mesh.vertices:
+        return Vector((0.0, 0.0, 0.0)), Vector((0.0, 0.0, 0.0))
+    xs = [v.co.x for v in mesh.vertices]
+    ys = [v.co.y for v in mesh.vertices]
+    zs = [v.co.z for v in mesh.vertices]
+    return Vector((min(xs), min(ys), min(zs))), Vector((max(xs), max(ys), max(zs)))
+
+
+def object_world_bounds(obj: bpy.types.Object) -> tuple[Vector, Vector]:
+    """World-space AABB from a mesh object's evaluated vertices (matrix_world included)."""
+    mw = obj.matrix_world
+    mn = Vector((1e30, 1e30, 1e30))
+    mx = Vector((-1e30, -1e30, -1e30))
+    for v in obj.data.vertices:
+        w = mw @ v.co
+        for k in range(3):
+            if w[k] < mn[k]:
+                mn[k] = w[k]
+            if w[k] > mx[k]:
+                mx[k] = w[k]
+    return mn, mx
+
+
+def mesh_bottom_center_pivot(mesh: bpy.types.Mesh) -> Vector:
+    mn, mx = mesh_bounds(mesh)
+    return Vector(((mn.x + mx.x) * 0.5, (mn.y + mx.y) * 0.5, mn.z))
+
+
+def normalize_mesh_bottom_center(
+    mesh: bpy.types.Mesh,
+    target_height: float | None = None,
+    matrix: Matrix | None = None,
+    fix_negative_det: bool = True,
+) -> dict:
+    """Bake an optional transform + bottom-center pivot + uniform height scale into a mesh.
+
+    * ``matrix`` (if given) is applied to every vertex first (e.g. alignment rotation
+      or imported object world matrix).
+    * If the effective transform has negative determinant, face winding is reversed
+      and normals are recalculated (UVs preserved).
+    * ``p`` = ((xmin+xmax)/2, (ymin+ymax)/2, zmin); scale ``s = target_height / (zmax - zmin)``
+      (non-uniform squash is never performed; when ``target_height`` is None the pivot is
+      only translated to the origin).
+    Returns a stats dict with height/width/depth/scale/bounds.
+    """
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.verts.ensure_lookup_table()
+    if matrix is not None:
+        det = matrix.to_3x3().determinant()
+        bm.transform(matrix)
+        if fix_negative_det and det < 0.0:
+            bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    if not bm.verts:
+        bm.free()
+        return {"height": 0.0, "width": 0.0, "depth": 0.0, "scale": 1.0}
+
+    xs = [v.co.x for v in bm.verts]
+    ys = [v.co.y for v in bm.verts]
+    zs = [v.co.z for v in bm.verts]
+    xmin, xmax = min(xs), max(xs)
+    ymin, ymax = min(ys), max(ys)
+    zmin, zmax = min(zs), max(zs)
+    height = zmax - zmin
+    if target_height is not None:
+        if height < 1e-6:
+            # Degenerate flat mesh: use horizontal extent as fallback reference.
+            height = max(xmax - xmin, ymax - ymin, 1e-6)
+            s = float(target_height) / height
+        else:
+            s = float(target_height) / height
+    else:
+        s = 1.0
+    px = (xmin + xmax) * 0.5
+    py = (ymin + ymax) * 0.5
+    pz = zmin
+    for v in bm.verts:
+        co = v.co
+        v.co = Vector(((co.x - px) * s, (co.y - py) * s, (co.z - pz) * s))
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    return {
+        "height": height * s,
+        "source_height": height,
+        "width": (xmax - xmin) * s,
+        "depth": (ymax - ymin) * s,
+        "scale": s,
+    }
+
+
+def flip_mesh_faces(mesh: bpy.types.Mesh) -> None:
+    """Reverse face winding + recompute normals on an existing mesh (e.g. negative-det import)."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()

@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "assets": {
+    "tree_small_02": {
+      "enabled": true,
+      "family": "tree",
+      "resolution": "1k",
+      "heightM": 6.2,
+      "yawDeg": 0.0,
+      "maxTris": 2200,
+      "alpha": "leaf_mask",
+      "sha256": "11625cc610282cbd8337a5baff9c245470c1837de6e7a5d7228421b0fae8332e"
+    },
+    "jacaranda_tree": {
+      "enabled": true,
+      "family": "tree",
+      "resolution": "1k",
+      "heightM": 7.6,
+      "yawDeg": 0.0,
+      "maxTris": 2200,
+      "alpha": "leaf_mask",
+      "sha256": "3f40b2709d0f3dcda196afd5137168425082a6c87482a122ff7553da838df75e"
+    },
+    "island_tree_01": {
+      "enabled": true,
+      "family": "tree",
+      "resolution": "1k",
+      "heightM": 5.0,
+      "yawDeg": 0.0,
+      "maxTris": 2200,
+      "alpha": "leaf_mask",
+      "sha256": "d26ddea8d207ca96ea1b8ab204ba1d7ff2d2823eace17b93be72e91337f8a226"
+    },
+    "island_tree_02": {
+      "enabled": true,
+      "family": "tree",
+      "resolution": "1k",
+      "heightM": 5.0,
+      "yawDeg": 0.0,
+      "maxTris": 2200,
+      "alpha": "leaf_mask",
+      "sha256": "b09ecee47a631ed31a54048bda8ab8403b9f25853fa8ee3884c945000d33bc44"
+    },
+    "fir_tree_01": {
+      "enabled": true,
+      "family": "tree",
+      "resolution": "1k",
+      "heightM": 8.2,
+      "yawDeg": 0.0,
+      "maxTris": 2200,
+      "alpha": "leaf_mask",
+      "sha256": "9f81240a2003d491590ab1b26599d38ba961192e13b321b5715e8d4039626520"
+    },
+    "shrub_01": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 0.85,
+      "yawDeg": 0.0,
+      "maxTris": 350,
+      "alpha": "leaf_mask",
+      "sha256": "add6eb8dcac38604d1b1b2c8747cee079b291c1976f4f6e34a20f15539bc0d73"
+    },
+    "shrub_02": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 0.85,
+      "yawDeg": 0.0,
+      "maxTris": 350,
+      "alpha": "leaf_mask",
+      "sha256": "78492f3c24ccc0b33f8ee1b0b68385ac8df80b300ac494fe682dcb4cb2d4ce49"
+    },
+    "shrub_03": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 0.85,
+      "yawDeg": 0.0,
+      "maxTris": 350,
+      "alpha": "leaf_mask",
+      "sha256": "bf414c3eccaf88e4be201f44c50017972276aa77f61c256f1e4a213a0fffb508"
+    },
+    "pachira_aquatica_01": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 1.32,
+      "yawDeg": 0.0,
+      "maxTris": 800,
+      "alpha": "leaf_mask",
+      "sha256": "d4c7c13833f363a5a197b0b142012243afe6ce3146d9deb97e5d5336b76f0d7d"
+    },
+    "potted_plant_01": {
+      "enabled": true,
+      "family": "planter",
+      "resolution": "1k",
+      "heightM": 0.92,
+      "yawDeg": 0.0,
+      "maxTris": 800,
+      "alpha": "leaf_mask",
+      "sha256": "921b13026cbf02e3242b8fdad8e440bcc3ea89069d7b3c37a87c2f38c1d575d5"
+    },
+    "potted_plant_02": {
+      "enabled": true,
+      "family": "planter",
+      "resolution": "1k",
+      "heightM": 0.55,
+      "yawDeg": 0.0,
+      "maxTris": 800,
+      "alpha": "leaf_mask",
+      "sha256": "3c9594a28bd19b4157c04a2fd436009679d493fa3e4b5a2524cea0b3345749f4"
+    },
+    "potted_plant_04": {
+      "enabled": true,
+      "family": "planter",
+      "resolution": "1k",
+      "heightM": 0.55,
+      "yawDeg": 0.0,
+      "maxTris": 800,
+      "alpha": "leaf_mask",
+      "sha256": "e89ddee40b11414068465386e58d0a9b6593a2743290a78e0cca3296a1b327c0"
+    },
+    "planter_box_01": {
+      "enabled": true,
+      "family": "planter",
+      "resolution": "1k",
+      "heightM": 0.68,
+      "yawDeg": 0.0,
+      "maxTris": 800,
+      "alpha": "leaf_mask",
+      "sha256": "60ec7fe774188e741a0e0a75fc25287d430d55d544f70b1c7b98c41db05e6bfe"
+    },
+    "modular_street_seating": {
+      "enabled": true,
+      "family": "bench",
+      "resolution": "1k",
+      "heightM": 0.78,
+      "yawDeg": 0.0,
+      "maxTris": 1200,
+      "alpha": "opaque",
+      "sha256": "8c514be57d999d963dc03a1f89ec8724d8aa25be106d98275c2a34f505f3b01a"
+    },
+    "security_camera_01": {
+      "enabled": true,
+      "family": "prop",
+      "resolution": "1k",
+      "heightM": 0.18,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "96d99c25d2ffeeca4a03c9db6749dbe5045570e4a7394b2e3a4001aa0d5eac76"
+    },
+    "exterior_aircon_unit": {
+      "enabled": true,
+      "family": "prop",
+      "resolution": "1k",
+      "heightM": 0.6,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "6a44f4380a1f3603c13084d37fb315c79625b4091c96fc3a3ef49919a01b14ee"
+    },
+    "fire_hydrant": {
+      "enabled": true,
+      "family": "prop",
+      "resolution": "1k",
+      "heightM": 0.82,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "30f63b8fee12057a1414ec894ce6107d753f2e0e45c8b35015924fffa5bf7f4b"
+    },
+    "SchoolDesk_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.74,
+      "yawDeg": 0.0,
+      "maxTris": 300,
+      "alpha": "opaque",
+      "sha256": "1907d9770971d98b270940ca7b50ea4c6e871d5f2ca1579b9c6c2d981734ad0c"
+    },
+    "SchoolChair_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.76,
+      "yawDeg": 0.0,
+      "maxTris": 300,
+      "alpha": "opaque",
+      "sha256": "3a57b5a3528dea87ed5465fcfe2fc26621dbb12d244f0ad4f20a0f09816f0d91"
+    },
+    "wooden_stool_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.44,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "21589625fb32e046c6120449647c80efeb0f44dc107ec593f8c0294a81c3563e"
+    },
+    "modern_arm_chair_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.88,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "ae91cb5ef4bb8809404256be80ca2c933d4ad35a07dae32637b239905b555720"
+    },
+    "chinese_tea_table": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.62,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "f701e1f6cc6bd3b4dc5bc2f50766e6768a9472d6a636b94a9b1d6573535c5477"
+    },
+    "modern_coffee_table_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.48,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "3edbcd8a98ebd34d02b276459f63cb00bebcaffaef44e6fb31399c9ecb87ce3c"
+    },
+    "tea_set_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.12,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "b1bf20b094246dfe3c7ca8db141a7cc085eb34697be147328e0345eeff1ff941"
+    },
+    "wall_clock": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.42,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "60d5e8cb67f85b7c2719caa1ffc1477a08151893815403be07ff20a66cbe4fba"
+    },
+    "book_encyclopedia_set_01": {
+      "enabled": true,
+      "family": "interior",
+      "resolution": "1k",
+      "heightM": 0.13,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "8851e9e846e73c5d1e9ada2fc4f4fa242ca4fcbfabbcd0cd02f877b48f2cb932"
+    },
+    "boulder_01": {
+      "enabled": true,
+      "family": "rock",
+      "resolution": "1k",
+      "heightM": 0.62,
+      "yawDeg": 0.0,
+      "maxTris": 500,
+      "alpha": "opaque",
+      "sha256": "85c9a16846f4ce9539fb2e283c709d9b28912c6fc5e681c402df4014d4515040"
+    },
+    "rock_moss_set_01": {
+      "enabled": true,
+      "family": "rock",
+      "resolution": "1k",
+      "heightM": 0.65,
+      "yawDeg": 0.0,
+      "maxTris": 500,
+      "alpha": "opaque",
+      "sha256": "03c623ff01912253b831321c18f05a37f638bc5017e0e3e389289cb96ae36af9"
+    }
+  }
+}

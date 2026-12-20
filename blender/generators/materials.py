@@ -210,6 +210,236 @@ def make_foliage_card_mat(
     return mat
 
 
+def configure_leaf_mask_material(mat: bpy.types.Material, cutoff: float = 0.42) -> bpy.types.Material:
+    """Force a material to behave as a crisp double-sided alpha-cutout (glTF MASK) leaf material.
+
+    The Blender glTF exporter derives ``alphaMode: MASK`` + ``alphaCutoff`` from a
+    ``Math: GREATER_THAN(alpha, cutoff) -> Principled.Alpha`` node and ``doubleSided``
+    from ``use_backface_culling = False``. Existing project foliage-card materials are
+    left untouched when they already follow this pattern.
+    """
+    mat.use_backface_culling = False
+    try:
+        mat.surface_render_method = "DITHERED"
+    except Exception:
+        pass
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    alpha_in = bsdf.inputs.get("Alpha")
+    if alpha_in is None:
+        return mat
+    alpha_src = None
+    if alpha_in.is_linked:
+        src_socket = alpha_in.links[0].from_socket
+        # Already wired through a clip math node?
+        node = src_socket.node
+        if node.type == "MATH" and node.operation in ("GREATER_THAN", "ROUND"):
+            if node.operation == "GREATER_THAN" and len(node.inputs) > 1 and not node.inputs[1].is_linked:
+                node.inputs[1].default_value = cutoff
+            return mat
+        if node.type == "TEX_IMAGE" and node.image is not None:
+            alpha_src = node.outputs["Alpha"]
+    if alpha_src is None:
+        # Find the base-color image texture upstream of Principled Base Color.
+        base_in = bsdf.inputs.get("Base Color")
+        if base_in is not None and base_in.is_linked:
+            n = base_in.links[0].from_node
+            if n.type == "TEX_IMAGE" and n.image is not None:
+                alpha_src = n.outputs["Alpha"]
+    if alpha_src is None:
+        # No usable texture alpha: opaque material, leave alpha at 1.0.
+        return mat
+    thresh = nodes.new("ShaderNodeMath")
+    thresh.operation = "GREATER_THAN"
+    thresh.inputs[1].default_value = float(cutoff)
+    links.new(alpha_src, thresh.inputs[0])
+    links.new(thresh.outputs["Value"], alpha_in)
+    return mat
+
+
+def make_leaf_card_variant_mat(
+    name: str,
+    card_file: str,
+    roughness: float = 0.62,
+    alpha_cutoff: float = 0.42,
+    tint_rgb: tuple[float, float, float] | None = None,
+    tint_mix: float = 0.0,
+) -> bpy.types.Material:
+    """Alpha-cutout botanical card material loaded from ``assets/textures/foliage``.
+
+    Images are shared via ``check_existing=True`` (deduplicated datablocks). Optional
+    ``tint_rgb``/``tint_mix`` bakes a color-graded copy into
+    ``.cache/campus/_masters_tex/`` so the exported glTF keeps a clean
+    ``Texture -> Base Color`` link (no exporter-unsupported Mix nodes).
+    """
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    mat = bpy.data.materials.new(name=name)
+    mat.use_backface_culling = False
+    try:
+        mat.surface_render_method = "DITHERED"
+    except Exception:
+        pass
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+
+    src_path = FOLIAGE_DIR / card_file
+    if tint_rgb is not None and tint_mix > 0.0 and src_path.exists():
+        src_path = bake_tinted_texture_file(str(src_path), tint_rgb, tint_mix, 512, f"card_{name}")
+    if src_path.exists():
+        img = bpy.data.images.load(str(src_path), check_existing=True)
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        thresh = nodes.new("ShaderNodeMath")
+        thresh.operation = "GREATER_THAN"
+        thresh.inputs[1].default_value = alpha_cutoff
+        links.new(tex.outputs["Alpha"], thresh.inputs[0])
+        links.new(thresh.outputs["Value"], bsdf.inputs["Alpha"])
+    _set_input(bsdf, "Roughness", roughness)
+    _set_input(bsdf, "Metallic", 0.0)
+    return mat
+
+
+def bake_tinted_texture_file(
+    src_path: str,
+    tint_rgb: tuple[float, float, float],
+    mix_factor: float,
+    max_dim: int,
+    cache_key: str,
+) -> "Path":
+    """Bake a resized, color-tinted copy of a texture into ``.cache/campus/_masters_tex``.
+
+    Uses only Blender's bundled numpy + Image API (works inside Blender's Python).
+    Pixel values are raw sRGB for byte images, matching PIL exactly; alpha is preserved.
+    Returns the cached output path (or the source path if baking is unavailable).
+    """
+    from pathlib import Path
+    import numpy as np
+
+    src = Path(src_path)
+    cache_dir = Path(__file__).resolve().parents[2] / ".cache" / "campus" / "_masters_tex"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    safe_key = "".join(ch if (ch.isalnum() or ch in "_-") else "_" for ch in cache_key)
+    out = cache_dir / f"{safe_key}_{max_dim}.png"
+    if out.exists() and out.stat().st_size > 64:
+        return out
+    try:
+        img = bpy.data.images.load(str(src), check_existing=False)
+        w, h = int(img.size[0]), int(img.size[1])
+        if w <= 0 or h <= 0:
+            bpy.data.images.remove(img)
+            return src
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        px = buf.reshape(h, w, 4)
+        # Resize (power-of-two box filter for common 1024 -> 512 / 2048 -> 1024 cases).
+        tw, th = w, h
+        if max(w, h) > max_dim:
+            if w == h and w % max_dim == 0:
+                f = w // max_dim
+                px = px.reshape(max_dim, f, max_dim, f, 4).mean(axis=(1, 3))
+                tw = th = max_dim
+            else:
+                scale = max_dim / float(max(w, h))
+                tw, th = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+                yi = np.clip((np.arange(th) * (h / th)).astype(np.int32), 0, h - 1)
+                xi = np.clip((np.arange(tw) * (w / tw)).astype(np.int32), 0, w - 1)
+                px = px[np.ix_(yi, xi)]
+        tint = np.array([tint_rgb[0], tint_rgb[1], tint_rgb[2]], dtype=np.float32)
+        m = float(max(0.0, min(1.0, mix_factor)))
+        px[..., :3] = px[..., :3] * (1.0 - m) + tint[None, None, :] * m
+        px[..., :3] = np.clip(px[..., :3], 0.0, 1.0)
+        px[..., 3] = np.clip(px[..., 3], 0.0, 1.0)
+        ni = bpy.data.images.new(f"##bake:{safe_key}##", tw, th, alpha=True, float_buffer=False)
+        ni.colorspace_settings.name = "sRGB"
+        ni.pixels.foreach_set(px.reshape(-1))
+        ni.filepath_raw = str(out)
+        ni.file_format = "PNG"
+        ni.save()
+        bpy.data.images.remove(img)
+        bpy.data.images.remove(ni)
+        return out
+    except Exception as exc:  # noqa: BLE001
+        print(f"[bake_tinted_texture_file] WARN {cache_key}: {exc}")
+        return src
+
+
+def make_baked_pbr_mat(
+    name: str,
+    diffuse_path: str | Path | None,
+    normal_path: str | Path | None = None,
+    roughness: float = 0.68,
+    metallic: float = 0.0,
+    normal_strength: float = 0.7,
+    fixed_color: tuple[float, float, float] | None = None,
+    max_dim: int = 512,
+) -> bpy.types.Material:
+    """Create a clean exporter-friendly Principled material from cached texture files.
+
+    Either a fixed base color or an sRGB diffuse texture (scaled to ``max_dim`` via a
+    baked copy in the cache) is wired directly to Base Color; normal maps stay wired
+    through a Normal Map node so the glTF exporter keeps full PBR detail.
+    """
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    from pathlib import Path
+
+    mat = bpy.data.materials.new(name=name)
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    if fixed_color is not None:
+        _set_input(bsdf, "Base Color", (fixed_color[0], fixed_color[1], fixed_color[2], 1.0))
+    elif diffuse_path is not None and Path(diffuse_path).exists():
+        baked = bake_tinted_texture_file(str(diffuse_path), (0, 0, 0), 0.0, max_dim, f"pbr_{name}")
+        img = bpy.data.images.load(str(baked), check_existing=True)
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        _set_input(bsdf, "Base Color", (0.6, 0.6, 0.6, 1.0))
+    _set_input(bsdf, "Roughness", roughness)
+    _set_input(bsdf, "Metallic", metallic)
+    if normal_path is not None and Path(normal_path).exists():
+        nimg = bpy.data.images.load(str(normal_path), check_existing=True)
+        try:
+            nimg.colorspace_settings.name = "Non-Color"
+        except Exception:
+            pass
+        if max(nimg.size) > max_dim:
+            try:
+                nimg.scale(max_dim, max_dim)
+                nimg.pack()
+            except Exception:
+                pass
+        ntex = nodes.new("ShaderNodeTexImage")
+        ntex.image = nimg
+        nmap = nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal_strength
+        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def shrink_image_datablock(img: bpy.types.Image, max_dim: int) -> bool:
+    """Resize a loaded Blender image in memory to <= ``max_dim`` so WEBP export stays small."""
+    try:
+        w, h = int(img.size[0]), int(img.size[1])
+        if w <= 0 or h <= 0 or max(w, h) <= max_dim:
+            return False
+        if w >= h:
+            nw, nh = max_dim, max(1, int(round(h * (max_dim / float(w)))))
+        else:
+            nh, nw = max_dim, max(1, int(round(w * (max_dim / float(h)))))
+        img.scale(nw, nh)
+        return True
+    except Exception:
+        return False
+
+
 def create_material_library() -> dict[str, bpy.types.Material]:
     return {
         # Building masonry & stone — real CC0 Poly Haven 1K PBR sets (Albedo + Normal + Roughness)!
@@ -324,7 +554,7 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "int_led_panel": make_solid_mat("mat_int_led_panel", (1.0, 0.99, 0.96), roughness=0.15, emission=(1.0, 0.98, 0.94), emission_strength=1.8),
         "int_exit_green": make_solid_mat("mat_int_exit_green", (0.10, 0.78, 0.28), roughness=0.25, emission=(0.15, 0.92, 0.32), emission_strength=1.4),
         "int_daylight_win": make_solid_mat("mat_int_daylight_win", (0.58, 0.78, 0.96), roughness=0.14, emission=(0.50, 0.72, 0.94), emission_strength=0.62),
-        "int_brass": make_solid_mat("mat_int_brass", (0.80, 0.64, 0.30), roughness=0.28, metallic=0.82),
+        "int_brass": make_solid_mat("mat_int_brass", (0.84, 0.66, 0.28), roughness=0.22, metallic=0.88),
         "portal_ochre": make_solid_mat("mat_portal_ochre", (0.76, 0.59, 0.34), roughness=0.78),
         "corridor_door_wood": make_solid_mat("mat_corridor_door_wood", (0.46, 0.21, 0.14), roughness=0.52),
         "hydrant_red": make_solid_mat("mat_hydrant_red", (0.76, 0.14, 0.12), roughness=0.40, metallic=0.25),
@@ -346,6 +576,16 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "desk_blue": make_solid_mat("mat_desk_blue", (0.24, 0.46, 0.66), roughness=0.48),
         "mountain_haze": make_solid_mat("mat_mountain_haze", (0.46, 0.56, 0.67), roughness=0.98),
         "mountain_mid": make_solid_mat("mat_mountain_mid", (0.31, 0.42, 0.46), roughness=0.96),
+        # V2 procedural beveled masters (prop_masters.py) — photo-grounded modern campus fixtures
+        "lamp_charcoal": make_solid_mat("mat_lamp_charcoal", (0.021, 0.025, 0.031), roughness=0.42, metallic=0.62),
+        "lamp_led_warm": make_solid_mat("mat_lamp_led_warm", (1.0, 0.92, 0.78), roughness=0.2, emission=(1.0, 0.88, 0.64), emission_strength=2.0),
+        "bike_rubber": make_solid_mat("mat_bike_rubber", (0.035, 0.036, 0.040), roughness=0.86),
+        "bike_alloy": make_solid_mat("mat_bike_alloy", (0.64, 0.67, 0.70), roughness=0.28, metallic=0.85),
+        "bike_saddle": make_solid_mat("mat_bike_saddle", (0.055, 0.048, 0.045), roughness=0.72),
+        "piano_black": make_solid_mat("mat_piano_black", (0.014, 0.014, 0.018), roughness=0.10, metallic=0.05),
+        "piano_ivory": make_solid_mat("mat_piano_ivory", (0.95, 0.94, 0.89), roughness=0.18),
+        "piano_ebony": make_solid_mat("mat_piano_ebony", (0.020, 0.020, 0.026), roughness=0.18),
+        "piano_paper": make_solid_mat("mat_piano_paper", (0.95, 0.94, 0.89), roughness=0.65),
     }
 
 
