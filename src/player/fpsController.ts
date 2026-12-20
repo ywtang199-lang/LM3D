@@ -127,6 +127,7 @@ export class FpsController {
   private flying = false;
   private maxFlightHeight = 72.0;
   private thirdDist = THIRD_DEFAULT_DIST;
+  private thirdBlend = 0;
   private avatarFacingYaw: number;
   private lastSpaceTapAt = -1;
   private feet: Vector3;
@@ -404,6 +405,11 @@ export class FpsController {
       this.updateFree(dt);
       return;
     }
+    const targetBlend = this.perspective === "third" ? 1 : 0;
+    this.thirdBlend += (targetBlend - this.thirdBlend) * Math.min(1, dt * 11.0);
+    if (Math.abs(targetBlend - this.thirdBlend) < 0.005) {
+      this.thirdBlend = targetBlend;
+    }
     if (this.paused) {
       this.applyFpsCamera();
       const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
@@ -647,7 +653,8 @@ export class FpsController {
   }
 
   private applyFpsCamera(): void {
-    if (this.perspective === "third" && this.mode === "fps") {
+    const eyePos = new Vector3(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
+    if (this.thirdBlend > 0.001 && this.mode === "fps") {
       const pivot = new Vector3(this.feet.x, this.feet.y + THIRD_PIVOT_HEIGHT, this.feet.z);
       const lookDir = directionFromYawPitch(this.yaw, this.pitch);
       const backDir = lookDir.scale(-1);
@@ -670,21 +677,22 @@ export class FpsController {
         }
       }
 
-      const camPos = pivot.add(backDir.scale(dist));
+      const thirdPos = pivot.add(backDir.scale(dist));
       // Keep third-person camera strictly inside active room/campus bounds (fixes clipping outside interior walls!)
       const cb = this.options.bounds;
       const cInset = 0.25;
-      camPos.x = this.clampValue(camPos.x, cb.minX + cInset, cb.maxX - cInset);
-      camPos.z = this.clampValue(camPos.z, cb.minZ + cInset, cb.maxZ - cInset);
-      const gCam = this.sampleGround(camPos.x, camPos.z, Math.max(camPos.y + 1.2, this.feet.y + 2.0));
-      if (camPos.y < gCam + 0.25) camPos.y = gCam + 0.25;
-      if (camPos.y < 0.28) camPos.y = 0.28;
-      if (camPos.y > this.maxFlightHeight + 1.65) camPos.y = this.maxFlightHeight + 1.65;
-      this.camera.position.copyFrom(camPos);
+      thirdPos.x = this.clampValue(thirdPos.x, cb.minX + cInset, cb.maxX - cInset);
+      thirdPos.z = this.clampValue(thirdPos.z, cb.minZ + cInset, cb.maxZ - cInset);
+      const gCam = this.sampleGround(thirdPos.x, thirdPos.z, Math.max(thirdPos.y + 1.2, this.feet.y + 2.0));
+      if (thirdPos.y < gCam + 0.25) thirdPos.y = gCam + 0.25;
+      if (thirdPos.y < 0.28) thirdPos.y = 0.28;
+      if (thirdPos.y > this.maxFlightHeight + 1.65) thirdPos.y = this.maxFlightHeight + 1.65;
+      const eased = this.thirdBlend * this.thirdBlend * (3 - 2 * this.thirdBlend);
+      this.camera.position.copyFrom(Vector3.Lerp(eyePos, thirdPos, eased));
       this.applyCameraRotation();
       return;
     }
-    this.camera.position.set(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
+    this.camera.position.copyFrom(eyePos);
     this.applyCameraRotation();
   }
 

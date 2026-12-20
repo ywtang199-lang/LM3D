@@ -125,11 +125,13 @@ export class LivingWorldFx {
   private readonly koi: KoiAgent[] = [];
   private readonly flags: WavingFlag[] = [];
   private readonly particles: ParticleSystem[] = [];
+  private readonly fireflies: ParticleSystem;
   private readonly koiGroup: TransformNode;
   private readonly flagGroup: TransformNode;
   private readonly lilyGroup: TransformNode;
   private particlesEnabled = true;
   private inInterior = false;
+  private isDusk = false;
   private elapsed = 0;
 
   constructor(scene: Scene) {
@@ -194,18 +196,22 @@ export class LivingWorldFx {
     blossomMat.emissiveColor = new Color3(0.18, 0.12, 0.14);
 
     const lilyCoords: Array<[number, number, number, number, boolean]> = [
-      // Reflecting pool quiet corner edges (z=0.098)
-      [-2.8, -56.4, 0.098, 0.34, true],
-      [-2.1, -55.8, 0.098, 0.26, false],
-      [5.4, -56.2, 0.098, 0.32, false],
-      [6.1, -57.0, 0.098, 0.24, true],
-      [-3.1, -71.2, 0.098, 0.30, false],
-      [5.8, -71.4, 0.098, 0.28, false],
+      // Reflecting pool quiet corner & edge clusters (z=0.098, clear of fountain nozzles!)
+      [-2.8, -56.4, 0.098, 0.44, true],
+      [-2.0, -55.8, 0.098, 0.34, false],
+      [-3.2, -57.2, 0.098, 0.30, false],
+      [-3.0, -64.2, 0.098, 0.42, true],
+      [-2.5, -65.0, 0.098, 0.30, false],
+      [5.4, -56.2, 0.098, 0.42, false],
+      [6.1, -57.0, 0.098, 0.32, true],
+      [5.6, -63.6, 0.098, 0.38, false],
+      [-3.1, -71.2, 0.098, 0.40, false],
+      [5.8, -71.4, 0.098, 0.36, true],
       // Morning pond edges (z=0.128)
-      [1.8, 41.2, 0.128, 0.30, true],
-      [2.6, 40.6, 0.128, 0.22, false],
-      [8.0, 42.0, 0.128, 0.28, false],
-      [7.4, 48.2, 0.128, 0.26, false],
+      [1.8, 41.2, 0.128, 0.38, true],
+      [2.6, 40.6, 0.128, 0.28, false],
+      [8.0, 42.0, 0.128, 0.36, false],
+      [7.4, 48.2, 0.128, 0.34, true],
     ];
     lilyCoords.forEach(([lx, ly, lz, rad, hasFlower], idx) => {
       const pad = MeshBuilder.CreateDisc(`LILY_PAD_${idx}`, { radius: rad, tessellation: 12, arc: 0.90 }, scene);
@@ -331,7 +337,34 @@ export class LivingWorldFx {
     wfMist.start();
     this.particles.push(wfMist);
 
+    // 6. Gentle warm-amber fireflies glowing in Deer Pavilion Garden during dusk mood
+    const fireflies = new ParticleSystem("FX_DEER_GARDEN_FIREFLIES", 24, scene);
+    fireflies.particleTexture = tex;
+    fireflies.emitter = blenderToBabylon([90.0, -32.0, 1.5]);
+    fireflies.minEmitBox = new Vector3(-6.5, -0.4, -7.5);
+    fireflies.maxEmitBox = new Vector3(6.5, 1.8, 7.5);
+    fireflies.color1 = new Color4(1.0, 0.86, 0.42, 0.90);
+    fireflies.color2 = new Color4(0.95, 0.96, 0.56, 0.72);
+    fireflies.colorDead = new Color4(1.0, 0.82, 0.32, 0.0);
+    fireflies.minSize = 0.07;
+    fireflies.maxSize = 0.14;
+    fireflies.minLifeTime = 2.6;
+    fireflies.maxLifeTime = 5.2;
+    fireflies.emitRate = 6;
+    fireflies.gravity = new Vector3(0, 0.02, 0);
+    fireflies.direction1 = new Vector3(-0.28, -0.10, -0.28);
+    fireflies.direction2 = new Vector3(0.28, 0.18, 0.28);
+    fireflies.minEmitPower = 0.18;
+    fireflies.maxEmitPower = 0.42;
+    fireflies.stop();
+    this.fireflies = fireflies;
+
     this.update(0);
+  }
+
+  setMood(mood: "morning" | "sunset" | "dusk"): void {
+    this.isDusk = mood === "dusk";
+    this.syncVisibility();
   }
 
   setEnabled(enabled: boolean): void {
@@ -353,6 +386,8 @@ export class LivingWorldFx {
       if (showPs) ps.start();
       else ps.stop();
     }
+    if (showPs && this.isDusk) this.fireflies.start();
+    else this.fireflies.stop();
   }
 
   update(dt: number): void {

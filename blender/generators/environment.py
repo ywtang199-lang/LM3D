@@ -815,6 +815,30 @@ def build_environment(
     ]:
         _add_organic_shrub_bed(mb_trees, hx, hy, sx, rng, mats)
 
+    # Outer greenbelt background tree belt beyond perimeter roads (eliminates bare horizon edge!)
+    def add_bg_tree(tx: float, ty: float, scale: float = 1.0) -> None:
+        h_trunk = 3.4 * scale
+        mb_trees.add_cylinder((tx, ty, h_trunk * 0.45), 0.28 * scale, 0.12 * scale, h_trunk * 0.90, 6, mats["bark"], tile_size=2.0)
+        rot_seed = rng.uniform(0, math.pi * 2.0)
+        for k in range(8):
+            ang_k = (2.0 * math.pi * k) / 8.0 + rot_seed
+            r_k = (1.15 if k < 6 else 0.35) * scale
+            z_b = h_trunk + (1.15 if k < 6 else 2.25) * scale
+            mb_trees.add_foliage_card(
+                (tx + math.cos(ang_k) * r_k, ty + math.sin(ang_k) * r_k, z_b),
+                2.85 * scale, 2.55 * scale,
+                mats["leaf_camphor_a"] if k % 2 == 0 else mats["leaf_camphor_b"],
+                rot_z=ang_k + math.pi * 0.5,
+                rot_x=0.35 if k < 6 else 0.68,
+                bend=0.18,
+            )
+
+    for ty in range(-96, 108, 17):
+        add_bg_tree(-136.0 + rng.uniform(-3.0, 2.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.35, 1.85))
+        add_bg_tree(140.0 + rng.uniform(-2.0, 3.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.30, 1.75))
+    for tx in range(-124, 130, 19):
+        add_bg_tree(tx + rng.uniform(-2.5, 2.5), 116.0 + rng.uniform(-2.0, 3.5), rng.uniform(1.35, 1.85))
+
     objs.append(mb_trees.build())
 
     # Double-arm curved street lamps along edges (keeps center 9m boulevard completely clear!)
@@ -870,8 +894,11 @@ def build_environment(
         mb_decor.add_box((bx, by - (0.24 if rot == 0.0 else 0.0), 0.80), (1.8, 0.08, 0.45), mats["wood_trim"], 1.5, rot_z=rot)
         mb_decor.add_box((bx, by, 0.22), (1.5, 0.46, 0.44), mats["metal_dark"], 1.5, rot_z=rot)
         if bx < 70.0:
-            mb_decor.add_box((bx + 1.45, by, 0.46), (0.36, 0.36, 0.88), mats["bin_blue"], 1.0)
-            mb_decor.add_box((bx + 1.88, by, 0.46), (0.36, 0.36, 0.88), mats["bin_green"], 1.0)
+            for dbx, bmat in ((1.45, mats["bin_blue"]), (1.92, mats["bin_green"])):
+                mb_decor.add_box((bx + dbx, by, 0.04), (0.42, 0.42, 0.08), mats["concrete_dark"], 1.0)
+                mb_decor.add_box((bx + dbx, by, 0.47), (0.36, 0.36, 0.78), bmat, 1.0)
+                mb_decor.add_box((bx + dbx, by, 0.89), (0.39, 0.39, 0.08), mats["metal_dark"], 1.0)
+                mb_decor.add_box((bx + dbx, by - 0.16, 0.74), (0.24, 0.06, 0.12), mats["couplet_black"], 1.0)
 
     objs.append(mb_decor.build())
 
@@ -884,18 +911,38 @@ def build_environment(
         mb_sky.add_box((tcx, tcy, tsz * 0.5), (tsx, tsy, tsz), tmat, tile_size=28.0)
         mb_sky.add_box((tcx, tcy, tsz + 0.9), (tsx - 1.2, tsy - 1.2, 1.8), mats["tower_roof"], tile_size=14.0)
         mb_sky.add_box((tcx + (tsx * 0.14 if idx % 2 == 0 else -tsx * 0.14), tcy, tsz + 3.4), (tsx * 0.42, tsy * 0.48, 3.6), mats["tower_roof"], tile_size=12.0)
-        mb_sky.add_box((tcx, tcy, 3.6), (tsx + 5.0, tsy + 4.0, 7.2), mats["stone_light"], tile_size=14.0)
+        # Detailed commercial podium with recessed dark shopfront glass band, stone piers, base plinth & cornice cap
+        pw_p, pd_p, ph_p = tsx + 5.0, tsy + 4.0, 7.2
+        mb_sky.add_box((tcx, tcy, 0.45), (pw_p + 0.4, pd_p + 0.4, 0.90), mats["concrete_dark"], tile_size=14.0)
+        mb_sky.add_box((tcx, tcy, 3.65), (pw_p - 0.3, pd_p - 0.3, 5.5), mats["glass_blue"], tile_size=10.0)
+        # Upper podium spandrel fascia + projecting stone cornice cap
+        mb_sky.add_box((tcx, tcy, 6.45), (pw_p + 0.2, pd_p + 0.2, 1.55), mats["stone_light"], tile_size=14.0)
+        mb_sky.add_box((tcx, tcy, ph_p + 0.24), (pw_p + 0.9, pd_p + 0.9, 0.48), mats["stone_light"], tile_size=14.0)
+        # Corner & rhythmic stone podium pilasters framing shopfront bays
+        for sx_p in (-0.48, -0.16, 0.16, 0.48):
+            mb_sky.add_box((tcx + sx_p * pw_p, tcy - pd_p * 0.49, 3.65), (1.45, 0.65, 6.4), mats["stone_light"], tile_size=10.0)
+            mb_sky.add_box((tcx + sx_p * pw_p, tcy + pd_p * 0.49, 3.65), (1.45, 0.65, 6.4), mats["stone_light"], tile_size=10.0)
+        for sy_p in (-0.46, 0.0, 0.46):
+            mb_sky.add_box((tcx - pw_p * 0.49, tcy + sy_p * pd_p, 3.65), (0.65, 1.45, 6.4), mats["stone_light"], tile_size=10.0)
+            mb_sky.add_box((tcx + pw_p * 0.49, tcy + sy_p * pd_p, 3.65), (0.65, 1.45, 6.4), mats["stone_light"], tile_size=10.0)
         # Subtle mid-height cornice trim belt for architectural rhythm
         mb_sky.add_box((tcx, tcy, tsz * 0.52), (tsx + 0.6, tsy + 0.6, 0.75), mats["stone_light"], tile_size=16.0)
-    # Soft rolling blue-sage distant mountains (岳麓山 / 梅溪湖 backdrop) encircling far horizon
+    # Two-tier layered rolling distant mountains (岳麓山 / 梅溪湖 backdrop) with rich depth separation
+    for i in range(18):
+        ang = (2.0 * math.pi * i) / 18.0 + 0.14
+        dist_f = 248.0 + 14.0 * math.cos(ang * 4.0)
+        mx = math.cos(ang) * dist_f
+        my = math.sin(ang) * dist_f
+        mh = 12.0 + 9.0 * (0.5 + 0.5 * math.sin(ang * 6.0 + 0.5))
+        mb_sky.add_icosphere((mx, my, mh * 0.12 - 5.5), (72.0, 38.0, mh), 2, mats["mountain_mid"], rot_z=ang + math.pi * 0.5, smooth=True)
     n_mtn = 22
     for i in range(n_mtn):
         ang = (2.0 * math.pi * i) / n_mtn
-        dist_m = 298.0 + 18.0 * math.sin(ang * 3.0 + 0.4)
+        dist_m = 308.0 + 18.0 * math.sin(ang * 3.0 + 0.4)
         mx = math.cos(ang) * dist_m
         my = math.sin(ang) * dist_m
-        mh = 18.0 + 13.0 * (0.5 + 0.5 * math.sin(ang * 5.0 + 1.1)) + (8.0 if 0.2 < ang < 2.2 else 0.0)
-        mb_sky.add_icosphere((mx, my, mh * 0.10 - 5.0), (84.0, 46.0, mh), 2, mats["mountain_haze"], rot_z=ang + math.pi * 0.5, smooth=True)
+        mh = 20.0 + 14.0 * (0.5 + 0.5 * math.sin(ang * 5.0 + 1.1)) + (9.0 if 0.2 < ang < 2.2 else 0.0)
+        mb_sky.add_icosphere((mx, my, mh * 0.12 - 5.0), (88.0, 48.0, mh), 2, mats["mountain_haze"], rot_z=ang + math.pi * 0.5, smooth=True)
     objs.append(mb_sky.build())
 
     return objs

@@ -161,6 +161,7 @@ const quality = new QualityManager(
 function setMoodMode(mode: MoodMode, instant: boolean): MoodMode {
   if (!isMoodMode(mode)) return atmosphere.getMood();
   const applied = atmosphere.setMood(mode, instant);
+  livingWorld.setMood(applied);
   hud?.setMood(applied);
   return applied;
 }
@@ -258,13 +259,8 @@ async function startLoad(): Promise<void> {
     });
     loadResult = result;
 
-    const probeMeshes = result.meshes
-      .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE" || (m.tag === "INTERIOR" && m.name.toUpperCase().includes("GROUND")))
-      .map((m) => m.mesh);
-    groundProbeMeshes = result.meshes
-      .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE")
-      .map((m) => m.mesh);
-    controller.setProbeMeshes(probeMeshes);
+    groundProbeMeshes = result.probeMeshes;
+    controller.setProbeMeshes(result.probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
     atmosphere.bindWater(result.water);
     atmosphere.refresh();

@@ -45,6 +45,7 @@ export interface CampusLoadResult {
   spawnPosition: Vector3 | null;
   spawnSource: "SPAWN_MAIN" | "layout";
   collisionProxyCount: number;
+  probeMeshes: AbstractMesh[];
   water: WaterHandle | null;
   textures: Texture[];
 }
@@ -227,7 +228,7 @@ function collectMaterialTextures(materials: Material[]): Texture[] {
   return textures;
 }
 
-function buildBakedCollider(mesh: AbstractMesh, scene: Scene): Mesh | null {
+function buildBakedCollider(mesh: AbstractMesh, scene: Scene, collisionGroup = 1): Mesh | null {
   if (!(mesh instanceof Mesh)) return null;
   const vertexCount = mesh.getTotalVertices ? mesh.getTotalVertices() : 0;
   if (vertexCount === 0) return null;
@@ -256,8 +257,16 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene): Mesh | null {
   }
 
   const newIndices = new Uint32Array(indices.length);
-  for (let i = 0; i < indices.length; i++) {
-    newIndices[i] = indices[i];
+  if (det < 0) {
+    for (let i = 0; i < indices.length; i += 3) {
+      newIndices[i] = indices[i];
+      newIndices[i + 1] = indices[i + 2];
+      newIndices[i + 2] = indices[i + 1];
+    }
+  } else {
+    for (let i = 0; i < indices.length; i++) {
+      newIndices[i] = indices[i];
+    }
   }
 
   const collider = new Mesh(`COLLISION_PROXY_${mesh.name}`, scene);
@@ -268,7 +277,7 @@ function buildBakedCollider(mesh: AbstractMesh, scene: Scene): Mesh | null {
   collider.isVisible = false;
   collider.isPickable = false;
   collider.checkCollisions = true;
-  collider.collisionGroup = 1;
+  collider.collisionGroup = collisionGroup;
   collider.collisionMask = 0;
   collider.alwaysSelectAsActiveMesh = false;
   collider.computeWorldMatrix(true);
@@ -354,6 +363,7 @@ export async function loadCampus(
   const alwaysCasters: AbstractMesh[] = [];
   const highOnlyCasters: AbstractMesh[] = [];
   const collisionProxies: Mesh[] = [];
+  const probeMeshes: AbstractMesh[] = [];
   const waterHandle = createWaterMaterial(scene);
   let waterMaterialUsed = false;
 
@@ -422,13 +432,20 @@ export async function loadCampus(
         mesh.receiveShadows = true;
         if (vertexCount > 0) alwaysCasters.push(mesh);
         const proxy = buildBakedCollider(mesh, scene);
-        if (proxy) collisionProxies.push(proxy);
+        if (proxy) {
+          collisionProxies.push(proxy);
+          probeMeshes.push(proxy);
+        } else {
+          probeMeshes.push(mesh);
+        }
         break;
       }
       case "GROUND": {
         mesh.checkCollisions = true;
         mesh.collisionGroup = 2;
         mesh.receiveShadows = true;
+        const gProxy = buildBakedCollider(mesh, scene, 2);
+        probeMeshes.push(gProxy ?? mesh);
         break;
       }
       case "WATER": {
@@ -453,6 +470,8 @@ export async function loadCampus(
         if (upper.includes("GROUND")) {
           mesh.checkCollisions = true;
           mesh.collisionGroup = 2;
+          const igProxy = buildBakedCollider(mesh, scene, 2);
+          probeMeshes.push(igProxy ?? mesh);
         }
         mesh.receiveShadows = false;
         break;
@@ -515,6 +534,7 @@ export async function loadCampus(
     spawnPosition,
     spawnSource,
     collisionProxyCount: collisionProxies.length,
+    probeMeshes,
     water: activeWater,
     textures,
   };
