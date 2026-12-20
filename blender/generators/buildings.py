@@ -254,30 +254,55 @@ def build_teaching_building(
         # Crisp bright white interior north wall + subtle wainscot band (supp_17.png left wall!)
         mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.05, y_cor_n + 0.04, cz + 0.14, z_f1 - 0.10, mats["int_wall_white"], 4.0)
         mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.06, y_cor_n - 0.04, cz + 0.14, cz + 1.25, mats["stone_light"], 3.5)
-        # Dark interior back end wall closing vista smoothly
-        mb_solid.add_box_bounds(hall_end_x - 0.08, hall_end_x + 0.04, y0, y_cor_n, cz + 0.14, z_f1 - 0.10, mats["stone_warm"], 3.0)
-        # Warm reddish-brown wooden classroom doors + green EXIT signs + corridor windows along north inner wall!
+        # Dark interior back stairwell alcove closing vista with glazed double door (supp_17.png!)
+        mb_solid.add_box_bounds(hall_end_x - 0.08, hall_end_x + 0.04, y0, y_cor_n, cz + 0.14, z_f1 - 0.10, mats["int_wall_white"], 3.0)
+        yc_end = 0.5 * (y0 + y_cor_n)
+        mb_solid.add_box_bounds(hall_end_x - 0.15, hall_end_x - 0.06, yc_end - 1.05, yc_end + 1.05, cz + 0.14, cz + 2.55, mats["glass_blue"], 2.0)
+        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 1.12, yc_end - 1.02, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
+        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end + 1.02, yc_end + 1.12, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
+        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 0.04, yc_end + 0.04, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
+        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 1.12, yc_end + 1.12, cz + 2.54, cz + 2.62, mats["metal_dark"], 1.0)
+        # Warm reddish-brown wooden classroom doors + class plaques + fire hydrant + EXIT signs + windows!
         for k_door, dx_d in enumerate((x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)):
             mb_solid.add_box_bounds(dx_d - 0.62, dx_d + 0.62, y_cor_n - 0.12, y_cor_n - 0.04, cz + 0.14, cz + 2.48, mats["corridor_door_wood"], 1.8)
             mb_solid.add_box_bounds(dx_d - 0.68, dx_d - 0.60, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
             mb_solid.add_box_bounds(dx_d + 0.60, dx_d + 0.68, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
             mb_solid.add_box_bounds(dx_d - 0.22, dx_d + 0.22, y_cor_n - 0.14, y_cor_n - 0.09, cz + 1.48, cz + 2.08, mats["glass_blue"], 1.0)
             mb_solid.add_box_bounds(dx_d + 0.44, dx_d + 0.50, y_cor_n - 0.17, y_cor_n - 0.11, cz + 1.04, cz + 1.16, mats["stone_light"], 1.0)
-            # Iconic tiny glowing green EXIT sign beside classroom door (supp_17.png lower left!)
+            # Crisp dark-navy class nameplate above doorway + tiny glowing green EXIT sign beside door!
+            mb_solid.add_box_bounds(dx_d - 0.34, dx_d + 0.34, y_cor_n - 0.12, y_cor_n - 0.05, cz + 2.66, cz + 2.86, mats["navy_accent"], 1.0)
             mb_solid.add_box_bounds(dx_d - 0.96, dx_d - 0.72, y_cor_n - 0.11, y_cor_n - 0.05, cz + 0.48, cz + 0.72, mats["int_exit_green"], 1.0)
             if k_door < 3:
                 wx = dx_d + 2.9
                 mb_solid.add_box_bounds(wx - 1.35, wx + 1.35, y_cor_n - 0.12, y_cor_n - 0.05, cz + 1.05, cz + 2.42, mats["glass_blue"], 2.0)
                 mb_solid.add_box_bounds(wx - 1.42, wx + 1.42, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.98, cz + 1.06, mats["metal_dark"], 1.0)
-        # Dark-grey aluminum slatted louver ceiling + row of crisp glowing white linear LED strips (supp_17.png!)
+                mb_solid.add_box_bounds(wx - 0.03, wx + 0.03, y_cor_n - 0.15, y_cor_n - 0.04, cz + 1.05, cz + 2.42, mats["metal_dark"], 1.0)
+        # Recessed red fire hydrant cabinet midway along white corridor wall
+        mb_solid.add_box_bounds(x0 + 1.35, x0 + 2.05, y_cor_n - 0.14, y_cor_n - 0.04, cz + 0.36, cz + 1.48, mats["hydrant_red"], 1.0)
+        mb_solid.add_box_bounds(x0 + 1.46, x0 + 1.94, y_cor_n - 0.16, y_cor_n - 0.12, cz + 0.72, cz + 1.24, mats["stone_light"], 1.0)
+        # Ribbed dark-grey aluminum slatted louver ceiling + 7 crisp glowing white linear LED strips (supp_17.png!)
         z_ceil = z_f1 - 0.22
         mb_solid.add_box_bounds(x0 - 0.05, hall_end_x, y0 + 0.02, y_cor_n, z_ceil, z_f1, mats["metal_dark"], 2.5)
+        for rx_s in range(0, 26):
+            rx = x0 + 0.35 + rx_s * 0.84
+            mb_solid.add_box_bounds(rx - 0.04, rx + 0.04, y0 + 0.08, y_cor_n - 0.06, z_ceil - 0.08, z_ceil + 0.01, mats["concrete_dark"], 1.0)
         for lx_s in range(0, 7):
             sx_l = x0 + 1.6 + lx_s * 3.05
-            mb_solid.add_box_bounds(sx_l - 0.18, sx_l + 0.18, y0 + 1.18, y_cor_n - 0.78, z_ceil - 0.05, z_ceil + 0.01, mats["int_led_panel"], 1.0)
-        # Rhythmic recessed red-brick piers on south corridor wall side framing open daylight bays (supp_17.png right!)
+            mb_solid.add_box_bounds(sx_l - 0.18, sx_l + 0.18, y0 + 1.18, y_cor_n - 0.78, z_ceil - 0.10, z_ceil - 0.02, mats["int_led_panel"], 1.0)
+        # Rhythmic recessed red-brick piers with grounded plinth collars, hallway study desks & potted plants (supp_16.png!)
         for sx_p in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
-            mb_solid.add_box_bounds(sx_p - 0.42, sx_p + 0.42, y0 - 0.22, y0 + 0.85, cz + 0.14, z_ceil, wall_mat, 3.0)
+            mb_solid.add_box_bounds(sx_p - 0.42, sx_p + 0.42, y0 - 0.22, y0 + 0.85, cz + 0.28, z_ceil, wall_mat, 3.0)
+            mb_solid.add_box_bounds(sx_p - 0.47, sx_p + 0.47, y0 - 0.27, y0 + 0.90, cz + 0.14, cz + 0.30, mats["concrete_dark"], 2.0)
+            # Warm-oak corridor study desk & chair tucked neatly beside each pier (exact supp_16.png signature!)
+            dx_st = sx_p + 1.15
+            mb_solid.add_box((dx_st, y0 + 0.56, cz + 0.88), (0.72, 0.50, 0.05), mats["int_pine_wood"], 1.5)
+            mb_solid.add_box((dx_st - 0.28, y0 + 0.56, cz + 0.50), (0.05, 0.44, 0.72), mats["metal_dark"], 1.0)
+            mb_solid.add_box((dx_st + 0.28, y0 + 0.56, cz + 0.50), (0.05, 0.44, 0.72), mats["metal_dark"], 1.0)
+            mb_solid.add_box((dx_st, y0 + 1.02, cz + 0.58), (0.42, 0.38, 0.05), mats["int_pine_wood"], 1.0)
+            mb_solid.add_box((dx_st, y0 + 1.18, cz + 0.82), (0.42, 0.05, 0.44), mats["int_pine_wood"], 1.0)
+            # Lush potted hallway plant flanking pier corner
+            mb_solid.add_box((sx_p - 0.78, y0 + 0.38, cz + 0.34), (0.36, 0.32, 0.38), mats["brick_dark"], 1.0)
+            mb_solid.add_icosphere((sx_p - 0.78, y0 + 0.38, cz + 0.64), (0.28, 0.24, 0.24), 1, mats["foliage_b"], smooth=False)
     else:
         mb_solid.add_box_bounds(x0, x1, y0, y1, cz + 0.24, cz + total_h, wall_mat, 4.2)
 
@@ -397,7 +422,12 @@ def build_teaching_building(
             mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y0 + pf_t + 0.14, y1 - pf_t - 0.14, floor_z(1) - 0.16, cz + total_h - 0.10, mats["stone_warm"], 4.0)
             if open_1f_hall:
                 mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y_cor_n, y1 - pf_t - 0.14, cz + 0.14, floor_z(1) - 0.16, mats["int_wall_white"], 3.5)
-                _add_recessed_window_x(mb_solid, x0 - 0.12, 0.5 * (y_cor_n + y1 - pf_t), cz + 0.95, 2.2, 1.85, -1, mats)
+                # Subtle dark baseboard trim + framed campus floor directory board grounding the white entry wall!
+                mb_solid.add_box_bounds(x0 - 0.15, x0 - 0.11, y_cor_n, y1 - pf_t - 0.14, cz + 0.14, cz + 0.30, mats["concrete_dark"], 2.0)
+                dir_yc = y_cor_n + 1.35
+                mb_solid.add_box_bounds(x0 - 0.17, x0 - 0.11, dir_yc - 0.72, dir_yc + 0.72, cz + 0.92, cz + 2.86, mats["metal_dark"], 1.5)
+                mb_solid.add_textured_panel_x(x0 - 0.18, dir_yc - 0.66, dir_yc + 0.66, cz + 0.98, cz + 2.80, mats["corridor_directory"], facing="-X")
+                _add_recessed_window_x(mb_solid, x0 - 0.12, y1 - pf_t - 2.35, cz + 0.95, 2.2, 1.85, -1, mats)
                 # Flush terrazzo apron pad right under the portal frame (zero door, zero steps, zero glass guardrail!)
                 mb_solid.add_box_bounds(x0 - pf_d - 0.4, x0 + 0.04, y0 + pf_t + 0.14, y1 - pf_t - 0.14, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.2)
             # Staggered asymmetric cantilevered white balcony slabs + glass/thin-metal railings on UPPER FLOORS ONLY (f >= 1)!
@@ -581,6 +611,12 @@ def build_dorm_building(
             mb.add_box_bounds(cx - 4.6, cx + 4.6, y0 - 2.45, y0 + 0.04, cz + 3.42, cz + 3.76, mats["metal_dark"], 2.8)
             mb.add_box_bounds(cx - 4.2, cx - 3.85, y0 - 2.25, y0 - 1.90, cz + 0.34, cz + 3.42, trim_mat, 2.0)
             mb.add_box_bounds(cx + 3.85, cx + 4.2, y0 - 2.25, y0 - 1.90, cz + 0.34, cz + 3.42, trim_mat, 2.0)
+            mb.add_box_bounds(cx - 4.26, cx - 3.79, y0 - 2.31, y0 - 1.84, cz + 0.34, cz + 0.62, mats["concrete_dark"], 1.5)
+            mb.add_box_bounds(cx + 3.79, cx + 4.26, y0 - 2.31, y0 - 1.84, cz + 0.34, cz + 0.62, mats["concrete_dark"], 1.5)
+            # Paired decorative potted green shrubs flanking dormitory main entrance steps
+            for sx_sh in (cx - 4.85, cx + 4.85):
+                mb.add_box((sx_sh, y0 - 1.55, cz + 0.28), (0.58, 0.58, 0.56), mats["concrete_dark"], 1.5)
+                mb.add_icosphere((sx_sh, y0 - 1.55, cz + 0.78), (0.46, 0.46, 0.44), 1, mats["foliage_a"], smooth=False)
             mb.add_box_bounds(cx - 1.9, cx + 1.9, y0 - 1.60, y0 - 0.85, cz + 3.36, cz + 3.42, mats["lamp_glow"], 1.0)
             _add_south_glass_door(mb, cx, y0, cz + 0.26, door_w=4.2, door_h=3.0, mats=mats, add_header_light=False)
         else:
@@ -613,10 +649,12 @@ def build_dorm_building(
                 for kp in range(7):
                     xp_b = b0 + 0.36 + kp * ((bay_w - 0.72) / 6.0)
                     mb.add_box_bounds(xp_b - 0.02, xp_b + 0.02, bal_y0 + 0.05, bal_y0 + 0.08, zf + 0.22, zf + 1.06, mats["metal_dark"], 1.0)
-                # Compact white AC outdoor unit tucked neatly on alternating balcony corners
+                # Compact white AC outdoor unit tucked neatly on alternating balcony corners + slim clothes drying bar
                 if (i + f) % 2 == 1:
                     mb.add_box((b1 - 0.56, y0 - 0.42, zf + 0.48), (0.58, 0.34, 0.52), mats["metal_white"], 1.2)
                     mb.add_box((b1 - 0.56, y0 - 0.60, zf + 0.48), (0.34, 0.04, 0.34), mats["metal_dark"], 1.0)
+                else:
+                    mb.add_box_bounds(b0 + 0.42, b1 - 0.42, bal_y0 + 0.42, bal_y0 + 0.47, zf + 2.48, zf + 2.53, mats["metal_white"], 1.2)
 
         # North facade: rhythmic paired dormitory casement windows + sills + AC boxes
         for i in range(bays):
@@ -836,12 +874,16 @@ def build_folded_roof_hall(
     mb.add_box_bounds(door_2f_x - dw_h, door_2f_x + dw_h, y_door_face - 0.16, y_door_face - 0.02, ld_z + 2.28, ld_z + 2.38, mats["metal_dark"], 1.5)
     for hx in (door_2f_x - 0.20, door_2f_x + 0.20):
         mb.add_box_bounds(hx - 0.03, hx + 0.03, y_door_face - 0.24, y_door_face - 0.18, ld_z + 0.92, ld_z + 1.52, mats["stone_light"], 1.0)
-    # Warm backlit overhead door canopy projecting cleanly over 2F entrance landing
+    # Warm backlit overhead door canopy projecting cleanly over 2F entrance landing + crisp "室内体育馆" signboard!
     mb.add_box_bounds(door_2f_x - dw_h - 0.65, door_2f_x + dw_h + 0.65, y_door_face - 1.95, y_door_face + 0.06, dz_top + 0.28, dz_top + 0.46, mats["metal_dark"], 2.5)
     mb.add_box_bounds(door_2f_x - dw_h + 0.2, door_2f_x + dw_h - 0.2, y_door_face - 1.25, y_door_face - 0.55, dz_top + 0.21, dz_top + 0.28, mats["lamp_glow"], 1.0)
+    mb.add_box_bounds(door_2f_x - 1.54, door_2f_x + 1.54, y_door_face - 1.96, y_door_face - 1.84, dz_top + 0.44, dz_top + 1.22, mats["metal_dark"], 1.5)
+    mb.add_textured_panel_y(door_2f_x - 1.50, door_2f_x + 1.50, y_door_face - 1.97, dz_top + 0.46, dz_top + 1.20, mats["sign_gym_ext"], facing="-Y")
 
-    # Ground-floor canteen entrance awning east of the upper stair landing (zero overlap!)
+    # Ground-floor canteen entrance awning east of the upper stair landing + crisp "学生食堂" signboard!
     mb.add_box_bounds(ld_x1 + 0.4, x0 + 55.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
+    mb.add_box_bounds(door_1f_main_x - 1.64, door_1f_main_x + 1.64, y0 - 1.91, y0 - 1.79, cz + 3.48, cz + 4.30, mats["metal_dark"], 1.5)
+    mb.add_textured_panel_y(door_1f_main_x - 1.60, door_1f_main_x + 1.60, y0 - 1.92, cz + 3.50, cz + 4.28, mats["sign_canteen_ext"], facing="-Y")
     for fx_l in (x0 + 20.5, x0 + 22.0, x0 + 23.5, x0 + 50.0, x0 + 51.4):
         mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.3, mats["wood_trim"], 2.0)
     # Exterior brick terrace ramp on South-West corner

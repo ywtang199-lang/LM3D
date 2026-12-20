@@ -523,12 +523,21 @@ def build_environment(
                 py = ys + (i / n_bays) * ln
                 mb_pcol.add_box((cx_c - cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
                 mb_pcol.add_box((cx_c + cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
+                # Grounded dark-concrete plinth collars seating every brick pillar cleanly onto stone pavers
+                mb_pcol.add_box((cx_c - cw_c * 0.44, py, 0.14), (0.60, 0.60, 0.28), mats["concrete_dark"], 2.0)
+                mb_pcol.add_box((cx_c + cw_c * 0.44, py, 0.14), (0.60, 0.60, 0.28), mats["concrete_dark"], 2.0)
             mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
             mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
+            # Crisp stone coping caps topping both longitudinal brick lintels
+            mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 1.16), (0.62, ln + 0.38, 0.08), mats["stone_light"], 3.0)
+            mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 1.16), (0.62, ln + 0.38, 0.08), mats["stone_light"], 3.0)
             n_raf = max(8, int(ln / 0.68))
             for k in range(n_raf):
                 ry = ys + (k + 0.5) * (ln / n_raf)
                 mb_proof.add_box((cx_c, ry, ch_c + 0.46), (cw_c, 0.14, 0.24), mats["wood_trim"], 2.0)
+            # Warm recessed soffit lights illuminating pergola bays at sunset/dusk
+            for ly_off in (-ln * 0.28, ln * 0.28):
+                mb_proof.add_box((cx_c, ym + ly_off, ch_c + 0.32), (0.34, 0.34, 0.06), mats["lamp_glow"], 1.0)
 
     objs.append(mb_pcol.build())
     objs.append(mb_proof.build())
@@ -840,16 +849,18 @@ def build_environment(
         mb_decor.add_box_bounds(inner["center"][0] - 1.8, inner["center"][0] + 1.8, inner["center"][1] + inner["size"][1] * 0.5, -70.0, -0.01, 0.024, mats["paving_courtyard"], 3.5)
     objs.append(mb_props_col.build())
 
-    # Courtyard benches + paired recycling trash bins (clear of pergola pillars at x=26.46!)
+    # Courtyard benches + paired recycling trash bins (west boulevard + east pergola avenue matching corridor_pergola_walkway.webp!)
     for (bx, by, rot) in [
         (23.4, -52.0, 0.0), (23.4, -39.5, 0.0), (23.4, -15.5, 0.0), (23.4, 9.2, 0.0),
         (9.6, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
+        (71.4, -46.0, math.pi * 0.5), (71.4, -18.5, math.pi * 0.5), (77.8, 6.5, math.pi * 0.5), (77.8, 31.5, math.pi * 0.5),
     ]:
         mb_decor.add_box((bx, by, 0.46), (1.8, 0.55, 0.10), mats["wood_trim"], 1.5, rot_z=rot)
         mb_decor.add_box((bx, by - (0.24 if rot == 0.0 else 0.0), 0.80), (1.8, 0.08, 0.45), mats["wood_trim"], 1.5, rot_z=rot)
         mb_decor.add_box((bx, by, 0.22), (1.5, 0.46, 0.44), mats["metal_dark"], 1.5, rot_z=rot)
-        mb_decor.add_box((bx + 1.45, by, 0.46), (0.36, 0.36, 0.88), mats["bin_blue"], 1.0)
-        mb_decor.add_box((bx + 1.88, by, 0.46), (0.36, 0.36, 0.88), mats["bin_green"], 1.0)
+        if bx < 70.0:
+            mb_decor.add_box((bx + 1.45, by, 0.46), (0.36, 0.36, 0.88), mats["bin_blue"], 1.0)
+            mb_decor.add_box((bx + 1.88, by, 0.46), (0.36, 0.36, 0.88), mats["bin_green"], 1.0)
 
     objs.append(mb_decor.build())
 

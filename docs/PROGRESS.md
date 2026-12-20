@@ -1,9 +1,20 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 13 完成 — 教学楼（`B2–B5` & `B6` 北门框）1:1 复刻 `supp_17.png` 敞开可步行一楼走廊 + `supp_14.png` 暖金赭石门框内衬
+- **当前阶段**：Phase 14 完成 — 1F 敞开走廊实体格栅吊顶/楼层导视/消火栓/端景双门/课桌椅、右侧红砖连廊柱础与暖光、`体育馆`/`食堂` 实体藏青金边门牌及寝室阳台晾衣杆
 - **更新时间**：2026-12-20
 
-## 第十三轮实景精修：教学楼西侧敞开可步行入口走廊与金赭石门框（Gemini Helium）
+## 第十四轮微细节精细化打磨（Gemini Helium）
+
+- **教学楼 1F 敞开走廊精修**（`blender/generators/buildings.py`、`materials.py`）：
+  - 新增 26 条实体深灰格栅吊顶肋板（配合 7 条纵向白色 LED 灯带）；
+  - 左侧白墙增设教室蓝色门牌、红色消火栓柜、发光绿色 EXIT 指示灯与双格教室窗；
+  - 走廊 `22 m` 远端改为玻璃双门楼梯间端景；右侧红砖结构柱补齐深灰柱础、3 组原木答疑课桌椅与绿植盆栽（还原 `supp_16.png`）；
+  - 西侧入口外白墙补齐深色踢脚线与带框 **`教学楼楼层导视`** 导视板（`corridor_directory.png`）。
+- **右侧红砖连廊精修**（`blender/generators/environment.py`）：全部砖柱新增深灰混凝土柱础，纵梁顶面加浅灰石材压顶，廊下补齐暖光嵌灯，东侧步道两侧增设 4 张木质长椅。
+- **体育馆·食堂门牌与寝室楼细节**：新增 2 张高清藏青金边标牌贴图（`sign_gym_ext.png` / `sign_canteen_ext.png`，配实体深灰铝制背框）安装于二楼 **`室内体育馆`** 雨棚与一楼 **`学生食堂`** 雨棚；寝室楼阳台隔间补齐银色晾衣杆，一层门厅柱补柱础与门口成对花箱灌木。
+- **构建与验收**：`campus.glb` **33 个合批网格，210,984 三角面，11.32 MB**；离线单文件 HTML `release/麓山梅溪湖实验中学-3D校园漫游.html` 为 **17.17 MiB**；Playwright 5 视角实拍（`p14_corridor_inside.png`、`p14_luxing_portal_dir.png`、`p14_nw_signs.png`、`p14_east_pergola_details.png`、`p14_dorm_lobby.png`）：**`P14_ERRORS: []`**。（无头 Chromium 为 SwiftShader 软件渲染，2–5 FPS，本地 RTX 5060 未实测。）
+
+## 第十三轮实景精修：教学楼西侧敞开可步行入口走廊与金赭石门框（提交 `b33891a`）
 
 - **彻底移除教学楼 1F 错误门面**（`blender/generators/buildings.py`、`materials.py`）：据用户提供的 [supp_17.png](file:///D:/lsmxh/references/supplementary/supp_17.png)，移除 `B2–B5` 与 `B6` 北门框内原本封闭的蓝玻双开门、玻璃护栏、突兀白色雨棚与台阶。
 - **真实挖通 `22 m` 深可步行一楼敞开走廊**（`COLLIDE_B2–B5`，Babylon 精确三角面碰撞可直接进入）：

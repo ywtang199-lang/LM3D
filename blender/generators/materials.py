@@ -327,6 +327,10 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "int_brass": make_solid_mat("mat_int_brass", (0.80, 0.64, 0.30), roughness=0.28, metallic=0.82),
         "portal_ochre": make_solid_mat("mat_portal_ochre", (0.76, 0.59, 0.34), roughness=0.78),
         "corridor_door_wood": make_solid_mat("mat_corridor_door_wood", (0.46, 0.21, 0.14), roughness=0.52),
+        "hydrant_red": make_solid_mat("mat_hydrant_red", (0.76, 0.14, 0.12), roughness=0.40, metallic=0.25),
+        "sign_canteen_ext": make_textured_mat("mat_sign_canteen_ext", "interiors/sign_canteen_ext.png", roughness=0.35),
+        "sign_gym_ext": make_textured_mat("mat_sign_gym_ext", "interiors/sign_gym_ext.png", roughness=0.35),
+        "corridor_directory": make_textured_mat("mat_corridor_directory", "interiors/corridor_directory.png", roughness=0.42),
         "mountain_haze": make_solid_mat("mat_mountain_haze", (0.54, 0.63, 0.71), roughness=0.98),
     }
 
