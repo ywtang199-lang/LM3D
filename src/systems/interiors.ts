@@ -51,6 +51,7 @@ export class InteriorManager {
     private readonly exteriorBounds: PlayableBounds,
     private readonly controller: FpsController,
     private readonly atmosphere: AtmosphereController,
+    private readonly defaultPipeline: { bloomWeight: number } | null = null,
   ) {
     this.savedFogMode = scene.fogMode;
     this.roomLights = [0, 1].map((idx) => {
@@ -89,6 +90,7 @@ export class InteriorManager {
     this.skyMesh.setEnabled(false);
     this.scene.fogMode = Scene.FOGMODE_NONE;
     this.scene.environmentIntensity = 0.25;
+    if (this.defaultPipeline) this.defaultPipeline.bloomWeight = 0.07;
     const lc = def.lighting;
     this.scene.clearColor.copyFromFloats(lc.clearColor[0], lc.clearColor[1], lc.clearColor[2], 1);
     this.hemi.intensity = lc.hemiIntensity;
@@ -136,6 +138,7 @@ export class InteriorManager {
     this.sun.setEnabled(true);
     this.skyMesh.setEnabled(true);
     this.scene.fogMode = this.savedFogMode || Scene.FOGMODE_LINEAR;
+    if (this.defaultPipeline) this.defaultPipeline.bloomWeight = 0.16;
     this.atmosphere.refresh();
 
     this.controller.setBounds(this.exteriorBounds);

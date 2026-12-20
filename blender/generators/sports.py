@@ -162,9 +162,12 @@ def build_sports_zone(
         mb_ground.add_slope_slab(bb_east, slope_east_x, cur_y, 54.6, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
         mb_ground.add_box_bounds(bb_east - 0.22, bb_east + 0.02, cur_y, 54.6, tz, tz + 0.06, mats["stone_light"], 3.0)
 
-    # North embankment slopes (connecting track toward NW_COMPLEX +1.1m terrace & north promenade!)
-    mb_ground.add_slope_slab(-105.0, bb_west, 60.6, 65.4, tz, 0.005, mats["lawn"], tile_size=6.0, axis="y")
-    mb_ground.add_slope_slab(-56.5, -50.5, 60.6, 65.4, tz + 0.015, 0.015, mats["paving_courtyard"], tile_size=3.0, axis="y")
+    # North embankment slopes (west/east edges drop to z=0; central strip [-90.5,-23.2] bridges seamlessly to NW_COMPLEX +1.1m terrace!)
+    mb_ground.add_slope_slab(-105.0, -90.5, 60.6, 65.4, tz, 0.005, mats["lawn"], tile_size=6.0, axis="y")
+    mb_ground.add_box_bounds(-90.5, -23.2, 60.6, 63.10, -0.04, tz, mats["lawn"], 8.0)
+    mb_ground.add_box_bounds(-57.6, -39.4, 60.55, 63.10, -0.04, tz + 0.015, mats["paving_courtyard"], 3.0)
+    # East flank of NW_COMPLEX terrace bridge drops gently east toward courtyard & north service road
+    mb_ground.add_slope_slab(-23.2, -18.4, 59.4, 63.10, tz, 0.005, mats["lawn"], tile_size=6.0, axis="x")
     mb_ground.add_slope_slab(bb_west, bb_east, 54.6, 59.4, tz, 0.005, mats["lawn"], tile_size=6.0, axis="y")
     # South embankment slopes (clear of guard booth at y=-84.0..-88.4!)
     mb_ground.add_slope_slab(-105.0, bb_west, -89.0, -84.2, 0.005, tz, mats["lawn"], tile_size=6.0, axis="y")

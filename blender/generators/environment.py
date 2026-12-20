@@ -655,7 +655,7 @@ def build_environment(
         mb_decor.add_box((bg_mid, by_f, 3.92), (bx1 - bx0 + 1.4, 0.65, 0.92), mats["navy_accent"], 3.0)
         mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f - 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="-Y")
         mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f + 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="+Y")
-        # Retractable double-bar back gate partially parked on east side
+        # Retractable double-bar back gate partially parked on east side + compact white guard booth
         for k_bg in range(11):
             gx_k = bx0 + 0.4 + k_bg * ((bx1 - bx0 - 0.8) / 10.0)
             mb_decor.add_box((gx_k, by_f, 0.92), (0.09, 0.38, 1.72), mats["metal_white"], 1.4)
@@ -663,6 +663,11 @@ def build_environment(
                 mx_k = gx_k + ((bx1 - bx0 - 0.8) / 20.0)
                 mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
                 mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
+        nbx_g, nby_g = bx1 + 2.8, by_f - 1.65
+        mb_gate.add_box((nbx_g, nby_g, 1.45), (3.1, 2.4, 2.9), mats["stone_light"], 2.4)
+        mb_gate.add_box((nbx_g, nby_g, 3.02), (3.55, 2.85, 0.24), mats["stone_light"], 2.4)
+        mb_decor.add_box((nbx_g, nby_g - 1.22, 1.52), (2.25, 0.08, 1.45), mats["glass_blue"], 2.0)
+        mb_decor.add_box((nbx_g - 1.57, nby_g, 1.52), (0.08, 1.65, 1.45), mats["glass_blue"], 2.0)
     else:
         add_fence_run(fx0, fy1, fx1, fy1)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West
@@ -797,6 +802,9 @@ def build_environment(
         (12.2, -48.0), (12.2, -26.0), (12.2, -4.0), (12.2, 18.0), (12.2, 40.0),
         (9.2, -70.0), (9.2, -55.0), (1.0, -36.0), (1.0, -10.0), (1.0, 18.0),
         (75.0, -36.0), (75.0, -6.0), (75.0, 24.0), (75.0, 52.0),
+        # Internal East & North service road lighting hugging curbs (zero road obstruction!)
+        (104.2, -62.0), (104.2, -32.0), (104.2, -2.0), (104.2, 28.0), (104.2, 58.0),
+        (18.0, 81.2), (46.0, 81.2), (74.0, 81.2), (98.0, 81.2),
     ]:
         mb_decor.add_cylinder((lx, ly, 2.35), 0.085, 0.055, 4.7, 7, mats["metal_dark"])
         mb_decor.add_cylinder((lx, ly, 0.35), 0.16, 0.12, 0.7, 7, mats["metal_dark"])
@@ -845,7 +853,7 @@ def build_environment(
 
     objs.append(mb_decor.build())
 
-    # 7. Varied stepped high-rise residential skyline towers
+    # 7. Varied stepped high-rise residential skyline towers + distant Yuelu Mountain horizon ring!
     mb_sky = MeshBuilder("DECOR_SKYLINE_TOWERS", col, mat_list)
     for idx, t in enumerate(layout["surroundingTowers"]):
         tcx, tcy = t["center"]
@@ -855,6 +863,17 @@ def build_environment(
         mb_sky.add_box((tcx, tcy, tsz + 0.9), (tsx - 1.2, tsy - 1.2, 1.8), mats["tower_roof"], tile_size=14.0)
         mb_sky.add_box((tcx + (tsx * 0.14 if idx % 2 == 0 else -tsx * 0.14), tcy, tsz + 3.4), (tsx * 0.42, tsy * 0.48, 3.6), mats["tower_roof"], tile_size=12.0)
         mb_sky.add_box((tcx, tcy, 3.6), (tsx + 5.0, tsy + 4.0, 7.2), mats["stone_light"], tile_size=14.0)
+        # Subtle mid-height cornice trim belt for architectural rhythm
+        mb_sky.add_box((tcx, tcy, tsz * 0.52), (tsx + 0.6, tsy + 0.6, 0.75), mats["stone_light"], tile_size=16.0)
+    # Soft rolling blue-sage distant mountains (岳麓山 / 梅溪湖 backdrop) encircling far horizon
+    n_mtn = 22
+    for i in range(n_mtn):
+        ang = (2.0 * math.pi * i) / n_mtn
+        dist_m = 298.0 + 18.0 * math.sin(ang * 3.0 + 0.4)
+        mx = math.cos(ang) * dist_m
+        my = math.sin(ang) * dist_m
+        mh = 18.0 + 13.0 * (0.5 + 0.5 * math.sin(ang * 5.0 + 1.1)) + (8.0 if 0.2 < ang < 2.2 else 0.0)
+        mb_sky.add_icosphere((mx, my, mh * 0.10 - 5.0), (84.0, 46.0, mh), 2, mats["mountain_haze"], rot_z=ang + math.pi * 0.5, smooth=True)
     objs.append(mb_sky.build())
 
     return objs

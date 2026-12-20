@@ -449,6 +449,8 @@ export class FpsController {
 
     this.feet.set(fx, fy, fz);
     this.velocityY = vy;
+    const targetFov = this.keys.has("sprint") && wantedHorizontal > 1e-4 ? 1.055 : 1.0;
+    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.5);
     this.syncProxy();
     this.applyFpsCamera();
   }

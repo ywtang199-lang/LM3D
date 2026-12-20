@@ -97,6 +97,7 @@ const HUD_TEMPLATE = `
         <span><kbd>鼠标</kbd>视角</span><i>·</i>
         <span><kbd>Shift</kbd>奔跑</span><i>·</i>
         <span><kbd>Space</kbd>跳跃</span><i>·</i>
+        <span><kbd>E</kbd>进出室内</span><i>·</i>
         <span><kbd>T</kbd>时段</span><i>·</i>
         <span><kbd>H</kbd>界面</span><i>·</i>
         <span><kbd>1-7</kbd>观景点</span>
@@ -126,7 +127,7 @@ const HUD_TEMPLATE = `
           <span class="intro-title-accent"> · 3D 校园漫游</span>
         </h1>
         <p class="intro-desc">
-          走进梅溪湖畔的红砖校园，第一人称自由探索教学楼群、镜面水池、标准田径场与篮球场。
+          走进梅溪湖畔的红砖校园，自由漫步教学楼群、镜面水池、鹿苑花园、晨池与抬高田径场，还可推门探索报告厅、食堂、二楼体育馆与学生寝室。
         </p>
         <div class="intro-progress" id="intro-progress-wrap">
           <div class="intro-progress-track">
@@ -413,10 +414,10 @@ export class Hud {
     return this.minimapOpen;
   }
 
-  updateMinimap(x: number, y: number, yaw: number, freeMode: boolean): void {
+  updateMinimap(x: number, y: number, yaw: number, freeMode: boolean, forceDraw = false): void {
     if (!this.minimapOpen) return;
     const now = performance.now();
-    if (now - this.lastMinimapDraw < 70) return;
+    if (!forceDraw && now - this.lastMinimapDraw < 70) return;
     this.lastMinimapDraw = now;
     this.minimap.draw(this.minimapCanvas, { x, y, yaw, freeMode });
   }

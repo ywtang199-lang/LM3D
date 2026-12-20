@@ -464,20 +464,21 @@ def build_folded_roof_hall(
         # Crisp dark-stone retaining wall & top coping along South edge facing running track
         mb.add_box_bounds(tx0, tx1, ty0 - 0.12, ty0 + 0.25, 0.0, terrace_h, mats["concrete_dark"], 3.5)
         mb.add_box_bounds(tx0 - 0.08, tx1 + 0.08, ty0 - 0.20, ty0 + 0.32, terrace_h, terrace_h + 0.14, mats["stone_light"], 3.0)
-        # Protective dark metal railing flanking the staircase opening on terrace rim
+        # Protective dark metal railing flanking the stairs + ramp opening on terrace rim
         mb.add_box_bounds(tx0 + 0.4, cx - 5.2, ty0 + 0.04, ty0 + 0.12, terrace_h + 0.14, terrace_h + 1.10, mats["metal_dark"], 2.0)
-        mb.add_box_bounds(cx + 5.2, tx1 - 0.4, ty0 + 0.04, ty0 + 0.12, terrace_h + 0.14, terrace_h + 1.10, mats["metal_dark"], 2.0)
-        # Wide central concrete access staircase (5 crisp steps rising smoothly from z=0 to terrace_h!)
-        n_steps = 5
-        step_d = 0.46
-        step_h = terrace_h / n_steps
+        mb.add_box_bounds(cx + 12.6, tx1 - 0.4, ty0 + 0.04, ty0 + 0.12, terrace_h + 0.14, terrace_h + 1.10, mats["metal_dark"], 2.0)
+        # Wide central concrete access steps rising cleanly from sports terrace (z=0.90) to NW_COMPLEX terrace (z=1.10)!
+        sports_z = 0.90
+        n_steps = 2
+        step_d = 0.50
+        step_h = (terrace_h - sports_z) / n_steps
         for s in range(n_steps):
             sy_a = ty0 - (n_steps - s) * step_d
             sy_b = ty0 + 0.02
-            mb.add_box_bounds(cx - 4.8, cx + 4.8, sy_a, sy_b, 0.0, (s + 1) * step_h, mats["stone_light"], 3.0)
-        # Flanking sloped concrete ADA ramp on east side of stairs
-        ramp_prof = [(cx + 5.2, 0.0), (cx + 12.2, 0.0), (cx + 12.2, terrace_h), (cx + 5.2, 0.0)]
-        mb.add_prism_y(ramp_prof, ty0 - 2.3, ty0, mats["paving_courtyard"], tile_size=3.0)
+            mb.add_box_bounds(cx - 5.0, cx + 5.0, sy_a, sy_b, sports_z - 0.04, sports_z + (s + 1) * step_h, mats["stone_light"], 3.0)
+        # Flanking shallow concrete ADA ramp on east side of steps (flush from sports terrace z=0.90 to z=1.10!)
+        ramp_prof = [(cx + 5.0, sports_z - 0.04), (cx + 12.2, sports_z - 0.04), (cx + 12.2, terrace_h), (cx + 5.0, sports_z)]
+        mb.add_prism_y(ramp_prof, ty0 - 2.35, ty0 + 0.02, mats["paving_courtyard"], tile_size=3.0)
     mb.add_box_bounds(x0 - 0.25, x1 + 0.25, y0 - 0.25, y1 + 0.25, cz - 0.35, cz + 0.4, mats["concrete_dark"], 4.0)
 
     # Folded roofline red-brick profile extruded along Y!

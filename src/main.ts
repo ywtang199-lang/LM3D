@@ -11,6 +11,7 @@ import {
   nextMoodMode,
   type MoodMode,
 } from "./systems/atmosphere";
+import { AmbientCampusFx } from "./systems/ambientFx";
 import { InteriorManager } from "./systems/interiors";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
@@ -65,7 +66,8 @@ const controller = new FpsController(scene, camera, canvas, {
 });
 controller.setPaused(true);
 
-const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere);
+const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere, defaultPipeline);
+const ambientFx = new AmbientCampusFx(scene);
 
 let hud: Hud | null = null;
 const quality = new QualityManager(
@@ -76,6 +78,7 @@ const quality = new QualityManager(
   (level) => {
     hud?.setQuality(level);
     applyTextureAnisotropy(loadResult, level);
+    ambientFx.setEnabled(level === "high");
   },
   { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
 );
@@ -94,17 +97,22 @@ function setActiveViewpoint(id: string | null): void {
 
 function enterInterior(id: string): boolean {
   if (!interiors.enter(id)) return false;
+  ambientFx.setInInterior(true);
   const active = interiors.getActive();
   hud?.setMode("fps");
   hud?.setActiveInterior(id);
   hud?.setActiveViewpoint(null);
-  if (active) hud?.setZone(active.building);
+  if (active) {
+    hud?.setZone(active.building);
+    hud?.updateMinimap(active.exteriorDoor[0], active.exteriorDoor[1], 0, false, true);
+  }
   hud?.setPortalPrompt(interiors.getPromptText());
   return true;
 }
 
 function exitInterior(): boolean {
   if (!interiors.exit()) return false;
+  ambientFx.setInInterior(false);
   hud?.setMode("fps");
   hud?.setActiveInterior(null);
   hud?.setPortalPrompt(null);
@@ -246,9 +254,10 @@ let smoothedFps = 0;
 let lastTriangles = 0;
 let renderedTotalTris = 0;
 
+let lastDrawCalls = 0;
+
 function getDrawCalls(): number {
-  const e = engine as unknown as { _drawCalls?: { current?: number } };
-  return e._drawCalls?.current ?? 0;
+  return lastDrawCalls;
 }
 
 engine.runRenderLoop(() => {
@@ -267,6 +276,7 @@ engine.runRenderLoop(() => {
 
   const dt = Math.min(Math.max(rawDt, 0), 0.1);
   atmosphere.update(dt);
+  ambientFx.update(dt);
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
@@ -276,6 +286,9 @@ engine.runRenderLoop(() => {
       hudInstance.setZone(activeInt.building);
     }
     hudInstance.setPortalPrompt(interiors.getPromptText());
+    if (!introVisible) {
+      hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false);
+    }
   } else {
     const zone = resolveCampusZone(pos[0], pos[1]);
     if (zone !== currentZone) {
@@ -284,12 +297,17 @@ engine.runRenderLoop(() => {
     }
     interiors.updateProximity(pos);
     hudInstance.setPortalPrompt(introVisible ? null : interiors.getPromptText());
-  }
-  if (!introVisible && !activeInt) {
-    hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free");
+    if (!introVisible) {
+      hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free");
+    }
   }
 
+  const dc = (engine as unknown as { _drawCalls?: { current?: number; fetchNewFrame?: () => void } })._drawCalls;
+  dc?.fetchNewFrame?.();
   scene.render();
+  if (dc && typeof dc.current === "number") {
+    lastDrawCalls = dc.current;
+  }
 
   let activeTris = 0;
   const activeMeshes = scene.getActiveMeshes();

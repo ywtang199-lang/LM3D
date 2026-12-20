@@ -33,8 +33,8 @@
       "bounds": { "minX": 351.8, "maxX": 378.2, "minY": 249.8, "maxY": 270.2 },
       "enterPos": [363.2, 252.2, 0.0],
       "enterLookAt": [361.5, 266.0, 1.6],
-      "exteriorDoor": [-46.0, 65.0, 1.1],
-      "exteriorReturnPos": [-46.0, 61.5, 1.1],
+      "exteriorDoor": [-46.0, 64.6, 1.10],
+      "exteriorReturnPos": [-46.0, 64.0, 1.10],
       "exteriorReturnLookAt": [-46.0, 77.5, 3.5],
       "triggerRadius": 7.5,
       "lighting": {
@@ -57,8 +57,8 @@
       "bounds": { "minX": 411.8, "maxX": 438.2, "minY": 248.8, "maxY": 271.2 },
       "enterPos": [425.0, 250.8, 0.0],
       "enterLookAt": [425.0, 268.0, 3.8],
-      "exteriorDoor": [-62.0, 65.0, 1.1],
-      "exteriorReturnPos": [-62.0, 61.5, 1.1],
+      "exteriorDoor": [-71.2, 64.8, 1.10],
+      "exteriorReturnPos": [-71.2, 64.1, 1.10],
       "exteriorReturnLookAt": [-62.0, 77.5, 7.5],
       "triggerRadius": 7.5,
       "lighting": {

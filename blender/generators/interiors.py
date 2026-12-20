@@ -56,9 +56,23 @@ def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], 
     mb_d.add_box((px, py - 0.78, st_z + 0.42), (0.85, 0.38, 0.08), mats["metal_dark"], 1.0)
     for r_i in range(3):
         mb_d.add_box((ox + 0.4, st_y0 + 4.4 + r_i * 0.72, st_z + 0.14 + r_i * 0.24), (8.2, 0.66, 0.28 + r_i * 0.24), mats["int_pine_wood"], 2.5)
-    # Stage apron floor monitor speakers
+    # Stage apron floor monitor speakers + wooden podium lectern & mic stand on stage right!
     for mx_s in (-4.8, -1.6, 1.6, 4.8):
         mb_d.add_box((ox + mx_s, st_y0 + 0.35, st_z + 0.16), (0.62, 0.42, 0.30), mats["metal_dark"], 1.0)
+    mb_d.add_box((ox + 5.4, st_y0 + 1.45, st_z + 0.58), (0.68, 0.48, 1.12), mats["int_pine_wood"], 1.5)
+    mb_d.add_box((ox + 5.4, st_y0 + 1.42, st_z + 1.16), (0.76, 0.56, 0.08), mats["wood_trim"], 1.5, rot_x=0.18)
+    mb_d.add_cylinder((ox + 5.4, st_y0 + 1.28, st_z + 1.32), 0.015, 0.01, 0.32, 6, mats["metal_dark"], rot_x=0.32)
+    # Warm golden vertical stage-side sconces + brushed-brass central aisle handrail
+    n_rows = 9
+    for sx_s in (-w * 0.5 + 0.18, w * 0.5 - 0.18):
+        for sy_s in (oy + 5.2, oy + 0.8, oy - 3.6):
+            mb_d.add_box((ox + sx_s, sy_s, oz + 3.4), (0.12, 0.14, 0.92), mats["int_brass"], 1.0)
+            mb_d.add_box((ox + sx_s, sy_s, oz + 3.4), (0.14, 0.08, 0.72), mats["int_led_panel"], 1.0)
+    for r_i in range(n_rows - 1):
+        ya = oy + 1.4 - r_i * 1.32
+        za = oz + r_i * 0.34 + 0.92
+        mb_d.add_cylinder((ox, ya, za - 0.46), 0.025, 0.025, 0.92, 6, mats["int_brass"])
+        mb_d.add_box((ox, ya - 0.66, za + 0.17), (0.04, 1.36, 0.04), mats["int_brass"], 1.0, rot_x=-0.25)
 
     # Front-row VIP long tables draped in lush crimson velvet skirts (ff3fddef!)
     for tx_v in (-4.2, 4.2):
@@ -68,7 +82,6 @@ def _build_auditorium(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], 
             mb_d.add_box((ox + tx_v + np_x, oy + 3.38, oz + 0.87), (0.34, 0.12, 0.12), mats["metal_white"], 1.0, rot_x=-0.3)
 
     # Stepped blue-grey carpeted auditorium rows sloping up from front (y=+1.2) to rear 2F (y=-10.2)!
-    n_rows = 9
     for r in range(n_rows):
         ry = oy + 1.4 - r * 1.32
         rz = oz + r * 0.34
@@ -117,12 +130,17 @@ def _build_canteen(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col
     mb_d.add_box_bounds(ox + w * 0.5, ox + w * 0.5 + t, oy - d * 0.5, oy + d * 0.5, oz, oz + h, mats["int_wall_white"], 4.0)
     mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy + d * 0.5, oy + d * 0.5 + t, oz, oz + h, mats["int_wall_white"], 4.0)
     mb_d.add_box_bounds(ox - w * 0.5, ox + w * 0.5, oy - d * 0.5 - t, oy - d * 0.5, oz, oz + h, mats["int_wall_white"], 4.0)
-    # Bright glazed exterior windows along North (+Y) & East (+X) walls
+    # Bright sunlit sky-blue exterior windows along North (+Y) & East (+X) walls + full dark frames!
     for wx in range(-9, 12, 4):
-        mb_d.add_box((ox + wx, oy + d * 0.5 - 0.05, oz + 2.35), (2.9, 0.08, 2.3), mats["glass_blue"], 2.0)
-        mb_d.add_box((ox + wx, oy + d * 0.5 - 0.08, oz + 1.18), (3.0, 0.12, 0.10), mats["metal_dark"], 1.0)
+        mb_d.add_box((ox + wx, oy + d * 0.5 - 0.05, oz + 2.35), (2.92, 0.06, 2.3), mats["int_daylight_win"], 2.0)
+        mb_d.add_box((ox + wx, oy + d * 0.5 - 0.08, oz + 1.18), (3.08, 0.12, 0.09), mats["metal_dark"], 1.0)
+        mb_d.add_box((ox + wx, oy + d * 0.5 - 0.08, oz + 3.52), (3.08, 0.12, 0.09), mats["metal_dark"], 1.0)
+        for mx_w in (-1.48, 0.0, 1.48):
+            mb_d.add_box((ox + wx + mx_w, oy + d * 0.5 - 0.08, oz + 2.35), (0.08, 0.10, 2.36), mats["metal_dark"], 1.0)
     for wy in range(-6, 9, 5):
-        mb_d.add_box((ox + w * 0.5 - 0.05, oy + wy, oz + 2.35), (0.08, 3.6, 2.3), mats["glass_blue"], 2.0)
+        mb_d.add_box((ox + w * 0.5 - 0.05, oy + wy, oz + 2.35), (0.06, 3.6, 2.3), mats["int_daylight_win"], 2.0)
+    mb_d.add_box((ox + 1.0, oy + d * 0.5 - 0.18, oz + 3.85), (1.45, 0.30, 0.42), mats["metal_white"], 1.5)
+    mb_d.add_box((ox - 0.8, oy + d * 0.5 - 0.10, oz + 3.12), (0.52, 0.08, 0.24), mats["int_exit_green"], 1.0)
 
     # Structural white columns fitted with spoked black industrial wall fans + brackets (08eecefe!)
     for cx_p in (ox - 5.2, ox + 3.8):
@@ -148,11 +166,15 @@ def _build_canteen(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col
         for bj in range(10):
             mb_d.add_cylinder((ox - 7.58 + bi * 0.25, oy - 6.3 + bj * 0.33, oz + 0.89), 0.085, 0.055, 0.08, 8, mats["int_steel"])
 
-    # Orderly rows of communal student dining tables + attached steel bench stools!
-    for tx_d in (ox - 1.2, ox + 3.6, ox + 8.4):
-        for ty_d in (oy - 6.8, oy - 2.8, oy + 1.2, oy + 5.2):
+    # Orderly rows of communal student dining tables + attached steel bench stools + trays & napkin holders!
+    for ti, tx_d in enumerate((ox - 1.2, ox + 3.6, ox + 8.4)):
+        for tj, ty_d in enumerate((oy - 6.8, oy - 2.8, oy + 1.2, oy + 5.2)):
             mb_d.add_box((tx_d, ty_d, oz + 0.74), (3.4, 0.82, 0.06), mats["int_wall_white"], 2.0)
             mb_d.add_box((tx_d, ty_d, oz + 0.36), (3.0, 0.14, 0.70), mats["int_steel"], 2.0)
+            # Subtle napkin box & meal tray accent
+            mb_d.add_box((tx_d, ty_d, oz + 0.82), (0.18, 0.14, 0.12), mats["apron_blue"] if (ti + tj) % 2 == 0 else mats["bin_green"], 1.0)
+            if (ti + tj) % 3 == 0:
+                mb_d.add_box((tx_d - 0.85, ty_d + 0.18, oz + 0.785), (0.42, 0.30, 0.03), mats["int_steel"], 1.0)
             for sy_b in (-0.64, 0.64):
                 mb_d.add_box((tx_d, ty_d + sy_b, oz + 0.44), (3.2, 0.32, 0.05), mats["int_steel"], 2.0)
                 mb_d.add_box((tx_d - 1.2, ty_d + sy_b, oz + 0.22), (0.08, 0.28, 0.44), mats["metal_dark"], 1.0)
@@ -185,9 +207,17 @@ def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bp
 
     # Signature bold red slogan "更快 更高 更强" along the North (+Y) mezzanine fascia + upper glass balustrade walkway (0c0f8c6a!)
     mb_d.add_textured_panel_y(ox - 12.2, ox + 12.2, oy + d * 0.5 - 0.14, oz + 3.45, oz + 5.75, mats["int_gym_slogan"], facing="-Y")
-    # 2F mezzanine walkway glass guardrail + steel posts + double white service doors behind it
+    # 2F mezzanine walkway glass guardrail + steel stanchions + double white service doors + LED scoreboard
     mb_d.add_box((ox, oy + d * 0.5 - 0.42, oz + 6.45), (w - 1.2, 0.06, 1.15), mats["glass_rail"], 4.0)
     mb_d.add_box((ox, oy + d * 0.5 - 0.42, oz + 7.05), (w - 1.2, 0.10, 0.08), mats["int_steel"], 3.0)
+    for st_x in range(-12, 14, 2):
+        mb_d.add_box((ox + st_x, oy + d * 0.5 - 0.42, oz + 6.42), (0.06, 0.06, 1.22), mats["int_steel"], 1.0)
+    # Compact digital scoreboard mounted right of upper mezzanine doors (clean geometric score segments!)
+    mb_d.add_box((ox + 8.6, oy + d * 0.5 - 0.16, oz + 7.95), (3.4, 0.16, 1.45), mats["metal_dark"], 1.5)
+    mb_d.add_box((ox + 7.55, oy + d * 0.5 - 0.25, oz + 7.98), (0.78, 0.04, 0.62), mats["rim_orange"], 1.0)
+    mb_d.add_box((ox + 9.65, oy + d * 0.5 - 0.25, oz + 7.98), (0.78, 0.04, 0.62), mats["apron_blue"], 1.0)
+    mb_d.add_box((ox + 8.60, oy + d * 0.5 - 0.25, oz + 8.28), (0.52, 0.04, 0.24), mats["int_led_panel"], 1.0)
+    mb_d.add_box((ox + 8.60, oy + d * 0.5 - 0.25, oz + 7.62), (0.12, 0.04, 0.12), mats["int_led_panel"], 1.0)
     for dx_d in (-2.2, 2.2):
         mb_d.add_box((ox + dx_d, oy + d * 0.5 - 0.08, oz + 7.05), (1.55, 0.08, 2.3), mats["metal_white"], 2.0)
         mb_d.add_box((ox + dx_d, oy + d * 0.5 - 0.13, oz + 7.55), (0.35, 0.04, 0.42), mats["glass_blue"], 1.0)
@@ -213,10 +243,10 @@ def _build_gym(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: bp
         mb_d.add_box((ox + side_h * (w * 0.5 - 0.75), oy, oz + 3.4), (1.45, 0.24, 0.22), mats["metal_white"], 2.0)
         mb_d.add_box((hx_w, oy, oz + 3.45), (0.06, 1.84, 1.08), mats["glass_rail"], 2.0)
         mb_d.add_box((hx_w - side_h * 0.28, oy, oz + 3.05), (0.48, 0.48, 0.06), mats["rim_orange"], 1.0)
-        # Tall narrow windows framed cleanly in white/dark aluminum mullions with sky-blue roller shades
+        # Tall narrow sunlit windows framed cleanly in dark aluminum mullions with sky-blue roller shades (d3dc41d6!)
         for wy_w in (-7.2, -3.6, 3.6, 7.2):
             wx_f = ox + side_h * (w * 0.5 - 0.05)
-            mb_d.add_box((wx_f, oy + wy_w, oz + 3.2), (0.08, 1.35, 3.8), mats["glass_blue"], 2.0)
+            mb_d.add_box((wx_f, oy + wy_w, oz + 3.2), (0.06, 1.35, 3.8), mats["int_daylight_win"], 2.0)
             mb_d.add_box((wx_f, oy + wy_w, oz + 4.45), (0.07, 1.40, 1.15), mats["apron_blue"], 1.5)
             for fm_y in (-0.70, 0.70):
                 mb_d.add_box((wx_f, oy + wy_w + fm_y, oz + 3.2), (0.12, 0.08, 3.92), mats["metal_dark"], 1.0)
@@ -264,6 +294,7 @@ def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: b
     for rx_b in range(-9, 10, 2):
         mb_d.add_box((ox + rx_b * 0.21, oy + d * 0.5 + 1.72, oz + 0.56), (0.04, 0.04, 1.10), mats["metal_dark"], 1.0)
     mb_d.add_box((ox, oy + d * 0.5 + 6.5, oz + 1.8), (12.0, 0.4, 7.5), mats["brick_warm"], 3.5)
+    mb_d.add_box((ox, oy + d * 0.5 + 7.2, oz + 6.2), (16.0, 0.3, 4.5), mats["int_daylight_win"], 4.0)
 
     # Twin honey-pine solid wood bunk beds on LEFT (-X) & RIGHT (+X) with navy school quilts & lockers!
     for side in (-1, 1):
@@ -273,11 +304,15 @@ def _build_dorm(cfg: dict[str, Any], mats: dict[str, bpy.types.Material], col: b
         for dx_p in (-0.45, 0.45):
             for dy_p in (-1.02, 1.02):
                 mb_d.add_box((bx + dx_p, by + dy_p, oz + 1.06), (0.08, 0.08, 2.12), mats["int_pine_wood"], 1.5)
-        # Lower & upper bed frames + slatted guardrails + neatly folded deep-navy school quilts!
+        # Lower & upper bed frames + pale-mint mattress rim + neatly folded deep-navy school quilts!
         for bz in (0.48, 1.56):
             mb_d.add_box((bx, by, oz + bz), (0.94, 2.06, 0.10), mats["int_pine_wood"], 2.0)
-            mb_d.add_box((bx, by, oz + bz + 0.12), (0.88, 1.96, 0.14), mats["int_dorm_quilt"], 1.8)
+            mb_d.add_box((bx, by, oz + bz + 0.075), (0.90, 2.00, 0.05), mats["stone_light"], 1.6)
+            mb_d.add_box((bx, by, oz + bz + 0.135), (0.88, 1.96, 0.10), mats["int_dorm_quilt"], 1.8)
             mb_d.add_box((bx, by - 0.52, oz + bz + 0.28), (0.76, 0.72, 0.20), mats["int_dorm_quilt"], 1.4)
+        # Small white student stool tucked cleanly on floor beside each bunk
+        mb_d.add_cylinder((bx - side * 0.62, by + 0.65, oz + 0.44), 0.18, 0.18, 0.04, 10, mats["metal_white"])
+        mb_d.add_cylinder((bx - side * 0.62, by + 0.65, oz + 0.22), 0.04, 0.04, 0.42, 6, mats["int_steel"])
         # Upper bunk pine guardrail slats facing room aisle
         ax = bx - side * 0.45
         mb_d.add_box((ax, by, oz + 1.96), (0.05, 1.96, 0.07), mats["int_pine_wood"], 1.5)
