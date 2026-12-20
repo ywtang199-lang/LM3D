@@ -146,16 +146,19 @@ def build_sports_zone(
         for nz in (0.6, 1.2, 1.8):
             mb_nets.add_box((cx, by, nz), (7.32, 0.025, 0.025), mats["goal_net"], 1.0)
 
-    # 4 tall white stadium floodlight masts around the track (seen in aerial_real_oblique.jpg & field_flagpoles_sunset.webp)
+    # 4 tall white stadium floodlight masts with wide multi-lamp LED arrays (field_flagpoles_sunset.webp & aerial_real_oblique.jpg!)
     for (lx, ly) in [
         (cx - r_in - tw - 2.5, cy - s_len * 0.5 + 4.0),
         (cx - r_in - tw - 2.5, cy + s_len * 0.5 - 4.0),
         (cx + r_in + tw + 2.8, cy - s_len * 0.5 + 4.0),
         (cx + r_in + tw + 2.8, cy + s_len * 0.5 - 4.0),
     ]:
-        mb_hoops.add_cylinder((lx, ly, 9.0), 0.28, 0.14, 18.0, 8, mats["metal_white"])
-        mb_nets.add_box((lx, ly, 18.2), (1.8, 0.5, 1.2), mats["metal_dark"], 1.5)
-        mb_nets.add_box((lx + (0.28 if lx < cx else -0.28), ly, 18.2), (0.12, 1.6, 1.0), mats["lamp_glow"], 1.5)
+        mb_hoops.add_cylinder((lx, ly, 9.5), 0.28, 0.14, 19.0, 8, mats["metal_white"])
+        face_x = 0.28 if lx < cx else -0.28
+        mb_nets.add_box((lx, ly, 19.1), (0.65, 3.1, 1.65), mats["metal_dark"], 1.5)
+        for dy_l in (-1.05, -0.35, 0.35, 1.05):
+            for dz_l in (-0.38, 0.38):
+                mb_nets.add_box((lx + face_x, ly + dy_l, 19.1 + dz_l), (0.14, 0.54, 0.56), mats["lamp_glow"], 1.0)
 
     # 2. Grandstand & Dual-Bay White Tensile Canopy Rostrum (West side facing East!)
     gs = layout["sports"]["grandstand"]
@@ -171,10 +174,13 @@ def build_sports_zone(
     mb_gs.add_box((gx, gy, ph * 0.5), (pd, pl, ph), mats["brick_warm"], 3.8)
     # Stone cornice top cap & viewing terrace slab
     mb_gs.add_box((gx + 0.15, gy, ph + 0.12), (pd + 0.5, pl + 0.4, 0.24), mats["stone_light"], 3.0)
-    # Horizontal blue podium windows on east face (rostrum_canopy_front.webp!)
-    for wy_off in (-5.6, -2.0, 2.0, 5.6):
-        mb_gs.add_box((gx + pd * 0.5 + 0.04, gy + wy_off, ph - 1.35), (0.08, 2.8, 0.72), mats["glass_blue"], 2.0)
-        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.35), (0.10, 2.9, 0.09), mats["metal_dark"], 1.5)
+    # Horizontal blue podium awning windows on east face (4 crisp bays matching rostrum_canopy_front.webp!)
+    for wy_off in (-5.7, -1.9, 1.9, 5.7):
+        mb_gs.add_box((gx + pd * 0.5 + 0.04, gy + wy_off, ph - 1.38), (0.08, 3.05, 0.72), mats["glass_blue"], 2.0)
+        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.04), (0.10, 3.12, 0.07), mats["metal_dark"], 1.5)
+        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.72), (0.10, 3.12, 0.07), mats["metal_dark"], 1.5)
+        for dm_y in (-1.52, -0.5, 0.5, 1.52):
+            mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off + dm_y, ph - 1.38), (0.10, 0.06, 0.74), mats["metal_dark"], 1.0)
     # Glowing LED text banner above windows facing East (+X) toward the football field!
     mb_canopy.add_textured_panel_x(gx + pd * 0.5 + 0.10, gy - 7.8, gy + 7.8, ph - 0.85, ph + 0.05, mats["rostrum_led"], facing="+X")
     # Glass front railing on terrace
@@ -195,46 +201,54 @@ def build_sports_zone(
         mb_canopy.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.1), ph * 0.88 + 0.5), (pd - 0.4, 0.08, 0.95), mats["metal_white"], 1.5)
         # Protective rear rail behind bleachers
         mb_canopy.add_box((gx - pd * 0.5 - 1.8, by_c, steps * 0.48 + 0.6), (0.08, bleach_len, 1.15), mats["metal_dark"], 2.0)
-    # Flanking PA speaker line-array towers on North & South corners of rostrum (rostrum_canopy_front.webp!)
+    # Flanking twin-pole PA line-array speaker towers on North & South corners (rostrum_canopy_front.webp!)
     for side in (-1, 1):
-        sy_sp = gy + side * (pl * 0.5 + 0.95)
-        sx_sp = gx + pd * 0.5 + 0.55
-        mb_hoops.add_cylinder((sx_sp, sy_sp, ph + 1.25), 0.09, 0.07, 2.5, 6, mats["metal_white"])
-        mb_nets.add_box((sx_sp + 0.14, sy_sp, ph + 2.05), (0.42, 0.56, 1.25), mats["metal_dark"], 1.5)
+        sy_sp = gy + side * (pl * 0.5 + 1.05)
+        sx_sp = gx + pd * 0.5 + 0.58
+        mb_hoops.add_cylinder((sx_sp, sy_sp - 0.24, ph + 1.35), 0.06, 0.055, 2.9, 6, mats["metal_white"])
+        mb_hoops.add_cylinder((sx_sp, sy_sp + 0.24, ph + 1.35), 0.06, 0.055, 2.9, 6, mats["metal_white"])
+        mb_nets.add_box((sx_sp, sy_sp, ph + 2.75), (0.12, 0.62, 0.08), mats["metal_white"], 1.0)
+        mb_nets.add_box((sx_sp + 0.14, sy_sp, ph + 2.02), (0.42, 0.54, 1.38), mats["metal_dark"], 1.5)
 
-    # Iconic Dual-Bay Arched White Tensile Fabric Canopy + curved steel ribs!
+    # Iconic Gull-Wing Dual-Bay White Tensile Fabric Canopy flaring UP outward from center spine (rostrum_canopy_front.webp!)
     for bay_side in (-1, 1):
-        by_c = gy + bay_side * (pl * 0.25)
-        segs_y = 8
-        bay_w = pl * 0.52
+        by_c = gy + bay_side * (pl * 0.26)
+        segs_y = 10
+        bay_w = pl * 0.54
         for i in range(segs_y):
             t0 = i / segs_y
             t1 = (i + 1) / segs_y
             y_a = by_c - bay_w * 0.5 + t0 * bay_w
             y_b = by_c - bay_w * 0.5 + t1 * bay_w
-            z_a = canopy_h - 0.55 + math.sin(t0 * math.pi) * 0.95
-            z_b = canopy_h - 0.55 + math.sin(t1 * math.pi) * 0.95
+            # Graceful concave gull-wing curve: high outer eaves + gentle crown arch!
+            wing0 = abs(y_a - gy) / (pl * 0.52)
+            wing1 = abs(y_b - gy) / (pl * 0.52)
+            z_a = canopy_h - 0.85 + math.sin(t0 * math.pi) * 0.72 + wing0 * 0.58
+            z_b = canopy_h - 0.85 + math.sin(t1 * math.pi) * 0.72 + wing1 * 0.58
             ym = 0.5 * (y_a + y_b)
             zm = 0.5 * (z_a + z_b)
             tilt = math.atan2(z_b - z_a, y_b - y_a)
             seg_len = math.hypot(y_b - y_a, z_b - z_a) + 0.05
-            # Slight downward cant toward field
-            mb_canopy.add_box((gx + 0.5, ym, zm), (pd + 2.8, seg_len, 0.14), mats["canopy_white"], 4.0, rot_x=tilt)
-        # Supporting steel columns & truss beams
-        for px in (gx - pd * 0.36, gx + pd * 0.38):
-            mb_canopy.add_cylinder((px, by_c - bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
-            mb_canopy.add_cylinder((px, by_c + bay_w * 0.45, ph + (canopy_h - ph) * 0.5), 0.13, 0.13, canopy_h - ph, 8, mats["metal_white"])
-        # Curved truss arch ribs + diagonal cross-braces + hanging PA speaker boxes under canopy eaves!
+            mb_canopy.add_box((gx + 0.5, ym, zm), (pd + 3.4, seg_len, 0.12), mats["canopy_white"], 4.0, rot_x=tilt)
+        # Center spine & slender outward-canting steel support columns
+        for px in (gx - pd * 0.34, gx + pd * 0.38):
+            mb_canopy.add_cylinder((px, gy, ph + (canopy_h - ph) * 0.48), 0.13, 0.12, canopy_h - ph - 0.2, 8, mats["metal_white"])
+            mb_canopy.add_cylinder((px, by_c + bay_side * (bay_w * 0.44), ph + (canopy_h - ph) * 0.52), 0.11, 0.10, canopy_h - ph + 0.1, 8, mats["metal_white"], rot_x=bay_side * -0.10)
+        # Curved truss arch ribs + hanging PA speaker boxes under canopy eaves
         for rx_off in (-2.0, 0.5, 3.0):
-            mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.25), (0.14, bay_w + 0.4, 0.18), mats["metal_white"], 2.0)
-        mb_canopy.add_box((gx + pd * 0.42, by_c + bay_side * (bay_w * 0.42), canopy_h - 1.05), (0.42, 0.46, 0.72), mats["metal_dark"], 1.5)
+            mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.42), (0.12, bay_w + 0.5, 0.16), mats["metal_white"], 2.0, rot_x=bay_side * 0.08)
+        mb_canopy.add_box((gx + pd * 0.46, by_c + bay_side * (bay_w * 0.40), canopy_h - 0.92), (0.38, 0.42, 0.68), mats["metal_dark"], 1.5)
 
-    # 3. Three-flagpole raised stone platform (directly behind South goal matching field_flagpoles_sunset.webp & user!)
+    # 3. Three-flagpole raised ceremonial white podium wall (field_flagpoles_sunset.webp!)
     fp = layout["sports"]["flagpoles"]
     fx, fy = fp["center"]
     fw, fd, fh = fp["platformSize"]
-    mb_gs.add_box((fx, fy, fh * 0.5), (fw, fd, fh), mats["stone_light"], 3.0)
-    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.80, fd * 0.72, 0.28), mats["stone_light"], 3.0)
+    mb_gs.add_box((fx, fy, fh * 0.5), (fw + 1.4, fd + 0.6, fh), mats["stone_light"], 3.0)
+    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.84, fd * 0.72, 0.28), mats["stone_light"], 3.0)
+    # Winged low white ceremonial backdrop parapet behind poles
+    mb_gs.add_box((fx, fy - fd * 0.36, fh + 0.68), (fw + 0.6, 0.34, 1.05), mats["stone_light"], 2.5)
+    for jx in (-3.6, -1.8, 0.0, 1.8, 3.6):
+        mb_gs.add_box((fx + jx, fy - fd * 0.36 + 0.18, fh + 0.68), (0.06, 0.05, 1.02), mats["concrete_dark"], 1.0)
     flag_mats = [mats["flag_blue"], mats["flag_china"], mats["flag_white"]]
     for idx, (ox, h, fmat) in enumerate(zip((-2.8, 0.0, 2.8), fp["heights"], flag_mats)):
         mb_hoops.add_cylinder((fx + ox, fy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])

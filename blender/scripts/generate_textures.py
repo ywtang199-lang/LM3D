@@ -633,6 +633,7 @@ def main() -> None:
     make_vertical_building_plaque("lubian_lou.png", "麓辩楼", seed=111)
     make_vertical_building_plaque("luxue_lou.png", "麓学楼", seed=113)
     make_vertical_building_plaque("luwen_lou.png", "麓问楼", seed=115)
+    make_vertical_building_plaque("luxing_lou.png", "麓行楼", seed=117)
     make_shutter_door_texture("shutter_door.png")
     make_stone_fluted_texture("stone_fluted.png")
     make_corridor_gallery_texture("corridor_gallery.png")

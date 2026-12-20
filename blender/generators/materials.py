@@ -155,6 +155,7 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "lubian_lou": make_textured_mat("mat_lubian_lou", "lubian_lou.png", roughness=0.72),
         "luxue_lou": make_textured_mat("mat_luxue_lou", "luxue_lou.png", roughness=0.72),
         "luwen_lou": make_textured_mat("mat_luwen_lou", "luwen_lou.png", roughness=0.72),
+        "luxing_lou": make_textured_mat("mat_luxing_lou", "luxing_lou.png", roughness=0.72),
         "stone_fluted": make_textured_mat("mat_stone_fluted", "stone_fluted.png", roughness=0.62),
         "corridor_gallery": make_textured_mat("mat_corridor_gallery", "corridor_gallery.png", roughness=0.72),
         "shutter_door": make_textured_mat("mat_shutter_door", "shutter_door.png", roughness=0.45, metallic=0.62),

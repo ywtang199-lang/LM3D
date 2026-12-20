@@ -30,6 +30,8 @@ export function resolveCampusZone(x: number, y: number): string {
 
   if (x >= 20 && x <= 74 && y >= 10 && y <= 28) return "麓问楼";
 
+  if (x >= 20 && x <= 74 && y >= 35 && y <= 53) return "麓行楼";
+
   if (x >= 78 && x <= 110 && y >= -8 && y <= 46) return "东配楼";
 
   if (x >= 76 && x <= 106 && y >= -50 && y <= -12) return "鹿苑花园";

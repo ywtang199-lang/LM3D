@@ -18,6 +18,7 @@ def _add_sika_deer(
     mats: dict[str, bpy.types.Material],
     scale: float = 1.0,
     antlers: bool = True,
+    grazing: bool = False,
 ) -> None:
     """Sculpted stylized orange-and-white-spotted sika deer (supp_01.webp!) with curved neck, ears, tail & hooves."""
     cos_a, sin_a = math.cos(yaw), math.sin(yaw)
@@ -43,16 +44,23 @@ def _add_sika_deer(
         (-0.18, -0.22, -0.01), (0.04, -0.23, -0.02),
     ]:
         mb.add_icosphere(pt(sx, sy, body_z + sz_), sz(0.045, 0.024, 0.038), 1, mats["metal_white"], smooth=True)
-    # Graceful tapered neck, sculpted snout & alert ears
-    neck_z = body_z + (0.34 if lying else 0.39)
-    mb.add_cylinder(pt(0.42, 0.0, neck_z), 0.11 * scale, 0.078 * scale, 0.54 * scale, 7, mats["deer_orange"], rot_z=yaw, rot_y=0.34)
-    head_z = neck_z + 0.26
-    mb.add_icosphere(pt(0.56, 0.0, head_z), sz(0.18, 0.10, 0.11), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
-    mb.add_icosphere(pt(0.69, 0.0, head_z - 0.04), sz(0.09, 0.065, 0.068), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
-    mb.add_icosphere(pt(0.76, 0.0, head_z - 0.04), sz(0.028, 0.030, 0.028), 1, mats["couplet_black"], smooth=True)
+    # Graceful tapered neck, sculpted snout & alert ears (grazing lowers head toward meadow!)
+    if grazing:
+        neck_z = body_z + 0.02
+        mb.add_cylinder(pt(0.46, 0.0, neck_z), 0.11 * scale, 0.078 * scale, 0.56 * scale, 7, mats["deer_orange"], rot_z=yaw, rot_y=2.05)
+        head_z = neck_z - 0.18
+        head_x = 0.74
+    else:
+        neck_z = body_z + (0.34 if lying else 0.39)
+        mb.add_cylinder(pt(0.42, 0.0, neck_z), 0.11 * scale, 0.078 * scale, 0.54 * scale, 7, mats["deer_orange"], rot_z=yaw, rot_y=0.34)
+        head_z = neck_z + 0.26
+        head_x = 0.56
+    mb.add_icosphere(pt(head_x, 0.0, head_z), sz(0.18, 0.10, 0.11), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(head_x + 0.13, 0.0, head_z - 0.04), sz(0.09, 0.065, 0.068), 1, mats["deer_orange"], rot_z=yaw, smooth=True)
+    mb.add_icosphere(pt(head_x + 0.20, 0.0, head_z - 0.04), sz(0.028, 0.030, 0.028), 1, mats["couplet_black"], smooth=True)
     # Ears
     for sy in (-0.085, 0.085):
-        mb.add_icosphere(pt(0.48, sy, head_z + 0.11), sz(0.04, 0.065, 0.09), 1, mats["deer_orange"], rot_z=yaw + (0.25 if sy > 0 else -0.25), smooth=True)
+        mb.add_icosphere(pt(head_x - 0.08, sy, head_z + 0.11), sz(0.04, 0.065, 0.09), 1, mats["deer_orange"], rot_z=yaw + (0.25 if sy > 0 else -0.25), smooth=True)
     # Branched multi-prong antlers (buck)
     if antlers:
         for sy in (-0.075, 0.075):
@@ -243,15 +251,23 @@ def build_environment(
     if mb_cfg:
         mbx, mby = mb_cfg["center"]
         mbw, mbd, mbh = mb_cfg["size"]
-        # Low pale-grey retaining curb behind water rim matching supp_02.gif!
-        mb_props_col.add_box((mbx, mby - 1.3, 0.28), (pw + 1.0, 0.55, 0.56), mats["stone_light"], 3.0)
-        mb_decor.add_box((mbx, mby + 0.5, 0.06), (pw + 2.0, 4.2, 0.12), mats["lawn"], 5.0)
-        # Sculpted mottled grey boulder mound
-        mb_props_col.add_icosphere((mbx, mby, mbh * 0.44), (mbw * 0.48, mbd * 0.56, mbh * 0.58), 2, mats["rock_grey"], smooth=False)
-        mb_props_col.add_icosphere((mbx - 2.3, mby + 0.2, mbh * 0.30), (1.7, 1.25, 0.92), 1, mats["rock_grey"], smooth=False)
-        mb_props_col.add_icosphere((mbx + 2.4, mby + 0.15, mbh * 0.32), (1.65, 1.2, 0.95), 1, mats["rock_grey"], smooth=False)
+        # Curved wet dark-slate retaining band + crisp white curved walkway curb behind water edge (supp_02.gif!)
+        for k_c in range(9):
+            t = k_c / 8.0
+            cx_b = mbx - pw * 0.48 + t * pw * 0.96
+            cy_b = mby - 1.38 + math.sin(t * math.pi) * 0.45
+            ang_b = math.atan2(math.cos(t * math.pi) * 0.45 * math.pi, pw * 0.96)
+            mb_props_col.add_box((cx_b, cy_b, 0.16), (pw * 0.14, 0.34, 0.32), mats["pebble_dark"], 2.5, rot_z=ang_b)
+            mb_decor.add_box((cx_b, cy_b + 0.28, 0.30), (pw * 0.14, 0.42, 0.12), mats["stone_light"], 2.5, rot_z=ang_b)
+        mb_decor.add_box((mbx, mby + 0.55, 0.06), (pw + 2.0, 4.2, 0.12), mats["lawn"], 5.0)
+        # Wide craggy multi-ridge silver-grey granite boulder monolith (supp_02.gif!)
+        mb_props_col.add_icosphere((mbx, mby, mbh * 0.48), (mbw * 0.49, mbd * 0.58, mbh * 0.62), 2, mats["rock_grey"], smooth=False)
+        mb_props_col.add_icosphere((mbx - 2.35, mby + 0.22, mbh * 0.36), (1.85, 1.30, 1.08), 1, mats["rock_grey"], smooth=False)
+        mb_props_col.add_icosphere((mbx + 2.45, mby + 0.18, mbh * 0.38), (1.75, 1.25, 1.12), 1, mats["rock_grey"], smooth=False)
+        mb_decor.add_icosphere((mbx - 0.9, mby + 0.25, mbh * 0.72), (1.45, 0.95, 0.85), 1, mats["stone_light"], smooth=False)
+        mb_decor.add_icosphere((mbx + 1.1, mby + 0.20, mbh * 0.68), (1.35, 0.92, 0.82), 1, mats["rock_grey"], smooth=False)
         # Crisp curved-front inscription panel facing South (-Y) across the reflecting pool!
-        mb_decor.add_textured_panel_y(mbx - 2.85, mbx + 2.85, mby - mbd * 0.55 - 0.05, 0.62, 1.98, mats["motto_boulder"], facing="-Y")
+        mb_decor.add_textured_panel_y(mbx - 2.95, mbx + 2.95, mby - mbd * 0.58 - 0.06, 0.62, 2.06, mats["motto_boulder"], facing="-Y")
 
     # 2c. REAL Morning Pond / Sunken Rockery Pond (晨池/沉池) RIGHT of the LAST (northernmost) basketball court (aerial_real_oblique.jpg + supp_04.gif!)
     mp = layout["landmarks"].get("morningPond")
@@ -284,9 +300,27 @@ def build_environment(
             (-0.9, -0.4, 1.65, (1.0, 0.9, 0.95), "rock_moss"),
         ]:
             mb_decor.add_icosphere((rx0 + ox, ry0 + oy, oz), rad, 1, mats[rkey], rot_z=rng_mp.uniform(0, math.pi), smooth=False)
-        # Cascading waterfall ribbon into Morning Pond (supp_04.gif!)
-        mb_decor.add_box((rx0 - 0.6, ry0 - 1.25, 1.08), (0.72, 0.20, 1.85), mats["water_spray"], 1.5, rot_x=0.45)
-        mb_decor.add_icosphere((rx0 - 0.6, ry0 - 1.88, 0.16), (0.62, 0.45, 0.12), 1, mats["water_spray"], smooth=True)
+        # 3-tier cascading golden-ochre sandstone waterfall ribbons pulled proud of boulders so all 3 tiers read crisply (supp_04.gif!)
+        for (wx_c, wy_c, wz_c, ww_c, wh_c, rot_w) in [
+            (rx0 - 0.35, ry0 - 1.15, 2.08, 0.56, 0.88, 0.55),
+            (rx0 - 0.62, ry0 - 1.75, 1.32, 0.78, 0.90, 0.48),
+            (rx0 - 0.42, ry0 - 2.38, 0.58, 1.02, 0.88, 0.42),
+        ]:
+            mb_decor.add_box((wx_c, wy_c, wz_c), (ww_c, 0.16, wh_c), mats["water_spray"], 1.5, rot_x=rot_w)
+            mb_decor.add_icosphere((wx_c, wy_c - 0.32, wz_c - wh_c * 0.34), (ww_c * 0.74, 0.38, 0.11), 1, mats["water_spray"], smooth=True)
+        # Lush fan-shaped canna lily clumps (美人蕉) planted cleanly ON the grassy shoreline (outside water!)
+        for (cx_l, cy_l) in [(mcx - 4.8, mcy - 6.8), (mcx - 5.4, mcy - 2.2), (mcx + 4.4, mcy - 6.5)]:
+            mb_decor.add_icosphere((cx_l, cy_l, 0.24), (0.48, 0.46, 0.26), 1, mats["shrub"], smooth=True)
+            for a_l in range(6):
+                ang_l = (2.0 * math.pi * a_l) / 6.0 + rng_mp.uniform(-0.2, 0.2)
+                mb_decor.add_icosphere(
+                    (cx_l + math.cos(ang_l) * 0.36, cy_l + math.sin(ang_l) * 0.36, 0.58 + rng_mp.uniform(-0.06, 0.10)),
+                    (0.24, 0.22, 0.42),
+                    1,
+                    mats["foliage_b"] if a_l % 2 == 0 else mats["foliage_a"],
+                    rot_z=ang_l,
+                    smooth=True,
+                )
         # Subtle orange koi swimming in Morning Pond
         for (kx, ky, ka) in [(mcx - 1.6, mcy - 1.5, 0.4), (mcx + 0.8, mcy - 3.0, 1.3), (mcx - 0.6, mcy + 0.4, -0.8)]:
             mb_decor.add_box((kx, ky, 0.095), (0.42, 0.12, 0.03), mats["koi_orange"], 1.0, rot_z=ka)
@@ -364,30 +398,36 @@ def build_environment(
         mb_decor.add_box((pvx, pvy, 2.98), (4.45, 4.45, 0.28), mats["pavilion_roof"], 2.5)
         mb_decor.add_box((pvx, pvy - 2.02, 2.84), (1.35, 0.10, 0.46), mats["couplet_black"], 1.2)
         mb_decor.add_box((pvx, pvy - 2.06, 2.84), (1.18, 0.04, 0.34), mats["blossom_gold"], 1.0)
-        # 8-step slatted dark-wood hipped roof (matches ribbed shingle texture in supp_01.webp!) + finial
+        # Wide low-pitched 8-step slatted dark-wood hipped roof (~24 deg pitch matching supp_03.gif top-right!) + finial
         for tier in range(8):
             t = tier / 7.0
-            span_r = 5.55 * (1.0 - t * 0.88)
-            zt = 3.16 + tier * 0.20
-            mb_decor.add_box((pvx, pvy, zt), (span_r, span_r, 0.16), mats["pavilion_roof"], 2.5)
-            mb_decor.add_box((pvx, pvy, zt + 0.09), (span_r - 0.14, span_r - 0.14, 0.06), mats["wood_trim"], 2.5)
-        # Diagonal corner hip ridges + sculpted bronze/stone roof finial
+            span_r = 6.15 * (1.0 - t * 0.88)
+            zt = 3.10 + tier * 0.135
+            mb_decor.add_box((pvx, pvy, zt), (span_r, span_r, 0.11), mats["pavilion_roof"], 2.5)
+            mb_decor.add_box((pvx, pvy, zt + 0.06), (span_r - 0.14, span_r - 0.14, 0.04), mats["wood_trim"], 2.5)
+        # Diagonal corner hip ridges + sculpted bronze/stone roof finial synced to low wide roof peak
         for ang_h in (math.pi * 0.25, math.pi * 0.75, -math.pi * 0.25, -math.pi * 0.75):
-            mb_decor.add_box((pvx + math.cos(ang_h) * 1.9, pvy + math.sin(ang_h) * 1.9, 3.85), (3.85, 0.13, 0.14), mats["couplet_black"], 2.0, rot_z=ang_h, rot_y=0.38)
-        mb_decor.add_cylinder((pvx, pvy, 4.78), 0.26, 0.12, 0.32, 8, mats["blossom_gold"])
-        mb_decor.add_icosphere((pvx, pvy, 5.02), (0.14, 0.14, 0.16), 1, mats["blossom_gold"], smooth=True)
+            mb_decor.add_box((pvx + math.cos(ang_h) * 2.05, pvy + math.sin(ang_h) * 2.05, 3.60), (4.15, 0.12, 0.12), mats["couplet_black"], 2.0, rot_z=ang_h, rot_y=0.25)
+        mb_decor.add_cylinder((pvx, pvy, 4.22), 0.24, 0.10, 0.28, 8, mats["blossom_gold"])
+        mb_decor.add_icosphere((pvx, pvy, 4.44), (0.13, 0.13, 0.14), 1, mats["blossom_gold"], smooth=True)
 
-        # Two traditional stone garden lanterns (石灯笼) flanking meadow & pavilion!
-        for (slx, sly) in [(dcx - 2.6, dcy - 3.6), (dcx + 4.4, dcy + 1.2)]:
+        # Two traditional stone garden lanterns (石灯笼) flanking meadow & pavilion (clear of grazing deer!)
+        for (slx, sly) in [(dcx - 3.4, dcy - 2.8), (dcx + 4.4, dcy + 1.2)]:
             mb_decor.add_cylinder((slx, sly, 0.14), 0.34, 0.28, 0.28, 6, mats["rock_grey"])
             mb_decor.add_cylinder((slx, sly, 0.56), 0.14, 0.12, 0.58, 6, mats["stone_light"])
             mb_decor.add_box((slx, sly, 0.96), (0.34, 0.34, 0.26), mats["lamp_glow"], 1.0)
             mb_decor.add_cylinder((slx, sly, 1.18), 0.42, 0.08, 0.24, 6, mats["rock_grey"])
 
-        # 3 sculpted organic sika deer grouped cleanly on the lush central deer meadow (clear of stone walkway!)
-        _add_sika_deer(mb_decor, dcx - 0.6, dcy - 3.8, 0.0, 0.62, lying=False, mats=mats, scale=1.08, antlers=True)
-        _add_sika_deer(mb_decor, dcx + 1.6, dcy - 4.8, 0.0, -0.52, lying=True, mats=mats, scale=0.98, antlers=False)
-        _add_sika_deer(mb_decor, dcx + 3.4, dcy - 3.2, 0.0, 2.38, lying=False, mats=mats, scale=0.78, antlers=False)
+        # 4 sculpted organic sika deer matching supp_03.gif top-left (grazing, walking, resting, standing!)
+        _add_sika_deer(mb_decor, dcx - 2.2, dcy - 4.0, 0.0, 0.22, lying=False, mats=mats, scale=1.02, antlers=False, grazing=True)
+        _add_sika_deer(mb_decor, dcx - 0.2, dcy - 3.4, 0.0, 0.65, lying=False, mats=mats, scale=1.08, antlers=True)
+        _add_sika_deer(mb_decor, dcx + 1.7, dcy - 4.9, 0.0, -0.52, lying=True, mats=mats, scale=0.98, antlers=False)
+        _add_sika_deer(mb_decor, dcx + 3.5, dcy - 3.0, 0.0, 2.38, lying=False, mats=mats, scale=0.82, antlers=False)
+        # Black garden park bench behind stepping stones (supp_03.gif top-left!)
+        mb_decor.add_box((dcx - 0.2, dcy - 0.8, 0.44), (1.75, 0.50, 0.08), mats["wood_trim"], 1.5)
+        mb_decor.add_box((dcx - 0.2, dcy - 0.58, 0.76), (1.75, 0.07, 0.40), mats["metal_dark"], 1.5)
+        mb_decor.add_box((dcx - 0.85, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
+        mb_decor.add_box((dcx + 0.45, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
 
         # Rich layered loropetalum, emerald/chartreuse bush drifts, pink & gold blossoms (zero lonely egg blobs!)
         for (sx_b, sy_b, sl_b) in [
@@ -432,12 +472,12 @@ def build_environment(
                 py = ys + (i / n_bays) * ln
                 mb_pcol.add_box((cx_c - cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
                 mb_pcol.add_box((cx_c + cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
-            mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 0.35), (0.52, ln + 0.3, 0.72), mats["brick_warm"], 3.5)
-            mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 0.35), (0.52, ln + 0.3, 0.72), mats["brick_warm"], 3.5)
-            n_raf = max(6, int(ln / 0.85))
+            mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
+            mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
+            n_raf = max(8, int(ln / 0.68))
             for k in range(n_raf):
                 ry = ys + (k + 0.5) * (ln / n_raf)
-                mb_proof.add_box((cx_c, ry, ch_c + 0.52), (cw_c, 0.14, 0.24), mats["wood_trim"], 2.0)
+                mb_proof.add_box((cx_c, ry, ch_c + 0.46), (cw_c, 0.14, 0.24), mats["wood_trim"], 2.0)
 
     objs.append(mb_pcol.build())
     objs.append(mb_proof.build())
@@ -472,19 +512,39 @@ def build_environment(
     mb_gate.add_box((swx + sww * 0.5 + 0.9, swy + 0.1, 2.05), (1.3, 1.2, 4.1), mats["navy_accent"], 2.5)
     for k, fh_fin in enumerate((3.9, 3.6, 3.25)):
         mb_gate.add_box((swx + sww * 0.5 + 2.1 + k * 0.95, swy + 0.1, fh_fin * 0.5), (0.65, 1.15, fh_fin), mats["stone_light"], 2.5)
+    # 4th rightward-tilted slender white accent fin matching main_gate_dusk.jpg!
+    mb_gate.add_box((swx + sww * 0.5 + 4.95, swy + 0.1, 1.52), (0.52, 1.10, 3.05), mats["stone_light"], 2.5, rot_y=0.20)
     mb_decor.add_box((swx, swy - 1.0, 0.28), (sww + 1.4, 1.1, 0.56), mats["shrub"], 2.5)
 
-    # White rectangular framed Guard Booth (门卫室) on LEFT of sliding gate (supp_15.png!)
+    # Open U-shaped white concrete Guard Booth (门卫室) with recessed glass office, rooftop AC, black-gold plaque & pedestrian turnstiles (supp_15.png!)
     gb_c = mg.get("guardBoothCenter")
     if gb_c:
         gbx2, gby2 = gb_c
         gbw2, gbd2, gbh2 = mg["guardBoothSize"]
-        mb_gate.add_box((gbx2, gby2, gbh2 * 0.5), (gbw2, gbd2, gbh2), mats["stone_light"], 3.0)
+        # Recessed dark-glass duty office occupying left 62% (leaves open pass-through pedestrian bay on right!)
+        off_w = gbw2 * 0.62
+        off_cx = gbx2 - gbw2 * 0.5 + off_w * 0.5 + 0.25
+        mb_gate.add_box((off_cx, gby2 + 0.35, (gbh2 - 0.15) * 0.5), (off_w, gbd2 - 0.85, gbh2 - 0.15), mats["stone_light"], 3.0)
+        mb_decor.add_box((off_cx, gby2 - gbd2 * 0.5 + 0.72, 1.48), (off_w - 0.35, 0.08, 2.55), mats["glass_blue"], 2.0)
+        mb_decor.add_box((off_cx, gby2 - gbd2 * 0.5 + 0.70, 1.48), (off_w - 0.32, 0.10, 0.08), mats["metal_dark"], 1.0)
+        # White corner piers framing open pedestrian corridor on right (east) side
+        mb_gate.add_box((gbx2 - gbw2 * 0.5 + 0.28, gby2 - gbd2 * 0.5 + 0.28, gbh2 * 0.5), (0.56, 0.56, gbh2), mats["stone_light"], 2.5)
+        mb_gate.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 + 0.28, gbh2 * 0.5), (0.60, 0.56, gbh2), mats["stone_light"], 2.5)
+        mb_gate.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 + gbd2 * 0.5 - 0.28, gbh2 * 0.5), (0.60, 0.56, gbh2), mats["stone_light"], 2.5)
+        # Vertical black-gold plaque on front-right corner pier (supp_15.png!)
+        mb_decor.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 - 0.02, 1.65), (0.34, 0.05, 1.75), mats["couplet_black"], 1.0)
+        mb_decor.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 - 0.04, 1.65), (0.20, 0.02, 1.50), mats["blossom_gold"], 1.0)
+        # Flat white parapet canopy overhanging entire booth + recessed dark roof membrane + 1 rooftop AC unit!
         mb_gate.add_box((gbx2, gby2, gbh2 + 0.14), (gbw2 + 0.55, gbd2 + 0.55, 0.28), mats["stone_light"], 3.0)
-        # Wide dark-framed glazed observation windows facing South & East
-        mb_decor.add_box((gbx2, gby2 - gbd2 * 0.5 - 0.04, 1.55), (gbw2 - 1.4, 0.08, 1.85), mats["glass_blue"], 2.0)
-        mb_decor.add_box((gbx2 + gbw2 * 0.5 + 0.04, gby2, 1.55), (0.08, gbd2 - 1.4, 1.85), mats["glass_blue"], 2.0)
-        mb_decor.add_box((gbx2 + gbw2 * 0.5 + 0.06, gby2 - gbd2 * 0.5 + 0.55, 2.0), (0.14, 0.14, 2.4), mats["metal_dark"], 1.0)
+        mb_decor.add_box((gbx2, gby2, gbh2 + 0.30), (gbw2 - 0.35, gbd2 - 0.35, 0.08), mats["concrete_dark"], 3.0)
+        mb_decor.add_box((gbx2, gby2 - gbd2 * 0.5 - 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
+        mb_decor.add_box((gbx2, gby2 + gbd2 * 0.5 + 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
+        mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.66), (0.82, 0.48, 0.66), mats["roof_slab"], 1.5)
+        mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.30, gbh2 + 0.66), (0.48, 0.04, 0.44), mats["metal_dark"], 1.0)
+        # 3 low stainless pedestrian facial-recognition turnstile gates beside guard booth (supp_15.png!)
+        for tg_x in (gbx2 + gbw2 * 0.5 + 0.65, gbx2 + gbw2 * 0.5 + 1.55, gbx2 + gbw2 * 0.5 + 2.45):
+            mb_decor.add_box((tg_x, gby2 - 0.4, 0.48), (0.20, 1.35, 0.96), mats["metal_white"], 1.5)
+            mb_decor.add_box((tg_x, gby2 - 0.4, 0.98), (0.22, 1.38, 0.06), mats["metal_dark"], 1.0)
 
     # Silver X-lattice retractable electric gate spanning main opening (supp_14.png & supp_15.png!)
     n_gate = 13
@@ -547,11 +607,17 @@ def build_environment(
     # 6. Stylized Forked Multi-Crown Trees, Organic Flowerbeds, Lamps, Notice Boards, Bike Shelter, Benches
     mb_trees = MeshBuilder("INST_TREES_AND_SHRUBS", col, mat_list)
 
-    def add_tree(tx: float, ty: float, scale: float = 1.0, with_pit: bool = False) -> None:
+    def add_tree(tx: float, ty: float, scale: float = 1.0, with_pit: bool = False, with_stakes: bool = False) -> None:
         h_trunk = 3.1 * scale
         if with_pit:
             mb_trees.add_box((tx, ty, 0.08), (1.75 * scale, 1.75 * scale, 0.16), mats["stone_light"], 2.0)
             mb_trees.add_box((tx, ty, 0.14), (1.42 * scale, 1.42 * scale, 0.08), mats["lawn"], 2.0)
+        if with_stakes:
+            # Subtle green-painted wooden tripod support stakes (teaching_facade_sunset.webp!)
+            for a_st in (0.0, 2.094, 4.188):
+                sx_st = tx + math.cos(a_st) * 0.55 * scale
+                sy_st = ty + math.sin(a_st) * 0.55 * scale
+                mb_trees.add_cylinder((sx_st, sy_st, 0.85 * scale), 0.032, 0.025, 1.75 * scale, 5, mats["foliage_a"], rot_z=a_st, rot_y=-0.30)
         mb_trees.add_cylinder((tx, ty, h_trunk * 0.5), 0.22 * scale, 0.13 * scale, h_trunk, 7, mats["bark"])
         mb_trees.add_cylinder((tx + 0.35 * scale, ty + 0.18 * scale, h_trunk * 0.88), 0.09 * scale, 0.06 * scale, 1.2 * scale, 5, mats["bark"], rot_y=0.52, rot_z=0.35)
         mb_trees.add_cylinder((tx - 0.32 * scale, ty - 0.22 * scale, h_trunk * 0.84), 0.08 * scale, 0.05 * scale, 1.1 * scale, 5, mats["bark"], rot_y=-0.48, rot_z=-0.4)
@@ -592,7 +658,13 @@ def build_environment(
         tree_coords.append((tx, 89.0, rng.uniform(0.95, 1.2)))
 
     for tx, ty, sc in tree_coords:
-        add_tree(tx, ty, sc, with_pit=(-2.5 <= tx <= 14.0 and -80.0 <= ty <= -50.0))
+        add_tree(
+            tx,
+            ty,
+            sc,
+            with_pit=(-2.5 <= tx <= 14.0 and -80.0 <= ty <= -50.0),
+            with_stakes=(2.5 <= tx <= 11.0 and -46.0 <= ty <= 34.0),
+        )
 
     # Organic layered shrub beds across courtyards (shifted +8m East with buildings!)
     for (hx, hy, sx) in [

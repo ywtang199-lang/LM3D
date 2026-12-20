@@ -303,24 +303,37 @@ def build_teaching_building(
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y0 + pf_t + 0.14, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y1 - pf_t - 0.14, y1 - pf_t, cz + 0.3, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
             mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["stone_warm"], 3.5)
+            # Warm off-white/cream recessed back wall inside West portal frame (plaque_b2.png & field_view_north_buildings.webp!)
+            mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y0 + pf_t + 0.14, y1 - pf_t - 0.14, floor_z(1) - 0.16, cz + total_h - 0.10, mats["stone_warm"], 4.0)
+            # Staggered asymmetric cantilevered white balcony slabs + glass/thin-metal railings per floor (plaque_b2.png!)
+            inner_y0 = y0 + pf_t + 0.15
+            inner_y1 = y1 - pf_t - 0.15
+            inner_mid = 0.5 * (inner_y0 + inner_y1)
             for f in range(1, floors):
                 zf = floor_z(f)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0, y0 + pf_t + 0.15, y1 - pf_t - 0.15, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.58, x0 - pf_d * 0.48, y0 + pf_t + 0.25, y1 - pf_t - 0.25, zf + 0.12, zf + 1.05, mats["metal_dark"], 2.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.44, x0 - pf_d * 0.28, cy - 2.6, cy + 2.6, zf - 0.24, zf - 0.18, mats["lamp_glow"], 1.5)
+                # Alternate wide slab left/right so the portal cavity reads crisp & sculpted
+                sl_a, sl_b = (inner_y0, inner_mid + 2.8) if (f % 2 == 1) else (inner_mid - 2.8, inner_y1)
+                mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0, sl_a, sl_b, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
+                mb_solid.add_box_bounds(x0 - pf_d * 0.68, x0 - pf_d * 0.62, sl_a + 0.1, sl_b - 0.1, zf + 0.12, zf + 0.98, mats["glass_rail"], 2.0)
+                mb_solid.add_box_bounds(x0 - pf_d * 0.69, x0 - pf_d * 0.61, sl_a + 0.08, sl_b - 0.08, zf + 0.98, zf + 1.06, mats["metal_dark"], 1.5)
+                # Continuous thin side walkway tie connecting to main corridor
+                mb_solid.add_box_bounds(x0 - pf_d * 0.36, x0, inner_y0, inner_y1, zf - 0.14, zf + 0.06, mats["stone_light"], 3.0)
+                mb_solid.add_box_bounds(x0 - pf_d * 0.34, x0 - pf_d * 0.22, cy - 2.6, cy + 2.6, zf - 0.20, zf - 0.14, mats["lamp_glow"], 1.5)
             # REAL wide recessed ground-floor entrance doorway opening on ALL teaching wings (B1..B5)!
             _add_west_entrance_lobby(mb_solid, x0, cy, cz, door_w=4.8, door_h=3.15, mats=mats)
-            for f in range(1, floors - 1):
-                zf = floor_z(f) + 1.35
-                mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0 - pf_d * 0.22, y0 - 0.28, y0 - 0.20, zf, zf + 0.85, mats["glass_blue"], 1.5)
+            # Horizontal slender accent window slits on red-brick portal south flank wall (plaque_b2.png & teaching_wings_pond_dusk.jpg!)
+            for f in range(1, floors):
+                zf = floor_z(f) + 1.25
+                mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0 - pf_d * 0.18, y0 - 0.29, y0 - 0.20, zf, zf + 0.56, mats["glass_blue"], 1.5)
             # Upper floors (f >= 1) west wall glazing strips; f == 0 is replaced by the full entrance lobby!
             for f in range(1, floors):
                 zf = floor_z(f)
-                _add_recessed_window_x(mb_solid, x0, cy - 2.6, zf + sill_off, 2.5, win_h + 0.2, -1, mats)
-                _add_recessed_window_x(mb_solid, x0, cy + 2.6, zf + sill_off, 2.5, win_h + 0.2, -1, mats)
+                win_y = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
+                _add_recessed_window_x(mb_solid, x0 - 0.12, win_y, zf + sill_off, 2.8, win_h + 0.1, -1, mats)
+            # Crisp 5 white pergola louver rafters spanning upper portal opening
             for k in range(5):
-                xk = x0 - pf_d + 0.45 + k * 0.55
-                mb_solid.add_box_bounds(xk, xk + 0.16, y0 + pf_t + 0.15, y1 - pf_t - 0.15, cz + pf_h - 1.0, cz + pf_h - 0.72, mats["metal_white"], 2.0)
+                xk = x0 - pf_d + 0.38 + k * 0.56
+                mb_solid.add_box_bounds(xk, xk + 0.20, y0 + pf_t + 0.15, y1 - pf_t - 0.15, cz + pf_h - 1.0, cz + pf_h - 0.68, mats["metal_white"], 2.0)
             vsign = cfg.get("verticalSign")
             if vsign and vsign in mats:
                 mb_solid.add_textured_panel_y(x0 - pf_d + 0.25, x0 - pf_d + 1.55, y0 - 0.28, cz + pf_h - 4.9, cz + pf_h - 1.15, mats[vsign], facing="-Y")
@@ -487,34 +500,38 @@ def build_folded_roof_hall(
         slab_prof = [(px0, z0 - 0.1), (px1, z1 - 0.1), (px1, z1 + thick), (px0, z0 + thick)]
         mb.add_prism_y(slab_prof, y0 - over, y1 + over, mats["roof_dark"], tile_size=6.0)
 
-    # Recessed cream/warm-beige upper colonnade window bands on South facade (matches field_view_north_buildings.webp!)
+    # Recessed cream/warm-beige upper colonnade window bands matching asymmetric NW_COMPLEX roof (field_view_north_buildings.webp!)
     for (sx0, sx1, sz0, sz1) in [
-        (x0 + 4.0, x0 + 18.0, cz + 5.2, cz + 8.6),
-        (x0 + 26.0, x0 + 48.0, cz + 5.0, cz + 8.2),
-        (x0 + 53.0, x1 - 4.0, cz + 4.8, cz + 8.0),
+        (x0 + 4.0, x0 + 18.0, cz + 5.0, cz + 8.3),
+        (x0 + 26.0, x0 + 48.0, cz + 4.8, cz + 7.9),
+        (x0 + 53.0, x1 - 4.0, cz + 4.4, cz + 7.2),
     ]:
         mb.add_box_bounds(sx0, sx1, y0 - 0.18, y0 + 0.12, sz0, sz1, mats["stone_warm"], 3.5)
         span = sx1 - sx0
         cols = max(2, int(span / 3.4))
         for k in range(cols):
             xc = sx0 + (k + 0.5) * (span / cols)
-            _add_recessed_window_y(mb, xc, y0 - 0.18, sz0 + 0.65, 2.2, 1.9, -1, mats)
+            _add_recessed_window_y(mb, xc, y0 - 0.18, sz0 + 0.55, 2.2, min(1.9, sz1 - sz0 - 0.9), -1, mats)
 
     # Ground-floor glazed entrance arcade along South face (facing football field!)
     for i in range(12):
         xc = x0 + 4.5 + i * ((w - 9.0) / 11.0)
         _add_recessed_window_y(mb, xc, y0, cz + 0.8, 3.0, 2.8, -1, mats)
-    # Long entrance awning + architectural vertical louver fins on upper beige colonnade (field_view_north_buildings.webp)
-    mb.add_box_bounds(x0 + 14.0, x0 + 52.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
+    # Iconic sweeping diagonal exterior brick staircase ramp along South facade (field_turf_twilight.webp!)
+    ramp_s_prof = [(x0 + 16.5, cz + 0.2), (x0 + 34.5, cz + 4.4), (x0 + 34.5, cz + 5.2), (x0 + 16.5, cz + 1.0)]
+    mb.add_prism_y(ramp_s_prof, y0 - 2.1, y0 - 0.15, mats["brick_warm"], tile_size=3.8)
+    mb.add_box((x0 + 25.5, y0 - 2.02, cz + 3.2), (18.6, 0.10, 0.95), mats["metal_dark"], 2.0, rot_y=-0.23)
+    # Ground-floor entrance awning east of the sweeping diagonal brick staircase (zero stair/awning clash!)
+    mb.add_box_bounds(x0 + 35.0, x0 + 54.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
     for fx_l in (x0 + 20.5, x0 + 22.0, x0 + 23.5, x0 + 50.0, x0 + 51.4):
-        mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.9, mats["wood_trim"], 2.0)
+        mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.3, mats["wood_trim"], 2.0)
     # Exterior brick terrace ramp on South-West corner
     mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0, cz, cz + 0.45, mats["stone_light"], 3.0)
     mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0 - 2.48, cz + 0.45, cz + 1.4, mats["metal_dark"], 2.0)
-    # Rooftop ventilation skylights along NW complex ridge
-    for kx in (x0 + 16.0, x0 + 34.0, x0 + 52.0):
-        mb.add_box((kx, cy, cz + 12.6), (6.0, 4.2, 1.3), mats["glass_blue"], 3.0)
-        mb.add_box((kx, cy, cz + 13.3), (6.4, 4.6, 0.22), mats["metal_dark"], 2.0)
+    # Rooftop ventilation skylights seated strictly onto the new asymmetric roofline heights!
+    for (kx, kz) in [(x0 + 16.0, 10.6), (x0 + 34.0, 12.1), (x0 + 54.0, 8.85)]:
+        mb.add_box((kx, cy, cz + kz), (5.6, 4.0, 1.1), mats["glass_blue"], 3.0)
+        mb.add_box((kx, cy, cz + kz + 0.60), (6.0, 4.4, 0.20), mats["metal_dark"], 2.0)
 
     # North flank windows
     for i in range(10):

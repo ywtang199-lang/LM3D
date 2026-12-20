@@ -21,7 +21,7 @@ const BUILDING_LABELS: Record<string, string> = {
   B5_TEACHING: "麓辩楼",
   B4_TEACHING: "麓学楼",
   B3_TEACHING: "麓问楼",
-  B2_TEACHING: "B2",
+  B2_TEACHING: "麓行楼",
   B1_NORTH_LONG: "B1",
   NW_COMPLEX: "艺体馆",
   E_HALL: "东配楼",
