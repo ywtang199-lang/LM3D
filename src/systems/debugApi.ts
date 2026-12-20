@@ -79,6 +79,10 @@ export interface DebugApiDeps {
   enterInterior: (id: string) => boolean;
   exitInterior: () => boolean;
   getActiveInterior: () => string | null;
+  teleportMinimap?: (x: number, y: number) => [number, number, number];
+  getCheckinState?: () => { count: number; total: number; visited: string[] };
+  resetCheckins?: () => void;
+  toggleAudio?: () => boolean;
 }
 
 export interface CampusDebugApi {
@@ -97,6 +101,10 @@ export interface CampusDebugApi {
   enterInterior(id: string): boolean;
   exitInterior(): boolean;
   getActiveInterior(): string | null;
+  teleportMinimap(x: number, y: number): Vec3Tuple | null;
+  getCheckinState(): { count: number; total: number; visited: string[] };
+  resetCheckins(): void;
+  toggleAudio(): boolean;
   setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
@@ -268,6 +276,23 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     getActiveInterior(): string | null {
       return deps.getActiveInterior();
+    },
+
+    teleportMinimap(x: number, y: number): Vec3Tuple | null {
+      if (!deps.teleportMinimap) return null;
+      return deps.teleportMinimap(Number(x), Number(y));
+    },
+
+    getCheckinState(): { count: number; total: number; visited: string[] } {
+      return deps.getCheckinState?.() ?? { count: 0, total: 0, visited: [] };
+    },
+
+    resetCheckins(): void {
+      deps.resetCheckins?.();
+    },
+
+    toggleAudio(): boolean {
+      return deps.toggleAudio?.() ?? false;
     },
 
     setHudVisible(visible: boolean): void {

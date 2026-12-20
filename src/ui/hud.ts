@@ -1,7 +1,7 @@
 import { isMoodMode, type MoodMode } from "../systems/atmosphere";
 import type { QualityLevel } from "../systems/quality";
 import type { Viewpoint } from "../world/layout";
-import { MinimapRenderer } from "./minimap";
+import { MinimapRenderer, minimapClientToBlender, type MinimapCheckinDot } from "./minimap";
 
 export interface HudCallbacks {
   onEnter: () => void;
@@ -10,6 +10,8 @@ export interface HudCallbacks {
   onViewpoint: (id: string) => void;
   onMoodSelect: (mode: MoodMode) => void;
   onInteriorSelect: (id: string | null) => void;
+  onMinimapTeleport?: (x: number, y: number) => void;
+  onAudioToggle?: () => void;
 }
 
 export interface LiveStats {
@@ -54,6 +56,10 @@ const HUD_TEMPLATE = `
         <span class="stat-divider" aria-hidden="true"></span>
         <button id="btn-quality" class="btn-chip" type="button" title="切换画质 (Q)">画质 · 高</button>
         <span class="stat-divider" aria-hidden="true"></span>
+        <button id="btn-audio" class="btn-chip" type="button" title="环境音效开关 (V)">音效 · 关</button>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <span class="checkin-stat" id="stat-checkin" title="校园打卡进度">打卡 0/8</span>
+        <span class="stat-divider" aria-hidden="true"></span>
         <div class="mood-switch" role="group" aria-label="时段光影">
           <button class="mood-pill" type="button" data-mood="morning" aria-pressed="true" title="晴朗上午 (T)">上午</button>
           <button class="mood-pill" type="button" data-mood="sunset" aria-pressed="false" title="金色夕阳 (T)">夕阳</button>
@@ -70,7 +76,7 @@ const HUD_TEMPLATE = `
       </button>
       <div class="minimap-body" id="minimap-body">
         <div class="minimap-canvas-wrap">
-          <canvas id="minimap-canvas" width="480" height="400"></canvas>
+          <canvas id="minimap-canvas" width="480" height="400" title="点击小地图任意位置传送"></canvas>
           <span class="minimap-north" aria-hidden="true">N</span>
         </div>
       </div>
@@ -90,6 +96,11 @@ const HUD_TEMPLATE = `
     </div>
 
     <div class="portal-prompt glass" id="portal-prompt" hidden></div>
+    <div class="checkin-toast glass" id="checkin-toast" role="status" aria-live="polite">
+      <span class="checkin-toast-tag" id="checkin-toast-tag">已打卡 1/8</span>
+      <span id="checkin-toast-title">主校门</span>
+      <span class="checkin-toast-sub" id="checkin-toast-sub"></span>
+    </div>
 
     <div class="key-hints glass">
       <span class="hint-group hint-ground">
@@ -99,6 +110,7 @@ const HUD_TEMPLATE = `
         <span><kbd>Space</kbd>跳跃</span><i>·</i>
         <span><kbd>E</kbd>进出室内</span><i>·</i>
         <span><kbd>T</kbd>时段</span><i>·</i>
+        <span><kbd>V</kbd>音效</span><i>·</i>
         <span><kbd>H</kbd>界面</span><i>·</i>
         <span><kbd>1-7</kbd>观景点</span>
       </span>
@@ -160,6 +172,13 @@ export class Hud {
   private readonly enterBtn: HTMLButtonElement;
   private readonly retryBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
+  private readonly audioBtn: HTMLButtonElement;
+  private readonly checkinStatEl: HTMLElement;
+  private readonly checkinToastEl: HTMLElement;
+  private readonly checkinToastTag: HTMLElement;
+  private readonly checkinToastTitle: HTMLElement;
+  private readonly checkinToastSub: HTMLElement;
+  private toastTimer: number | null = null;
   private readonly fpsEl: HTMLElement;
   private readonly trisEl: HTMLElement;
   private readonly zoneEl: HTMLElement;
@@ -200,6 +219,12 @@ export class Hud {
     this.enterBtn = root.querySelector<HTMLButtonElement>("#btn-enter")!;
     this.retryBtn = root.querySelector<HTMLButtonElement>("#btn-retry")!;
     this.qualityBtn = root.querySelector<HTMLButtonElement>("#btn-quality")!;
+    this.audioBtn = root.querySelector<HTMLButtonElement>("#btn-audio")!;
+    this.checkinStatEl = root.querySelector<HTMLElement>("#stat-checkin")!;
+    this.checkinToastEl = root.querySelector<HTMLElement>("#checkin-toast")!;
+    this.checkinToastTag = root.querySelector<HTMLElement>("#checkin-toast-tag")!;
+    this.checkinToastTitle = root.querySelector<HTMLElement>("#checkin-toast-title")!;
+    this.checkinToastSub = root.querySelector<HTMLElement>("#checkin-toast-sub")!;
     this.fpsEl = root.querySelector<HTMLElement>("#stat-fps")!;
     this.trisEl = root.querySelector<HTMLElement>("#stat-tris")!;
     this.zoneEl = root.querySelector<HTMLElement>("#zone-badge")!;
@@ -246,6 +271,15 @@ export class Hud {
     this.qualityBtn.addEventListener("click", () => {
       this.qualityBtn.blur();
       this.callbacks.onQualityToggle();
+    });
+    this.audioBtn.addEventListener("click", () => {
+      this.audioBtn.blur();
+      this.callbacks.onAudioToggle?.();
+    });
+    this.minimapCanvas.addEventListener("click", (e) => {
+      if (this.introVisible || !this.callbacks.onMinimapTeleport) return;
+      const pt = minimapClientToBlender(this.minimapCanvas, e.clientX, e.clientY);
+      if (pt) this.callbacks.onMinimapTeleport(pt[0], pt[1]);
     });
     root.querySelector<HTMLButtonElement>("#btn-minimap")!.addEventListener("click", (e) => {
       (e.currentTarget as HTMLElement).blur();
@@ -414,11 +448,41 @@ export class Hud {
     return this.minimapOpen;
   }
 
-  updateMinimap(x: number, y: number, yaw: number, freeMode: boolean, forceDraw = false): void {
+  setAudioEnabled(enabled: boolean): void {
+    this.audioBtn.textContent = `音效 · ${enabled ? "开" : "关"}`;
+    this.audioBtn.classList.toggle("is-audio-on", enabled);
+    this.audioBtn.title = `环境音效开关 (V) · 当前：${enabled ? "开启" : "静音"}`;
+  }
+
+  setCheckinCount(count: number, total: number): void {
+    this.checkinStatEl.textContent = `打卡 ${count}/${total}`;
+  }
+
+  showCheckinToast(label: string, desc: string, count: number, total: number): void {
+    this.setCheckinCount(count, total);
+    this.checkinToastTag.textContent = count >= total ? `集齐 ${count}/${total}` : `已打卡 ${count}/${total}`;
+    this.checkinToastTitle.textContent = count >= total ? `${label} · 校园打卡完成` : label;
+    this.checkinToastSub.textContent = desc;
+    this.checkinToastEl.classList.add("show");
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.checkinToastEl.classList.remove("show");
+      this.toastTimer = null;
+    }, 3400);
+  }
+
+  updateMinimap(
+    x: number,
+    y: number,
+    yaw: number,
+    freeMode: boolean,
+    forceDraw = false,
+    checkins?: MinimapCheckinDot[],
+  ): void {
     if (!this.minimapOpen) return;
     const now = performance.now();
     if (!forceDraw && now - this.lastMinimapDraw < 70) return;
     this.lastMinimapDraw = now;
-    this.minimap.draw(this.minimapCanvas, { x, y, yaw, freeMode });
+    this.minimap.draw(this.minimapCanvas, { x, y, yaw, freeMode, checkins });
   }
 }

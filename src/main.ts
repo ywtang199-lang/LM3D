@@ -1,8 +1,9 @@
 import "./style.css";
-import { Vector3 } from "@babylonjs/core";
+import { Vector3, Ray } from "@babylonjs/core";
 import { createEngineAndScene } from "./engine/createScene";
 import { applyTextureAnisotropy, loadCampus, type CampusLoadResult } from "./world/loadCampus";
 import { resolveCampusZone } from "./world/zones";
+import { blenderToBabylon } from "./world/coords";
 import { FpsController } from "./player/fpsController";
 import { QualityManager } from "./systems/quality";
 import {
@@ -12,6 +13,9 @@ import {
   type MoodMode,
 } from "./systems/atmosphere";
 import { AmbientCampusFx } from "./systems/ambientFx";
+import { CHECKIN_LANDMARKS, CheckinSystem } from "./systems/checkin";
+import { LivingWorldFx } from "./systems/livingWorld";
+import { CampusSoundscape } from "./systems/soundscape";
 import { InteriorManager } from "./systems/interiors";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
@@ -68,8 +72,58 @@ controller.setPaused(true);
 
 const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere, defaultPipeline);
 const ambientFx = new AmbientCampusFx(scene);
+const livingWorld = new LivingWorldFx(scene);
+const soundscape = new CampusSoundscape();
 
 let hud: Hud | null = null;
+let groundProbeMeshes: import("@babylonjs/core").AbstractMesh[] = [];
+
+const checkins = new CheckinSystem(scene, (lm, count, total) => {
+  hud?.showCheckinToast(lm.label, lm.desc, count, total);
+});
+
+function getMinimapDots(): Array<{ x: number; y: number; visited: boolean }> {
+  const visited = new Set(checkins.getVisitedIds());
+  return CHECKIN_LANDMARKS.map((lm) => ({
+    x: lm.pos[0],
+    y: lm.pos[1],
+    visited: visited.has(lm.id),
+  }));
+}
+
+function toggleAudio(): boolean {
+  const on = soundscape.toggle();
+  hud?.setAudioEnabled(on);
+  return on;
+}
+
+function sampleGroundZBlender(bx: number, by: number): number {
+  if (groundProbeMeshes.length === 0) return 0;
+  const origin = blenderToBabylon([bx, by, 3.0]);
+  const ray = new Ray(origin, new Vector3(0, -1, 0), 5.0);
+  const hit = scene.pickWithRay(ray, (m) => groundProbeMeshes.includes(m));
+  if (hit?.hit && hit.pickedPoint) {
+    return Math.max(0, Math.min(1.6, hit.pickedPoint.y));
+  }
+  return 0;
+}
+
+function teleportFromMinimap(bx: number, by: number): [number, number, number] {
+  if (interiors.getActive()) exitInterior();
+  const bab = blenderToBabylon([bx, by, 0]);
+  const clampedX = Math.max(bounds.minX + 1.5, Math.min(bounds.maxX - 1.5, bab.x));
+  const clampedZ = Math.max(bounds.minZ + 1.5, Math.min(bounds.maxZ - 1.5, bab.z));
+  const targetBlenderX = -clampedX;
+  const targetBlenderY = -clampedZ;
+  const groundZ = sampleGroundZBlender(targetBlenderX, targetBlenderY);
+  const feet = new Vector3(clampedX, groundZ, clampedZ);
+  controller.teleportFeet(feet, controller.getYaw(), 0);
+  hud?.setMode("fps");
+  setActiveViewpoint(null);
+  hud?.updateMinimap(targetBlenderX, targetBlenderY, controller.getYaw(), false, true, getMinimapDots());
+  return [targetBlenderX, targetBlenderY, groundZ];
+}
+
 const quality = new QualityManager(
   engine,
   scene,
@@ -79,6 +133,7 @@ const quality = new QualityManager(
     hud?.setQuality(level);
     applyTextureAnisotropy(loadResult, level);
     ambientFx.setEnabled(level === "high");
+    livingWorld.setEnabled(level === "high");
   },
   { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
 );
@@ -98,13 +153,15 @@ function setActiveViewpoint(id: string | null): void {
 function enterInterior(id: string): boolean {
   if (!interiors.enter(id)) return false;
   ambientFx.setInInterior(true);
+  livingWorld.setInInterior(true);
+  checkins.setInInterior(true);
   const active = interiors.getActive();
   hud?.setMode("fps");
   hud?.setActiveInterior(id);
   hud?.setActiveViewpoint(null);
   if (active) {
     hud?.setZone(active.building);
-    hud?.updateMinimap(active.exteriorDoor[0], active.exteriorDoor[1], 0, false, true);
+    hud?.updateMinimap(active.exteriorDoor[0], active.exteriorDoor[1], 0, false, true, getMinimapDots());
   }
   hud?.setPortalPrompt(interiors.getPromptText());
   return true;
@@ -113,6 +170,8 @@ function enterInterior(id: string): boolean {
 function exitInterior(): boolean {
   if (!interiors.exit()) return false;
   ambientFx.setInInterior(false);
+  livingWorld.setInInterior(false);
+  checkins.setInInterior(false);
   hud?.setMode("fps");
   hud?.setActiveInterior(null);
   hud?.setPortalPrompt(null);
@@ -180,6 +239,9 @@ async function startLoad(): Promise<void> {
     const probeMeshes = result.meshes
       .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE" || (m.tag === "INTERIOR" && m.name.toUpperCase().includes("GROUND")))
       .map((m) => m.mesh);
+    groundProbeMeshes = result.meshes
+      .filter((m) => m.tag === "GROUND" || m.tag === "COLLIDE")
+      .map((m) => m.mesh);
     controller.setProbeMeshes(probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
     atmosphere.bindWater(result.water);
@@ -236,12 +298,21 @@ hud = new Hud(
       if (id) enterInterior(id);
       else exitInterior();
     },
+    onMinimapTeleport: (x, y) => {
+      teleportFromMinimap(x, y);
+    },
+    onAudioToggle: () => {
+      toggleAudio();
+    },
   },
   viewpoints,
   () => ({ fps: smoothedFps, triangles: lastTriangles }),
   quality.getLevel(),
 );
 const hudInstance: Hud = hud;
+const initProgress = checkins.getProgress();
+hudInstance.setCheckinCount(initProgress.count, initProgress.total);
+hudInstance.setAudioEnabled(soundscape.isEnabled());
 hudInstance.setActiveViewpoint("spawn");
 hudInstance.setMode(controller.getMode());
 hudInstance.setQuality(quality.getLevel());
@@ -277,9 +348,13 @@ engine.runRenderLoop(() => {
   const dt = Math.min(Math.max(rawDt, 0), 0.1);
   atmosphere.update(dt);
   ambientFx.update(dt);
+  livingWorld.update(dt);
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
+  soundscape.update(dt, pos, Boolean(activeInt), atmosphere.getMood());
+  checkins.update(dt, pos, !introVisible && loaded && !activeInt);
+
   if (activeInt) {
     if (currentZone !== activeInt.building) {
       currentZone = activeInt.building;
@@ -287,7 +362,7 @@ engine.runRenderLoop(() => {
     }
     hudInstance.setPortalPrompt(interiors.getPromptText());
     if (!introVisible) {
-      hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false);
+      hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false, false, getMinimapDots());
     }
   } else {
     const zone = resolveCampusZone(pos[0], pos[1]);
@@ -298,7 +373,7 @@ engine.runRenderLoop(() => {
     interiors.updateProximity(pos);
     hudInstance.setPortalPrompt(introVisible ? null : interiors.getPromptText());
     if (!introVisible) {
-      hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free");
+      hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free", false, getMinimapDots());
     }
   }
 
@@ -351,12 +426,17 @@ window.addEventListener("keydown", (e) => {
     case "KeyH":
       if (!introVisible) hudInstance.toggleHud();
       return;
+    case "KeyV":
+      toggleAudio();
+      return;
     case "KeyE":
       if (!introVisible) {
-        const res = interiors.togglePortal();
-        hudInstance.setActiveInterior(res);
-        hudInstance.setPortalPrompt(interiors.getPromptText());
-        if (res) hudInstance.setActiveViewpoint(null);
+        if (interiors.getActive()) {
+          exitInterior();
+        } else {
+          const nearby = interiors.getNearby();
+          if (nearby) enterInterior(nearby.id);
+        }
       }
       return;
     case "KeyR":
@@ -404,6 +484,14 @@ exposeDebugApi({
   enterInterior,
   exitInterior,
   getActiveInterior: () => interiors.getActive()?.id ?? null,
+  teleportMinimap: teleportFromMinimap,
+  getCheckinState: () => checkins.getProgress(),
+  resetCheckins: () => {
+    checkins.reset();
+    const prog = checkins.getProgress();
+    hudInstance.setCheckinCount(prog.count, prog.total);
+  },
+  toggleAudio,
 });
 
 void startLoad();

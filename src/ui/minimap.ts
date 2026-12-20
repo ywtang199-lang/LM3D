@@ -1,11 +1,33 @@
 import layoutJson from "../../data/campus-layout.json";
 import buildingsJson from "../../data/buildings.json";
 
+export interface MinimapCheckinDot {
+  x: number;
+  y: number;
+  visited: boolean;
+}
+
 export interface MinimapState {
   x: number;
   y: number;
   yaw: number;
   freeMode: boolean;
+  checkins?: MinimapCheckinDot[];
+}
+
+export function minimapClientToBlender(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+): [number, number] | null {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const u = (clientX - rect.left) / rect.width;
+  const v = (clientY - rect.top) / rect.height;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+  const bx = MAP_MIN_X + u * (MAP_MAX_X - MAP_MIN_X);
+  const by = MAP_MAX_Y - v * (MAP_MAX_Y - MAP_MIN_Y);
+  return [bx, by];
 }
 
 const W = 480;
@@ -498,6 +520,20 @@ export class MinimapRenderer {
 
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(this.base, 0, 0);
+
+    if (state.checkins) {
+      for (const dot of state.checkins) {
+        const dx = mapX(dot.x);
+        const dy = mapY(dot.y);
+        ctx.beginPath();
+        ctx.arc(dx, dy, dot.visited ? 4.5 : 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = dot.visited ? "rgba(42,148,100,0.92)" : "rgba(244,186,58,0.9)";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
 
     const padding = 14;
     const px = Math.max(padding, Math.min(W - padding, mapX(state.x)));
