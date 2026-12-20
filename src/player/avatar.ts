@@ -41,6 +41,8 @@ export class StudentAvatar {
   private readonly leftLegPivot: TransformNode;
   private readonly rightLegPivot: TransformNode;
   private readonly shadowDisc: Mesh;
+  private readonly flightAura: Mesh;
+  private readonly flightAuraMat: StandardMaterial;
   private walkPhase = 0;
   private elapsed = 0;
   private currentYaw = 0;
@@ -69,6 +71,16 @@ export class StudentAvatar {
     this.shadowDisc.isPickable = false;
     this.shadowDisc.checkCollisions = false;
     this.shadowDisc.parent = this.root;
+
+    // Subtle pulsing sky-blue wind ring beneath sneakers ONLY during flight mode!
+    this.flightAuraMat = makeMat(scene, "AVATAR_FLIGHT_AURA_MAT", new Color3(0.45, 0.80, 1.0), 1.0, 0.45);
+    this.flightAura = MeshBuilder.CreateTorus("AVATAR_FLIGHT_AURA", { diameter: 0.72, thickness: 0.04, tessellation: 24 }, scene);
+    this.flightAura.position.y = -0.02;
+    this.flightAura.material = this.flightAuraMat;
+    this.flightAura.isPickable = false;
+    this.flightAura.checkCollisions = false;
+    this.flightAura.setEnabled(false);
+    this.flightAura.parent = this.root;
 
     // Legs (hip pivot at y = 0.80)
     const buildLeg = (side: -1 | 1): TransformNode => {
@@ -265,6 +277,13 @@ export class StudentAvatar {
     this.shadowDisc.position.y = -alt + 0.03;
     this.shadowDisc.scaling.set(shScale, 1, shScale);
     this.shadowDisc.setEnabled(alt < 12.0);
+    this.flightAura.setEnabled(state.flying);
+    if (state.flying) {
+      const p = 0.5 + 0.5 * Math.sin(this.elapsed * 5.2);
+      const sc = 0.92 + p * 0.18;
+      this.flightAura.scaling.set(sc, 1.0, sc);
+      this.flightAuraMat.alpha = 0.25 + p * 0.30;
+    }
 
     if (state.flying) {
       const hover = Math.sin(this.elapsed * 3.6) * 0.04;

@@ -911,6 +911,13 @@ def build_folded_roof_hall(
         _add_recessed_window_y(mb, xc, y1, cz + 5.4, 2.6, 2.0, +1, mats)
         _add_recessed_window_y(mb, xc, y1, cz + 1.0, 2.6, 2.2, +1, mats)
 
+    # East gable wall facing back-gate road (eliminates blank brick face seen in p9_rear_gate_booth.png!)
+    mb.add_box_bounds(x1 - 0.05, x1 + 0.14, y0 - 0.05, y1 + 0.05, cz + 4.15, cz + 4.42, mats["stone_light"], 3.0)
+    mb.add_cylinder((x1 + 0.14, y1 - 1.2, cz + 4.5), 0.06, 0.06, 8.6, 6, mats["metal_dark"], tile_size=2.0)
+    for wy_e in (cy - 6.0, cy, cy + 6.0):
+        _add_recessed_window_x(mb, x1, wy_e, cz + 1.0, 2.4, 2.1, +1, mats)
+        _add_recessed_window_x(mb, x1, wy_e, cz + 5.1, 2.4, 1.9, +1, mats)
+
     return [mb.build()]
 
 
@@ -932,9 +939,15 @@ def build_hall_block(
     mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
     mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y1 + 0.18, cz - 0.35, cz + 0.35, mats["concrete_dark"], 4.0)
     mb.add_box_bounds(x0, x1, y0, y1, cz + 0.35, cz + h, mats["brick_dark"], 4.2)
-    # Stone cornice + dark sloped low roof
+    # Stone cornice + crisp horizontal waist belts between floors + dark sloped low roof
     mb.add_box_bounds(x0 - 0.35, x1 + 0.35, y0 - 0.35, y1 + 0.35, cz + h, cz + h + 0.5, mats["stone_light"], 3.5)
     mb.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz + h + 0.5, cz + h + 1.15, mats["roof_dark"], 6.0)
+    for z_belt in (cz + fh, cz + 2 * fh):
+        mb.add_box_bounds(x0 - 0.12, x1 + 0.12, y0 - 0.14, y1 + 0.14, z_belt - 0.12, z_belt + 0.12, mats["stone_light"], 3.5)
+    # Subtle vertical brick pilasters framing south & north facades (elevates p7_deer_garden.png!)
+    for xp_h in (x0 + 2.5, x0 + 8.0, x1 - 8.0, x1 - 2.5):
+        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y0 - 0.18, y0, cz + 0.35, cz + h, mats["brick_warm"], 3.5)
+        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y1, y1 + 0.18, cz + 0.35, cz + h, mats["brick_warm"], 3.5)
     # Skylight bands
     for sy in (cy - 12.0, cy, cy + 12.0):
         mb.add_box_bounds(x0 + 4.0, x1 - 4.0, sy - 2.6, sy + 2.6, cz + h + 1.15, cz + h + 1.65, mats["glass_blue"], 3.5)

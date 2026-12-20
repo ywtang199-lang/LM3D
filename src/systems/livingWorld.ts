@@ -9,6 +9,7 @@ import {
   StandardMaterial,
   TransformNode,
   Vector3,
+  VertexBuffer,
 } from "@babylonjs/core";
 import { blenderToBabylon } from "../world/coords";
 
@@ -22,6 +23,15 @@ interface KoiAgent {
   speed: number;
   phase: number;
   wobble: number;
+}
+
+interface WavingFlag {
+  mesh: Mesh;
+  basePositions: Float32Array;
+  width: number;
+  phase: number;
+  speed: number;
+  amp: number;
 }
 
 function createSoftParticleTex(scene: Scene): DynamicTexture {
@@ -38,23 +48,189 @@ function createSoftParticleTex(scene: Scene): DynamicTexture {
   return tex;
 }
 
+function createStarPath(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  rotRad: number,
+): void {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = rotRad + (i * Math.PI) / 5 - Math.PI * 0.5;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function makeFlagTexture(scene: Scene, kind: "china" | "blue" | "white"): DynamicTexture {
+  const tex = new DynamicTexture(`TEX_FLAG_${kind}`, { width: 256, height: 170 }, scene, false);
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  if (kind === "china") {
+    ctx.fillStyle = "#c81d1d";
+    ctx.fillRect(0, 0, 256, 170);
+    ctx.fillStyle = "#ffda3b";
+    // Hoist sits at u=1 (x=256) in Babylon ground coords looking north; pin 5 stars cleanly at the hoist edge!
+    createStarPath(ctx, 210, 46, 22, 8.5, 0);
+    ctx.fill();
+    for (const [sx, sy, rot] of [
+      [172, 22, -0.35],
+      [158, 42, -0.65],
+      [160, 68, -0.95],
+      [176, 86, -1.25],
+    ]) {
+      createStarPath(ctx, sx, sy, 7.5, 3.0, rot);
+      ctx.fill();
+    }
+  } else if (kind === "blue") {
+    ctx.fillStyle = "#143764";
+    ctx.fillRect(0, 0, 256, 170);
+    ctx.strokeStyle = "#e8c468";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 236, 150);
+    ctx.beginPath();
+    ctx.arc(128, 85, 36, 0, Math.PI * 2);
+    ctx.strokeStyle = "#f4f7fb";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(128, 85, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "#e8c468";
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#f5f7fa";
+    ctx.fillRect(0, 0, 256, 170);
+    ctx.strokeStyle = "#1c4a82";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 240, 154);
+    ctx.beginPath();
+    ctx.arc(128, 85, 38, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e5aa0";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(128, 85, 22, 0, Math.PI * 2);
+    ctx.fillStyle = "#f5f7fa";
+    ctx.fill();
+  }
+  tex.update(false);
+  return tex;
+}
+
 export class LivingWorldFx {
   private readonly koi: KoiAgent[] = [];
+  private readonly flags: WavingFlag[] = [];
   private readonly particles: ParticleSystem[] = [];
   private readonly koiGroup: TransformNode;
+  private readonly flagGroup: TransformNode;
+  private readonly lilyGroup: TransformNode;
   private particlesEnabled = true;
   private inInterior = false;
   private elapsed = 0;
 
   constructor(scene: Scene) {
     this.koiGroup = new TransformNode("LIVING_MORNING_POND_KOI", scene);
+    this.flagGroup = new TransformNode("LIVING_WAVING_FLAGS", scene);
+    this.lilyGroup = new TransformNode("LIVING_LILY_PADS", scene);
 
+    // 1. Real-time vertex-animated waving flags atop the 3 south terrace flagpoles (field_flagpoles_sunset.webp!)
+    const flagDefs: Array<{
+      kind: "china" | "blue" | "white";
+      polePos: [number, number, number];
+      w: number;
+      h: number;
+      phase: number;
+      speed: number;
+    }> = [
+      { kind: "blue", polePos: [-61.8, -52.5, 14.73], w: 1.85, h: 1.22, phase: 0.4, speed: 4.1 },
+      { kind: "china", polePos: [-59.0, -52.5, 16.43], w: 2.35, h: 1.56, phase: 0.0, speed: 4.5 },
+      { kind: "white", polePos: [-56.2, -52.5, 14.73], w: 1.85, h: 1.22, phase: 1.1, speed: 3.9 },
+    ];
+
+    for (const def of flagDefs) {
+      const cloth = MeshBuilder.CreateGround(
+        `WAVING_FLAG_${def.kind}`,
+        { width: def.w, height: def.h, subdivisionsX: 14, subdivisionsY: 6, updatable: true },
+        scene,
+      );
+      // Orient upright with hoist pinned at local x = 0, flying eastward (+X in Blender = -X in Babylon)
+      cloth.rotation.x = Math.PI * 0.5;
+      cloth.position.copyFrom(blenderToBabylon([def.polePos[0] + def.w * 0.5, def.polePos[1], def.polePos[2] - def.h * 0.5]));
+      cloth.parent = this.flagGroup;
+      cloth.isPickable = false;
+
+      const mat = new StandardMaterial(`MAT_WAVING_FLAG_${def.kind}`, scene);
+      mat.diffuseTexture = makeFlagTexture(scene, def.kind);
+      mat.specularColor = new Color3(0.08, 0.08, 0.08);
+      mat.emissiveColor = new Color3(0.10, 0.10, 0.10);
+      mat.backFaceCulling = false;
+      cloth.material = mat;
+
+      const rawPos = cloth.getVerticesData(VertexBuffer.PositionKind);
+      if (rawPos) {
+        this.flags.push({
+          mesh: cloth,
+          basePositions: new Float32Array(rawPos),
+          width: def.w,
+          phase: def.phase,
+          speed: def.speed,
+          amp: def.kind === "china" ? 0.24 : 0.19,
+        });
+      }
+    }
+
+    // 2. Delicate floating lotus lily pads & pale-pink blossoms on Reflecting Pool & Morning Pond edges
+    const padMat = new StandardMaterial("MAT_LILY_PAD", scene);
+    padMat.diffuseColor = new Color3(0.18, 0.42, 0.20);
+    padMat.specularColor = new Color3(0.15, 0.20, 0.15);
+    padMat.backFaceCulling = false;
+
+    const blossomMat = new StandardMaterial("MAT_LOTUS_BLOSSOM", scene);
+    blossomMat.diffuseColor = new Color3(0.95, 0.72, 0.78);
+    blossomMat.emissiveColor = new Color3(0.18, 0.12, 0.14);
+
+    const lilyCoords: Array<[number, number, number, number, boolean]> = [
+      // Reflecting pool quiet corner edges (z=0.098)
+      [-2.8, -56.4, 0.098, 0.34, true],
+      [-2.1, -55.8, 0.098, 0.26, false],
+      [5.4, -56.2, 0.098, 0.32, false],
+      [6.1, -57.0, 0.098, 0.24, true],
+      [-3.1, -71.2, 0.098, 0.30, false],
+      [5.8, -71.4, 0.098, 0.28, false],
+      // Morning pond edges (z=0.128)
+      [1.8, 41.2, 0.128, 0.30, true],
+      [2.6, 40.6, 0.128, 0.22, false],
+      [8.0, 42.0, 0.128, 0.28, false],
+      [7.4, 48.2, 0.128, 0.26, false],
+    ];
+    lilyCoords.forEach(([lx, ly, lz, rad, hasFlower], idx) => {
+      const pad = MeshBuilder.CreateDisc(`LILY_PAD_${idx}`, { radius: rad, tessellation: 12, arc: 0.90 }, scene);
+      pad.rotation.x = Math.PI * 0.5;
+      pad.rotation.y = idx * 1.1;
+      pad.position.copyFrom(blenderToBabylon([lx, ly, lz]));
+      pad.material = padMat;
+      pad.isPickable = false;
+      pad.parent = this.lilyGroup;
+      if (hasFlower) {
+        const fl = MeshBuilder.CreateSphere(`LOTUS_${idx}`, { diameterX: 0.16, diameterY: 0.09, diameterZ: 0.16, segments: 6 }, scene);
+        fl.position.copyFrom(blenderToBabylon([lx, ly, lz + 0.045]));
+        fl.material = blossomMat;
+        fl.isPickable = false;
+        fl.parent = this.lilyGroup;
+      }
+    });
+
+    // 3. Swimming colorful koi inside Morning Pond (晨池)
     const palette = [
-      new Color3(0.92, 0.30, 0.14), // vermilion koi
-      new Color3(0.96, 0.62, 0.18), // golden koi
-      new Color3(0.95, 0.91, 0.84), // pearl-white kohaku
-      new Color3(0.86, 0.22, 0.16), // crimson koi
-      new Color3(0.94, 0.44, 0.18), // tangerine koi
+      new Color3(0.92, 0.30, 0.14),
+      new Color3(0.96, 0.62, 0.18),
+      new Color3(0.95, 0.91, 0.84),
+      new Color3(0.86, 0.22, 0.16),
+      new Color3(0.94, 0.44, 0.18),
     ];
 
     const configs = [
@@ -70,6 +246,7 @@ export class LivingWorldFx {
       mat.diffuseColor = palette[i % palette.length];
       mat.emissiveColor = palette[i % palette.length].scale(0.18);
       mat.specularColor = new Color3(0.35, 0.35, 0.35);
+      mat.backFaceCulling = false;
 
       const root = new TransformNode(`KOI_${i}`, scene);
       root.parent = this.koiGroup;
@@ -94,8 +271,6 @@ export class LivingWorldFx {
       tail.material = mat;
       tail.isPickable = false;
       tail.parent = root;
-      const tailMat = mat;
-      tailMat.backFaceCulling = false;
 
       this.koi.push({
         root,
@@ -112,7 +287,7 @@ export class LivingWorldFx {
 
     const tex = createSoftParticleTex(scene);
 
-    // Subtle blossom petals drifting across Deer Pavilion Garden (鹿苑花园)
+    // 4. Blossom petals drifting across Deer Pavilion Garden (鹿苑花园)
     const petals = new ParticleSystem("FX_DEER_GARDEN_PETALS", 48, scene);
     petals.particleTexture = tex;
     petals.emitter = blenderToBabylon([90.0, -32.0, 3.8]);
@@ -134,7 +309,7 @@ export class LivingWorldFx {
     petals.start();
     this.particles.push(petals);
 
-    // Fine waterfall splash mist at Morning Pond (晨池) north rockery edge
+    // 5. Fine waterfall splash mist at Morning Pond (晨池) north rockery edge
     const wfMist = new ParticleSystem("FX_MORNING_POND_MIST", 32, scene);
     wfMist.particleTexture = tex;
     wfMist.emitter = blenderToBabylon([5.0, 50.6, 0.35]);
@@ -171,6 +346,8 @@ export class LivingWorldFx {
 
   private syncVisibility(): void {
     this.koiGroup.setEnabled(!this.inInterior);
+    this.flagGroup.setEnabled(!this.inInterior);
+    this.lilyGroup.setEnabled(!this.inInterior);
     const showPs = this.particlesEnabled && !this.inInterior;
     for (const ps of this.particles) {
       if (showPs) ps.start();
@@ -182,6 +359,24 @@ export class LivingWorldFx {
     if (this.inInterior) return;
     this.elapsed += Math.min(Math.max(dt, 0), 0.1);
 
+    // Animate waving cloth vertices smoothly (hoist edge pinned at u = 0!)
+    for (const f of this.flags) {
+      const pos = f.mesh.getVerticesData(VertexBuffer.PositionKind);
+      if (!pos) continue;
+      const base = f.basePositions;
+      for (let i = 0; i < pos.length; i += 3) {
+        const bx = base[i];
+        const bz = base[i + 2];
+        // Note: blenderToBabylon maps +X (east) -> -X (Babylon), so hoist sits at bx = +width/2
+        const u = Math.max(0, Math.min(1, (f.width * 0.5 - bx) / f.width));
+        const wave = Math.sin(u * 6.2 - this.elapsed * f.speed + f.phase + bz * 1.4);
+        const ripple = Math.sin(u * 11.5 - this.elapsed * f.speed * 1.45 + f.phase) * 0.25;
+        pos[i + 1] = base[i + 1] + (wave + ripple) * f.amp * (u * u * 0.8 + u * 0.2);
+      }
+      f.mesh.updateVerticesData(VertexBuffer.PositionKind, pos, false, false);
+    }
+
+    // Animate koi orbits & tail wag
     for (const k of this.koi) {
       const a = this.elapsed * k.speed + k.phase;
       const bx = k.cx + Math.cos(a) * k.rx;
@@ -189,7 +384,6 @@ export class LivingWorldFx {
       const vx = -Math.sin(a) * k.rx * k.speed;
       const vy = (Math.cos(a) * k.ry + 0.7 * Math.cos(a * 2.0)) * k.speed;
 
-      // Water surface of morningPond is z=0.12; float koi cleanly just beneath surface ripple
       const pos = blenderToBabylon([bx, by, 0.115]);
       const ahead = blenderToBabylon([bx + vx * 0.1, by + vy * 0.1, 0.115]);
       k.root.position.copyFrom(pos);

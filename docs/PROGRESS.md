@@ -1,7 +1,17 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：Phase 15 完成 — 第三人称校服学生角色与弹簧臂相机、双击 `Space` 起飞/降落、`B1` 门厅遮挡清理、走廊阔叶盆栽与 `NW_COMPLEX` 斜拉钢杆精修
+- **当前阶段**：Phase 16 完成 — 主席台/看台按实景精修、三面实时迎风飘动旗帜、镜面水池/晨池睡莲与荷花、北门门卫亭与东立面精修、飞行脚下风环
 - **更新时间**：2026-12-20
+
+## 第十六轮：主席台看台重构、实时飘旗、荷塘睡莲与立面补全（Gemini Helium）
+
+- **主席台与看台精修**（`blender/generators/sports.py`）：对照 `rostrum_canopy_front.webp` / `rostrum_canopy_wide.webp` 重建 11 根玻璃护栏立柱、红丝绒主席桌与白色讲台及 4 把座椅、两侧斜梯扶手与双道不锈钢栏杆、后看台竖杆防护栏、屋面纵向檩条；移除静态旗面保留 3 根旗杆与金球顶饰。
+- **实时顶点动画飘旗 + 荷塘睡莲**（`src/systems/livingWorld.ts`）：
+  - 在 3 根旗杆顶实时生成程序化 `DynamicTexture` 顶点波动旗帜（左白校徽旗 / 中五星红旗 / 右藏青金徽旗），固定靠杆边缘并修正五星红旗五星靠右旗杆侧（`cx = 210`）对齐真实旗杆方位；
+  - 在 `镜面水池` 与 `晨池` 静水边缘布置 10 片浮水睡莲叶与 3 朵粉色荷花（`LIVING_LILY_PADS`）。
+- **立面与后门配套补全**（`buildings.py`、`environment.py`）：`NW_COMPLEX` 东山墙补齐 `3×2` 凹窗、浅石腰线与雨水管；`E_HALL`（艺术馆·报告厅）补齐双道石材腰线与红砖壁柱；`北门门卫亭` 增设混凝土台基、藏青檐口饰带及红白道闸杆与机箱。
+- **飞行视觉反馈**（`src/player/avatar.ts`）：仅在飞行状态（`flying === true`）于角色鞋底显示脉冲天蓝色风环（`AVATAR_FLIGHT_AURA`）。
+- **构建与验收**：`build`、`build:single` 与 Playwright 多视角实拍（`p16_rostrum_detail.png`、`p16_waving_flags.png`、`p16_sunset_rostrum_flags.png`、`p16_pool_lilies.png`、`p16_pool_lilies_fly_aura.png`、`p16_back_gate_polish.png`、`p16_deer_garden_hall.png`）全部通过：**`P16_ERRORS: []`**，离线单文件 HTML `release/麓山梅溪湖实验中学-3D校园漫游.html` 为 **17.18 MiB**（`SINGLE_HTML_P16: 341 / 511 drawCalls / 206,245 tris`, **`EXT: []`, `ERR: []`**）。（无头 Chromium 为 SwiftShader 软件渲染，2–4 FPS，本地 RTX 5060 未实测。）
 
 ## 第十五轮：第三人称漫游、双击空格起飞与场景精修（Gemini Helium）
 

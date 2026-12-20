@@ -673,10 +673,19 @@ def build_environment(
                 mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
                 mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.35, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
         nbx_g, nby_g = bx1 + 2.8, by_f - 1.65
+        mb_gate.add_box((nbx_g, nby_g, 0.08), (3.8, 3.1, 0.16), mats["concrete_dark"], 2.4)
         mb_gate.add_box((nbx_g, nby_g, 1.45), (3.1, 2.4, 2.9), mats["stone_light"], 2.4)
         mb_gate.add_box((nbx_g, nby_g, 3.02), (3.55, 2.85, 0.24), mats["stone_light"], 2.4)
+        mb_decor.add_box((nbx_g, nby_g, 3.18), (3.62, 2.92, 0.08), mats["navy_accent"], 2.4)
         mb_decor.add_box((nbx_g, nby_g - 1.22, 1.52), (2.25, 0.08, 1.45), mats["glass_blue"], 2.0)
         mb_decor.add_box((nbx_g - 1.57, nby_g, 1.52), (0.08, 1.65, 1.45), mats["glass_blue"], 2.0)
+        # Compact vehicle boom-barrier housing + striped barrier arm across north back gate entry
+        bb_x, bb_y = bx1 + 0.65, by_f - 1.65
+        mb_gate.add_box((bb_x, bb_y, 0.56), (0.38, 0.34, 1.12), mats["navy_accent"], 1.5)
+        for seg_b in range(6):
+            arm_x = bb_x - 0.65 - seg_b * 1.15
+            arm_mat = mats["hydrant_red"] if seg_b % 2 == 0 else mats["metal_white"]
+            mb_decor.add_box((arm_x, bb_y, 0.96), (1.12, 0.08, 0.11), arm_mat, 1.0)
     else:
         add_fence_run(fx0, fy1, fx1, fy1)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West
