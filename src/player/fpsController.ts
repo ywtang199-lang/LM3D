@@ -655,7 +655,9 @@ export class FpsController {
   private applyFpsCamera(): void {
     const eyePos = new Vector3(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
     if (this.thirdBlend > 0.001 && this.mode === "fps") {
-      const pivot = new Vector3(this.feet.x, this.feet.y + THIRD_PIVOT_HEIGHT, this.feet.z);
+      // Subtle over-the-right-shoulder pivot keeps feet, football & forward sightline unobstructed!
+      const shoulderRight = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).scale(0.55);
+      const pivot = new Vector3(this.feet.x, this.feet.y + THIRD_PIVOT_HEIGHT + 0.12, this.feet.z).add(shoulderRight);
       const lookDir = directionFromYawPitch(this.yaw, this.pitch);
       const backDir = lookDir.scale(-1);
       let dist = this.thirdDist;

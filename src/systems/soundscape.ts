@@ -115,6 +115,69 @@ export class CampusSoundscape {
     osc.stop(t + 0.26);
   }
 
+  playBallKick(intensity = 0.7): void {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const vol = Math.min(1, Math.max(0.2, intensity)) * 0.34;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(160 + intensity * 45, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.13);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.17);
+  }
+
+  playPostClang(): void {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    for (const [freq, amp, dur] of [
+      [580, 0.20, 0.32],
+      [1140, 0.11, 0.24],
+    ]) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+  }
+
+  playGoalCheer(): void {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    // Crisp stadium triad fanfare celebrating a goal
+    for (const [freq, offset, dur] of [
+      [523.25, 0.0, 0.24],
+      [659.25, 0.11, 0.26],
+      [783.99, 0.22, 0.32],
+      [1046.5, 0.34, 0.48],
+    ]) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t + offset);
+      g.gain.setValueAtTime(0.001, t + offset);
+      g.gain.linearRampToValueAtTime(0.14, t + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + offset + dur);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t + offset);
+      osc.stop(t + offset + dur + 0.03);
+    }
+  }
+
   update(dt: number, playerPos: [number, number, number], inInterior: boolean, mood: MoodMode): void {
     if (!this.enabled || !this.ctx || !this.windGain || !this.waterGain) return;
     const now = this.ctx.currentTime;

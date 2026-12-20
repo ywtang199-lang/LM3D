@@ -13,6 +13,7 @@ export interface MinimapState {
   yaw: number;
   freeMode: boolean;
   checkins?: MinimapCheckinDot[];
+  ballPos?: [number, number] | null;
 }
 
 export function minimapClientToBlender(
@@ -533,6 +534,22 @@ export class MinimapRenderer {
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
+    }
+
+    if (state.ballPos) {
+      const bx = mapX(state.ballPos[0]);
+      const by = mapY(state.ballPos[1]);
+      ctx.beginPath();
+      ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#181d24";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.9, 0, Math.PI * 2);
+      ctx.fillStyle = "#181d24";
+      ctx.fill();
     }
 
     const padding = 14;

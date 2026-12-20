@@ -63,6 +63,8 @@ const HUD_TEMPLATE = `
         <span class="stat-divider" aria-hidden="true"></span>
         <span class="checkin-stat" id="stat-checkin" title="校园打卡进度">打卡 0/8</span>
         <span class="stat-divider" aria-hidden="true"></span>
+        <span class="score-stat" id="stat-score" title="足球场进球数 (G 射门 / B 重置)">进球 0</span>
+        <span class="stat-divider" aria-hidden="true"></span>
         <div class="mood-switch" role="group" aria-label="时段光影">
           <button class="mood-pill" type="button" data-mood="morning" aria-pressed="true" title="晴朗上午 (T)">上午</button>
           <button class="mood-pill" type="button" data-mood="sunset" aria-pressed="false" title="金色夕阳 (T)">夕阳</button>
@@ -110,6 +112,7 @@ const HUD_TEMPLATE = `
         <span><kbd>WASD</kbd>移动</span><i>·</i>
         <span><kbd>Space</kbd>跳跃</span><i>·</i>
         <span><kbd>双击Space</kbd>起飞</span><i>·</i>
+        <span><kbd>G</kbd>踢球</span><i>·</i>
         <span><kbd>F</kbd>人称</span><i>·</i>
         <span><kbd>E</kbd>进出室内</span><i>·</i>
         <span><kbd>T</kbd>时段</span><i>·</i>
@@ -179,6 +182,7 @@ export class Hud {
   private readonly perspectiveBtn: HTMLButtonElement;
   private readonly audioBtn: HTMLButtonElement;
   private readonly checkinStatEl: HTMLElement;
+  private readonly scoreStatEl: HTMLElement;
   private readonly checkinToastEl: HTMLElement;
   private readonly checkinToastTag: HTMLElement;
   private readonly checkinToastTitle: HTMLElement;
@@ -227,6 +231,7 @@ export class Hud {
     this.perspectiveBtn = root.querySelector<HTMLButtonElement>("#btn-perspective")!;
     this.audioBtn = root.querySelector<HTMLButtonElement>("#btn-audio")!;
     this.checkinStatEl = root.querySelector<HTMLElement>("#stat-checkin")!;
+    this.scoreStatEl = root.querySelector<HTMLElement>("#stat-score")!;
     this.checkinToastEl = root.querySelector<HTMLElement>("#checkin-toast")!;
     this.checkinToastTag = root.querySelector<HTMLElement>("#checkin-toast-tag")!;
     this.checkinToastTitle = root.querySelector<HTMLElement>("#checkin-toast-title")!;
@@ -490,6 +495,10 @@ export class Hud {
     this.checkinStatEl.textContent = `打卡 ${count}/${total}`;
   }
 
+  setFootballScore(score: number): void {
+    this.scoreStatEl.textContent = `进球 ${score}`;
+  }
+
   showCheckinToast(label: string, desc: string, count: number, total: number): void {
     this.setCheckinCount(count, total);
     this.checkinToastTag.textContent = count >= total ? `集齐 ${count}/${total}` : `已打卡 ${count}/${total}`;
@@ -510,11 +519,12 @@ export class Hud {
     freeMode: boolean,
     forceDraw = false,
     checkins?: MinimapCheckinDot[],
+    ballPos?: [number, number] | null,
   ): void {
     if (!this.minimapOpen) return;
     const now = performance.now();
     if (!forceDraw && now - this.lastMinimapDraw < 70) return;
     this.lastMinimapDraw = now;
-    this.minimap.draw(this.minimapCanvas, { x, y, yaw, freeMode, checkins });
+    this.minimap.draw(this.minimapCanvas, { x, y, yaw, freeMode, checkins, ballPos });
   }
 }

@@ -16,6 +16,7 @@ import { AmbientCampusFx } from "./systems/ambientFx";
 import { CHECKIN_LANDMARKS, CheckinSystem } from "./systems/checkin";
 import { LivingWorldFx } from "./systems/livingWorld";
 import { CampusSoundscape } from "./systems/soundscape";
+import { FootballGame } from "./systems/football";
 import { InteriorManager } from "./systems/interiors";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
@@ -97,6 +98,29 @@ const soundscape = new CampusSoundscape();
 
 let hud: Hud | null = null;
 let groundProbeMeshes: import("@babylonjs/core").AbstractMesh[] = [];
+let shiftHeld = false;
+
+const football = new FootballGame(scene, {
+  onKick: (intensity) => {
+    soundscape.playBallKick(intensity);
+  },
+  onPostHit: () => {
+    soundscape.playPostClang();
+    hud?.showStatusToast("门柱！", "击中立柱/横梁", "再调整一下角度试试");
+  },
+  onGoal: (side, score) => {
+    soundscape.playGoalCheer();
+    hud?.setFootballScore(score);
+    hud?.showStatusToast(
+      `进球 ${score}`,
+      side === "north" ? "北侧球门破门！" : "南侧球门破门！",
+      "精彩射门 · 足球即将自动回到中圈",
+    );
+  },
+  onReset: () => {
+    hud?.showStatusToast("已重置", "足球回到中圈开球点", "靠近带球 · 按 G 射门 / Shift+G 抽射");
+  },
+});
 
 const checkins = new CheckinSystem(scene, (lm, count, total) => {
   hud?.showCheckinToast(lm.label, lm.desc, count, total);
@@ -154,6 +178,7 @@ const quality = new QualityManager(
     applyTextureAnisotropy(loadResult, level);
     ambientFx.setEnabled(level === "high");
     livingWorld.setEnabled(level === "high");
+    football.setEffectsEnabled(level === "high");
   },
   { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
 );
@@ -175,6 +200,7 @@ function enterInterior(id: string): boolean {
   if (!interiors.enter(id)) return false;
   ambientFx.setInInterior(true);
   livingWorld.setInInterior(true);
+  football.setInInterior(true);
   checkins.setInInterior(true);
   const active = interiors.getActive();
   hud?.setMode("fps");
@@ -194,6 +220,7 @@ function exitInterior(): boolean {
   controller.setMaxFlightHeight(72.0);
   ambientFx.setInInterior(false);
   livingWorld.setInInterior(false);
+  football.setInInterior(false);
   checkins.setInInterior(false);
   hud?.setMode("fps");
   hud?.setActiveInterior(null);
@@ -363,6 +390,12 @@ engine.runRenderLoop(() => {
     const stepDt = simulated / substeps;
     for (let i = 0; i < substeps; i++) {
       controller.update(stepDt);
+      football.update(
+        stepDt,
+        controller.getPlayerBlenderPos(),
+        shiftHeld,
+        controller.getMode() === "free" || controller.isFlying(),
+      );
     }
   }
   hudInstance.setLockPrompt(!introVisible && !controller.isPointerLocked());
@@ -384,7 +417,7 @@ engine.runRenderLoop(() => {
     }
     hudInstance.setPortalPrompt(interiors.getPromptText());
     if (!introVisible) {
-      hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false, false, getMinimapDots());
+      hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false, false, getMinimapDots(), null);
     }
   } else {
     const zone = resolveCampusZone(pos[0], pos[1]);
@@ -393,8 +426,10 @@ engine.runRenderLoop(() => {
       hudInstance.setZone(zone);
     }
     interiors.updateProximity(pos);
-    hudInstance.setPortalPrompt(introVisible ? null : interiors.getPromptText());
+    const promptText = interiors.getPromptText() ?? football.getPromptText(pos);
+    hudInstance.setPortalPrompt(introVisible ? null : promptText);
     if (!introVisible) {
+      const ballP = football.getBallBlenderPos();
       hudInstance.updateMinimap(
         pos[0],
         pos[1],
@@ -402,6 +437,7 @@ engine.runRenderLoop(() => {
         controller.getMode() === "free" || controller.isFlying(),
         false,
         getMinimapDots(),
+        [ballP[0], ballP[1]],
       );
     }
   }
@@ -436,13 +472,39 @@ window.addEventListener("resize", () => {
   quality.refreshResolution();
 });
 
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") shiftHeld = false;
+});
+window.addEventListener("blur", () => {
+  shiftHeld = false;
+});
+
 window.addEventListener("keydown", (e) => {
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") shiftHeld = true;
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target instanceof HTMLElement) {
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   }
   switch (e.code) {
+    case "KeyG":
+      if (!introVisible && !interiors.getActive()) {
+        const res = football.kickFromPlayer(
+          controller.getPlayerBlenderPos(),
+          controller.getYaw(),
+          controller.getPitch(),
+          e.shiftKey,
+        );
+        if (!res.kicked && football.isPlayerOnPitch(controller.getPlayerBlenderPos())) {
+          hudInstance.showStatusToast("太远啦", "靠近足球再按 G 射门", "小地图上的黑白圆点就是足球位置 · B 重置");
+        }
+      }
+      return;
+    case "KeyB":
+      if (!introVisible && !interiors.getActive()) {
+        football.resetToCenter(true);
+      }
+      return;
     case "KeyQ":
       quality.toggle();
       return;
@@ -526,6 +588,10 @@ exposeDebugApi({
   toggleAudio,
   setPerspective: (p) => controller.setPerspective(p),
   setFlying: (flying) => controller.setFlying(flying, true),
+  getFootballState: () => football.getState() as unknown as Record<string, unknown>,
+  kickBall: (vel, intensity) => football.launchBall(vel, intensity),
+  placeBallBlender: (pos) => football.placeBallBlender(pos),
+  resetBall: () => football.resetToCenter(false),
 });
 
 void startLoad();

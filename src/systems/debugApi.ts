@@ -85,6 +85,10 @@ export interface DebugApiDeps {
   toggleAudio?: () => boolean;
   setPerspective?: (p: "first" | "third") => "first" | "third";
   setFlying?: (flying: boolean) => boolean;
+  getFootballState?: () => Record<string, unknown>;
+  kickBall?: (velBlender: [number, number, number], intensity?: number) => void;
+  placeBallBlender?: (pos: [number, number, number]) => void;
+  resetBall?: () => void;
 }
 
 export interface CampusDebugApi {
@@ -111,6 +115,10 @@ export interface CampusDebugApi {
   getPerspective(): "first" | "third";
   setFlying(flying: boolean): boolean;
   isFlying(): boolean;
+  getFootballState(): Record<string, unknown> | null;
+  kickBall(velBlender: number[], intensity?: number): boolean;
+  placeBallBlender(pos: number[]): boolean;
+  resetBall(): void;
   setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
@@ -319,6 +327,28 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     isFlying(): boolean {
       return controller.isFlying();
+    },
+
+    getFootballState(): Record<string, unknown> | null {
+      return deps.getFootballState ? deps.getFootballState() : null;
+    },
+
+    kickBall(velBlender: number[], intensity = 0.85): boolean {
+      const v = parseVec3(velBlender);
+      if (!v || !deps.kickBall) return false;
+      deps.kickBall(v, intensity);
+      return true;
+    },
+
+    placeBallBlender(pos: number[]): boolean {
+      const p = parseVec3(pos);
+      if (!p || !deps.placeBallBlender) return false;
+      deps.placeBallBlender(p);
+      return true;
+    },
+
+    resetBall(): void {
+      deps.resetBall?.();
     },
 
     setHudVisible(visible: boolean): void {
