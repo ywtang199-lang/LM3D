@@ -67,6 +67,26 @@ const controller = new FpsController(scene, camera, canvas, {
   initialFeet: spawnDef.feetBabylon,
   initialYaw: spawnDef.yaw,
   initialPitch: spawnDef.pitch,
+  onFlightChange: (flying) => {
+    hud?.setFlightBadge(flying);
+    if (!introVisible) {
+      hud?.showStatusToast(
+        flying ? "飞行起飞" : "已降落",
+        flying ? "自由飞行模式" : "地面步行模式",
+        flying ? "Space 上升 · C 下降 · Shift 加速 · 双击 Space 降落" : "双击 Space 可再次起飞",
+      );
+    }
+  },
+  onPerspectiveChange: (p) => {
+    hud?.setPerspective(p);
+    if (!introVisible) {
+      hud?.showStatusToast(
+        "视角切换",
+        p === "third" ? "第三人称漫游" : "第一人称漫游",
+        p === "third" ? "鼠标滚轮缩放相机距离 · F 键切回" : "F 键可切换至第三人称",
+      );
+    }
+  },
 });
 controller.setPaused(true);
 
@@ -160,6 +180,7 @@ function enterInterior(id: string): boolean {
   hud?.setActiveInterior(id);
   hud?.setActiveViewpoint(null);
   if (active) {
+    controller.setMaxFlightHeight(Math.max(2.2, active.roomSize[2] - 2.0));
     hud?.setZone(active.building);
     hud?.updateMinimap(active.exteriorDoor[0], active.exteriorDoor[1], 0, false, true, getMinimapDots());
   }
@@ -169,6 +190,7 @@ function enterInterior(id: string): boolean {
 
 function exitInterior(): boolean {
   if (!interiors.exit()) return false;
+  controller.setMaxFlightHeight(72.0);
   ambientFx.setInInterior(false);
   livingWorld.setInInterior(false);
   checkins.setInInterior(false);
@@ -304,6 +326,9 @@ hud = new Hud(
     onAudioToggle: () => {
       toggleAudio();
     },
+    onPerspectiveToggle: () => {
+      controller.togglePerspective();
+    },
   },
   viewpoints,
   () => ({ fps: smoothedFps, triangles: lastTriangles }),
@@ -313,6 +338,7 @@ const hudInstance: Hud = hud;
 const initProgress = checkins.getProgress();
 hudInstance.setCheckinCount(initProgress.count, initProgress.total);
 hudInstance.setAudioEnabled(soundscape.isEnabled());
+hudInstance.setPerspective(controller.getPerspective());
 hudInstance.setActiveViewpoint("spawn");
 hudInstance.setMode(controller.getMode());
 hudInstance.setQuality(quality.getLevel());
@@ -373,7 +399,14 @@ engine.runRenderLoop(() => {
     interiors.updateProximity(pos);
     hudInstance.setPortalPrompt(introVisible ? null : interiors.getPromptText());
     if (!introVisible) {
-      hudInstance.updateMinimap(pos[0], pos[1], controller.getYaw(), controller.getMode() === "free", false, getMinimapDots());
+      hudInstance.updateMinimap(
+        pos[0],
+        pos[1],
+        controller.getYaw(),
+        controller.getMode() === "free" || controller.isFlying(),
+        false,
+        getMinimapDots(),
+      );
     }
   }
 
@@ -428,6 +461,9 @@ window.addEventListener("keydown", (e) => {
       return;
     case "KeyV":
       toggleAudio();
+      return;
+    case "KeyF":
+      if (!introVisible) controller.togglePerspective();
       return;
     case "KeyE":
       if (!introVisible) {
@@ -492,6 +528,8 @@ exposeDebugApi({
     hudInstance.setCheckinCount(prog.count, prog.total);
   },
   toggleAudio,
+  setPerspective: (p) => controller.setPerspective(p),
+  setFlying: (flying) => controller.setFlying(flying, true),
 });
 
 void startLoad();

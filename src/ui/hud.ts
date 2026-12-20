@@ -12,6 +12,7 @@ export interface HudCallbacks {
   onInteriorSelect: (id: string | null) => void;
   onMinimapTeleport?: (x: number, y: number) => void;
   onAudioToggle?: () => void;
+  onPerspectiveToggle?: () => void;
 }
 
 export interface LiveStats {
@@ -55,6 +56,8 @@ const HUD_TEMPLATE = `
         <span class="stat"><span class="stat-label">三角面</span><span class="stat-value" id="stat-tris">--</span></span>
         <span class="stat-divider" aria-hidden="true"></span>
         <button id="btn-quality" class="btn-chip" type="button" title="切换画质 (Q)">画质 · 高</button>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <button id="btn-perspective" class="btn-chip" type="button" title="切换第一/第三人称 (F)">一人称</button>
         <span class="stat-divider" aria-hidden="true"></span>
         <button id="btn-audio" class="btn-chip" type="button" title="环境音效开关 (V)">音效 · 关</button>
         <span class="stat-divider" aria-hidden="true"></span>
@@ -105,9 +108,9 @@ const HUD_TEMPLATE = `
     <div class="key-hints glass">
       <span class="hint-group hint-ground">
         <span><kbd>WASD</kbd>移动</span><i>·</i>
-        <span><kbd>鼠标</kbd>视角</span><i>·</i>
-        <span><kbd>Shift</kbd>奔跑</span><i>·</i>
         <span><kbd>Space</kbd>跳跃</span><i>·</i>
+        <span><kbd>双击Space</kbd>起飞</span><i>·</i>
+        <span><kbd>F</kbd>人称</span><i>·</i>
         <span><kbd>E</kbd>进出室内</span><i>·</i>
         <span><kbd>T</kbd>时段</span><i>·</i>
         <span><kbd>V</kbd>音效</span><i>·</i>
@@ -116,10 +119,11 @@ const HUD_TEMPLATE = `
       </span>
       <span class="hint-group hint-free">
         <span><kbd>WASD</kbd>飞行</span><i>·</i>
-        <span><kbd>鼠标</kbd>视角</span><i>·</i>
         <span><kbd>Space</kbd>上升</span><i>·</i>
         <span><kbd>C</kbd>下降</span><i>·</i>
         <span><kbd>Shift</kbd>加速</span><i>·</i>
+        <span><kbd>双击Space</kbd>降落</span><i>·</i>
+        <span><kbd>F</kbd>人称</span><i>·</i>
         <span><kbd>T</kbd>时段</span><i>·</i>
         <span><kbd>H</kbd>界面</span><i>·</i>
         <span><kbd>R</kbd>返回地面</span>
@@ -172,6 +176,7 @@ export class Hud {
   private readonly enterBtn: HTMLButtonElement;
   private readonly retryBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
+  private readonly perspectiveBtn: HTMLButtonElement;
   private readonly audioBtn: HTMLButtonElement;
   private readonly checkinStatEl: HTMLElement;
   private readonly checkinToastEl: HTMLElement;
@@ -219,6 +224,7 @@ export class Hud {
     this.enterBtn = root.querySelector<HTMLButtonElement>("#btn-enter")!;
     this.retryBtn = root.querySelector<HTMLButtonElement>("#btn-retry")!;
     this.qualityBtn = root.querySelector<HTMLButtonElement>("#btn-quality")!;
+    this.perspectiveBtn = root.querySelector<HTMLButtonElement>("#btn-perspective")!;
     this.audioBtn = root.querySelector<HTMLButtonElement>("#btn-audio")!;
     this.checkinStatEl = root.querySelector<HTMLElement>("#stat-checkin")!;
     this.checkinToastEl = root.querySelector<HTMLElement>("#checkin-toast")!;
@@ -271,6 +277,10 @@ export class Hud {
     this.qualityBtn.addEventListener("click", () => {
       this.qualityBtn.blur();
       this.callbacks.onQualityToggle();
+    });
+    this.perspectiveBtn.addEventListener("click", () => {
+      this.perspectiveBtn.blur();
+      this.callbacks.onPerspectiveToggle?.();
     });
     this.audioBtn.addEventListener("click", () => {
       this.audioBtn.blur();
@@ -446,6 +456,28 @@ export class Hud {
 
   isMinimapOpen(): boolean {
     return this.minimapOpen;
+  }
+
+  setPerspective(p: "first" | "third"): void {
+    this.perspectiveBtn.textContent = p === "third" ? "第三人称" : "一人称";
+    this.perspectiveBtn.classList.toggle("is-third", p === "third");
+    this.perspectiveBtn.title = `切换第一/第三人称 (F) · 滚轮缩放距角`;
+  }
+
+  setFlightBadge(flying: boolean): void {
+    this.setMode(flying ? "free" : "fps");
+  }
+
+  showStatusToast(tag: string, title: string, desc: string): void {
+    this.checkinToastTag.textContent = tag;
+    this.checkinToastTitle.textContent = title;
+    this.checkinToastSub.textContent = desc;
+    this.checkinToastEl.classList.add("show");
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.checkinToastEl.classList.remove("show");
+      this.toastTimer = null;
+    }, 2600);
   }
 
   setAudioEnabled(enabled: boolean): void {

@@ -1082,6 +1082,12 @@ button:focus-visible {
   border-color: rgba(42, 148, 100, 0.35);
 }
 
+.btn-chip.is-third {
+  background: rgba(47, 111, 159, 0.16);
+  color: #1f537a;
+  border-color: rgba(47, 111, 159, 0.35);
+}
+
 .checkin-stat {
   display: inline-flex;
   align-items: center;

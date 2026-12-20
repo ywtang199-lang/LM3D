@@ -300,9 +300,17 @@ def build_teaching_building(
             mb_solid.add_box((dx_st + 0.28, y0 + 0.56, cz + 0.50), (0.05, 0.44, 0.72), mats["metal_dark"], 1.0)
             mb_solid.add_box((dx_st, y0 + 1.02, cz + 0.58), (0.42, 0.38, 0.05), mats["int_pine_wood"], 1.0)
             mb_solid.add_box((dx_st, y0 + 1.18, cz + 0.82), (0.42, 0.05, 0.44), mats["int_pine_wood"], 1.0)
-            # Lush potted hallway plant flanking pier corner
-            mb_solid.add_box((sx_p - 0.78, y0 + 0.38, cz + 0.34), (0.36, 0.32, 0.38), mats["brick_dark"], 1.0)
-            mb_solid.add_icosphere((sx_p - 0.78, y0 + 0.38, cz + 0.64), (0.28, 0.24, 0.24), 1, mats["foliage_b"], smooth=False)
+            # Lush multi-tuft potted hallway plant flanking pier corner (replaces faceted hex blob!)
+            px_pl, py_pl = sx_p - 0.78, y0 + 0.38
+            mb_solid.add_box((px_pl, py_pl, cz + 0.33), (0.40, 0.36, 0.36), mats["brick_dark"], 1.2)
+            mb_solid.add_box((px_pl, py_pl, cz + 0.52), (0.44, 0.40, 0.05), mats["concrete_dark"], 1.0)
+            for dx_t, dy_t, dz_t, rx_t, rz_t, fmat in (
+                (0.0, 0.0, 0.72, 0.08, 0.15, mats["foliage_a"]),
+                (-0.11, 0.07, 0.66, 0.34, 0.9, mats["foliage_b"]),
+                (0.11, -0.06, 0.65, -0.32, 2.2, mats["foliage_c"]),
+                (0.03, 0.10, 0.62, -0.38, 0.5, mats["foliage_b"]),
+            ):
+                mb_solid.add_box((px_pl + dx_t, py_pl + dy_t, cz + dz_t), (0.24, 0.12, 0.28), fmat, 1.0, rot_x=rx_t, rot_z=rz_t)
     else:
         mb_solid.add_box_bounds(x0, x1, y0, y1, cz + 0.24, cz + total_h, wall_mat, 4.2)
 
@@ -877,6 +885,9 @@ def build_folded_roof_hall(
     # Warm backlit overhead door canopy projecting cleanly over 2F entrance landing + crisp "室内体育馆" signboard!
     mb.add_box_bounds(door_2f_x - dw_h - 0.65, door_2f_x + dw_h + 0.65, y_door_face - 1.95, y_door_face + 0.06, dz_top + 0.28, dz_top + 0.46, mats["metal_dark"], 2.5)
     mb.add_box_bounds(door_2f_x - dw_h + 0.2, door_2f_x + dw_h - 0.2, y_door_face - 1.25, y_door_face - 0.55, dz_top + 0.21, dz_top + 0.28, mats["lamp_glow"], 1.0)
+    # Twin slim diagonal steel tension rods anchoring 2F canopy back to colonnade wall
+    for rx_t in (door_2f_x - dw_h - 0.42, door_2f_x + dw_h + 0.42):
+        mb.add_cylinder((rx_t, y_door_face - 0.85, dz_top + 0.78), 0.025, 0.025, 1.85, 6, mats["metal_dark"], rot_x=1.22, tile_size=1.0)
     mb.add_box_bounds(door_2f_x - 1.54, door_2f_x + 1.54, y_door_face - 1.96, y_door_face - 1.84, dz_top + 0.44, dz_top + 1.22, mats["metal_dark"], 1.5)
     mb.add_textured_panel_y(door_2f_x - 1.50, door_2f_x + 1.50, y_door_face - 1.97, dz_top + 0.46, dz_top + 1.20, mats["sign_gym_ext"], facing="-Y")
 

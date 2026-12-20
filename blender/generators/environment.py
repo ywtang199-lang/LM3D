@@ -769,6 +769,8 @@ def build_environment(
     # Courtyard garden trees between teaching wings B1..B6 (shifted +8m East with buildings!)
     for cy_g in (-45.5, -18.5, 6.5, 31.5, 57.5):
         for tx_g in (35.0, 44.5, 53.0, 61.0):
+            if cy_g == 57.5 and 48.0 <= tx_g <= 64.0:
+                continue  # Keep B1 dorm front lobby entrance canopy & steps completely clear!
             tree_coords.append((tx_g + rng.uniform(-1.2, 1.2), cy_g + rng.choice([-3.6, 3.6]), rng.uniform(0.72, 0.98)))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube & pool edge clear!)
     for (tx, ty, sc) in [

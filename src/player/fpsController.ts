@@ -16,8 +16,10 @@ import {
   type Vec3Tuple,
 } from "../world/coords";
 import type { PlayableBounds } from "../world/layout";
+import { StudentAvatar } from "./avatar";
 
 export type ControlMode = "fps" | "free";
+export type CameraPerspective = "first" | "third";
 export type MoveAction = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "down";
 
 export interface FpsControllerOptions {
@@ -26,6 +28,8 @@ export interface FpsControllerOptions {
   initialFeet: Vector3;
   initialYaw: number;
   initialPitch: number;
+  onFlightChange?: (flying: boolean) => void;
+  onPerspectiveChange?: (perspective: CameraPerspective) => void;
 }
 
 export interface CollisionStepResult {
@@ -53,6 +57,15 @@ const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 9.5;
 const FREE_SPEED = 11.0;
 const FREE_SPRINT_SPEED = 26.0;
+const FLY_SPEED = 12.0;
+const FLY_SPRINT_SPEED = 25.0;
+const FLY_VERT_SPEED = 7.8;
+const FLY_VERT_SPRINT_SPEED = 14.5;
+const DOUBLE_TAP_SPACE_MS = 320;
+const THIRD_DEFAULT_DIST = 4.2;
+const THIRD_MIN_DIST = 2.2;
+const THIRD_MAX_DIST = 9.0;
+const THIRD_PIVOT_HEIGHT = 1.48;
 const STEP_HEIGHT = 0.42;
 const MOUSE_SENS = 0.0022;
 const GROUND_PROBE_HEIGHT = 0.65;
@@ -107,8 +120,15 @@ export class FpsController {
   private readonly canvas: HTMLCanvasElement;
   private readonly options: FpsControllerOptions;
   private readonly proxy: Mesh;
+  private readonly avatar: StudentAvatar;
 
   private mode: ControlMode = "fps";
+  private perspective: CameraPerspective = "first";
+  private flying = false;
+  private maxFlightHeight = 72.0;
+  private thirdDist = THIRD_DEFAULT_DIST;
+  private avatarFacingYaw: number;
+  private lastSpaceTapAt = -1;
   private feet: Vector3;
   private yaw: number;
   private pitch: number;
@@ -122,6 +142,7 @@ export class FpsController {
   private lastDragY = 0;
   private probeItems: ProbeItem[] = [];
   private probeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, -1, 0), GROUND_PROBE_LENGTH);
+  private camRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, 0, -1), THIRD_MAX_DIST);
 
   constructor(
     scene: Scene,
@@ -135,7 +156,9 @@ export class FpsController {
     this.options = options;
     this.feet = options.initialFeet.clone();
     this.yaw = options.initialYaw;
+    this.avatarFacingYaw = options.initialYaw;
     this.pitch = clampPitch(options.initialPitch);
+    this.avatar = new StudentAvatar(scene);
 
     this.proxy = MeshBuilder.CreateBox("FPS_PLAYER_COLLIDER", { size: 0.02 }, scene);
     this.proxy.isVisible = false;
@@ -158,6 +181,64 @@ export class FpsController {
 
   getMode(): ControlMode {
     return this.mode;
+  }
+
+  getPerspective(): CameraPerspective {
+    return this.perspective;
+  }
+
+  setPerspective(p: CameraPerspective): CameraPerspective {
+    if (this.perspective === p) return p;
+    this.perspective = p;
+    this.syncAvatarVisibility();
+    if (this.mode === "fps") {
+      this.applyFpsCamera();
+    }
+    this.options.onPerspectiveChange?.(p);
+    return p;
+  }
+
+  togglePerspective(): CameraPerspective {
+    return this.setPerspective(this.perspective === "first" ? "third" : "first");
+  }
+
+  isFlying(): boolean {
+    return this.flying;
+  }
+
+  setMaxFlightHeight(maxH: number): void {
+    this.maxFlightHeight = Math.max(2.0, maxH);
+  }
+
+  setFlying(next: boolean, boostLift = true): boolean {
+    if (this.mode !== "fps" && next) {
+      this.mode = "fps";
+    }
+    if (this.flying === next) return next;
+    this.flying = next;
+    this.velocityY = 0;
+    this.jumpRequestedAt = -1;
+    if (next) {
+      this.grounded = false;
+      if (boostLift) {
+        const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+        if (this.feet.y <= g + 0.15) {
+          this.feet.y = Math.min(this.maxFlightHeight, this.feet.y + 0.65);
+        }
+      }
+      this.syncProxy();
+      this.applyFpsCamera();
+    }
+    this.options.onFlightChange?.(next);
+    return next;
+  }
+
+  toggleFlying(): boolean {
+    return this.setFlying(!this.flying, true);
+  }
+
+  private syncAvatarVisibility(): void {
+    this.avatar.setVisible(this.perspective === "third" && this.mode === "fps");
   }
 
   getYaw(): number {
@@ -253,23 +334,35 @@ export class FpsController {
 
   setFreeCamera(position: Vector3, yaw: number, pitch: number): void {
     this.mode = "free";
+    if (this.flying) {
+      this.flying = false;
+      this.options.onFlightChange?.(false);
+    }
     this.yaw = normalizeAngle(yaw);
     this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     this.grounded = false;
+    this.syncAvatarVisibility();
     this.camera.position.copyFrom(position);
     this.applyCameraRotation();
   }
 
   teleportFeet(feet: Vector3, yaw?: number, pitch?: number): void {
     this.mode = "fps";
+    if (this.flying) {
+      this.flying = false;
+      this.options.onFlightChange?.(false);
+    }
     const b = this.options.bounds;
     this.feet.set(
       this.clampValue(feet.x, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET),
       Math.max(0, feet.y),
       this.clampValue(feet.z, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET),
     );
-    if (typeof yaw === "number" && Number.isFinite(yaw)) this.yaw = normalizeAngle(yaw);
+    if (typeof yaw === "number" && Number.isFinite(yaw)) {
+      this.yaw = normalizeAngle(yaw);
+      this.avatarFacingYaw = this.yaw;
+    }
     if (typeof pitch === "number" && Number.isFinite(pitch)) this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
@@ -283,8 +376,16 @@ export class FpsController {
       this.grounded = false;
     }
     this.jumpRequestedAt = -1;
+    this.syncAvatarVisibility();
     this.syncProxy();
     this.applyFpsCamera();
+    this.avatar.update(0.016, this.feet.x, this.feet.y, this.feet.z, ground, {
+      speed: 0,
+      grounded: this.grounded,
+      flying: false,
+      sprinting: false,
+      facingYaw: this.avatarFacingYaw,
+    });
   }
 
   teleportFromEye(eye: Vector3, yaw: number, pitch: number): void {
@@ -305,9 +406,75 @@ export class FpsController {
     }
     if (this.paused) {
       this.applyFpsCamera();
+      const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+      this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, g, {
+        speed: 0,
+        grounded: this.grounded,
+        flying: this.flying,
+        sprinting: false,
+        facingYaw: this.avatarFacingYaw,
+      });
+      return;
+    }
+    if (this.flying) {
+      this.updateFlight(dt);
       return;
     }
     this.updateFps(dt);
+  }
+
+  private updateFlight(dt: number): void {
+    const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
+    const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+    const upInput = (this.keys.has("jump") ? 1 : 0) - (this.keys.has("down") ? 1 : 0);
+
+    const forward = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
+    if (move.lengthSquared() > 1) move.normalize();
+
+    const sprinting = this.keys.has("sprint");
+    const hSpeed = sprinting ? FLY_SPRINT_SPEED : FLY_SPEED;
+    const vSpeed = sprinting ? FLY_VERT_SPRINT_SPEED : FLY_VERT_SPEED;
+
+    const b = this.options.bounds;
+    const nx = this.clampValue(this.feet.x + move.x * hSpeed * dt, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
+    const nz = this.clampValue(this.feet.z + move.z * hSpeed * dt, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
+    let ny = this.feet.y + upInput * vSpeed * dt;
+    const ground = this.sampleGround(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
+
+    if (ny > this.maxFlightHeight) ny = this.maxFlightHeight;
+    if (ny <= ground + 0.05 && upInput < 0) {
+      ny = ground;
+      this.feet.set(nx, ny, nz);
+      this.grounded = true;
+      this.flying = false;
+      this.velocityY = 0;
+      this.options.onFlightChange?.(false);
+    } else {
+      ny = Math.max(ground + 0.05, ny);
+      this.feet.set(nx, ny, nz);
+      this.grounded = false;
+    }
+
+    const horizDist = move.length() * hSpeed;
+    if (move.lengthSquared() > 0.02) {
+      this.avatarFacingYaw = Math.atan2(move.x, move.z);
+    } else {
+      this.avatarFacingYaw = this.yaw;
+    }
+
+    const targetFov = sprinting && horizDist > 0.5 ? 1.07 : 1.02;
+    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.0);
+    this.syncProxy();
+    this.applyFpsCamera();
+    this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, ground, {
+      speed: horizDist,
+      grounded: this.grounded,
+      flying: this.flying,
+      sprinting,
+      facingYaw: this.avatarFacingYaw,
+    });
   }
 
   testCollisionStep(fromFeet: Vector3, toFeet: Vector3): CollisionStepResult {
@@ -449,10 +616,24 @@ export class FpsController {
 
     this.feet.set(fx, fy, fz);
     this.velocityY = vy;
-    const targetFov = this.keys.has("sprint") && wantedHorizontal > 1e-4 ? 1.055 : 1.0;
+    const actualHorizSpeed = dt > 1e-4 ? Math.hypot(fx - startX, fz - startZ) / dt : 0;
+    if (move.lengthSquared() > 0.02) {
+      this.avatarFacingYaw = Math.atan2(move.x, move.z);
+    } else if (this.perspective === "first") {
+      this.avatarFacingYaw = this.yaw;
+    }
+    const sprinting = this.keys.has("sprint");
+    const targetFov = sprinting && wantedHorizontal > 1e-4 ? 1.055 : 1.0;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.5);
     this.syncProxy();
     this.applyFpsCamera();
+    this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, ground, {
+      speed: actualHorizSpeed,
+      grounded: this.grounded,
+      flying: false,
+      sprinting,
+      facingYaw: this.avatarFacingYaw,
+    });
   }
 
   private syncProxy(): void {
@@ -466,6 +647,43 @@ export class FpsController {
   }
 
   private applyFpsCamera(): void {
+    if (this.perspective === "third" && this.mode === "fps") {
+      const pivot = new Vector3(this.feet.x, this.feet.y + THIRD_PIVOT_HEIGHT, this.feet.z);
+      const lookDir = directionFromYawPitch(this.yaw, this.pitch);
+      const backDir = lookDir.scale(-1);
+      let dist = this.thirdDist;
+
+      // Spring-arm raycast pullback so third-person camera never clips behind walls/ceilings!
+      if (this.probeItems.length > 0) {
+        this.camRay.origin.copyFrom(pivot);
+        this.camRay.direction.copyFrom(backDir);
+        this.camRay.length = dist + 0.30;
+        let hitDist: number | null = null;
+        for (const item of this.probeItems) {
+          const info = item.mesh.intersects(this.camRay, false);
+          if (info.hit && info.distance > 0.15 && (hitDist === null || info.distance < hitDist)) {
+            hitDist = info.distance;
+          }
+        }
+        if (hitDist !== null) {
+          dist = Math.max(0.75, Math.min(dist, hitDist - 0.32));
+        }
+      }
+
+      const camPos = pivot.add(backDir.scale(dist));
+      // Keep third-person camera strictly inside active room/campus bounds (fixes clipping outside interior walls!)
+      const cb = this.options.bounds;
+      const cInset = 0.25;
+      camPos.x = this.clampValue(camPos.x, cb.minX + cInset, cb.maxX - cInset);
+      camPos.z = this.clampValue(camPos.z, cb.minZ + cInset, cb.maxZ - cInset);
+      const gCam = this.sampleGround(camPos.x, camPos.z, Math.max(camPos.y + 1.2, this.feet.y + 2.0));
+      if (camPos.y < gCam + 0.25) camPos.y = gCam + 0.25;
+      if (camPos.y < 0.28) camPos.y = 0.28;
+      if (camPos.y > this.maxFlightHeight + 1.65) camPos.y = this.maxFlightHeight + 1.65;
+      this.camera.position.copyFrom(camPos);
+      this.applyCameraRotation();
+      return;
+    }
     this.camera.position.set(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
     this.applyCameraRotation();
   }
@@ -518,7 +736,13 @@ export class FpsController {
     this.canvas.addEventListener("mousedown", this.onMouseDown);
     window.addEventListener("mouseup", this.onMouseUp);
     this.canvas.addEventListener("click", this.onCanvasClick);
+    this.canvas.addEventListener("wheel", this.onWheel, { passive: true });
   }
+
+  private onWheel = (e: WheelEvent): void => {
+    if (this.paused || this.perspective !== "third" || this.mode !== "fps") return;
+    this.thirdDist = this.clampValue(this.thirdDist + e.deltaY * 0.004, THIRD_MIN_DIST, THIRD_MAX_DIST);
+  };
 
   private onKeyDown = (e: KeyboardEvent): void => {
     if (isFormTarget(e.target)) return;
@@ -530,7 +754,16 @@ export class FpsController {
     }
     this.keys.add(action);
     if (action === "jump" && !e.repeat) {
-      this.jumpRequestedAt = performance.now();
+      const now = performance.now();
+      if (this.mode === "fps" && this.lastSpaceTapAt >= 0 && now - this.lastSpaceTapAt <= DOUBLE_TAP_SPACE_MS) {
+        this.lastSpaceTapAt = -1;
+        this.toggleFlying();
+      } else {
+        this.lastSpaceTapAt = now;
+        if (!this.flying) {
+          this.jumpRequestedAt = now;
+        }
+      }
     }
   };
 

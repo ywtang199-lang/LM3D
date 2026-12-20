@@ -83,6 +83,8 @@ export interface DebugApiDeps {
   getCheckinState?: () => { count: number; total: number; visited: string[] };
   resetCheckins?: () => void;
   toggleAudio?: () => boolean;
+  setPerspective?: (p: "first" | "third") => "first" | "third";
+  setFlying?: (flying: boolean) => boolean;
 }
 
 export interface CampusDebugApi {
@@ -105,6 +107,10 @@ export interface CampusDebugApi {
   getCheckinState(): { count: number; total: number; visited: string[] };
   resetCheckins(): void;
   toggleAudio(): boolean;
+  setPerspective(p: "first" | "third"): "first" | "third";
+  getPerspective(): "first" | "third";
+  setFlying(flying: boolean): boolean;
+  isFlying(): boolean;
   setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
@@ -166,6 +172,8 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
         shadowCasters: quality.getShadowCasterCount(),
         shadowEnabled: scene.getLightByName("SUN_DIR_KEY")?.shadowEnabled ?? false,
         mode: controller.getMode(),
+        perspective: controller.getPerspective(),
+        flying: controller.isFlying(),
         paused: controller.isPaused(),
         viewpoint: deps.getActiveViewpointId(),
         grounded: controller.isGrounded(),
@@ -293,6 +301,24 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     toggleAudio(): boolean {
       return deps.toggleAudio?.() ?? false;
+    },
+
+    setPerspective(p: "first" | "third"): "first" | "third" {
+      if (deps.setPerspective) return deps.setPerspective(p);
+      return controller.setPerspective(p);
+    },
+
+    getPerspective(): "first" | "third" {
+      return controller.getPerspective();
+    },
+
+    setFlying(flying: boolean): boolean {
+      if (deps.setFlying) return deps.setFlying(Boolean(flying));
+      return controller.setFlying(Boolean(flying), true);
+    },
+
+    isFlying(): boolean {
+      return controller.isFlying();
     },
 
     setHudVisible(visible: boolean): void {
