@@ -2203,6 +2203,427 @@ def run_stage2_module2(page: Any, results: Results, report: dict[str, Any]) -> N
     wait_frames(page, 5)
 
 
+STAGE2_M3_SHOTS: list[tuple[str, list[float], list[float]]] = [
+    ("v2_s2m3_web_north_gate.png", [3.0, 99.0, 2.05], [7.9, 91.2, 1.58]),
+    ("v2_s2m3_web_stone_canopy.png", [1.6, 97.4, 2.58], [-3.6, 81.2, 1.38]),
+    ("v2_s2m3_web_spine.png", [74.6, -52.8, 1.85], [74.6, -34.0, 2.85]),
+    ("v2_s2m3_web_gallery.png", [75.6, 13.6, 1.50], [78.4, 16.4, 1.25]),
+    ("v2_s2m3_web_back_inner.png", [6.8, 84.5, 1.75], [7.2, 91.6, 1.65]),
+]
+
+
+def run_stage2_module3(page: Any, results: Results, report: dict[str, Any]) -> None:
+    """Stage 2 Module 3: North back gate, boulder, rain canopy, east red-brick pergola
+    corridor, outdoor art exhibition easels and E_HALL door breaks (auditorium/art_studio)."""
+    log("\n=== Stage 2 Module 3: WebGL Close-Up Screenshots ===")
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          if (d.getActiveInterior()) d.exitInterior();
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.setViewpoint('spawn');
+          d.setHudVisible(true);
+        }"""
+    )
+    wait_frames(page, 5)
+    module3_report: dict[str, Any] = {}
+    step_js = "(a) => window.__campusDebug.testCollisionStep(a.from, a.to)"
+
+    def clear_step_ok(step: Any) -> bool:
+        return (
+            isinstance(step, dict)
+            and step.get("blocked") is False
+            and abs(float(step.get("actualDistance", -9)) - float(step.get("requestedDistance", 0))) <= 0.02
+        )
+
+    def blocked_step_ok(step: Any) -> bool:
+        return isinstance(step, dict) and step.get("blocked") is True
+
+    # ---------- 5 WebGL close-up screenshots ----------
+    web_shots: dict[str, Any] = {}
+    for filename, pos, target in STAGE2_M3_SHOTS:
+        web_shots[filename] = capture_screenshot(page, results, filename, pos, target, frames=8)
+    module3_report["webShots"] = web_shots
+
+    reset_result = page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          const viewpointOk = d.setViewpoint('spawn');
+          return {
+            viewpointOk,
+            flying: d.isFlying(),
+            perspective: d.getPerspective(),
+            active: d.getActiveInterior(),
+            mood: d.getMood(),
+          };
+        }"""
+    )
+    wait_frames(page, 5)
+    after_reset = get_state(page)
+    results.check(
+        "s2m3:shots_camera_mood_reset_to_fps_spawn",
+        reset_result.get("viewpointOk") is True
+        and reset_result.get("flying") is False
+        and reset_result.get("perspective") == "first"
+        and reset_result.get("active") is None
+        and reset_result.get("mood") == "morning"
+        and after_reset["stats"].get("mode") == "fps"
+        and after_reset["flying"] is False
+        and after_reset["stats"].get("packageName") == "campus_exterior.glb"
+        and after_reset["mood"] == "morning",
+        {"reset": reset_result, "after": stats_subset(after_reset["stats"])},
+    )
+
+    # ---------- East Red-Brick Pergola Corridor walkability & collisions ----------
+    log("\n=== Stage 2 Module 3: East Red-Brick Pergola Corridor ===")
+    spine_segments = [
+        ("S1", -52.6, -37.5),
+        ("S2", -24.5, -12.5),
+        ("S3", 0.5, 12.5),
+        ("S4", 25.5, 37.5),
+        ("S5", 50.5, 62.8),
+    ]
+    spine_xs = [74.6, 73.45, 75.75]
+    spine_report: dict[str, Any] = {"segments": {}, "walks": {}}
+
+    all_seg_results: list[dict[str, Any]] = []
+    for seg_id, y0, y1 in spine_segments:
+        seg_info: dict[str, Any] = {}
+        for sx in spine_xs:
+            res = page.evaluate(step_js, {"from": [sx, y0, 0.05], "to": [sx, y1, 0.05]})
+            ok = clear_step_ok(res)
+            seg_info[f"x={sx}"] = res
+            all_seg_results.append({"seg": seg_id, "x": sx, "y0": y0, "y1": y1, "ok": ok, "res": res})
+        results.check(
+            f"s2m3_spine_{seg_id}:clear_along_all_3_axes",
+            all(clear_step_ok(v) for v in seg_info.values()),
+            seg_info,
+        )
+        spine_report["segments"][seg_id] = seg_info
+
+    trans_s5 = page.evaluate(step_js, {"from": [70.8, 57.5, 0.05], "to": [78.5, 57.5, 0.05]})
+    results.check("s2m3_spine_S5:transverse_crossing_clear", clear_step_ok(trans_s5), trans_s5)
+    spine_report["transverseS5"] = trans_s5
+
+    # Real keyboard FPS walks northbound along x=74.6 across S1 and S3
+    for seg_id, y0, y1 in (("S1", -52.6, -37.5), ("S3", 0.5, 12.5)):
+        w_start = teleport_ground_player(page, [74.6, y0, 0.0], 0.0)
+        w_reached, w_last, w_samples = run_sampled_walk(
+            page,
+            "KeyW",
+            lambda st, target=y1: pb_xyz(st)[1] >= target,
+            timeout_s=75.0,
+        )
+        wx, wy, wz = pb_xyz(w_last)
+        w_xs = [float(s["x"]) for s in w_samples]
+        max_drift = max((abs(x - 74.6) for x in w_xs), default=99.0)
+        results.check(
+            f"s2m3_spine_walk_{seg_id}:north_grounded_straight",
+            w_reached is True
+            and wy >= y1
+            and abs(wx - 74.6) <= 0.30
+            and max_drift <= 0.30
+            and walk_samples_grounded_fps(w_samples),
+            {
+                "reached": w_reached,
+                "start": w_start.get("playerBlender"),
+                "final": [wx, wy, wz],
+                "maxLateralDrift": round(max_drift, 4),
+                "sampleCount": len(w_samples),
+                "ungrounded": [s for s in w_samples if s.get("grounded") is not True][:10],
+            },
+        )
+        spine_report["walks"][seg_id] = {
+            "reached": w_reached,
+            "final": [wx, wy, wz],
+            "maxLateralDrift": round(max_drift, 4),
+            "samples": len(w_samples),
+        }
+        log(f"   spine walk {seg_id}: reached={w_reached} final=({wx:.2f},{wy:.2f},z={wz:.3f}) drift={max_drift:.3f}")
+
+    # Pillar collision stop vs open mid-bay in S3
+    s3_pillar = page.evaluate(step_js, {"from": [74.6, 4.1, 0.05], "to": [77.5, 4.1, 0.05]})
+    s3_pillar_final = (s3_pillar.get("final") if isinstance(s3_pillar, dict) else None) or [99.0, 0.0, 0.0]
+    results.check(
+        "s2m3_spine_S3:pillar_blocks_east_west_of_76_25",
+        blocked_step_ok(s3_pillar) and float(s3_pillar_final[0]) < 76.25,
+        s3_pillar,
+    )
+    s3_midbay = page.evaluate(step_js, {"from": [74.6, 6.5, 0.05], "to": [77.5, 6.5, 0.05]})
+    results.check("s2m3_spine_S3:midbay_open_east", clear_step_ok(s3_midbay), s3_midbay)
+    spine_report["s3Pillar"] = s3_pillar
+    spine_report["s3Midbay"] = s3_midbay
+    module3_report["eastSpine"] = spine_report
+
+    # ---------- E_HALL Door Break & Interior Cycles (auditorium & art_studio) ----------
+    log("\n=== Stage 2 Module 3: E_HALL Door Breaks (auditorium & art_studio) ===")
+    ehall_doors = [
+        {
+            "id": "auditorium",
+            "label": "E_HALL auditorium",
+            "startPos": [74.6, 19.0, 0.0],
+            "door": [78.5, 19.0],
+            "returnPos": [76.0, 19.0],
+            "yawDeg": 90.0,
+            "stopDist": 0.45,
+        },
+        {
+            "id": "art_studio",
+            "label": "E_HALL art_studio",
+            "startPos": [74.6, 26.0, 0.0],
+            "door": [78.6, 26.0],
+            "returnPos": [76.2, 26.0],
+            "yawDeg": 90.0,
+            "stopDist": 0.45,
+        },
+    ]
+    ehall_report: dict[str, Any] = {}
+    for spec in ehall_doors:
+        iid = spec["id"]
+        prefix = f"s2m3_ehall_{iid}"
+        teleport_ground_player(page, spec["startPos"], float(spec["yawDeg"]))
+        walk_info = walk_key_toward_door(page, "KeyW", spec["door"], float(spec["stopDist"]), timeout_s=30.0)
+        wait_frames(page, 2)
+        after_walk = read_player(page)
+        approach_dist = float(walk_info.get("finalDist", 99.0))
+        results.check(
+            f"{prefix}:walk_through_break_to_door",
+            (walk_info.get("reached") is True or walk_info.get("stoppedByWall") is True)
+            and approach_dist <= 0.85
+            and after_walk.get("grounded") is True
+            and after_walk.get("active") is None,
+            {"walk": walk_info, "afterWalk": after_walk},
+        )
+
+        e_enter_ok = press_key_and_wait_interior(page, "KeyE", iid, timeout_ms=120000)
+        wait_frames(page, 5)
+        inside = read_player(page)
+        results.check(
+            f"{prefix}:keyE_enters_grounded",
+            e_enter_ok is True
+            and inside.get("active") == iid
+            and inside.get("packageName") == f"interiors/{iid}.glb"
+            and inside.get("grounded") is True,
+            inside,
+        )
+
+        e_exit_ok = press_key_and_wait_exterior(page, "KeyE", timeout_ms=60000)
+        wait_frames(page, 5)
+        outside = read_player(page)
+        ox, oy, _ = pb_xyz(outside)
+        rpos = spec["returnPos"]
+        at_return = abs(ox - float(rpos[0])) <= 0.25 and abs(oy - float(rpos[1])) <= 0.25
+        results.check(
+            f"{prefix}:keyE_exits_to_return_pos",
+            e_exit_ok is True
+            and outside.get("active") is None
+            and outside.get("packageName") == "campus_exterior.glb"
+            and outside.get("grounded") is True
+            and at_return,
+            {"exitOk": e_exit_ok, "outside": outside, "expectedReturn": rpos},
+        )
+        ehall_report[iid] = {
+            "approachDist": approach_dist,
+            "enterOk": e_enter_ok,
+            "exitOk": e_exit_ok,
+            "returnPlayer": [ox, oy],
+            "atReturn": at_return,
+        }
+        log(f"   {spec['label']}: approachDist={approach_dist} enter={e_enter_ok} exit={e_exit_ok} atReturn={at_return}")
+    module3_report["ehallDoors"] = ehall_report
+
+    # ---------- North Back Gate Inner Walk, Rain Canopy, Boulder Check-In & Collisions ----------
+    log("\n=== Stage 2 Module 3: North Back Gate Inner Walk, Canopy & Boulder ===")
+    bg_report: dict[str, Any] = {}
+    page.evaluate("() => window.__campusDebug.resetCheckins()")
+    inner_start = teleport_ground_player(page, [7.1, 69.0, 0.0], 0.0)
+    in_reached, in_last, in_samples = run_sampled_walk(
+        page,
+        "KeyW",
+        lambda st: pb_xyz(st)[1] >= 84.5,
+        timeout_s=75.0,
+    )
+    inx, iny, inz = pb_xyz(in_last)
+    in_xs = [float(s["x"]) for s in in_samples]
+    wait_frames(page, 6)
+    bg_checkin = page.evaluate("() => window.__campusDebug.getCheckinState()")
+    results.check(
+        "s2m3_bgate_inner:walk_under_canopy_and_bollards",
+        in_reached is True
+        and iny >= 84.5
+        and abs(inx - 7.1) <= 0.30
+        and all(abs(x - 7.1) <= 0.45 for x in in_xs)
+        and walk_samples_grounded_fps(in_samples),
+        {
+            "reached": in_reached,
+            "start": inner_start.get("playerBlender"),
+            "final": [inx, iny, inz],
+            "sampleCount": len(in_samples),
+            "ungrounded": [s for s in in_samples if s.get("grounded") is not True][:10],
+        },
+    )
+    results.check(
+        "s2m3_bgate_inner:checkin_back_gate_boulder",
+        bg_checkin.get("total") == 10
+        and "back_gate_boulder" in (bg_checkin.get("visited") or []),
+        bg_checkin,
+    )
+    bg_report["innerWalk"] = {"reached": in_reached, "final": [inx, iny, inz], "samples": len(in_samples)}
+    bg_report["checkin"] = bg_checkin
+    log(f"   inner walk: reached={in_reached} final=({inx:.2f},{iny:.2f},z={inz:.3f}) checkin={bg_checkin.get('visited')}")
+
+    canopy_sweep = page.evaluate(step_js, {"from": [-10.5, 74.5, 0.05], "to": [11.5, 74.5, 0.05]})
+    canopy_col = page.evaluate(step_js, {"from": [0.5, 71.0, 0.05], "to": [0.5, 74.0, 0.05]})
+    results.check("s2m3_bgate_canopy:transverse_sweep_clear", clear_step_ok(canopy_sweep), canopy_sweep)
+    results.check("s2m3_bgate_canopy:column_blocks", blocked_step_ok(canopy_col), canopy_col)
+    bg_report["canopySweep"] = canopy_sweep
+    bg_report["canopyColumn"] = canopy_col
+
+    # Real keyboard walk south into COLLIDE_BACK_BOULDER (-6.2, 79.4)
+    teleport_ground_player(page, [-6.2, 83.5, 0.0], 180.0)
+    b_stalled, b_last, b_samples = walk_until_stall(page, "KeyW", timeout_s=45.0, stall_s=6.0)
+    bx, by, bz = pb_xyz(b_last)
+    b_ys = [float(s["y"]) for s in b_samples]
+    b_tail_ys = b_ys[-5:]
+    results.check(
+        "s2m3_boulder:stops_outside_north",
+        b_stalled is True
+        and by >= 80.5
+        and by < 83.0
+        and abs(bx + 6.2) <= 0.45
+        and b_last.get("grounded") is True
+        and b_last.get("mode") == "fps"
+        and b_last.get("flying") is False
+        and walk_samples_grounded_fps(b_samples),
+        {
+            "stalled": b_stalled,
+            "final": [bx, by, bz],
+            "sampleCount": len(b_samples),
+            "minY": min(b_ys, default=None),
+            "maxY": max(b_ys, default=None),
+        },
+    )
+    results.check(
+        "s2m3_boulder:holds_at_boulder",
+        b_stalled is True
+        and len(b_tail_ys) >= 2
+        and min(b_ys, default=0.0) >= 80.5
+        and (max(b_tail_ys) - min(b_tail_ys)) <= 0.02
+        and b_last.get("grounded") is True,
+        {"stalled": b_stalled, "tailMinY": min(b_tail_ys, default=None), "tailMaxY": max(b_tail_ys, default=None)},
+    )
+    bb_reached, bb_last, bb_samples = run_sampled_walk(
+        page,
+        "KeyS",
+        lambda st, target=by + 0.5: pb_xyz(st)[1] >= target,
+        timeout_s=45.0,
+    )
+    bbx, bby, bbz = pb_xyz(bb_last)
+    results.check(
+        "s2m3_boulder:backs_out_cleanly",
+        bb_reached is True
+        and bby >= by + 0.45
+        and abs(bbx + 6.2) <= 0.45
+        and bb_last.get("grounded") is True
+        and bb_last.get("mode") == "fps"
+        and bb_last.get("flying") is False
+        and walk_samples_grounded_fps(bb_samples, min_samples=2),
+        {"reached": bb_reached, "blockedFinalY": by, "backedOutFinal": [bbx, bby, bbz], "sampleCount": len(bb_samples)},
+    )
+    bg_report["boulder"] = {
+        "stalled": b_stalled,
+        "blockedFinal": [bx, by, bz],
+        "backedOut": {"reached": bb_reached, "final": [bbx, bby, bbz]},
+    }
+    log(f"   boulder: stalled={b_stalled} blocked=({bx:.2f},{by:.2f},z={bz:.3f}) backedOut=({bbx:.2f},{bby:.2f})")
+
+    # Playable north bound clamp: walk north from (7.1, 86.5) -> clamps at y = 88.95 +/- 0.08
+    teleport_ground_player(page, [7.1, 86.5, 0.0], 0.0)
+    nb_stalled, nb_last, nb_samples = walk_until_stall(page, "KeyW", timeout_s=45.0, stall_s=5.0)
+    nbx, nby, nbz = pb_xyz(nb_last)
+    results.check(
+        "s2m3_bgate_bounds:north_playable_clamp_at_88_95",
+        nb_stalled is True
+        and abs(nby - 88.95) <= 0.08
+        and abs(nbx - 7.1) <= 0.30
+        and nb_last.get("grounded") is True
+        and walk_samples_grounded_fps(nb_samples),
+        {"stalled": nb_stalled, "final": [nbx, nby, nbz], "sampleCount": len(nb_samples)},
+    )
+    bg_report["northBoundClamp"] = {"stalled": nb_stalled, "final": [nbx, nby, nbz]}
+    log(f"   north bound clamp: stalled={nb_stalled} final=({nbx:.2f},{nby:.3f},z={nbz:.3f})")
+    module3_report["backGate"] = bg_report
+
+    # ---------- Out-of-bounds independent baked proxy checks ----------
+    log("\n=== Stage 2 Module 3: Back Gate & Easel Baked Proxy Checks ===")
+    proxy_report: dict[str, Any] = {}
+    proxy_xgate = page.evaluate(step_js, {"from": [0.0, 90.8, 0.05], "to": [0.0, 93.0, 0.05]})
+    proxy_motor = page.evaluate(step_js, {"from": [3.92, 90.8, 0.05], "to": [3.92, 93.0, 0.05]})
+    proxy_booth = page.evaluate(step_js, {"from": [12.25, 93.4, 0.05], "to": [12.25, 90.5, 0.05]})
+    results.check("s2m3_proxy:xgate_blocks", blocked_step_ok(proxy_xgate), proxy_xgate)
+    results.check("s2m3_proxy:motor_blocks", blocked_step_ok(proxy_motor), proxy_motor)
+    results.check("s2m3_proxy:booth_blocks", blocked_step_ok(proxy_booth), proxy_booth)
+    proxy_report["xgate"] = proxy_xgate
+    proxy_report["motor"] = proxy_motor
+    proxy_report["booth"] = proxy_booth
+
+    turn_xs = [4.65, 5.73, 6.81, 7.89, 8.97]
+    turn_results = {}
+    for i, tx in enumerate(turn_xs):
+        res = page.evaluate(step_js, {"from": [tx, 90.6, 0.05], "to": [tx, 93.2, 0.05]})
+        turn_results[f"turn_{i}"] = res
+    results.check(
+        "s2m3_proxy:all_5_turnstiles_block",
+        all(blocked_step_ok(r) for r in turn_results.values()),
+        turn_results,
+    )
+    proxy_report["turnstiles"] = turn_results
+
+    lane_xs = [5.19, 6.27, 7.35, 8.43]
+    lane_results = {}
+    for i, lx in enumerate(lane_xs):
+        res = page.evaluate(step_js, {"from": [lx, 90.6, 0.05], "to": [lx, 93.2, 0.05]})
+        lane_results[f"lane_{i}"] = res
+    results.check(
+        "s2m3_proxy:all_4_pedestrian_lanes_clear",
+        all(clear_step_ok(r) for r in lane_results.values()),
+        lane_results,
+    )
+    proxy_report["lanes"] = lane_results
+
+    # EASEL_X = 77.82, EASEL_YS = (11.4, 14.2, 16.4, 22.3) from backgate_corridor_modules.py
+    easel_ys = [11.4, 14.2, 16.4, 22.3]
+    easel_results = {}
+    for i, ey in enumerate(easel_ys):
+        res = page.evaluate(step_js, {"from": [76.5, ey, 0.05], "to": [79.0, ey, 0.05]})
+        easel_results[f"easel_{i}"] = res
+    results.check(
+        "s2m3_proxy:all_4_easels_block",
+        all(blocked_step_ok(r) for r in easel_results.values()),
+        easel_results,
+    )
+    proxy_report["easels"] = easel_results
+    module3_report["proxies"] = proxy_report
+    report["s2m3_module3"] = module3_report
+
+    # Leave the player back at spawn, morning, first-person, grounded for later sections.
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.setViewpoint('spawn');
+        }"""
+    )
+    wait_frames(page, 5)
+
+
 def run_gameplay_and_exterior_shots(page: Any, probe: PageProbe, results: Results, report: dict[str, Any]) -> None:
     log("\n=== A6/A7 Exterior V2 Screenshots ===")
     page.evaluate("() => window.__campusDebug.setViewpoint('spawn')")
@@ -2662,6 +3083,7 @@ def main() -> int:
                 run_interiors(page, probe_main, results, report)
                 run_stage2_module1(page, results, report)
                 run_stage2_module2(page, results, report)
+                run_stage2_module3(page, results, report)
                 run_gameplay_and_exterior_shots(page, probe_main, results, report)
             finally:
                 ctx_main.close()
@@ -2783,6 +3205,35 @@ def main() -> int:
             for side, info in s2m2.get("pondRim", {}).items()
         },
         "spawnAndCheckins": s2m2.get("spawnAndCheckins"),
+    }
+    s2m3 = report.get("s2m3_module3", {})
+    summary_for_stdout["s2m3"] = {
+        "webShots": list(s2m3.get("webShots", {}).keys()),
+        "spineWalks": s2m3.get("eastSpine", {}).get("walks"),
+        "ehallDoors": s2m3.get("ehallDoors"),
+        "backGate": {
+            "innerWalk": s2m3.get("backGate", {}).get("innerWalk"),
+            "checkin": s2m3.get("backGate", {}).get("checkin"),
+            "boulder": s2m3.get("backGate", {}).get("boulder"),
+            "northBoundClamp": s2m3.get("backGate", {}).get("northBoundClamp"),
+        },
+        "proxiesBlocked": {
+            "xgate": (s2m3.get("proxies", {}).get("xgate") or {}).get("blocked"),
+            "motor": (s2m3.get("proxies", {}).get("motor") or {}).get("blocked"),
+            "booth": (s2m3.get("proxies", {}).get("booth") or {}).get("blocked"),
+            "turnstiles": [
+                (v or {}).get("blocked")
+                for v in (s2m3.get("proxies", {}).get("turnstiles") or {}).values()
+            ],
+            "lanes": [
+                (v or {}).get("blocked")
+                for v in (s2m3.get("proxies", {}).get("lanes") or {}).values()
+            ],
+            "easels": [
+                (v or {}).get("blocked")
+                for v in (s2m3.get("proxies", {}).get("easels") or {}).values()
+            ],
+        },
     }
     summary_for_stdout["normalPathErrors"] = {
         k: report.get("a6_a7_gameplay", {}).get("normalPath", {}).get(k)

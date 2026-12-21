@@ -8,6 +8,14 @@ import bpy
 from .common import MeshBuilder, get_or_create_collection
 from .asset_library import AssetLibrary
 from .gate_pond_modules import GatePondKit, build_gate_module, build_pond_module
+from .backgate_corridor_modules import (
+    BGATE_BOOTH_X1,
+    BGATE_WEST_PIER_X,
+    BackGateCorridorKit,
+    build_back_gate,
+    build_east_spine,
+    build_exhibition,
+)
 
 
 def _add_sika_deer(
@@ -297,6 +305,8 @@ def build_environment(
         asset_lib = AssetLibrary(mats, get_or_create_collection("MASTERS_HIDDEN"))
     # V2 Stage 2 Module 2 master cache (also registers its solid-only materials).
     gp_kit = GatePondKit(mats)
+    # V2 Stage 2 Module 3 master cache (also registers its solid-only materials).
+    bc_kit = BackGateCorridorKit(mats)
     mat_list = list(mats.values())
 
     bounds = layout["meta"]["worldBounds"]
@@ -320,10 +330,11 @@ def build_environment(
         mb_gnd.add_box_bounds(x0, x1, y0, y1, -0.02, z_top, mat, tile)
 
     # Red-brick courtyard walkways between teaching wings B1..B6 with pale stone curb borders (supp_13.png!)
+    # Stop cleanly at X = 72.05 m (west of east pergola plinths at 72.65 - 0.31 = 72.34)
     for wy in (-45.5, -18.5, 6.5, 31.5, 57.5):
-        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.55, wy + 1.55, -0.01, 0.064, mats["paving_red"], 3.2)
-        mb_gnd.add_box_bounds(24.0, 74.0, wy - 1.72, wy - 1.55, -0.01, 0.076, mats["stone_light"], 2.5)
-        mb_gnd.add_box_bounds(24.0, 74.0, wy + 1.55, wy + 1.72, -0.01, 0.076, mats["stone_light"], 2.5)
+        mb_gnd.add_box_bounds(24.0, 72.05, wy - 1.55, wy + 1.55, -0.01, 0.064, mats["paving_red"], 3.2)
+        mb_gnd.add_box_bounds(24.0, 72.05, wy - 1.72, wy - 1.55, -0.01, 0.076, mats["stone_light"], 2.5)
+        mb_gnd.add_box_bounds(24.0, 72.05, wy + 1.55, wy + 1.72, -0.01, 0.076, mats["stone_light"], 2.5)
     # Diagonal garden paths inside West greenbelt strip (skip y=2..14 so Confucius plaza sits cleanly on lawn!)
     for (py0, py1) in [(-46.0, -34.0), (-22.0, -10.0), (16.0, 28.0)]:
         dx, dy = 12.0, py1 - py0
@@ -628,40 +639,8 @@ def build_environment(
 
     objs.append(mb_water.build())
 
-    # 3. Single-story open ground-level red-brick pergola walkways ONLY (NO 2nd-floor skybridge! supp_06.png!)
-    mb_pcol = MeshBuilder("COLLIDE_PERGOLA_PILLARS", col, mat_list)
-    mb_proof = MeshBuilder("DECOR_PERGOLA_ROOF", col, mat_list)
-    for cor in layout["corridors"]:
-        cx_c = float(cor["x"])
-        cw_c = float(cor["width"])
-        ch_c = float(cor["height"])
-        for seg in cor["segments"]:
-            ys, ye = float(seg["yStart"]), float(seg["yEnd"])
-            ln = ye - ys
-            ym = 0.5 * (ys + ye)
-            n_bays = max(2, int(round(ln / 4.2)))
-            for i in range(n_bays + 1):
-                py = ys + (i / n_bays) * ln
-                mb_pcol.add_box((cx_c - cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
-                mb_pcol.add_box((cx_c + cw_c * 0.44, py, ch_c * 0.5), (0.48, 0.48, ch_c), mats["brick_warm"], 2.5)
-                # Grounded dark-concrete plinth collars seating every brick pillar cleanly onto stone pavers
-                mb_pcol.add_box((cx_c - cw_c * 0.44, py, 0.14), (0.60, 0.60, 0.28), mats["concrete_dark"], 2.0)
-                mb_pcol.add_box((cx_c + cw_c * 0.44, py, 0.14), (0.60, 0.60, 0.28), mats["concrete_dark"], 2.0)
-            mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
-            mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 0.56), (0.54, ln + 0.3, 1.14), mats["brick_warm"], 3.5)
-            # Crisp stone coping caps topping both longitudinal brick lintels
-            mb_proof.add_box((cx_c - cw_c * 0.44, ym, ch_c + 1.16), (0.62, ln + 0.38, 0.08), mats["stone_light"], 3.0)
-            mb_proof.add_box((cx_c + cw_c * 0.44, ym, ch_c + 1.16), (0.62, ln + 0.38, 0.08), mats["stone_light"], 3.0)
-            n_raf = max(8, int(ln / 0.68))
-            for k in range(n_raf):
-                ry = ys + (k + 0.5) * (ln / n_raf)
-                mb_proof.add_box((cx_c, ry, ch_c + 0.46), (cw_c, 0.14, 0.24), mats["wood_trim"], 2.0)
-            # Warm recessed soffit lights illuminating pergola bays at sunset/dusk
-            for ly_off in (-ln * 0.28, ln * 0.28):
-                mb_proof.add_box((cx_c, ym + ly_off, ch_c + 0.32), (0.34, 0.34, 0.06), mats["lamp_glow"], 1.0)
-
-    objs.append(mb_pcol.build())
-    objs.append(mb_proof.build())
+    # 3. Single-story open ground-level red-brick pergola walkways (V2 Stage 2 Module 3)
+    objs.extend(build_east_spine(layout, mats, col, asset_lib, bc_kit))
 
     # 4. Gate, Fence, White Guard Booth (supp_15.png), Garbage Station (NO shed between B5 & B6! supp_12.png!)
     mb_gate = MeshBuilder("COLLIDE_GATE_AND_FENCE", col, mat_list)
@@ -720,97 +699,11 @@ def build_environment(
     # North perimeter fence split around the Back Gate (后门) centered between 体育馆·食堂(-18) & 寝室楼(+24)!
     bg = layout["landmarks"].get("backGate")
     if bg:
-        bx0, bx1 = bg["openingXRange"]
         by_f = float(bg["fenceY"])
-        add_fence_run(fx0, by_f, bx0, by_f)
-        add_fence_run(bx1, by_f, fx1, by_f)
-        # Brick gate piers framing North Back Gate (后门) + REAL red-brick guard booth, 4 turnstiles, boulder & rain canopy!
-        for px_b in (bx0 - 0.55, bx1 + 0.55):
-            mb_gate.add_box((px_b, by_f, 1.85), (1.15, 1.15, 3.7), mats["brick_warm"], 2.8)
-            mb_decor.add_box((px_b, by_f, 3.82), (1.35, 1.35, 0.24), mats["stone_light"], 2.2)
-        bg_mid = 0.5 * (bx0 + bx1)
-        mb_decor.add_box((bg_mid, by_f, 3.92), (bx1 - bx0 + 1.4, 0.65, 0.92), mats["navy_accent"], 3.0)
-        mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f - 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="-Y")
-        mb_decor.add_textured_panel_y(bg_mid - 4.6, bg_mid + 4.6, by_f + 0.35, 3.55, 4.28, mats["back_gate_sign"], facing="+Y")
-        # Silver X-lattice retractable electric gate on WEST half (x=-3.2..1.8) + 4 stainless turnstiles on EAST half!
-        for k_bg in range(7):
-            gx_k = bx0 + 0.35 + k_bg * (4.9 / 6.0)
-            mb_decor.add_box((gx_k, by_f, 0.92), (0.09, 0.38, 1.72), mats["metal_white"], 1.4)
-            if k_bg < 6:
-                mx_k = gx_k + (4.9 / 12.0)
-                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.12, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=0.68)
-                mb_decor.add_box((mx_k, by_f + 0.14, 0.92), (1.12, 0.04, 0.07), mats["metal_white"], 1.0, rot_y=-0.68)
-        for t_idx in range(5):
-            tx_t = bx0 + 5.75 + t_idx * 0.94
-            mb_decor.add_box((tx_t, by_f, 0.50), (0.18, 1.38, 0.98), mats["int_steel"], 1.4)
-            mb_decor.add_box((tx_t, by_f, 1.01), (0.20, 1.40, 0.06), mats["metal_dark"], 1.0)
-            mb_decor.add_box((tx_t, by_f + 0.36, 1.24), (0.13, 0.08, 0.22), mats["metal_dark"], 1.0)
-        # REAL Red-Brick Guard Booth (uploaded_media_1) on EAST side of back gate (left side looking south into campus!)
-        nbx_g, nby_g = bx1 + 2.8, by_f - 1.55
-        mb_gate.add_box((nbx_g, nby_g, 0.10), (4.2, 3.6, 0.20), mats["concrete_dark"], 2.4)
-        mb_gate.add_box((nbx_g, nby_g, 1.65), (3.8, 3.2, 3.1), mats["brick_warm"], 2.8)
-        mb_decor.add_box((nbx_g, nby_g, 3.28), (4.15, 3.55, 0.22), mats["brick_dark"], 2.6)
-        mb_decor.add_box((nbx_g, nby_g + 1.62, 1.48), (2.35, 0.08, 1.62), mats["glass_blue"], 2.0)
-        mb_decor.add_box((nbx_g - 1.92, nby_g, 1.48), (0.08, 1.95, 1.62), mats["glass_blue"], 2.0)
-        # Vertical stainless school logo plaque & CCTV camera on guard booth corner
-        mb_decor.add_box((nbx_g + 1.38, nby_g + 1.63, 1.42), (0.42, 0.05, 1.65), mats["int_steel"], 1.2)
-        mb_decor.add_box((nbx_g + 1.38, nby_g + 1.66, 1.95), (0.28, 0.03, 0.28), mats["showcase_blue"], 1.0)
-        cam_back = asset_lib.place_cc0(
-            "security_camera_01", (nbx_g + 1.72, nby_g + 1.55, 2.66), col,
-            variant="clean_white", yaw=math.pi, tag="DECOR",
-        )
-        if cam_back is None:
-            mb_decor.add_box((nbx_g + 1.72, nby_g + 1.72, 2.75), (0.14, 0.34, 0.12), mats["metal_white"], 1.0)
-        # Vehicle boom barrier on west lane beside retracting gate
-        bb_x, bb_y = bx0 + 0.25, by_f - 1.65
-        mb_gate.add_box((bb_x, bb_y, 0.56), (0.38, 0.34, 1.12), mats["navy_accent"], 1.5)
-        for seg_b in range(4):
-            arm_x = bb_x + 0.65 + seg_b * 1.15
-            arm_mat = mats["hydrant_red"] if seg_b % 2 == 0 else mats["metal_white"]
-            mb_decor.add_box((arm_x, bb_y, 0.96), (1.12, 0.08, 0.11), arm_mat, 1.0)
-        # Iconic warm-ochre carved Back-Gate boulder ("麓山梅溪湖实验中学") inside on right lawn (clear of service road y>=82!)
-        b_x, b_y = -6.2, 79.4
-        b_north_y = b_y + 0.96
-        mb_props_col.add_sculpted_rock((b_x, b_y, 1.02), (4.1, 1.45, 1.30), 3, mats["danxia_rock"], seed=811, flatten_south_y=None, flatten_north_y=b_north_y, tile_size=2.6, smooth=True)
-        mb_decor.add_box((b_x, b_y, 0.06), (8.6, 3.6, 0.12), mats["lawn"], 4.0)
-        # Real 3D beveled dark calligraphy mounted proud on north face of back-gate boulder (faces incoming visitors!)
-        bf_curve = bpy.data.curves.new(name="_tmp_back_boulder_curve", type="FONT")
-        bf_curve.body = "麓山梅溪湖实验中学"
-        for font_cand in (r"C:\Windows\Fonts\STXINGKA.TTF", r"C:\Windows\Fonts\STKAITI.TTF", r"C:\Windows\Fonts\simkai.ttf"):
-            try:
-                bf_curve.font = bpy.data.fonts.load(font_cand, check_existing=True)
-                break
-            except Exception:
-                continue
-        bf_curve.align_x = "CENTER"
-        bf_curve.align_y = "CENTER"
-        bf_curve.size = 0.52
-        bf_curve.extrude = 0.08
-        bf_curve.bevel_depth = 0.008
-        bf_curve.resolution_u = 2
-        btmp = bpy.data.objects.new("_tmp_back_boulder_txt", bf_curve)
-        col.objects.link(btmp)
-        btmp.location = (b_x, b_north_y + 0.06, 1.08)
-        btmp.rotation_euler = (math.pi * 0.5, 0.0, math.pi)
-        bpy.context.view_layer.update()
-        beval = btmp.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        bmesh_txt = bpy.data.meshes.new_from_object(beval)
-        bmesh_txt.name = "DECOR_BACK_BOULDER_TEXT"
-        bmesh_txt.materials.clear()
-        bmesh_txt.materials.append(mats["couplet_black"])
-        bobj_txt = bpy.data.objects.new("DECOR_BACK_BOULDER_TEXT", bmesh_txt)
-        bobj_txt.matrix_world = btmp.matrix_world.copy()
-        col.objects.link(bobj_txt)
-        bpy.data.objects.remove(btmp, do_unlink=True)
-        bpy.data.curves.remove(bf_curve, do_unlink=True)
-        objs.append(bobj_txt)
-        # Overhead dark-steel rain canopy corridor (风雨连廊) arching across inner back-gate walkway (uploaded_media_1!)
-        rc_y, rc_h = 74.5, 4.15
-        for rc_x in (-11.5, -5.5, 0.5, 6.5, 12.5):
-            mb_props_col.add_cylinder((rc_x, rc_y - 1.35, rc_h * 0.5), 0.11, 0.10, rc_h, 7, mats["metal_dark"])
-            mb_props_col.add_cylinder((rc_x, rc_y + 1.35, rc_h * 0.5), 0.11, 0.10, rc_h, 7, mats["metal_dark"])
-        mb_decor.add_box((0.5, rc_y, rc_h + 0.16), (25.6, 3.3, 0.28), mats["concrete_dark"], 4.0)
-        mb_decor.add_box((0.5, rc_y, rc_h + 0.34), (25.8, 3.5, 0.10), mats["metal_dark"], 3.5)
+        # Clean cut around open-sky back gate & east-side guard booth (x = -3.78 .. 14.35)
+        add_fence_run(fx0, by_f, BGATE_WEST_PIER_X, by_f)
+        add_fence_run(BGATE_BOOTH_X1, by_f, fx1, by_f)
+        objs.extend(build_back_gate(layout, mats, col, asset_lib, bc_kit))
     else:
         add_fence_run(fx0, fy1, fx1, fy1)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West
@@ -892,15 +785,8 @@ def build_environment(
         mb_decor.add_box((cpx + 3.2, cpy + 5.2, 1.55), (0.14, 3.2, 1.85), mats["showcase_red"], 1.5)
         mb_decor.add_textured_panel_x(cpx + 3.11, cpy + 3.72, cpy + 6.68, 0.72, 2.38, mats["honor_board"], facing="-X")
 
-    # 5c. Outdoor Art Exhibition Easels along East Pergola facing 艺术馆·报告厅 (v3_013128_10.jpg!)
-    for idx_e, ey_e in enumerate((12.8, 16.0, 22.8)):
-        ex_e = 78.6
-        pmat = mats["art_painting_a"] if idx_e % 2 == 0 else mats["art_painting_b"]
-        mb_decor.add_box((ex_e - 0.22, ey_e - 0.26, 0.85), (0.06, 0.06, 1.72), mats["int_pine_wood"], 1.0, rot_y=0.14)
-        mb_decor.add_box((ex_e - 0.22, ey_e + 0.26, 0.85), (0.06, 0.06, 1.72), mats["int_pine_wood"], 1.0, rot_y=0.14)
-        mb_decor.add_box((ex_e + 0.26, ey_e, 0.78), (0.06, 0.06, 1.62), mats["int_pine_wood"], 1.0, rot_y=-0.26)
-        mb_decor.add_box((ex_e - 0.18, ey_e, 1.08), (0.06, 0.86, 0.68), mats["int_pine_wood"], 1.0, rot_y=0.14)
-        mb_decor.add_textured_panel_x(ex_e - 0.24, ey_e - 0.38, ey_e + 0.38, 0.78, 1.38, pmat, facing="-X")
+    # 5c. Outdoor Art Exhibition Easels & E_HALL West Layered Edge (V2 Stage 2 Module 3)
+    objs.extend(build_exhibition(layout, mats, col, asset_lib, bc_kit))
 
     # 6. Stylized Forked Multi-Crown Trees, Organic Flowerbeds, Lamps, Notice Boards, Bike Shelter, Benches
     mb_trees = MeshBuilder("INST_TREES_AND_SHRUBS", col, mat_list)
@@ -989,7 +875,7 @@ def build_environment(
             tree_coords.append((tx_g + rng.uniform(-1.2, 1.2), cy_g + rng.choice([-3.6, 3.6]), rng.uniform(0.72, 0.98)))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube & pool edge clear!)
     for (tx, ty, sc) in [
-        (81.5, -19.0, 1.05), (100.0, -21.0, 1.15), (101.5, -43.0, 1.05), (82.0, -45.0, 0.95),
+        (83.0, -19.0, 1.05), (100.0, -21.0, 1.15), (101.5, -43.0, 1.05), (83.5, -45.0, 0.95),
         (11.6, -52.5, 0.92), (38.5, -75.8, 0.98), (52.0, -76.5, 1.05), (66.0, -76.0, 1.0), (82.0, -76.5, 1.12),
         (-95.0, -78.0, 1.1), (-86.0, -84.0, 0.95), (-65.0, -85.0, 1.05), (-44.0, -85.0, 1.0),
     ]:
@@ -1124,7 +1010,7 @@ def build_environment(
     for (lx, ly) in [
         (12.2, -48.0), (12.2, -26.0), (12.2, -4.0), (12.2, 18.0), (12.2, 40.0),
         (9.2, -70.0), (9.2, -55.0), (1.0, -36.0), (1.0, -10.0), (1.0, 18.0),
-        (78.6, -36.0), (78.6, -6.0), (78.6, 24.0), (78.6, 52.0),
+        (78.6, -36.0), (78.6, -6.0), (77.7, 29.0), (78.6, 52.0),
         # Internal East & North service road lighting hugging curbs (zero road obstruction!)
         (104.2, -62.0), (104.2, -32.0), (104.2, -2.0), (104.2, 28.0), (104.2, 58.0),
         (18.0, 81.2), (46.0, 81.2), (74.0, 81.2), (98.0, 81.2),
@@ -1174,7 +1060,7 @@ def build_environment(
     for (bx, by, rot) in [
         (23.4, -52.0, 0.0), (23.4, -39.5, 0.0), (23.4, -15.5, 0.0), (23.4, 9.2, 0.0),
         (9.6, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
-        (71.4, -46.0, math.pi * 0.5), (71.4, -18.5, math.pi * 0.5), (77.8, 6.5, math.pi * 0.5), (77.8, 31.5, math.pi * 0.5),
+        (71.4, -41.5, math.pi * 0.5), (71.4, -14.8, math.pi * 0.5), (77.7, 3.0, math.pi * 0.5), (77.7, 35.0, math.pi * 0.5),
     ]:
         bench = asset_lib.place_cc0(
             "modular_street_seating", (bx, by, ground_z_at(bx, by)), col,
@@ -1208,15 +1094,15 @@ def build_environment(
         ("planter_box_01", "dark_slate", 60.85, 62.95, 0.02, 0.0, 1.0),
         ("potted_plant_01", "terracotta", 48.4, 63.1, 0.02, 0.8, 1.0),
         ("potted_plant_01", "terracotta", 63.6, 63.1, 0.02, 1.9, 1.0),
-        # Corridor gallery small pots along East pergola (B2–B5 spine)
-        ("potted_plant_02", None, 73.2, -50.0, 0.05, 0.3, 1.0),
-        ("potted_plant_04", None, 73.2, -42.0, 0.05, 1.1, 1.0),
-        ("potted_plant_02", None, 73.2, -30.0, 0.05, 2.0, 1.0),
-        ("potted_plant_04", None, 73.2, -16.0, 0.05, 0.7, 1.0),
-        ("potted_plant_02", None, 73.2, 4.0, 0.05, 1.5, 1.0),
-        ("potted_plant_04", None, 73.2, 16.0, 0.05, 2.6, 1.0),
-        ("potted_plant_02", None, 73.2, 32.0, 0.05, 0.2, 1.0),
-        ("potted_plant_04", None, 73.2, 54.0, 0.05, 1.8, 1.0),
+        # Corridor gallery small pots along East pergola (B2–B5 spine, clear of benches, pillars & walkways)
+        ("potted_plant_02", None, 71.85, -50.0, 0.05, 0.3, 1.0),
+        ("potted_plant_04", None, 71.85, -39.6, 0.05, 1.1, 1.0),
+        ("potted_plant_02", None, 71.85, -30.0, 0.05, 2.0, 1.0),
+        ("potted_plant_04", None, 71.85, -22.2, 0.05, 0.7, 1.0),
+        ("potted_plant_02", None, 71.85, 3.0, 0.05, 1.5, 1.0),
+        ("potted_plant_04", None, 71.85, 16.0, 0.05, 2.6, 1.0),
+        ("potted_plant_02", None, 71.85, 32.0, 0.05, 0.2, 1.0),
+        ("potted_plant_04", None, 71.85, 53.5, 0.05, 1.8, 1.0),
     ]
     # Flagpole podium corner pedestals (4 pots atop the stone corner bollard planters, Z = 2.07 m)
     fp_cfg = layout.get("sports", {}).get("flagpoles")
@@ -1235,8 +1121,9 @@ def build_environment(
         (79.78, 30.0, 3.40, -math.pi * 0.5),
     ]:
         asset_lib.place_cc0("exterior_aircon_unit", (ax_p, ay_p, az_p), col, variant="clean_grey", yaw=ayaw_p, tag="DECOR")
-    # East pergola CCTV camera
-    asset_lib.place_cc0("security_camera_01", (74.6, 22.0, 3.62), col, variant="clean_white", yaw=-math.pi * 0.5, tag="DECOR")
+    # East pergola CCTV camera mounted firmly on S3 NE pillar north face (X=76.55, Y=11.85)
+    mb_decor.add_box((76.55, 11.96, 3.60), (0.06, 0.32, 0.06), mats["metal_dark"], 1.0)
+    asset_lib.place_cc0("security_camera_01", (76.55, 12.10, 3.60), col, variant="clean_white", yaw=math.pi, tag="DECOR")
     # Municipal crimson fire hydrants along service roads
     for (hx_p, hy_p) in [(104.3, -48.0), (104.3, 35.0), (28.0, 81.4)]:
         asset_lib.place_cc0("fire_hydrant", (hx_p, hy_p, ground_z_at(hx_p, hy_p)), col, variant="municipal_red", yaw=0.0, tag="INST")
@@ -1287,6 +1174,8 @@ def build_environment(
     objs.append(mb_sky.build())
 
     for _line in gp_kit.summary_lines():
+        print(_line)
+    for _line in bc_kit.summary_lines():
         print(_line)
 
     return objs

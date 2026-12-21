@@ -80,6 +80,30 @@ MODULE2_PREFIXES = (
 def is_module2_arch(name: str) -> bool:
     return name.startswith("INST_ARCH_GATE_") or name.startswith("INST_ARCH_POND_")
 
+
+# Stage 2 Module 3 (back gate, east pergola corridor & exhibition spine) audit budgets.
+MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS = 722_235
+MODULE3_MAX_DELTA_EXPANDED_TRIS = 65_000
+MODULE3_MAX_EXTERIOR_EXPANDED_TRIS = 787_235
+MODULE3_MAX_EXTERIOR_BYTES = int(16.5 * 1024 * 1024)  # 17,301,504 B
+MODULE3_MAX_TOTAL_EXPANDED_TRIS = 844_028
+MODULE3_PREFIXES = (
+    "COLLIDE_BGATE_", "COLLIDE_BACK_", "COLLIDE_PROXY_BGATE_",
+    "COLLIDE_PERGOLA_", "COLLIDE_PROXY_CORRIDOR_",
+    "GROUND_BGATE_", "GROUND_BACK_WALK",
+    "INST_ARCH_BGATE_", "INST_ARCH_PERGOLA_", "INST_ARCH_EASEL_",
+    "DECOR_BGATE_", "DECOR_BACK_GATE_CANOPY", "DECOR_BACK_BOULDER_TEXT",
+    "DECOR_PERGOLA_ROOF", "DECOR_CORRIDOR_",
+)
+
+
+def is_module3_arch(name: str) -> bool:
+    return (
+        name.startswith("INST_ARCH_BGATE_")
+        or name.startswith("INST_ARCH_PERGOLA_")
+        or name.startswith("INST_ARCH_EASEL_")
+    )
+
 INTERIOR_FORBIDDEN_PREFIXES = (
     "GROUND_",
     "COLLIDE_",
@@ -227,7 +251,7 @@ def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded
     mats = doc.get("materials") or []
     images = doc.get("images") or []
 
-    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_") and not is_module2_arch(r["name"])]
+    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_") and not is_module2_arch(r["name"]) and not is_module3_arch(r["name"])]
     collide_vis = [r for r in records if re.match(r"^COLLIDE_B[2-6]_", r["name"]) and not r["name"].startswith("COLLIDE_PROXY_")]
     collide_proxy = [r for r in records if r["name"].startswith("COLLIDE_PROXY_B")]
     ground_hall = [r for r in records if re.match(r"^GROUND_B[2-6]_[A-Z_]+_HALL$", r["name"])]
@@ -1287,6 +1311,125 @@ def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     return report, errs
 
 
+def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data: bytes, layout: dict | None) -> tuple[dict, list[str]]:
+    """Stage 2 Module 3 audit: back gate, east pergola corridor, exhibition easels & budgets."""
+    errs: list[str] = []
+    nodes = doc.get("nodes") or []
+    meshes = doc.get("meshes") or []
+    worlds = _scene_world_matrices(doc)
+
+    infos_by_name: dict[str, list[dict]] = {}
+    all_infos: list[dict] = []
+    for ni, world in worlds.items():
+        node = nodes[ni]
+        name = str(node.get("name") or "")
+        mi = node.get("mesh")
+        info = {
+            "idx": ni, "name": name, "mesh": mi, "ext": False, "count": 0, "tris": 0,
+            "world": world,
+        }
+        if mi is not None and 0 <= mi < len(meshes):
+            info["tris"] = mesh_triangle_count(doc, meshes[mi])
+            gpu = (node.get("extensions") or {}).get("EXT_mesh_gpu_instancing")
+            if isinstance(gpu, dict):
+                info["ext"] = True
+                attrs = gpu.get("attributes") or {}
+                tr = _read_accessor(doc, bin_data, attrs["TRANSLATION"])
+                info["count"] = len(tr)
+            else:
+                info["count"] = 1
+        all_infos.append(info)
+        if name:
+            infos_by_name.setdefault(name, []).append(info)
+
+    def req_node(name: str, expect_ext: bool | None = None, expect_count: int | None = None) -> dict | None:
+        lst = infos_by_name.get(name, [])
+        if len(lst) != 1:
+            errs.append(f"module3 expected exactly 1 node {name!r}, found {len(lst)}")
+            return None
+        info = lst[0]
+        if info["mesh"] is None:
+            errs.append(f"module3 node {name!r} has no mesh")
+            return None
+        if expect_ext is True and not info["ext"]:
+            errs.append(f"module3 node {name!r} must use EXT_mesh_gpu_instancing")
+        if expect_ext is False and info["ext"]:
+            errs.append(f"module3 node {name!r} must NOT use EXT_mesh_gpu_instancing")
+        if expect_count is not None and info["count"] != expect_count:
+            errs.append(f"module3 node {name!r} expected count={expect_count}, got {info['count']}")
+        return info
+
+    # Colliders must never use GPU instancing
+    for i in all_infos:
+        if i["ext"] and (i["name"].startswith("COLLIDE_") or i["name"].startswith("GROUND_")):
+            errs.append(f"module3 collision/probe mesh must not be GPU-instanced: {i['name']}")
+
+    # Required Back Gate nodes
+    for nm in (
+        "GROUND_BGATE_APRON", "GROUND_BACK_WALK", "GROUND_BGATE_LAWN",
+        "COLLIDE_BGATE_WEST_PIER", "COLLIDE_BGATE_BOOTH_BASE", "COLLIDE_BGATE_BOOTH_WALL",
+        "DECOR_BGATE_BOOTH", "DECOR_BGATE_DRAIN", "DECOR_BGATE_MOTOR", "DECOR_BGATE_BOOM",
+        "DECOR_BGATE_CURB", "COLLIDE_BACK_BOULDER", "DECOR_BACK_BOULDER_TEXT",
+        "COLLIDE_BACK_GATE_CANOPY", "DECOR_BACK_GATE_CANOPY",
+        "COLLIDE_PROXY_BGATE_GLASS_N", "COLLIDE_PROXY_BGATE_GLASS_W",
+        "COLLIDE_PROXY_BGATE_MOTOR", "COLLIDE_PROXY_BGATE_XGATE", "COLLIDE_PROXY_BGATE_BOOM",
+    ):
+        req_node(nm, expect_ext=False)
+    for k in range(5):
+        req_node(f"COLLIDE_PROXY_BGATE_TURN_{k}", expect_ext=False)
+    for k in range(4):
+        req_node(f"COLLIDE_PROXY_BGATE_BALL_{k}", expect_ext=False)
+    turn = req_node("INST_ARCH_BGATE_TURNSTILE", expect_ext=True, expect_count=5)
+    bay = req_node("INST_ARCH_BGATE_BAY", expect_ext=True, expect_count=10)
+    ball = req_node("INST_ARCH_BGATE_BALL", expect_ext=True, expect_count=4)
+
+    # Required East Pergola & Exhibition nodes
+    req_node("COLLIDE_PERGOLA_PILLARS", expect_ext=False)
+    req_node("DECOR_PERGOLA_ROOF", expect_ext=False)
+    req_node("DECOR_CORRIDOR_EHALL_EDGE", expect_ext=False)
+    rafter = req_node("INST_ARCH_PERGOLA_RAFTER", expect_ext=True)
+    if rafter is not None and rafter["count"] < 100:
+        errs.append(f"module3 INST_ARCH_PERGOLA_RAFTER count {rafter['count']} < 100")
+    tie = req_node("INST_ARCH_PERGOLA_TIE", expect_ext=True, expect_count=20)
+    easel_a = req_node("INST_ARCH_EASEL_A", expect_ext=True, expect_count=2)
+    easel_b = req_node("INST_ARCH_EASEL_B", expect_ext=True, expect_count=2)
+    for k in range(4):
+        req_node(f"COLLIDE_PROXY_CORRIDOR_EASEL_{k}", expect_ext=False)
+
+    # Budgets
+    delta = expanded_tris - MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS
+    if delta > MODULE3_MAX_DELTA_EXPANDED_TRIS:
+        errs.append(f"module3 exterior delta {delta:+,} exceeds cap +{MODULE3_MAX_DELTA_EXPANDED_TRIS:,}")
+    if expanded_tris > MODULE3_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed cap {MODULE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes > MODULE3_MAX_EXTERIOR_BYTES:
+        errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds 16.5 MiB cap")
+
+    m3_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE3_PREFIXES)]
+    report = {
+        "node_count": len(m3_infos),
+        "module3_nodes_expanded_tris": sum(i["tris"] * i["count"] for i in m3_infos),
+        "bgate_turnstiles": turn["count"] if turn else 0,
+        "bgate_bays": bay["count"] if bay else 0,
+        "bgate_balls": ball["count"] if ball else 0,
+        "pergola_rafters": rafter["count"] if rafter else 0,
+        "pergola_ties": tie["count"] if tie else 0,
+        "easels": (easel_a["count"] if easel_a else 0) + (easel_b["count"] if easel_b else 0),
+        "budget": {
+            "baseline_exterior_expanded_tris": MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_expanded_tris": expanded_tris,
+            "delta_expanded_tris": delta,
+            "delta_cap_expanded_tris": MODULE3_MAX_DELTA_EXPANDED_TRIS,
+            "exterior_limit_expanded_tris": MODULE3_MAX_EXTERIOR_EXPANDED_TRIS,
+            "exterior_bytes": nbytes,
+            "exterior_mib": round(nbytes / (1024 * 1024), 3),
+            "exterior_limit_bytes": MODULE3_MAX_EXTERIOR_BYTES,
+            "total_cap_expanded_tris": MODULE3_MAX_TOTAL_EXPANDED_TRIS,
+        },
+    }
+    return report, errs
+
+
 def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | None, interior_id: str | None = None) -> dict:
     doc, nbytes, errors, bin_data = parse_glb(path)
     accessors = doc.get("accessors") or []
@@ -1473,6 +1616,9 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         m2, m2_errs = audit_module2_exterior(doc, nbytes, expanded_tris, bin_data, layout)
         result["module2"] = m2
         errors.extend(m2_errs)
+        m3, m3_errs = audit_module3_exterior(doc, nbytes, expanded_tris, bin_data, layout)
+        result["module3"] = m3
+        errors.extend(m3_errs)
     return result
 
 
@@ -1534,6 +1680,10 @@ def main(argv: list[str] | None = None) -> int:
     if total_expanded > MODULE2_MAX_TOTAL_EXPANDED_TRIS:
         global_errors.append(
             f"8-pack total expanded tris {total_expanded:,} exceed Module 2 cap {MODULE2_MAX_TOTAL_EXPANDED_TRIS:,}"
+        )
+    if total_expanded > MODULE3_MAX_TOTAL_EXPANDED_TRIS:
+        global_errors.append(
+            f"8-pack total expanded tris {total_expanded:,} exceed Module 3 cap {MODULE3_MAX_TOTAL_EXPANDED_TRIS:,}"
         )
 
     header = (
@@ -1616,6 +1766,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"MODULE2 turnstiles: {m2['turnstiles']}")
         if "pond_rim" in m2:
             print(f"MODULE2 pond rim: {m2['pond_rim']}")
+    if ext_res and "module3" in ext_res:
+        m3 = ext_res["module3"]
+        bd3 = m3["budget"]
+        print(
+            f"MODULE3 budget: exterior={bd3['exterior_mib']:.2f} MiB/{bd3['exterior_limit_bytes'] / (1024 * 1024):.1f} MiB "
+            f"expandedTris={bd3['exterior_expanded_tris']:,} delta={bd3['delta_expanded_tris']:+,} "
+            f"cap=+{bd3['delta_cap_expanded_tris']:,} limit={bd3['exterior_limit_expanded_tris']:,} "
+            f"8packCap={bd3['total_cap_expanded_tris']:,}"
+        )
+        print(
+            f"MODULE3 nodes={m3.get('node_count')} nodesExpandedTris={m3.get('module3_nodes_expanded_tris', 0):,} "
+            f"turnstiles={m3.get('bgate_turnstiles')} bays={m3.get('bgate_bays')} balls={m3.get('bgate_balls')} "
+            f"rafters={m3.get('pergola_rafters')} ties={m3.get('pergola_ties')} easels={m3.get('easels')}"
+        )
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -1638,6 +1802,7 @@ def main(argv: list[str] | None = None) -> int:
                     "files": results,
                     "module1": ext_res.get("module1") if ext_res else None,
                     "module2": ext_res.get("module2") if ext_res else None,
+                    "module3": ext_res.get("module3") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

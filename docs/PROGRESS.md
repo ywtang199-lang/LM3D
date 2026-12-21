@@ -1,9 +1,27 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：V2 阶段二 · 模块 ②（主校门、白色门卫室、三台人脸闸机、伸缩门、镜面水池 16 喷头与弧形校训石岸 + 模块 ① `B2–B6` 2F–5F 贯通外廊热修 + 物理防贴墙微渗/路缘死区修复）完成
-- **更新时间**：2026-12-21
+- **当前阶段**：V2 阶段二 · 模块 ③（北门实景敞空重构 + 东侧五段红砖连廊 + 室外画展与艺体馆绿篱护栏 + 曲面碰撞撤离物理修复）全链路 **285/285** 验收完成
+- **更新时间**：2026-12-22
 
-## V2 阶段二 · 模块 ②：主校门与镜面水池精雕重构 + 2F–5F 贯通外廊热修（多模型协同）
+## V2 阶段二 · 模块 ③：北门实景重构、东侧红砖连廊与室外画展（多模型协同）
+
+- **架构构思与实景读图锚定**：
+  - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE3_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE3_PLAN.md)，确立 `backgate_corridor_modules.py` 共享母件、`CORRIDOR_EAST_SPINE` 加宽双柱轴（净宽 `3.28 m`）与五段避让方案、越界独立代理校验及 `--cycles-closeup back_gate_corridor` 审片方案；
+  - **实景读图锚定（`he xhigh`）**：输出 [V2_STAGE2_MODULE3_GROUNDING.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE3_GROUNDING.md)，对照北门与连廊实景前置定位 15 处隐蔽隐患（移除与实景不符的北门蓝横梁、门卫室立砖女儿墙与西侧校徽牌方位纠偏、风雨连廊改名 `DECOR_BACK_GATE_CANOPY` 恢复投影、东廊压顶 10 端穿墙、5 条红砖横道穿柱、长椅/花盆堵口与 `(74.6, 22, 3.62)` 悬空摄像头）。
+- **Blender 精雕实现与 100% Cycles 审片精修闭环（`he medium` + `he xhigh`）**：
+  - 新增 [backgate_corridor_modules.py](file:///D:/lsmxh/blender/generators/backgate_corridor_modules.py)，更新 [environment.py](file:///D:/lsmxh/blender/generators/environment.py)、[build_campus.py](file:///D:/lsmxh/blender/scripts/build_campus.py)、[verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py)：
+    - **北门总成**：按实景改为敞空北门，重构东侧红砖门卫室（立砖女儿墙+滴水槽、`0.55 m` 挑檐与暖灯、`180 mm` 真凹门窗与室内纵深、西侧 4 隔柱拉丝钢校徽竖牌与蓝底白字 `6` 门牌、带雨罩公告箱、白 PVC 线管 + CC0 监控 + 投光灯）、5 台拉丝钢人脸闸机与 8 片 `««` 条纹透明翼板（4 条 `0.90 m` 净通道 + 平铺雨水箅子）、红 LED 机头 + 10 跨双排银色 X 格栅伸缩门与双轨、无缝红白 `+72°` 高抬道闸杆、落地暖赭校名巨石（`麓山梅溪湖实验中学` 9 字零漏射实嵌 + 宽化圆角花岗岩草岛沿）、4 枚花岗岩石球 + 条纹内步道，以及恢复投影的细钢风雨连廊（`COLLIDE_BACK_GATE_CANOPY` / `DECOR_BACK_GATE_CANOPY`，螺栓底板+咬合屋面+圆筒灯）；
+    - **东侧五段红砖连廊与室外画展**：40 根倒角红砖柱（`45°` 导水花岗岩柱脚、`G22111` 巡检牌）、齐段防穿墙红砖檐梁与滴水槽石压顶、`115` 根实例椽子与 `20` 组圆筒灯系梁；5 条红砖横道齐止于 `X=72.05`，4 张长椅/8 盆绿植/路灯/鹿苑边树与原悬空监控（现固装于 `S3` 东北柱北面）全量纠偏；4 架斜腿松木 A 字画架（双叠拼角木框+白卡纸+铭牌+上夹双螺栓）配 `E_HALL` 西侧连续两排错落黄杨绿篱（`178` 株 CC0 实例）与 `273` 根 `0.15 m` 间距蓝灰钢护栏（为 `auditorium` 与 `art_studio` 预留 `3.0 m` 净门洞）。
+  - **Cycles 独立近景自审**（`--cycles-closeup back_gate_corridor`，OPTIX GPU 1280×720 48 spp + OIDN，严格校验 8 包 GLB SHA-256 零变动）：4 张刷新近景（`v2_s2m3_cycles_{north_gate,stone_canopy,spine,gallery}.png`）经 `he xhigh` 逐项复核 **12/12 PASS**。
+- **曲面碰撞脱粘物理修复与全链路实机验收（[fpsController.ts](file:///D:/lsmxh/src/player/fpsController.ts) + `he medium`）**：
+  - 修复 `moveWithCollisions` 在斜曲面/外挑巨石（`COLLIDE_BACK_BOULDER`）背向撤离时产生反向弹推的通用物理缺陷：校验沿输入方向的带符号投影 `progressAlongDir`，拒绝反向弹入并在射线确认无遮挡时执行 `<= 4 cm` 安全脱粘，同时收紧台阶抬升正向校验。
+  - **Blender 八包审计**（[v2_s2m3_exports.json](file:///D:/lsmxh/screenshots/v2_s2m3_exports.json) **PASS**）：`campus_exterior.glb` **15.04 MiB**（`15,766,224 B`），展开面 **739,611**（模块 ③ 净增 **`+17,376` / `+65,000`**，同时通过模块 ①②③ 全部历史闸值）；八包合计 **17.87 MiB**、总展开面 **796,404 / 1,500,000**；7 个室内 GLB 散列全部零变动。
+  - **标准分包构建**（`npm run typecheck && npm run build && npm run verify:dist` **PASS**）：`dist/` 总计 **24.76 MiB**，入口 `148.9 KiB`，动态室内分块 `loadInterior` `3.9 KiB`。
+  - **Playwright 全量浏览器验收**（Chromium 149.0.7827.55，[verify_v2_report.json](file:///D:/lsmxh/screenshots/verify_v2_report.json)）：
+    - **285 / 285 全部通过，0 失败**（耗时 `1193.6 s`，正常路径 `consoleErrors=[]`、`pageErrors=[]`、`debugErrorCount=0`、`failedRequests=[]`、`badResponses=[]`）；
+    - 模块 ③ 专项 **36 / 36 全通**：5 张 WebGL 近景（`v2_s2m3_web_{north_gate,stone_canopy,spine,gallery,back_inner}.png`）、5 段东廊三线净宽与实走（横漂 `0.000`）、`S3` 撞柱与跨间通行、报告厅与画室 `3.0 m` 门洞实走 `KeyE` 进出及回程点、北门内步道穿棚触发 `back_gate_boulder` 打卡、巨石停靠与干净后退（`80.732 -> 82.636`）、北边界 `88.950` 限位，以及越界独立代理扫掠（伸缩门/机头/门卫室/5 闸机/4 画架均阻挡，4 条人行闸道全通）。（无头 Chromium 为 SwiftShader 软件渲染，3–4 FPS，本机 RTX 5060 实机帧率未在本轮实测。）
+
+## V2 阶段二 · 模块 ②：主校门与镜面水池精雕重构 + 2F–5F 贯通外廊热修（提交 `e20cb71`）
 
 - **架构构思与实景读图锚定**：
   - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE2_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE2_PLAN.md)，确立 `gate_pond_modules.py` 倒角/扫掠型材重构、`2F–5F` 外廊独立柱热修、闸机/伸缩门/门卫室独立隐藏碰撞壳契约、`+85,000` 展开面 / `≤ 16 MiB` 室外预算与 `--cycles-closeup gate_pond` 四机位独立审片方案；

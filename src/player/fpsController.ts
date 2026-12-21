@@ -578,6 +578,7 @@ export class FpsController {
     if (wantedHorizontal > 1e-4) {
       const dirX = dx / wantedHorizontal;
       const dirZ = dz / wantedHorizontal;
+      let progressAlongDir = (fx - startX) * dirX + (fz - startZ) * dirZ;
       const hasBlockedDir =
         this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0;
       const dotBlocked = hasBlockedDir
@@ -586,34 +587,51 @@ export class FpsController {
       const pullingAway = hasBlockedDir && dotBlocked < 0.25;
 
       if (pullingAway) {
-        // Pulling away from a wall we were just blocked against: never suppress contact recovery,
-        // and if Babylon's ellipsoid is grazing-stuck at t=0, nudge out cleanly when unobstructed.
-        if (
-          actualHorizontal < 0.006 &&
-          this.isHorizontalClear(startX, prevFeetY, startZ, dirX, dirZ, PLAYER_RADIUS + 0.08)
-        ) {
-          const nudge = Math.min(wantedHorizontal, 0.025);
-          this.proxy.position.set(
-            startX + dirX * nudge,
-            prevFeetY + PLAYER_HALF_HEIGHT,
-            startZ + dirZ * nudge,
-          );
-          this.proxy.computeWorldMatrix(true);
-          const rem = wantedHorizontal - nudge;
-          if (rem > 1e-4) {
-            this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
+        // Pulling away from a wall/boulder we were just blocked against: reject any reverse
+        // deflection from curved/overhanging collision faces (progressAlongDir < 0), and
+        // nudge out cleanly along dir when raycasts confirm the escape direction is clear.
+        if (progressAlongDir < 0.006) {
+          fx = startX;
+          fz = startZ;
+          actualHorizontal = 0;
+          progressAlongDir = 0;
+          if (this.isHorizontalClear(startX, prevFeetY, startZ, dirX, dirZ, PLAYER_RADIUS + 0.08)) {
+            const nudge = Math.min(wantedHorizontal, 0.04);
+            const nudgedX = startX + dirX * nudge;
+            const nudgedZ = startZ + dirZ * nudge;
+            this.proxy.position.set(nudgedX, prevFeetY + PLAYER_HALF_HEIGHT, nudgedZ);
+            this.proxy.computeWorldMatrix(true);
+            const rem = wantedHorizontal - nudge;
+            if (rem > 1e-4) {
+              this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
+              const afterX = this.proxy.position.x;
+              const afterZ = this.proxy.position.z;
+              const afterProgress = (afterX - startX) * dirX + (afterZ - startZ) * dirZ;
+              if (afterProgress >= nudge - 1e-4) {
+                fx = afterX;
+                fz = afterZ;
+              } else {
+                fx = nudgedX;
+                fz = nudgedZ;
+              }
+            } else {
+              fx = nudgedX;
+              fz = nudgedZ;
+            }
+            actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+            progressAlongDir = (fx - startX) * dirX + (fz - startZ) * dirZ;
           }
-          fx = this.proxy.position.x;
-          fz = this.proxy.position.z;
-          actualHorizontal = Math.hypot(fx - startX, fz - startZ);
         }
-        if (actualHorizontal >= Math.min(0.012, wantedHorizontal * 0.25)) {
+        if (progressAlongDir >= Math.min(0.012, wantedHorizontal * 0.25)) {
           this.blockedMoveDirX = 0;
           this.blockedMoveDirZ = 0;
         }
-      } else if (actualHorizontal < Math.min(0.012, wantedHorizontal * 0.25)) {
-        // Reject Babylon moveWithCollisions internal ellipsoid-epsilon wall creep (~0.0036m/call)
-        // when pushing squarely into a vertical barrier (preserves angled wall sliding).
+      } else if (
+        progressAlongDir < -1e-4 ||
+        actualHorizontal < Math.min(0.012, wantedHorizontal * 0.25)
+      ) {
+        // Reject Babylon moveWithCollisions reverse deflection or ellipsoid-epsilon wall creep
+        // (~0.0036m/call) when pushing into a barrier (preserves angled wall sliding).
         fx = startX;
         fz = startZ;
         actualHorizontal = 0;
@@ -631,6 +649,8 @@ export class FpsController {
     if (this.grounded && wantedHorizontal > 1e-6 && actualHorizontal < wantedHorizontal * 0.6) {
       const blockedX = fx;
       const blockedZ = fz;
+      const dirX = dx / wantedHorizontal;
+      const dirZ = dz / wantedHorizontal;
       const raise = STEP_HEIGHT + 0.02;
       const raisedCenterY = prevFeetY + PLAYER_HALF_HEIGHT + raise;
       this.proxy.position.set(startX, raisedCenterY, startZ);
@@ -638,10 +658,10 @@ export class FpsController {
       this.proxy.moveWithCollisions(new Vector3(dx, 0, dz));
       const raisedX = this.proxy.position.x;
       const raisedZ = this.proxy.position.z;
-      const raisedHorizontal = Math.hypot(raisedX - startX, raisedZ - startZ);
+      const raisedProgress = (raisedX - startX) * dirX + (raisedZ - startZ) * dirZ;
       let accepted = false;
-      // Require meaningful forward clearance at step height (not wall creep into a plinth/sill).
-      if (raisedHorizontal > Math.max(actualHorizontal + 0.015, wantedHorizontal * 0.35)) {
+      // Require meaningful forward clearance at step height (not wall creep or reverse push).
+      if (raisedProgress > Math.max(actualHorizontal + 0.015, wantedHorizontal * 0.35)) {
         const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
         const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
         if (g !== null && g >= prevFeetY - 0.04 && g <= prevFeetY + raise + 0.08) {

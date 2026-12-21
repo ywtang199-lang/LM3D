@@ -190,7 +190,22 @@ def render_view(name: str, pos: tuple[float, float, float], target: tuple[float,
 # Stage 2 Module 1 — independent Cycles close-up harness (`--cycles-closeup teaching_facade`)
 # ---------------------------------------------------------------------------
 
-CYCLES_CLOSEUP_MODULES = ("teaching_facade", "gate_pond")
+CYCLES_CLOSEUP_MODULES = ("teaching_facade", "gate_pond", "back_gate_corridor")
+
+# Fixed camera presets (docs/V2_STAGE2_MODULE3_GROUNDING.md sightline-verified open-sky angles).
+# suffix, position, target, lens_mm, sun_az_deg, sun_el_deg
+def _sun_vec_deg(az_deg: float, el_deg: float) -> tuple[float, float, float]:
+    az = math.radians(az_deg)
+    el = math.radians(el_deg)
+    return (math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el))
+
+
+BACK_GATE_CORRIDOR_VIEWS = (
+    ("north_gate", (3.0, 99.0, 2.05), (7.9, 91.2, 1.58), 24.0, _sun_vec_deg(115.0, 35.0)),
+    ("stone_canopy", (1.6, 97.4, 2.58), (-3.6, 81.2, 1.38), 24.0, _sun_vec_deg(62.0, 30.0)),
+    ("spine", (74.6, -52.8, 1.85), (74.6, -34.0, 2.85), 21.0, _sun_vec_deg(25.0, 39.0)),
+    ("gallery", (75.6, 13.6, 1.50), (78.4, 16.4, 1.25), 24.0, _sun_vec_deg(228.0, 38.0)),
+)
 
 # Fixed camera presets (docs/V2_STAGE2_MODULE2_PLAN.md section 5).
 GATE_POND_VIEWS = (
@@ -257,7 +272,7 @@ def _configure_cycles_render() -> None:
     except Exception:
         pass
     cy.max_bounces = 6
-    cy.transparent_max_bounces = 8
+    cy.transparent_max_bounces = 24
     cy.use_preview_denoising = False
 
 
@@ -495,6 +510,104 @@ def run_cycles_closeup_gate_pond() -> None:
         print("[cycles-closeup] 8-pack GLB SHA-256 verified identical before/after render.")
 
 
+def run_cycles_closeup_back_gate_corridor() -> None:
+    """Render the four fixed Module-3 Cycles close-ups using the production scene path.
+
+    Never exports, saves .blend files or modifies any GLB; the 8-pack SHA-256 snapshot is
+    captured before the build/render and re-checked in ``finally`` (also on exceptions).
+    """
+    before = _snapshot_glb_sha256()
+    try:
+        clear_scene()
+        layout = json.loads((DATA_DIR / "campus-layout.json").read_text(encoding="utf-8"))
+        buildings_cfg = json.loads((DATA_DIR / "buildings.json").read_text(encoding="utf-8"))
+        defaults = buildings_cfg["defaults"]
+        mats = create_material_library()
+        col_bld = get_or_create_collection("Buildings")
+        col_spt = get_or_create_collection("Sports")
+        col_env = get_or_create_collection("Environment")
+        col_meta = get_or_create_collection("Meta")
+        storage_col = get_or_create_collection("MASTERS_HIDDEN")
+        storage_col.hide_render = True
+        storage_col.hide_viewport = True
+        asset_lib = AssetLibrary(mats, storage_col)
+        teaching_kit = TeachingKit(mats, storage_col)
+        for slot_id in asset_lib.custom_slots.keys():
+            if asset_lib.custom_glb_path(slot_id).is_file():
+                asset_lib._ensure_custom_master(slot_id)
+        if asset_lib.custom_errors:
+            raise RuntimeError("Present but invalid custom override GLB(s): " + " | ".join(asset_lib.custom_errors))
+
+        build_environment(layout, mats, col_env, asset_lib=asset_lib)
+        build_sports_zone(layout, mats, col_spt)
+        for b in buildings_cfg["buildings"]:
+            btype = b["type"]
+            if btype in ("teaching_wing", "landmark_teaching"):
+                build_teaching_building(b, defaults, mats, col_bld, teaching_kit=teaching_kit)
+            elif btype == "dormitory":
+                build_dorm_building(b, defaults, mats, col_bld)
+            elif btype == "folded_roof_hall":
+                build_folded_roof_hall(b, mats, col_bld)
+            elif btype == "hall_block":
+                build_hall_block(b, mats, col_bld)
+        spawn_pos = layout["meta"]["spawn"]["positionBlender"]
+        create_empty("SPAWN_MAIN", col_meta, location=(spawn_pos[0], spawn_pos[1], spawn_pos[2]), size=0.5)
+        bpy.context.view_layer.update()
+
+        for obj in bpy.data.objects:
+            if obj.name.startswith("COLLIDE_PROXY_"):
+                obj.hide_render = True
+                obj.hide_viewport = True
+        if "MASTERS_HIDDEN" in bpy.data.collections:
+            bpy.data.collections["MASTERS_HIDDEN"].hide_render = True
+
+        scene = bpy.context.scene
+        _configure_cycles_render()
+        optix_ok = _try_enable_optix()
+        print(f"[cycles-closeup] device preference: {'OPTIX GPU' if optix_ok else 'CPU'}")
+
+        cam_data = bpy.data.cameras.new("CloseupCam")
+        cam_data.sensor_fit = "HORIZONTAL"
+        cam_data.sensor_width = 36.0
+        cam_data.clip_start = 0.03
+        cam_data.clip_end = 500.0
+        cam = bpy.data.objects.new("CloseupCam", cam_data)
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+
+        sun = None
+        for suffix, pos, target, lens_mm, sun_vec in BACK_GATE_CORRIDOR_VIEWS:
+            if sun is not None:
+                bpy.data.objects.remove(sun, do_unlink=True)
+            sun = _setup_cycles_world_and_sun(sun_vec)
+            cam_data.lens = float(lens_mm)
+            cam.location = Vector(pos)
+            look_at(cam, target)
+            out_path = SHOTS_DIR / f"v2_s2m3_cycles_{suffix}.png"
+            scene.render.filepath = str(out_path)
+            bpy.context.view_layer.update()
+            rendered = False
+            if optix_ok:
+                try:
+                    scene.cycles.device = "GPU"
+                    bpy.ops.render.render(write_still=True)
+                    rendered = True
+                    print(f"[cycles-closeup] {suffix}: rendered on OPTIX GPU -> {out_path.name}")
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[cycles-closeup] {suffix}: OPTIX render failed ({exc}); retrying on CPU")
+            if not rendered:
+                scene.cycles.device = "CPU"
+                bpy.ops.render.render(write_still=True)
+                print(f"[cycles-closeup] {suffix}: rendered on CPU -> {out_path.name}")
+        print("[cycles-closeup] back_gate_corridor complete (no GLB touched).")
+    finally:
+        after = _snapshot_glb_sha256()
+        changed = [str(k.relative_to(ROOT)) for k in before if before[k] != after.get(k)]
+        if changed:
+            raise RuntimeError("[cycles-closeup] GLB SHA-256 changed during render: " + ", ".join(changed))
+        print("[cycles-closeup] 8-pack GLB SHA-256 verified identical before/after render.")
+
+
 def collect_collection_objects(col: bpy.types.Collection, out: set[bpy.types.Object]) -> None:
     for obj in col.objects:
         out.add(obj)
@@ -601,6 +714,8 @@ def main() -> None:
             run_cycles_closeup_teaching_facade()
         elif opts["cycles_closeup"] == "gate_pond":
             run_cycles_closeup_gate_pond()
+        elif opts["cycles_closeup"] == "back_gate_corridor":
+            run_cycles_closeup_back_gate_corridor()
         return
     clear_scene()
 
