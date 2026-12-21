@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import functools
+import hashlib
 import http.server
 import json
 import math
@@ -81,7 +82,9 @@ RACE_JS = """async () => {
   const accepted = d.enterInterior("canteen");
   const epochAfterCanteen = d.getInteriorLoadState().epoch;
   const pendingAfterCanteen = d.getInteriorLoadState().pending;
-  await new Promise((r) => setTimeout(r, 100));
+  // Wait long enough for the lazy loadInterior chunk to finish loading and issue
+  // the route-delayed (800 ms) canteen.glb request before gym preempts it.
+  await new Promise((r) => setTimeout(r, 350));
   const gymOk = await d.enterInteriorAsync("gym");
   const atGymCommit = {
     active: d.getActiveInterior(),
@@ -446,6 +449,19 @@ STAGE2_M1_SHOTS: list[tuple[str, list[float], list[float]]] = [
     ("v2_s2m1_web_b5_walk.png", [23.2, -35.5, 1.75], [41.0, -35.5, 1.75]),
 ]
 
+STAGE2_M2_SHOTS: list[tuple[str, list[float], list[float]]] = [
+    ("v2_s2m2_web_gate_sign.png", [17.0, -113.0, 4.3], [22.0, -88.2, 2.0]),
+    ("v2_s2m2_web_guard_turnstiles.png", [-8.1, -99.0, 2.15], [-13.1, -87.8, 1.75]),
+    ("v2_s2m2_web_pond_nozzle.png", [-1.45, -69.92, 0.46], [-2.62, -70.82, 0.085]),
+    ("v2_s2m2_web_motto_curb.png", [2.6, -63.8, 1.9], [1.5, -52.95, 1.18]),
+]
+
+STAGE2_M2_DUSK_SHOT: tuple[str, list[float], list[float]] = (
+    "v2_s2m2_web_pond_dusk.png",
+    [2.6, -63.8, 1.9],
+    [1.5, -52.95, 1.18],
+)
+
 CORRIDOR_WINGS: list[tuple[str, float]] = [
     ("b5", -35.5),
     ("b4", -10.5),
@@ -497,7 +513,7 @@ def walk_sampler_start(page: Any) -> None:
     page.evaluate(
         """() => {
           window.__s2m1Walk = { active: true, samples: [] };
-          const tick = () => {
+          const record = () => {
             const w = window.__s2m1Walk;
             if (!w) return;
             const d = window.__campusDebug;
@@ -509,8 +525,14 @@ def walk_sampler_start(page: Any) -> None:
               mode: s.mode,
               flying: Boolean(s.flying),
             });
+          };
+          const tick = () => {
+            const w = window.__s2m1Walk;
+            if (!w) return;
+            record();
             if (w.active) requestAnimationFrame(tick);
           };
+          record();
           requestAnimationFrame(tick);
         }"""
     )
@@ -700,13 +722,17 @@ def run_cold_start_and_subpath(browser: Any, base_url: str, results: Results, re
         "debugErrorCount": state["errorCount"],
     }
 
-    # ---------- A2 subpath /campus/ (clean second context) ----------
+    # ---------- A2 subpath /campus/ (clean second page, dedicated browser process) ----------
+    # The live "/" page keeps a SwiftShader WebGL render loop saturated; a second page inside the
+    # same browser process stalls before engine init and never reaches DOMContentLoaded. Use a
+    # separate clean Chromium process (same version and args) so both pages load deterministically.
     log("\n=== A2 Subpath (/campus/) ===")
-    sub_ctx = browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
+    sub_browser = browser.browser_type.launch(headless=True, args=BROWSER_ARGS)
+    sub_ctx = sub_browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
     sub_page = sub_ctx.new_page()
     sub_probe = PageProbe(sub_page)
     try:
-        sub_page.goto(base_url + "/campus/", wait_until="domcontentloaded", timeout=90000)
+        sub_page.goto(base_url + "/campus/", wait_until="domcontentloaded", timeout=150000)
         sub_page.wait_for_function(
             "() => Boolean(window.__campusDebug && window.__campusDebug.isLoaded())",
             timeout=LOAD_TIMEOUT_MS,
@@ -760,6 +786,7 @@ def run_cold_start_and_subpath(browser: Any, base_url: str, results: Results, re
         }
     finally:
         sub_ctx.close()
+        sub_browser.close()
     return ctx, page, probe
 
 
@@ -1374,6 +1401,808 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
     report["s2m1_module1"] = module1_report
 
 
+def teleport_ground_player(page: Any, pos: list[float], yaw_deg: float = 0.0) -> dict[str, Any]:
+    page.evaluate(
+        """(arg) => {
+          const d = window.__campusDebug;
+          if (d.getActiveInterior()) d.exitInterior();
+          d.setFlying(false);
+          d.setPerspective('first');
+          return d.teleportPlayerBlender(arg.pos, arg.yawDeg);
+        }""",
+        {"pos": pos, "yawDeg": yaw_deg},
+    )
+    wait_frames(page, 5)
+    return read_player(page)
+
+
+def pb_xyz(state: dict[str, Any]) -> tuple[float, float, float]:
+    pb = state.get("playerBlender") or [0.0, 0.0, 0.0]
+    return float(pb[0]), float(pb[1]), float(pb[2])
+
+
+def run_sampled_walk(
+    page: Any, key: str, predicate: Any, timeout_s: float = 45.0, poll_ms: int = 100
+) -> tuple[bool, dict[str, Any], list[dict[str, Any]]]:
+    walk_sampler_start(page)
+    reached, last = walk_key_until(page, key, predicate, timeout_s=timeout_s, poll_ms=poll_ms)
+    raw = walk_sampler_stop(page)
+    samples = [s for s in raw if isinstance(s.get("x"), (int, float))]
+    return reached, last, samples
+
+
+def walk_samples_grounded_fps(samples: list[dict[str, Any]], min_samples: int = 3) -> bool:
+    return (
+        len(samples) >= min_samples
+        and all(s.get("grounded") is True for s in samples)
+        and all(s.get("mode") == "fps" for s in samples)
+        and all(s.get("flying") is False for s in samples)
+    )
+
+
+def walk_samples_fps_no_flight(samples: list[dict[str, Any]]) -> bool:
+    return (
+        len(samples) >= 3
+        and all(s.get("mode") == "fps" for s in samples)
+        and all(s.get("flying") is False for s in samples)
+    )
+
+
+def max_consecutive_ungrounded(samples: list[dict[str, Any]]) -> int:
+    run = 0
+    worst = 0
+    for s in samples:
+        if s.get("grounded") is True:
+            run = 0
+        else:
+            run += 1
+            worst = max(worst, run)
+    return worst
+
+
+def walk_until_stall(
+    page: Any, key: str = "KeyW", timeout_s: float = 30.0, stall_s: float = 6.0, poll_ms: int = 100
+) -> tuple[bool, dict[str, Any], list[dict[str, Any]]]:
+    """Hold a movement key until position stops advancing for stall_s wall seconds."""
+    page.keyboard.down(key)
+    stalled = False
+    samples: list[dict[str, Any]] = []
+    last = read_player(page)
+    prev = pb_xyz(last)
+    last_progress = time.time()
+    t0 = time.time()
+    try:
+        while time.time() - t0 < timeout_s:
+            page.wait_for_timeout(poll_ms)
+            last = read_player(page)
+            p = pb_xyz(last)
+            samples.append(
+                {
+                    "x": p[0],
+                    "y": p[1],
+                    "z": p[2],
+                    "grounded": bool(last.get("grounded")),
+                    "mode": last.get("mode"),
+                    "flying": bool(last.get("flying")),
+                }
+            )
+            if math.hypot(p[0] - prev[0], p[1] - prev[1]) > 0.03:
+                prev = p
+                last_progress = time.time()
+            elif time.time() - last_progress >= stall_s:
+                stalled = True
+                break
+    finally:
+        try:
+            page.keyboard.up(key)
+        except PlaywrightError:
+            pass
+    return stalled, last, samples
+
+
+def png_diff_stats(a_bytes: bytes, b_bytes: bytes) -> dict[str, Any]:
+    try:
+        import io
+
+        from PIL import Image, ImageChops
+
+        ia = Image.open(io.BytesIO(a_bytes)).convert("RGB")
+        ib = Image.open(io.BytesIO(b_bytes)).convert("RGB")
+        if ia.size != ib.size:
+            return {"available": False, "reason": f"size mismatch {ia.size} vs {ib.size}"}
+        diff = ImageChops.difference(ia, ib)
+        r, g, b = diff.split()
+        maxdiff = ImageChops.lighter(ImageChops.lighter(r, g), b)
+        hist = maxdiff.histogram()
+        total = ia.size[0] * ia.size[1]
+        changed = sum(hist[7:])  # per-pixel max channel delta > 6
+        strong = sum(hist[16:])  # per-pixel max channel delta > 15
+        mean = sum(i * count for i, count in enumerate(hist)) / total if total else 0.0
+        return {
+            "available": True,
+            "width": ia.size[0],
+            "height": ia.size[1],
+            "totalPixels": total,
+            "changedPixels": changed,
+            "strongChangedPixels": strong,
+            "changedFraction": round(changed / total, 5) if total else 0.0,
+            "strongFraction": round(strong / total, 5) if total else 0.0,
+            "meanMaxChannelDiff": round(mean, 3),
+            "identicalPngBytes": a_bytes == b_bytes,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"available": False, "reason": str(exc), "identicalPngBytes": a_bytes == b_bytes}
+
+
+def run_stage2_module2(page: Any, results: Results, report: dict[str, Any]) -> None:
+    """Stage 2 Module 2: main gate sign wall / guard booth / turnstiles / electric gate /
+    reflecting pool / motto curb close-up WebGL shots, ground walks, collisions, water,
+    spawn respawn and check-in triggers."""
+    log("\n=== Stage 2 Module 2: WebGL Close-Up Screenshots ===")
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          if (d.getActiveInterior()) d.exitInterior();
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.setViewpoint('spawn');
+          d.setHudVisible(true);
+        }"""
+    )
+    wait_frames(page, 5)
+    module2_report: dict[str, Any] = {}
+
+    # ---------- 5 new WebGL close-ups (4 day + 1 dusk) ----------
+    web_shots: dict[str, Any] = {}
+    for filename, pos, target in STAGE2_M2_SHOTS:
+        web_shots[filename] = capture_screenshot(page, results, filename, pos, target, frames=8)
+
+    dusk_name, dusk_pos, dusk_target = STAGE2_M2_DUSK_SHOT
+    dusk_applied = page.evaluate("(m) => window.__campusDebug.setMood(m)", "dusk")
+    wait_frames(page, 4)
+    dusk_state = page.evaluate(
+        "() => ({ mood: window.__campusDebug.getMood(), statsMood: window.__campusDebug.getStats().mood })"
+    )
+    web_shots[dusk_name] = capture_screenshot(page, results, dusk_name, dusk_pos, dusk_target, frames=8)
+    morning_applied = page.evaluate("(m) => window.__campusDebug.setMood(m)", "morning")
+    wait_frames(page, 4)
+    morning_state = page.evaluate(
+        "() => ({ mood: window.__campusDebug.getMood(), statsMood: window.__campusDebug.getStats().mood })"
+    )
+    results.check(
+        "s2m2:web_pond_dusk_mood_apply_and_restore",
+        dusk_applied == "dusk"
+        and dusk_state.get("mood") == "dusk"
+        and dusk_state.get("statsMood") == "dusk"
+        and morning_applied == "morning"
+        and morning_state.get("mood") == "morning"
+        and morning_state.get("statsMood") == "morning",
+        {
+            "duskApplied": dusk_applied,
+            "duskState": dusk_state,
+            "morningApplied": morning_applied,
+            "morningState": morning_state,
+        },
+    )
+    module2_report["webShots"] = web_shots
+
+    # Reset camera, mood, flying and HUD cleanly before collision / walking checks.
+    reset_result = page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          const viewpointOk = d.setViewpoint('spawn');
+          return {
+            viewpointOk,
+            flying: d.isFlying(),
+            perspective: d.getPerspective(),
+            active: d.getActiveInterior(),
+            mood: d.getMood(),
+          };
+        }"""
+    )
+    wait_frames(page, 5)
+    after_reset = get_state(page)
+    results.check(
+        "s2m2:shots_camera_mood_reset_to_fps_spawn",
+        reset_result.get("viewpointOk") is True
+        and reset_result.get("flying") is False
+        and reset_result.get("perspective") == "first"
+        and reset_result.get("active") is None
+        and reset_result.get("mood") == "morning"
+        and after_reset["stats"].get("mode") == "fps"
+        and after_reset["flying"] is False
+        and after_reset["stats"].get("packageName") == "campus_exterior.glb"
+        and after_reset["mood"] == "morning",
+        {"reset": reset_result, "after": stats_subset(after_reset["stats"])},
+    )
+
+    # ---------- Main gate lane walk: x=-10.3, y=-92 -> -83 -> back south ----------
+    log("\n=== Stage 2 Module 2: Gate Lane & Guard Booth Bay Ground Walks ===")
+    walks_report: dict[str, Any] = {}
+
+    gate_start = teleport_ground_player(page, [-10.3, -92.0, 0.0], 0.0)
+    sx, sy, sz = pb_xyz(gate_start)
+    gate_start_ok = (
+        gate_start.get("grounded") is True
+        and gate_start.get("mode") == "fps"
+        and gate_start.get("flying") is False
+        and abs(sx + 10.3) <= 0.15
+        and abs(sy + 92.0) <= 0.15
+    )
+    results.check("s2m2_walk_gate_lane:start_grounded_fps", gate_start_ok, gate_start)
+
+    north_reached, north_last, north_samples = run_sampled_walk(
+        page,
+        "KeyW",
+        lambda st: pb_xyz(st)[1] >= -83.0,
+        timeout_s=75.0,
+    )
+    nx, ny, nz = pb_xyz(north_last)
+    north_ys = [float(s["y"]) for s in north_samples]
+    north_xs = [float(s["x"]) for s in north_samples]
+    north_crossed = (
+        len(north_ys) >= 3
+        and min(north_ys) <= -90.0
+        and max(north_ys) >= -86.0
+        and any(y > -90.0 for y in north_ys)
+        and any(y < -86.6 for y in north_ys)
+    )
+    results.check(
+        "s2m2_walk_gate_lane:north_crosses_gate_line_and_turnstiles",
+        north_reached is True
+        and ny >= -83.0
+        and abs(nx + 10.3) <= 0.30
+        and all(abs(x + 10.3) <= 0.45 for x in north_xs)
+        and north_crossed
+        and walk_samples_grounded_fps(north_samples),
+        {
+            "reached": north_reached,
+            "final": [nx, ny, nz],
+            "sampleCount": len(north_samples),
+            "minY": min(north_ys, default=None),
+            "maxY": max(north_ys, default=None),
+            "grounded": [s.get("grounded") for s in north_samples][:40],
+        },
+    )
+
+    south_reached, south_last, south_samples = run_sampled_walk(
+        page,
+        "KeyS",
+        lambda st: pb_xyz(st)[1] <= -91.5,
+        timeout_s=75.0,
+    )
+    bx, by, bz = pb_xyz(south_last)
+    south_ys = [float(s["y"]) for s in south_samples]
+    south_crossed = (
+        len(south_ys) >= 3
+        and max(south_ys) >= -86.0
+        and min(south_ys) <= -90.0
+        and any(y < -86.6 for y in south_ys)
+        and any(y < -90.0 for y in south_ys)
+    )
+    results.check(
+        "s2m2_walk_gate_lane:returns_south_through_lane",
+        south_reached is True
+        and by <= -91.5
+        and abs(bx + 10.3) <= 0.30
+        and south_crossed
+        and walk_samples_grounded_fps(south_samples),
+        {
+            "reached": south_reached,
+            "final": [bx, by, bz],
+            "sampleCount": len(south_samples),
+            "minY": min(south_ys, default=None),
+            "maxY": max(south_ys, default=None),
+        },
+    )
+    walks_report["gateLane"] = {
+        "start": gate_start,
+        "north": {"reached": north_reached, "final": [nx, ny, nz], "samples": len(north_samples)},
+        "south": {"reached": south_reached, "final": [bx, by, bz], "samples": len(south_samples)},
+    }
+    log(
+        f"   gate lane: start=({sx:.2f},{sy:.2f}) northFinal=({nx:.2f},{ny:.2f},z={nz:.3f}) "
+        f"southFinal=({bx:.2f},{by:.2f},z={bz:.3f}) samples={len(north_samples)}/{len(south_samples)}"
+    )
+
+    # ---------- Guard booth east open bay walk: x=-13.75, y=-89 -> -83 -> back south ----------
+    bay_start = teleport_ground_player(page, [-13.75, -89.0, 0.0], 0.0)
+    bsx, bsy, _ = pb_xyz(bay_start)
+    results.check(
+        "s2m2_walk_booth_bay:start_grounded_fps",
+        bay_start.get("grounded") is True
+        and bay_start.get("mode") == "fps"
+        and bay_start.get("flying") is False
+        and abs(bsx + 13.75) <= 0.15
+        and abs(bsy + 89.0) <= 0.15,
+        bay_start,
+    )
+
+    bay_n_reached, bay_n_last, bay_n_samples = run_sampled_walk(
+        page,
+        "KeyW",
+        lambda st: pb_xyz(st)[1] >= -83.0,
+        timeout_s=75.0,
+    )
+    bnx, bny, bnz = pb_xyz(bay_n_last)
+    bay_n_ys = [float(s["y"]) for s in bay_n_samples]
+    bay_n_xs = [float(s["x"]) for s in bay_n_samples]
+    bay_n_inside = any(-88.3 <= y <= -84.1 for y in bay_n_ys)
+    results.check(
+        "s2m2_walk_booth_bay:north_passage_clear",
+        bay_n_reached is True
+        and bny >= -83.0
+        and abs(bnx + 13.75) <= 0.30
+        and all(abs(x + 13.75) <= 0.45 for x in bay_n_xs)
+        and min(bay_n_ys, default=0.0) <= -88.0
+        and max(bay_n_ys, default=-99.0) >= -84.0
+        and bay_n_inside
+        and walk_samples_grounded_fps(bay_n_samples),
+        {
+            "reached": bay_n_reached,
+            "final": [bnx, bny, bnz],
+            "sampleCount": len(bay_n_samples),
+            "insideSamples": bay_n_inside,
+            "minY": min(bay_n_ys, default=None),
+            "maxY": max(bay_n_ys, default=None),
+        },
+    )
+
+    bay_s_reached, bay_s_last, bay_s_samples = run_sampled_walk(
+        page,
+        "KeyS",
+        lambda st: pb_xyz(st)[1] <= -88.8,
+        timeout_s=60.0,
+    )
+    bsx2, bsy2, bsz2 = pb_xyz(bay_s_last)
+    bay_s_ys = [float(s["y"]) for s in bay_s_samples]
+    results.check(
+        "s2m2_walk_booth_bay:returns_south_clear",
+        bay_s_reached is True
+        and bsy2 <= -88.8
+        and abs(bsx2 + 13.75) <= 0.30
+        and max(bay_s_ys, default=-99.0) >= -84.5
+        and walk_samples_grounded_fps(bay_s_samples),
+        {
+            "reached": bay_s_reached,
+            "final": [bsx2, bsy2, bsz2],
+            "sampleCount": len(bay_s_samples),
+            "minY": min(bay_s_ys, default=None),
+            "maxY": max(bay_s_ys, default=None),
+        },
+    )
+    walks_report["boothBay"] = {
+        "start": bay_start,
+        "north": {"reached": bay_n_reached, "final": [bnx, bny, bnz], "samples": len(bay_n_samples)},
+        "south": {"reached": bay_s_reached, "final": [bsx2, bsy2, bsz2], "samples": len(bay_s_samples)},
+    }
+    log(
+        f"   booth bay: northFinal=({bnx:.2f},{bny:.2f},z={bnz:.3f}) "
+        f"southFinal=({bsx2:.2f},{bsy2:.2f},z={bsz2:.3f})"
+    )
+
+    # ---------- Collision stops: blocked outside, held while pressing, backs out cleanly ----------
+    log("\n=== Stage 2 Module 2: Gate / Guard Booth Collision Stops ===")
+    collision_report: dict[str, Any] = {}
+    obstacles = [
+        {"name": "office", "x": -17.0, "startY": -89.0, "limitY": -87.70, "label": "guard booth duty office"},
+        {"name": "se_pier", "x": -12.6, "startY": -89.5, "limitY": -88.42, "label": "guard booth SE corner pier"},
+        {"name": "gate_scissor", "x": 0.0, "startY": -92.0, "limitY": -90.33, "label": "retractable X-lattice gate"},
+    ]
+    for obs in obstacles:
+        name = obs["name"]
+        ox, oy = float(obs["x"]), float(obs["startY"])
+        limit_y = float(obs["limitY"])
+        start_state = teleport_ground_player(page, [ox, oy, 0.0], 0.0)
+        stalled, stall_last, stall_samples = walk_until_stall(page, "KeyW", timeout_s=45.0, stall_s=6.0)
+        fx, fy, fz = pb_xyz(stall_last)
+        stall_ys = [float(s["y"]) for s in stall_samples]
+        # The held tail (last samples after the 6 s no-progress stall window) must be motionless;
+        # the full stall_ys series also contains the approach walk from startY to the obstacle.
+        stall_tail_ys = stall_ys[-5:]
+        stop_ok = (
+            stalled is True
+            and fy <= limit_y
+            and fy > oy + 0.25
+            and abs(fx - ox) <= 0.45
+            and stall_last.get("grounded") is True
+            and stall_last.get("mode") == "fps"
+            and stall_last.get("flying") is False
+            and walk_samples_grounded_fps(stall_samples)
+        )
+        results.check(
+            f"s2m2_collide_{name}:stops_outside",
+            stop_ok,
+            {
+                "label": obs["label"],
+                "stalled": stalled,
+                "final": [fx, fy, fz],
+                "limitY": limit_y,
+                "startY": oy,
+                "sampleCount": len(stall_samples),
+                "minY": min(stall_ys, default=None),
+                "maxY": max(stall_ys, default=None),
+            },
+        )
+        results.check(
+            f"s2m2_collide_{name}:holds_at_wall",
+            stalled is True
+            and len(stall_tail_ys) >= 2
+            and max(stall_ys) <= limit_y
+            and (max(stall_tail_ys) - min(stall_tail_ys)) <= 0.02
+            and stall_last.get("grounded") is True,
+            {
+                "stalled": stalled,
+                "maxY": max(stall_ys, default=None),
+                "minY": min(stall_ys, default=None),
+                "tailMaxY": max(stall_tail_ys, default=None),
+                "tailMinY": min(stall_tail_ys, default=None),
+                "tailCount": len(stall_tail_ys),
+                "limitY": limit_y,
+            },
+        )
+
+        back_reached, back_last, back_samples = run_sampled_walk(
+            page,
+            "KeyS",
+            lambda st, target=fy - 0.5: pb_xyz(st)[1] <= target,
+            timeout_s=45.0,
+        )
+        bx2, by2, bz2 = pb_xyz(back_last)
+        results.check(
+            f"s2m2_collide_{name}:backs_out_cleanly",
+            back_reached is True
+            and by2 <= fy - 0.45
+            and abs(bx2 - ox) <= 0.45
+            and back_last.get("grounded") is True
+            and back_last.get("mode") == "fps"
+            and back_last.get("flying") is False
+            and walk_samples_grounded_fps(back_samples, min_samples=2),
+            {
+                "reached": back_reached,
+                "blockedFinalY": fy,
+                "backedOutFinal": [bx2, by2, bz2],
+                "sampleCount": len(back_samples),
+            },
+        )
+        collision_report[name] = {
+            "label": obs["label"],
+            "start": start_state,
+            "stalled": stalled,
+            "blockedFinal": [fx, fy, fz],
+            "stallSamples": len(stall_samples),
+            "stallMinY": min(stall_ys, default=None),
+            "stallMaxY": max(stall_ys, default=None),
+            "backedOut": {"reached": back_reached, "final": [bx2, by2, bz2], "samples": len(back_samples)},
+        }
+        log(
+            f"   collide {name}: stalled={stalled} blockedFinal=({fx:.2f},{fy:.2f},z={fz:.3f}) "
+            f"limitY={limit_y} backedOut=({bx2:.2f},{by2:.2f})"
+        )
+
+    report["s2m2_module2"] = module2_report
+    module2_report["walks"] = walks_report
+    module2_report["collisionStops"] = collision_report
+
+    # ---------- Reflecting pool: no water collision proxy + ripple UV animation ----------
+    log("\n=== Stage 2 Module 2: Reflecting Pool Water & Ripple ===")
+    water_report: dict[str, Any] = {}
+    water_segments = [
+        {"from": [1.5, -72.0, 0.06], "to": [1.5, -56.0, 0.06]},
+        {"from": [-3.2, -64.0, 0.06], "to": [6.2, -64.0, 0.06]},
+        {"from": [-3.0, -71.0, 0.06], "to": [6.0, -57.0, 0.06]},
+    ]
+    step_js = "(a) => window.__campusDebug.testCollisionStep(a.from, a.to)"
+    seg_results: list[dict[str, Any]] = []
+    for seg in water_segments:
+        step = page.evaluate(step_js, seg)
+        ok = (
+            isinstance(step, dict)
+            and step.get("blocked") is False
+            and abs(float(step.get("actualDistance", -9)) - float(step.get("requestedDistance", 0))) <= 0.02
+        )
+        seg_results.append({"segment": seg, "ok": ok, "result": step})
+    results.check(
+        "s2m2_water:no_collision_proxy_over_pond",
+        all(item["ok"] for item in seg_results),
+        [{"ok": item["ok"], "from": item["segment"]["from"], "to": item["segment"]["to"], "result": item["result"]} for item in seg_results],
+    )
+    results.check(
+        "s2m2_water:interior_steps_unblocked_all",
+        all(
+            isinstance(item["result"], dict)
+            and item["result"].get("blocked") is False
+            for item in seg_results
+        ),
+        seg_results,
+    )
+    water_report["collisionSegments"] = seg_results
+
+    # Ripple animation: top-down free camera over open water, hide HUD, diff a water-only crop
+    # between two frames separated in time.
+    page.evaluate("() => window.__campusDebug.setHudVisible(false)")
+    ripple_cam_ok = page.evaluate(
+        "() => window.__campusDebug.setCameraBlender([1.5, -64.0, 3.1], [1.5, -64.06, 0.09], true)"
+    )
+    wait_frames(page, 6)
+    page.wait_for_timeout(200)
+    clip = {"x": 440, "y": 190, "width": 400, "height": 330}
+    try:
+        shot_a = page.screenshot(clip=clip, timeout=180000)
+        wait_frames(page, 12)
+        page.wait_for_timeout(800)
+        shot_b = page.screenshot(clip=clip, timeout=180000)
+        diff_stats = png_diff_stats(shot_a, shot_b)
+    except PlaywrightError as exc:
+        diff_stats = {"available": False, "reason": f"screenshot exception: {exc}", "identicalPngBytes": None}
+    ripple_animates = bool(
+        diff_stats.get("available") is True
+        and float(diff_stats.get("changedFraction", 0.0)) >= 0.01
+        and int(diff_stats.get("strongChangedPixels", 0)) >= 200
+    )
+    results.check(
+        "s2m2_water:normal_map_ripple_animates",
+        bool(ripple_cam_ok) and ripple_animates,
+        {"cameraSet": bool(ripple_cam_ok), "clip": clip, **diff_stats},
+    )
+    water_report["ripple"] = {"cameraSet": bool(ripple_cam_ok), "clip": clip, **diff_stats}
+    log("   ripple diff: " + json.dumps(diff_stats, ensure_ascii=False))
+
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setHudVisible(true);
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.setViewpoint('spawn');
+        }"""
+    )
+    wait_frames(page, 5)
+    module2_report["water"] = water_report
+
+    # ---------- Pool rim contact: south (x=1.5, y=-76 -> north) and east (x=9.0, y=-64 -> west) ----------
+    log("\n=== Stage 2 Module 2: Pool Rim Contact Walks ===")
+    rim_report: dict[str, Any] = {}
+
+    rim_s_start = teleport_ground_player(page, [1.5, -76.0, 0.0], 0.0)
+    rsx, rsy, rsz = pb_xyz(rim_s_start)
+    results.check(
+        "s2m2_pond_rim_south:start_grounded_fps",
+        rim_s_start.get("grounded") is True
+        and rim_s_start.get("mode") == "fps"
+        and rim_s_start.get("flying") is False
+        and abs(rsx - 1.5) <= 0.15
+        and abs(rsy + 76.0) <= 0.15,
+        rim_s_start,
+    )
+    rim_s_reached, rim_s_last, rim_s_samples = run_sampled_walk(
+        page,
+        "KeyW",
+        lambda st: pb_xyz(st)[1] >= -71.5,
+        timeout_s=60.0,
+    )
+    rs_x, rs_y, rs_z = pb_xyz(rim_s_last)
+    rs_zs = [float(s["z"]) for s in rim_s_samples]
+    rs_xs = [float(s["x"]) for s in rim_s_samples]
+    rs_ungrounded_run = max_consecutive_ungrounded(rim_s_samples)
+    results.check(
+        "s2m2_pond_rim_south:crosses_rim_no_fall_no_snag",
+        rim_s_reached is True
+        and rs_y >= -71.5
+        and abs(rs_x - 1.5) <= 0.30
+        and all(abs(x - 1.5) <= 0.45 for x in rs_xs)
+        and walk_samples_fps_no_flight(rim_s_samples)
+        and rs_ungrounded_run <= 3
+        and min(rs_zs, default=-9.0) >= -0.02
+        and max(rs_zs, default=9.0) <= 0.30
+        and rim_s_last.get("grounded") is True
+        and rs_z <= 0.15,
+        {
+            "reached": rim_s_reached,
+            "final": [rs_x, rs_y, rs_z],
+            "sampleCount": len(rim_s_samples),
+            "minZ": min(rs_zs, default=None),
+            "maxZ": max(rs_zs, default=None),
+            "maxConsecutiveUngrounded": rs_ungrounded_run,
+        },
+    )
+    rim_report["south"] = {
+        "start": rim_s_start,
+        "reached": rim_s_reached,
+        "final": [rs_x, rs_y, rs_z],
+        "samples": len(rim_s_samples),
+        "minZ": min(rs_zs, default=None),
+        "maxZ": max(rs_zs, default=None),
+        "maxConsecutiveUngrounded": rs_ungrounded_run,
+    }
+    log(
+        f"   rim south: final=({rs_x:.2f},{rs_y:.2f},z={rs_z:.3f}) samples={len(rim_s_samples)} "
+        f"minZ={min(rs_zs, default=0):.3f} maxZ={max(rs_zs, default=0):.3f} ungroundedRun={rs_ungrounded_run}"
+    )
+
+    rim_e_start = teleport_ground_player(page, [9.0, -64.0, 0.0], 270.0)
+    rex, rey, rez = pb_xyz(rim_e_start)
+    results.check(
+        "s2m2_pond_rim_east:start_grounded_fps",
+        rim_e_start.get("grounded") is True
+        and rim_e_start.get("mode") == "fps"
+        and rim_e_start.get("flying") is False
+        and abs(rex - 9.0) <= 0.15
+        and abs(rey + 64.0) <= 0.15,
+        rim_e_start,
+    )
+    rim_e_reached, rim_e_last, rim_e_samples = run_sampled_walk(
+        page,
+        "KeyW",
+        lambda st: pb_xyz(st)[0] <= 5.5,
+        timeout_s=60.0,
+    )
+    re_x, re_y, re_z = pb_xyz(rim_e_last)
+    re_zs = [float(s["z"]) for s in rim_e_samples]
+    re_ys = [float(s["y"]) for s in rim_e_samples]
+    re_ungrounded_run = max_consecutive_ungrounded(rim_e_samples)
+    results.check(
+        "s2m2_pond_rim_east:crosses_rim_no_fall_no_snag",
+        rim_e_reached is True
+        and re_x <= 5.5
+        and abs(re_y + 64.0) <= 0.30
+        and all(abs(y + 64.0) <= 0.45 for y in re_ys)
+        and walk_samples_fps_no_flight(rim_e_samples)
+        and re_ungrounded_run <= 3
+        and min(re_zs, default=-9.0) >= -0.02
+        and max(re_zs, default=9.0) <= 0.30
+        and rim_e_last.get("grounded") is True
+        and re_z <= 0.15,
+        {
+            "reached": rim_e_reached,
+            "final": [re_x, re_y, re_z],
+            "sampleCount": len(rim_e_samples),
+            "minZ": min(re_zs, default=None),
+            "maxZ": max(re_zs, default=None),
+            "maxConsecutiveUngrounded": re_ungrounded_run,
+        },
+    )
+    rim_report["east"] = {
+        "start": rim_e_start,
+        "reached": rim_e_reached,
+        "final": [re_x, re_y, re_z],
+        "samples": len(rim_e_samples),
+        "minZ": min(re_zs, default=None),
+        "maxZ": max(re_zs, default=None),
+        "maxConsecutiveUngrounded": re_ungrounded_run,
+    }
+    log(
+        f"   rim east: final=({re_x:.2f},{re_y:.2f},z={re_z:.3f}) samples={len(rim_e_samples)} "
+        f"minZ={min(re_zs, default=0):.3f} maxZ={max(re_zs, default=0):.3f} ungroundedRun={re_ungrounded_run}"
+    )
+    module2_report["pondRim"] = rim_report
+
+    # ---------- SPAWN_MAIN respawn via R and check-in triggers ----------
+    log("\n=== Stage 2 Module 2: SPAWN_MAIN Respawn & Check-Ins ===")
+    spawn_report: dict[str, Any] = {}
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          if (d.getActiveInterior()) d.exitInterior();
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.teleportPlayerBlender([-10.3, -92.0, 0.0], 0);
+        }"""
+    )
+    wait_frames(page, 4)
+    page.keyboard.press("KeyR")
+    wait_frames(page, 6)
+    respawn_state = read_player(page)
+    respawn_stats = page.evaluate("() => window.__campusDebug.getStats()")
+    rpx, rpy, rpz = pb_xyz(respawn_state)
+    results.check(
+        "s2m2_spawn:keyR_respawns_at_SPAWN_MAIN",
+        abs(rpx - 13.5) <= 0.20
+        and abs(rpy + 83.0) <= 0.20
+        and 0.0 <= rpz <= 0.15
+        and respawn_state.get("grounded") is True
+        and respawn_state.get("mode") == "fps"
+        and respawn_state.get("flying") is False
+        and respawn_state.get("active") is None
+        and respawn_stats.get("spawnSource") == "SPAWN_MAIN"
+        and respawn_stats.get("packageName") == "campus_exterior.glb",
+        {
+            "player": respawn_state.get("playerBlender"),
+            "grounded": respawn_state.get("grounded"),
+            "spawnSource": respawn_stats.get("spawnSource"),
+            "packageName": respawn_stats.get("packageName"),
+        },
+    )
+    look_angle_deg = None
+    try:
+        yaw = math.radians(float(respawn_stats["yawDeg"]))
+        pitch = math.radians(float(respawn_stats["pitchDeg"]))
+        fx = math.sin(yaw) * math.cos(pitch)
+        fy_b = math.sin(pitch)
+        fz = math.cos(yaw) * math.cos(pitch)
+        # Babylon direction -> Blender direction: (-bx, -bz, by)
+        bdir = (-fx, -fz, fy_b)
+        eye = respawn_stats.get("cameraBlender") or [0.0, 0.0, 0.0]
+        target = [5.5, -44.0, 4.5]
+        tvec = [target[i] - float(eye[i]) for i in range(3)]
+        mag = math.sqrt(sum(v * v for v in tvec))
+        bmag = math.sqrt(sum(v * v for v in bdir))
+        dot = sum(bdir[i] * tvec[i] for i in range(3)) / (mag * bmag)
+        look_angle_deg = round(math.degrees(math.acos(max(-1.0, min(1.0, dot)))), 2)
+    except Exception:  # noqa: BLE001
+        look_angle_deg = None
+    results.check(
+        "s2m2_spawn:respawn_looks_toward_plaza_axis",
+        look_angle_deg is not None and look_angle_deg <= 3.0,
+        {
+            "angleDeg": look_angle_deg,
+            "yawDeg": respawn_stats.get("yawDeg"),
+            "pitchDeg": respawn_stats.get("pitchDeg"),
+            "cameraBlender": respawn_stats.get("cameraBlender"),
+        },
+    )
+    spawn_report["respawn"] = {
+        "player": respawn_state.get("playerBlender"),
+        "grounded": respawn_state.get("grounded"),
+        "spawnSource": respawn_stats.get("spawnSource"),
+        "lookAngleDeg": look_angle_deg,
+    }
+    log(
+        f"   respawn: player={respawn_state.get('playerBlender')} grounded={respawn_state.get('grounded')} "
+        f"spawnSource={respawn_stats.get('spawnSource')} lookAngle={look_angle_deg}"
+    )
+
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.resetCheckins();
+          d.teleportPlayerBlender([2.0, -82.0, 0.0], 0);
+        }"""
+    )
+    wait_frames(page, 8)
+    checkin_1 = page.evaluate("() => window.__campusDebug.getCheckinState()")
+    results.check(
+        "s2m2_checkin:main_gate_at_2_-82",
+        checkin_1.get("total") == 10
+        and checkin_1.get("count", 0) >= 1
+        and "main_gate" in (checkin_1.get("visited") or []),
+        checkin_1,
+    )
+    page.evaluate("() => window.__campusDebug.teleportPlayerBlender([-5.5, -55.0, 0.0], 0)")
+    wait_frames(page, 8)
+    checkin_2 = page.evaluate("() => window.__campusDebug.getCheckinState()")
+    results.check(
+        "s2m2_checkin:motto_pond_at_-5.5_-55",
+        checkin_2.get("total") == 10
+        and checkin_2.get("count", 0) >= 2
+        and "motto_pond" in (checkin_2.get("visited") or [])
+        and "main_gate" in (checkin_2.get("visited") or []),
+        checkin_2,
+    )
+    spawn_report["checkins"] = {"main_gate": checkin_1, "motto_pond": checkin_2}
+    log(
+        f"   checkins: mainGate={checkin_1.get('visited')} mottoPond={checkin_2.get('visited')}"
+    )
+    module2_report["spawnAndCheckins"] = spawn_report
+
+    # Leave the player back at spawn, morning, first-person, grounded for later sections.
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setMood('morning');
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.setViewpoint('spawn');
+        }"""
+    )
+    wait_frames(page, 5)
+
+
 def run_gameplay_and_exterior_shots(page: Any, probe: PageProbe, results: Results, report: dict[str, Any]) -> None:
     log("\n=== A6/A7 Exterior V2 Screenshots ===")
     page.evaluate("() => window.__campusDebug.setViewpoint('spawn')")
@@ -1751,6 +2580,24 @@ def run_fault_injection(browser: Any, base_url: str, results: Results, report: d
         ctx.close()
 
 
+def collect_dist_metrics() -> dict[str, Any]:
+    files: list[dict[str, Any]] = []
+    total = 0
+    for path in sorted(DIST.rglob("*")):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        total += len(data)
+        files.append(
+            {
+                "path": path.relative_to(DIST).as_posix(),
+                "bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+        )
+    return {"dist": str(DIST), "fileCount": len(files), "totalBytes": total, "files": files}
+
+
 def git_commit() -> str:
     try:
         out = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(ROOT), text=True, timeout=10)
@@ -1772,6 +2619,7 @@ def main() -> int:
             "viewport": VIEWPORT,
             "dist": str(DIST),
             "startedAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "distMetrics": collect_dist_metrics(),
         }
     }
 
@@ -1795,8 +2643,25 @@ def main() -> int:
             # Normal-path context: A2 cold start, A2 subpath, A3 interiors+leak, A6/A7 screenshots+gameplay.
             ctx_main, page, probe_main = run_cold_start_and_subpath(browser, base_url, results, report)
             try:
+                report["meta"]["userAgent"] = page.evaluate("() => navigator.userAgent")
+                report["meta"]["webgl"] = page.evaluate(
+                    """() => {
+                      const c = document.createElement('canvas');
+                      const gl = c.getContext('webgl2') || c.getContext('webgl');
+                      if (!gl) return null;
+                      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                      return {
+                        version: gl.getParameter(gl.VERSION),
+                        shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+                        vendor: gl.getParameter(gl.VENDOR),
+                        renderer: gl.getParameter(gl.RENDERER),
+                        unmaskedRenderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null,
+                      };
+                    }"""
+                )
                 run_interiors(page, probe_main, results, report)
                 run_stage2_module1(page, results, report)
+                run_stage2_module2(page, results, report)
                 run_gameplay_and_exterior_shots(page, probe_main, results, report)
             finally:
                 ctx_main.close()
@@ -1880,6 +2745,44 @@ def main() -> int:
             }
             for iid, info in s2m1.get("doorCycles", {}).items()
         },
+    }
+    s2m2 = report.get("s2m2_module2", {})
+    summary_for_stdout["s2m2"] = {
+        "webShots": list(s2m2.get("webShots", {}).keys()),
+        "walks": {
+            key: {
+                k: (v if k != "start" else {"grounded": v.get("grounded"), "mode": v.get("mode"), "player": v.get("playerBlender")})
+                for k, v in item.items()
+            }
+            for key, item in s2m2.get("walks", {}).items()
+        },
+        "collisionStops": {
+            name: {
+                "stalled": info.get("stalled"),
+                "blockedFinal": info.get("blockedFinal"),
+                "stallMinY": info.get("stallMinY"),
+                "stallMaxY": info.get("stallMaxY"),
+                "backedOut": info.get("backedOut", {}).get("final"),
+            }
+            for name, info in s2m2.get("collisionStops", {}).items()
+        },
+        "water": {
+            "collisionClear": all(
+                seg.get("ok") for seg in s2m2.get("water", {}).get("collisionSegments", [])
+            ),
+            "ripple": s2m2.get("water", {}).get("ripple"),
+        },
+        "pondRim": {
+            side: {
+                "reached": info.get("reached"),
+                "final": info.get("final"),
+                "minZ": info.get("minZ"),
+                "maxZ": info.get("maxZ"),
+                "maxConsecutiveUngrounded": info.get("maxConsecutiveUngrounded"),
+            }
+            for side, info in s2m2.get("pondRim", {}).items()
+        },
+        "spawnAndCheckins": s2m2.get("spawnAndCheckins"),
     }
     summary_for_stdout["normalPathErrors"] = {
         k: report.get("a6_a7_gameplay", {}).get("normalPath", {}).get(k)

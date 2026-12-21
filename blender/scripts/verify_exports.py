@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import struct
 import sys
@@ -52,6 +53,32 @@ MODULE1_EXPORTED_DELTA_TARGET_TRIS = 330_600       # exported-only target
 MODULE1_MAX_EXTERIOR_BYTES = 24 * 1024 * 1024      # 25,165,824 B (stop-merge limit)
 MODULE1_BIDS = ("B2_TEACHING", "B3_TEACHING", "B4_TEACHING", "B5_TEACHING", "B6_SOUTH_MAIN")
 MODULE1_WING_BIDS = ("B2_TEACHING", "B3_TEACHING", "B4_TEACHING", "B5_TEACHING")
+
+# Stage 2 Module 2 (main gate & reflecting pool) audit budgets (docs/V2_STAGE2_MODULE2_PLAN.md).
+MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS = 693_627
+MODULE2_MAX_DELTA_EXPANDED_TRIS = 85_000
+MODULE2_MAX_EXTERIOR_EXPANDED_TRIS = 778_627
+MODULE2_MAX_EXTERIOR_BYTES = 16 * 1024 * 1024     # 16,777,216 B
+MODULE2_MAX_TOTAL_EXPANDED_TRIS = 835_420
+# Seven interior packs must remain byte-identical to the Module 1 baseline (verified SHA-256).
+MODULE2_INTERIOR_SHA256 = {
+    "auditorium": "e78a7ebccbb050bd43e86134a0e12771a7f4d025dff129b7f00fd4099fabf651",
+    "canteen": "731f9893f6f57fe0ad8f6ddd9884f125bf4b7ccb8952b20d59c1cf2bbfa94390",
+    "gym": "e2c341f03b99725a55ed191fd1782fa6cc0985fdddec02e6aa3e0d9478214665",
+    "dorm": "14eaa74e618c44e8ab597b468eeab30d19ecbcb4d8e4cf340bfa969093633004",
+    "art_studio": "85bd9c9da31e02a701caaa9fabfd1a87c69c30cd8ddff64daebb364ef303a1fc",
+    "classroom": "c50555aca2900daf6b82a538a297078f910f7d435ab13e653fc4b6291946eb90",
+    "office": "7b3d7b46611a2863cb3d059af59b7877e95eff38ceee01d4b6c5740cfabd03fb",
+}
+MODULE2_PREFIXES = (
+    "COLLIDE_GATE_", "COLLIDE_POND_", "COLLIDE_PROXY_GATE_",
+    "GROUND_POND_", "INST_ARCH_GATE_", "INST_ARCH_POND_",
+    "DECOR_GATE_", "DECOR_POND_", "DECOR_MOTTO_TEXT",
+)
+
+
+def is_module2_arch(name: str) -> bool:
+    return name.startswith("INST_ARCH_GATE_") or name.startswith("INST_ARCH_POND_")
 
 INTERIOR_FORBIDDEN_PREFIXES = (
     "GROUND_",
@@ -108,7 +135,7 @@ class GltfAuditError(RuntimeError):
     pass
 
 
-def parse_glb(path: Path) -> tuple[dict, int, list[str]]:
+def parse_glb(path: Path) -> tuple[dict, int, list[str], bytes]:
     errors: list[str] = []
     data = path.read_bytes()
     if len(data) < 20:
@@ -123,6 +150,7 @@ def parse_glb(path: Path) -> tuple[dict, int, list[str]]:
     off = 12
     doc = None
     bin_len = 0
+    bin_data = b""
     while off + 8 <= len(data):
         clen, ctype = struct.unpack_from("<II", data, off)
         off += 8
@@ -134,6 +162,7 @@ def parse_glb(path: Path) -> tuple[dict, int, list[str]]:
             doc = json.loads(chunk.decode("utf-8"))
         elif ctype == 0x004E4942:  # BIN
             bin_len = len(chunk)
+            bin_data = chunk
     if doc is None:
         raise GltfAuditError("missing JSON chunk")
     asset = doc.get("asset") or {}
@@ -152,7 +181,7 @@ def parse_glb(path: Path) -> tuple[dict, int, list[str]]:
         uri = img.get("uri")
         if uri is not None and not str(uri).startswith("data:"):
             errors.append(f"external image URI in images[{i}]: {uri!r}")
-    return doc, len(data), errors
+    return doc, len(data), errors, bin_data
 
 
 def mesh_triangle_count(doc: dict, mesh: dict) -> int:
@@ -198,7 +227,7 @@ def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded
     mats = doc.get("materials") or []
     images = doc.get("images") or []
 
-    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_")]
+    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_") and not is_module2_arch(r["name"])]
     collide_vis = [r for r in records if re.match(r"^COLLIDE_B[2-6]_", r["name"]) and not r["name"].startswith("COLLIDE_PROXY_")]
     collide_proxy = [r for r in records if r["name"].startswith("COLLIDE_PROXY_B")]
     ground_hall = [r for r in records if re.match(r"^GROUND_B[2-6]_[A-Z_]+_HALL$", r["name"])]
@@ -355,8 +384,911 @@ def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded
     return report, errs
 
 
+# ---------------------------------------------------------------------------
+# Stage 2 Module 2 — geometry & budget audit (main gate + reflecting pool)
+# ---------------------------------------------------------------------------
+
+_COMPONENT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+_NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
+
+
+def _mat4_identity() -> list[float]:
+    return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _mat4_mul(a: list[float], b: list[float]) -> list[float]:
+    out = [0.0] * 16
+    for r in range(4):
+        for c in range(4):
+            s = 0.0
+            for k in range(4):
+                s += a[r * 4 + k] * b[k * 4 + c]
+            out[r * 4 + c] = s
+    return out
+
+
+def _mat4_from_trs(t, r, s) -> list[float]:
+    x, y, z, w = (float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+    rot = (
+        (1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)),
+        (2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)),
+        (2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)),
+    )
+    m = [0.0] * 16
+    for i in range(3):
+        for j in range(3):
+            m[i * 4 + j] = rot[i][j] * float(s[j])
+        m[i * 4 + 3] = float(t[i])
+    m[15] = 1.0
+    return m
+
+
+def _node_local_matrix(node: dict) -> list[float]:
+    if "matrix" in node and len(node["matrix"]) == 16:
+        arr = node["matrix"]  # glTF column-major -> row-major
+        return [float(arr[c * 4 + r]) for r in range(4) for c in range(4)]
+    t = node.get("translation") or [0.0, 0.0, 0.0]
+    r = node.get("rotation") or [0.0, 0.0, 0.0, 1.0]
+    s = node.get("scale") or [1.0, 1.0, 1.0]
+    return _mat4_from_trs(t, r, s)
+
+
+def _gltf_to_blender(m: list[float], p) -> tuple[float, float, float]:
+    px, py, pz = float(p[0]), float(p[1]), float(p[2])
+    gx = m[0] * px + m[1] * py + m[2] * pz + m[3]
+    gy = m[4] * px + m[5] * py + m[6] * pz + m[7]
+    gz = m[8] * px + m[9] * py + m[10] * pz + m[11]
+    return (gx, -gz, gy)
+
+
+def _read_accessor(doc: dict, bin_data: bytes, idx: int):
+    accs = doc.get("accessors") or []
+    bvs = doc.get("bufferViews") or []
+    if idx is None or idx < 0 or idx >= len(accs):
+        raise GltfAuditError(f"accessor index out of range: {idx}")
+    acc = accs[idx]
+    if "sparse" in acc:
+        raise GltfAuditError("sparse accessors are not supported by the pure-Python audit")
+    if "bufferView" not in acc:
+        raise GltfAuditError("accessor without bufferView")
+    bv = bvs[acc["bufferView"]]
+    fmt, size = _COMPONENT[acc["componentType"]]
+    ncomp = _NCOMP[acc["type"]]
+    count = int(acc["count"])
+    stride = int(bv.get("byteStride") or (size * ncomp))
+    base = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+    if count:
+        need = base + (count - 1) * stride + size * ncomp
+        if need > len(bin_data):
+            raise GltfAuditError(f"accessor {idx} overruns BIN chunk ({need} > {len(bin_data)})")
+    unpack = struct.Struct("<" + fmt * ncomp).unpack_from
+    if ncomp == 1:
+        return [unpack(bin_data, base + i * stride)[0] for i in range(count)]
+    return [unpack(bin_data, base + i * stride) for i in range(count)]
+
+
+def _scene_world_matrices(doc: dict) -> dict[int, list[float]]:
+    nodes = doc.get("nodes") or []
+    scenes = doc.get("scenes") or []
+    scene_idx = doc.get("scene", 0)
+    scene = scenes[scene_idx] if scenes and 0 <= scene_idx < len(scenes) else {}
+    worlds: dict[int, list[float]] = {}
+
+    def visit(ni: int, parent_m: list[float]) -> None:
+        if ni in worlds or ni < 0 or ni >= len(nodes):
+            return
+        m = _mat4_mul(parent_m, _node_local_matrix(nodes[ni]))
+        worlds[ni] = m
+        for ch in nodes[ni].get("children") or []:
+            visit(ch, m)
+
+    ident = _mat4_identity()
+    for root in scene.get("nodes") or []:
+        visit(root, ident)
+    return worlds
+
+
+def _ground_z_layout(layout: dict | None, x: float, y: float) -> float:
+    if layout is None:
+        return 0.0
+    z = 0.0
+    for r in layout.get("roads", []):
+        x0, y0, x1, y1 = r["rect"]
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            m = r.get("material")
+            zt = 0.040 if m == "asphalt" else (0.052 if m == "plaza" else 0.050)
+            if zt > z:
+                z = zt
+    if -12.0 <= x <= 24.0 and -76.0 <= y <= -50.0:
+        z = max(z, 0.048)
+    return z
+
+
+def _prim_triangle_area_normal(a, b, c):
+    ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+    return 0.5 * ln, (nx, ny, nz), ln
+
+
+def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data: bytes, layout: dict | None) -> tuple[dict, list[str]]:
+    """Stage 2 Module 2 audit: node counts, decoded geometry assertions, water bounds & budgets.
+
+    Decodes POSITION / TEXCOORD_0 / index / EXT_mesh_gpu_instancing accessors straight from the GLB
+    BIN chunk, applies parent-chain + instance world matrices and verifies everything in Blender
+    metre coordinates (glTF (x, y, z) -> Blender (x, -z, y)).
+    """
+    errs: list[str] = []
+    nodes = doc.get("nodes") or []
+    meshes = doc.get("meshes") or []
+    mats = doc.get("materials") or []
+
+    for mi, mesh in enumerate(meshes):
+        for prim in mesh.get("primitives") or []:
+            if "KHR_draco_mesh_compression" in (prim.get("extensions") or {}):
+                errs.append("module2 geometry audit requires uncompressed GLB (Draco primitive present)")
+
+    worlds = _scene_world_matrices(doc)
+    mesh_pos_cache: dict[int, list[tuple[float, float, float]]] = {}
+
+    def mesh_nm(mi: int) -> str:
+        return str(meshes[mi].get("name") or "")
+
+    def mesh_positions(mi: int) -> list[tuple[float, float, float]]:
+        pts = mesh_pos_cache.get(mi)
+        if pts is not None:
+            return pts
+        out: list[tuple[float, float, float]] = []
+        for prim in meshes[mi].get("primitives") or []:
+            pos_idx = (prim.get("attributes") or {}).get("POSITION")
+            if pos_idx is None:
+                continue
+            for p in _read_accessor(doc, bin_data, pos_idx):
+                out.append((float(p[0]), float(p[1]), float(p[2])))
+        mesh_pos_cache[mi] = out
+        return out
+
+    def mat_name_of(idx):
+        if idx is None or idx < 0 or idx >= len(mats):
+            return None
+        return str(mats[idx].get("name") or "")
+
+    def mesh_materials(mi: int) -> set[str]:
+        out = set()
+        for prim in meshes[mi].get("primitives") or []:
+            nm = mat_name_of(prim.get("material"))
+            if nm:
+                out.add(nm)
+        return out
+
+    infos_by_name: dict[str, list[dict]] = {}
+    all_infos: list[dict] = []
+    for ni, world in worlds.items():
+        node = nodes[ni]
+        name = str(node.get("name") or "")
+        mi = node.get("mesh")
+        info = {
+            "idx": ni, "name": name, "mesh": mi, "ext": False, "count": 0,
+            "tris": 0, "materials": set(), "worlds": [], "translations": [], "rotations": [],
+            "mesh_name": mesh_nm(mi) if mi is not None else "",
+        }
+        if mi is not None and 0 <= mi < len(meshes):
+            info["tris"] = mesh_triangle_count(doc, meshes[mi])
+            info["materials"] = mesh_materials(mi)
+            gpu = (node.get("extensions") or {}).get("EXT_mesh_gpu_instancing")
+            if isinstance(gpu, dict):
+                info["ext"] = True
+                attrs = gpu.get("attributes") or {}
+                tr = _read_accessor(doc, bin_data, attrs["TRANSLATION"])
+                rot = _read_accessor(doc, bin_data, attrs["ROTATION"]) if "ROTATION" in attrs else None
+                scl = _read_accessor(doc, bin_data, attrs["SCALE"]) if "SCALE" in attrs else None
+                info["rotations"] = rot or []
+                for k in range(len(tr)):
+                    r = rot[k] if rot is not None else (0.0, 0.0, 0.0, 1.0)
+                    s = scl[k] if scl is not None else (1.0, 1.0, 1.0)
+                    m = _mat4_mul(world, _mat4_from_trs(tr[k], r, s))
+                    info["worlds"].append(m)
+                    info["translations"].append(_gltf_to_blender(m, (0.0, 0.0, 0.0)))
+                info["count"] = len(tr)
+            else:
+                info["worlds"].append(world)
+                info["translations"].append(_gltf_to_blender(world, (0.0, 0.0, 0.0)))
+                info["count"] = 1
+        else:
+            info["worlds"].append(world)
+            info["translations"].append(_gltf_to_blender(world, (0.0, 0.0, 0.0)))
+        all_infos.append(info)
+        if name:
+            infos_by_name.setdefault(name, []).append(info)
+
+    def unique_node(name: str):
+        lst = infos_by_name.get(name, [])
+        if len(lst) != 1:
+            errs.append(f"module2 expected exactly 1 node {name!r}, found {len(lst)}")
+            return None
+        if lst[0]["mesh"] is None:
+            errs.append(f"module2 node {name!r} has no mesh")
+            return None
+        return lst[0]
+
+    def world_bounds(info: dict, per_instance: bool = False):
+        pts = mesh_positions(info["mesh"])
+        if not pts:
+            errs.append(f"module2 node {info['name']!r} mesh has no POSITION data")
+            return None
+        res = []
+        for m in info["worlds"]:
+            mn = [float("inf")] * 3
+            mx = [float("-inf")] * 3
+            for p in pts:
+                bx, by, bz = _gltf_to_blender(m, p)
+                if bx < mn[0]:
+                    mn[0] = bx
+                if by < mn[1]:
+                    mn[1] = by
+                if bz < mn[2]:
+                    mn[2] = bz
+                if bx > mx[0]:
+                    mx[0] = bx
+                if by > mx[1]:
+                    mx[1] = by
+                if bz > mx[2]:
+                    mx[2] = bz
+            res.append((tuple(mn), tuple(mx)))
+        if per_instance:
+            return res
+        if len(res) == 1:
+            return res[0]
+        return (
+            tuple(min(b[0][k] for b in res) for k in range(3)),
+            tuple(max(b[1][k] for b in res) for k in range(3)),
+        )
+
+    def close(a: float, b: float, tol: float) -> bool:
+        return abs(float(a) - float(b)) <= float(tol)
+
+    # ---- global module2 checks: colliders never GPU-instanced, finite coordinates, no mat_shrub
+    module2_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE2_PREFIXES)]
+    for i in all_infos:
+        if i["ext"] and (i["name"].startswith("COLLIDE_") or i["name"].startswith("GROUND_")):
+            errs.append(f"collision/probe mesh must not be GPU-instanced: {i['name']}")
+    nonfinite = []
+    for i in module2_infos:
+        if i["mesh"] is None:
+            continue
+        for p in mesh_positions(i["mesh"]):
+            if not all(math.isfinite(float(c)) for c in p):
+                nonfinite.append(i["name"])
+                break
+    if nonfinite:
+        errs.append(f"module2 non-finite POSITION coordinates: {sorted(set(nonfinite))[:6]}")
+    for i in module2_infos:
+        if "mat_shrub" in i["materials"]:
+            errs.append(f"legacy solid shrub material still present on module2 mesh {i['name']!r}")
+
+    report: dict = {"node_count": len(module2_infos)}
+    report["module2_nodes_expanded_tris"] = sum(i["tris"] * i["count"] for i in module2_infos)
+
+    # ---- 1) Sign wall + authentic school_sign panel
+    sign_info = unique_node("COLLIDE_GATE_SIGN")
+    if sign_info is not None:
+        need_mats = {"mat_stone_light", "mat_navy_accent", "mat_int_steel", "mat_concrete_dark", "mat_school_sign"}
+        missing = need_mats - sign_info["materials"]
+        if missing:
+            errs.append(f"COLLIDE_GATE_SIGN missing materials: {sorted(missing)}")
+        if sign_info["ext"]:
+            errs.append("COLLIDE_GATE_SIGN must be a plain (non-instanced) node")
+        sb = world_bounds(sign_info)
+        if sb:
+            mn, mx = sb
+            if not (mn[0] < 7.2 and mx[0] > 32.4 and 4.2 < mx[2] < 4.4):
+                errs.append(f"COLLIDE_GATE_SIGN bounds unexpected: min={mn} max={mx}")
+            report["sign_bounds"] = {"min": [round(v, 4) for v in mn], "max": [round(v, 4) for v in mx]}
+        mi = sign_info["mesh"]
+        found_sign = False
+        for prim in meshes[mi].get("primitives") or []:
+            if mat_name_of(prim.get("material")) != "mat_school_sign":
+                continue
+            found_sign = True
+            pos_local = _read_accessor(doc, bin_data, (prim.get("attributes") or {})["POSITION"])
+            wm = sign_info["worlds"][0]
+            idx_vals = _read_accessor(doc, bin_data, prim["indices"]) if "indices" in prim else list(range(len(pos_local)))
+            ref_ids = sorted(set(int(i) for i in idx_vals))
+            pts_b = [_gltf_to_blender(wm, pos_local[i]) for i in ref_ids]
+            xs = [p[0] for p in pts_b]
+            ys = [p[1] for p in pts_b]
+            zs = [p[2] for p in pts_b]
+            if not (close(min(xs), 10.42, 0.012) and close(max(xs), 30.58, 0.012)):
+                errs.append(f"school_sign x span {min(xs):.3f}..{max(xs):.3f} != 10.42..30.58")
+            if not (close(min(zs), 0.25, 0.012) and close(max(zs), 2.75, 0.012)):
+                errs.append(f"school_sign z span {min(zs):.3f}..{max(zs):.3f} != 0.25..2.75")
+            if not (max(ys) < -88.59 and min(ys) > -88.66 and max(ys) - min(ys) < 0.004):
+                errs.append(f"school_sign plane y {min(ys):.4f}..{max(ys):.4f} not recessed proud of core (-88.602)")
+            area = 0.0
+            facing_ok = len(idx_vals) >= 3
+            for k in range(0, len(idx_vals) - 2, 3):
+                a = _gltf_to_blender(wm, pos_local[idx_vals[k]])
+                b = _gltf_to_blender(wm, pos_local[idx_vals[k + 1]])
+                c = _gltf_to_blender(wm, pos_local[idx_vals[k + 2]])
+                tri_area, nrm, ln = _prim_triangle_area_normal(a, b, c)
+                if ln <= 1e-9 or (-nrm[1] / ln) < 0.99:   # must face -Y (south)
+                    facing_ok = False
+                area += tri_area
+            if not facing_ok:
+                errs.append("school_sign panel is not facing -Y")
+            if not close(area, 20.16 * 2.50, 0.25):
+                errs.append(f"school_sign panel area {area:.3f} m2 != 50.4 m2")
+            uv_idx = (prim.get("attributes") or {}).get("TEXCOORD_0")
+            if uv_idx is None:
+                errs.append("school_sign primitive missing TEXCOORD_0")
+            else:
+                uv = _read_accessor(doc, bin_data, uv_idx)
+                us = [float(uv[i][0]) for i in ref_ids]
+                vs = [float(uv[i][1]) for i in ref_ids]
+                if not (close(min(us), 0.0, 0.02) and close(max(us), 1.0, 0.02)
+                        and close(min(vs), 0.0, 0.02) and close(max(vs), 1.0, 0.02)):
+                    errs.append(f"school_sign UV not full 0..1 (u {min(us):.2f}..{max(us):.2f}, v {min(vs):.2f}..{max(vs):.2f})")
+            report["school_sign_panel"] = {
+                "x": [round(min(xs), 3), round(max(xs), 3)],
+                "z": [round(min(zs), 3), round(max(zs), 3)],
+                "y": round(sum(ys) / len(ys), 4),
+                "area_m2": round(area, 3),
+            }
+        if not found_sign:
+            errs.append("COLLIDE_GATE_SIGN missing mat_school_sign primitive")
+
+    # ---- 2) Four stepped white fins (Fin 4 sheared +0.20 rad trapezoid, flat base on Z = 0)
+    fin_specs = {
+        1: (33.10, 3.90, 0.65, False), 2: (34.05, 3.60, 0.65, False),
+        3: (35.00, 3.25, 0.65, False), 4: (35.95, 3.05, 0.52, True),
+    }
+    fin_names = [n for n in infos_by_name if re.match(r"^COLLIDE_GATE_SIGN_FIN_\d+$", n)]
+    if len(fin_names) != 4:
+        errs.append(f"module2 expected 4 fins, found {sorted(fin_names)}")
+    fins_report = {}
+    for fi, (xc, h, w, sheared) in fin_specs.items():
+        info = unique_node(f"COLLIDE_GATE_SIGN_FIN_{fi}")
+        if info is None:
+            continue
+        if info["ext"]:
+            errs.append(f"fin {fi} must be a plain collide node")
+        if not {"mat_stone_light", "mat_concrete_dark"} <= info["materials"]:
+            errs.append(f"fin {fi} missing stone/concrete materials")
+        wb = world_bounds(info)
+        if not wb:
+            continue
+        mn, mx = wb
+        if not close(mn[2], 0.0, 0.002):
+            errs.append(f"fin {fi} base not flat on Z=0 (min z {mn[2]:.4f})")
+        if not close(mx[2], h, 0.02):
+            errs.append(f"fin {fi} height {mx[2]:.3f} != {h}")
+        if not sheared and not (mn[0] <= xc - w * 0.5 and mx[0] >= xc + w * 0.5):
+            errs.append(f"fin {fi} x span does not cover centre {xc}")
+        pts = mesh_positions(info["mesh"])
+        wm = info["worlds"][0]
+        top_x = []
+        bot_x = []
+        for p in pts:
+            bx, _by, bz = _gltf_to_blender(wm, p)
+            if bz > h - 0.03:
+                top_x.append(bx)
+            if bz < 0.03:
+                bot_x.append(bx)
+        if top_x and bot_x:
+            shift = (sum(top_x) / len(top_x)) - (sum(bot_x) / len(bot_x))
+            exp_shift = h * math.tan(0.20) if sheared else 0.0
+            if sheared and not close(shift, exp_shift, 0.06):
+                errs.append(f"fin 4 shear shift {shift:.3f} != {exp_shift:.3f} m")
+            if not sheared and abs(shift) > 0.03:
+                errs.append(f"fin {fi} unexpected tilt shift {shift:.3f}")
+            fins_report[f"fin_{fi}"] = {
+                "height": round(mx[2], 3), "base_z": round(mn[2], 4),
+                "top_shift_m": round(shift, 4), "sheared": sheared,
+            }
+    report["fins"] = fins_report
+
+    # ---- 3) Drive motor head + tight proxy (1 head)
+    motor = unique_node("COLLIDE_GATE_MOTOR_HEAD")
+    if motor is not None:
+        if motor["ext"]:
+            errs.append("COLLIDE_GATE_MOTOR_HEAD must be a plain collide node")
+        need_mats = {"mat_gate_led_red", "mat_rim_orange", "mat_int_steel", "mat_metal_dark"}
+        missing = need_mats - motor["materials"]
+        if missing:
+            errs.append(f"motor head missing materials: {sorted(missing)}")
+        wb = world_bounds(motor)
+        if wb:
+            mn, mx = wb
+            if not (close(mn[0], -9.40, 0.005) and close(mx[0], -8.70, 0.005)):
+                errs.append(f"motor head x span {mn[0]:.4f}..{mx[0]:.4f} != -9.40..-8.70 (westmost must be -9.40)")
+            if not (close(mn[1], -90.31, 0.005) and close(mx[1], -89.69, 0.005)):
+                errs.append(f"motor head y span {mn[1]:.4f}..{mx[1]:.4f} != -90.31..-89.69")
+            if not close(mn[2], 0.0, 0.003):
+                errs.append(f"motor head wheels not seated on Z=0 (min z {mn[2]:.4f})")
+            if not (1.78 <= mx[2] <= 1.93):
+                errs.append(f"motor head max z {mx[2]:.3f} unexpected")
+            report["motor_head"] = {
+                "x": [round(mn[0], 4), round(mx[0], 4)],
+                "y": [round(mn[1], 4), round(mx[1], 4)],
+                "z": [round(mn[2], 4), round(mx[2], 4)],
+            }
+    mproxy = unique_node("COLLIDE_PROXY_GATE_MOTOR")
+    if mproxy is not None:
+        if mproxy["ext"]:
+            errs.append("COLLIDE_PROXY_GATE_MOTOR must not be GPU-instanced")
+        wb = world_bounds(mproxy)
+        if wb:
+            mn, mx = wb
+            if not (mn[0] >= -9.405 and mx[0] <= -8.695 and mn[1] >= -90.315 and mx[1] <= -89.685):
+                errs.append(f"motor proxy not tight: {mn}..{mx}")
+            if mn[0] < -9.5:
+                errs.append("motor proxy intrudes into west pedestrian lane")
+
+    # ---- 4) Three turnstiles (shared master, EXT count 3) + tight proxies
+    turn = unique_node("INST_ARCH_GATE_TURNSTILE")
+    if turn is not None:
+        if not turn["ext"] or turn["count"] != 3:
+            errs.append(f"INST_ARCH_GATE_TURNSTILE expected EXT count 3, got ext={turn['ext']} count={turn['count']}")
+        exp_turn = [(x, -86.6, 0.052) for x in (-11.85, -10.95, -9.05)]
+        got_turn = sorted(turn["translations"])
+        if len(got_turn) != 3 or any(
+            max(abs(got_turn[k][j] - exp_turn[k][j]) for j in range(3)) > 0.01 for k in range(min(3, len(got_turn)))
+        ):
+            errs.append(f"turnstile translations mismatch: {got_turn}")
+        if not {"mat_int_steel", "mat_metal_dark", "mat_glass_rail"} <= turn["materials"]:
+            errs.append(f"turnstile master materials incomplete: {sorted(turn['materials'])}")
+        local_pts = mesh_positions(turn["mesh"])
+        max_hw = max(abs(p[0]) for p in local_pts) if local_pts else 0.0
+        if max_hw > 0.14 + 1e-4:
+            errs.append(f"turnstile master half-width {max_hw:.4f} m exceeds 0.14 m")
+        inst_b = world_bounds(turn, per_instance=True)
+        if inst_b and len(inst_b) == 3:
+            inst_b.sort(key=lambda b: 0.5 * (b[0][0] + b[1][0]))
+            gap = inst_b[2][0][0] - inst_b[1][1][0]
+            if gap < 1.62 - 1e-3:
+                errs.append(f"turnstile clear gap {gap:.3f} m < 1.62 m")
+            if not (inst_b[1][1][0] < -10.3 < inst_b[2][0][0]):
+                errs.append("turnstile gap does not cover lane centre x=-10.3")
+            if not (inst_b[0][1][0] <= -11.70):
+                errs.append(f"west turnstile reaches x={inst_b[0][1][0]:.3f}, insufficient west clearance")
+            report["turnstiles"] = {
+                "instances": turn["count"], "master_half_width_m": round(max_hw, 4),
+                "gap_mid_east_m": round(gap, 4),
+            }
+    for k in range(1, 4):
+        p = unique_node(f"COLLIDE_PROXY_GATE_TURNSTILE_{k:02d}")
+        if p is None:
+            continue
+        if p["ext"]:
+            errs.append(f"turnstile proxy {k} must not be GPU-instanced")
+        wb = world_bounds(p)
+        if wb:
+            mn, mx = wb
+            cx_exp = (-11.85, -10.95, -9.05)[k - 1]
+            if not (mn[0] >= cx_exp - 0.125 and mx[0] <= cx_exp + 0.125
+                    and mn[1] >= -86.6 - 0.71 and mx[1] <= -86.6 + 0.71):
+                errs.append(f"turnstile proxy {k} not tight: {mn}..{mx}")
+
+    # ---- 5) Retractable gate: 14 posts + 13 X bays (26 bars + 13 pins) + per-bay tight proxies
+    posts = unique_node("INST_ARCH_GATE_POST")
+    post_xs = [-8.65 + k * 15.25 / 13.0 for k in range(14)]
+    if posts is not None:
+        if not posts["ext"] or posts["count"] != 14:
+            errs.append(f"INST_ARCH_GATE_POST expected EXT count 14, got ext={posts['ext']} count={posts['count']}")
+        got = sorted(posts["translations"])
+        exp = [(px, -90.0, 0.0) for px in post_xs]
+        if len(got) != 14 or any(
+            max(abs(got[k][j] - exp[k][j]) for j in range(3)) > 0.01 for k in range(min(14, len(got)))
+        ):
+            errs.append("gate post translations mismatch x = -8.65 + k*15.25/13, y=-90, z=0")
+        if not {"mat_rim_orange", "mat_bike_rubber", "mat_metal_white"} <= posts["materials"]:
+            errs.append(f"gate post master missing orange caps / rubber wheels: {sorted(posts['materials'])}")
+        lp = mesh_positions(posts["mesh"])
+        if lp:
+            zmin = min(p[1] for p in lp)   # glTF y == Blender z (no rotation)
+            zmax = max(p[1] for p in lp)
+            if not close(zmin, 0.018, 0.003):
+                errs.append(f"gate post wheel bottom {zmin:.4f} != track top 0.018")
+            if not close(zmax, 1.775, 0.015):
+                errs.append(f"gate post top {zmax:.3f} != 1.775")
+        report["gate_posts"] = {"instances": posts["count"]}
+    bays = unique_node("INST_ARCH_GATE_XBAY")
+    bay_xs = [-8.65 + (k + 0.5) * 15.25 / 13.0 for k in range(13)]
+    if bays is not None:
+        if not bays["ext"] or bays["count"] != 13:
+            errs.append(f"INST_ARCH_GATE_XBAY expected EXT count 13, got ext={bays['ext']} count={bays['count']}")
+        got = sorted(bays["translations"])
+        exp = [(bx, -90.0, 0.92) for bx in bay_xs]
+        if len(got) != 13 or any(
+            max(abs(got[k][j] - exp[k][j]) for j in range(3)) > 0.01 for k in range(min(13, len(got)))
+        ):
+            errs.append("gate X bay (13 pivot pins) translations mismatch")
+        if "mat_metal_dark" not in bays["materials"]:
+            errs.append("gate X bay master missing pivot pin material (mat_metal_dark)")
+        lp = mesh_positions(bays["mesh"])
+        if lp:
+            yext = max(p[2] for p in lp) - min(p[2] for p in lp)   # glTF z span == Blender y span
+            if not close(yext, 0.14, 0.008):
+                errs.append(f"gate X bay through-pin depth {yext:.3f} != 0.140")
+        report["gate_x_bays"] = {"instances": bays["count"]}
+    bars = unique_node("INST_ARCH_GATE_XBAR")
+    if bars is not None:
+        if not bars["ext"] or bars["count"] != 26:
+            errs.append(f"INST_ARCH_GATE_XBAR expected EXT count 26, got ext={bars['ext']} count={bars['count']}")
+        got = sorted(bars["translations"])
+        exp = sorted(
+            [(bx, -90.0 - 0.025, 0.92) for bx in bay_xs] + [(bx, -90.0 + 0.025, 0.92) for bx in bay_xs]
+        )
+        if len(got) != 26 or any(
+            max(abs(got[k][j] - exp[k][j]) for j in range(3)) > 0.01 for k in range(min(26, len(got)))
+        ):
+            errs.append("gate X bar translations mismatch (expected 26 bars at 13 bay centres x 2 depths)")
+        if "mat_metal_white" not in bars["materials"]:
+            errs.append("gate X bar master missing mat_metal_white")
+        if not bars["rotations"]:
+            errs.append("gate X bar EXT missing ROTATION channel (diagonal tilt)")
+        report["gate_x_bars"] = {"instances": bars["count"]}
+    for k in range(1, 14):
+        p = unique_node(f"COLLIDE_PROXY_GATE_SCISSOR_{k:02d}")
+        if p is None:
+            continue
+        if p["ext"]:
+            errs.append(f"scissor proxy {k} must not be GPU-instanced")
+        wb = world_bounds(p)
+        if wb:
+            mn, mx = wb
+            xa, xb = post_xs[k - 1], post_xs[k]
+            if not (mn[0] >= xa - 0.07 and mx[0] <= xb + 0.07 and mn[1] >= -90.315 and mx[1] <= -89.685
+                    and mn[2] >= -0.002 and mx[2] <= 1.82):
+                errs.append(f"scissor proxy {k} not tight: {mn}..{mx}")
+            if mn[0] < -8.75:
+                errs.append(f"scissor proxy {k} crosses into pedestrian opening (x < -8.75)")
+
+    # ---- 6) Four bollards + tight proxies
+    boll = unique_node("INST_ARCH_GATE_BOLLARD")
+    boll_pos = [(-11.9, -91.0), (-11.9, -89.1), (7.1, -91.0), (7.1, -89.1)]
+    exp_boll = sorted([(x, y, _ground_z_layout(layout, x, y)) for (x, y) in boll_pos])
+    if boll is not None:
+        if not boll["ext"] or boll["count"] != 4:
+            errs.append(f"INST_ARCH_GATE_BOLLARD expected EXT count 4, got ext={boll['ext']} count={boll['count']}")
+        got = sorted(boll["translations"])
+        if len(got) != 4 or any(
+            max(abs(got[k][j] - exp_boll[k][j]) for j in range(3)) > 0.01 for k in range(min(4, len(got)))
+        ):
+            errs.append(f"bollard translations mismatch: got {got} expected {exp_boll}")
+        if not {"mat_concrete_dark", "mat_int_steel"} <= boll["materials"]:
+            errs.append(f"bollard master materials incomplete: {sorted(boll['materials'])}")
+        lp = mesh_positions(boll["mesh"])
+        if lp:
+            max_r = max(math.hypot(p[0], p[2]) for p in lp)   # glTF x,z == Blender x,y
+            zmax = max(p[1] for p in lp)
+            if max_r > 0.14 + 0.001:
+                errs.append(f"bollard radius {max_r:.4f} m exceeds 0.14 m")
+            if not close(zmax, 0.86, 0.01):
+                errs.append(f"bollard height {zmax:.3f} != 0.86")
+            report["bollards"] = {"instances": boll["count"], "max_radius_m": round(max_r, 4), "height_m": round(zmax, 3)}
+    for k in range(1, 5):
+        p = unique_node(f"COLLIDE_PROXY_GATE_BOLLARD_{k:02d}")
+        if p is None:
+            continue
+        if p["ext"]:
+            errs.append(f"bollard proxy {k} must not be GPU-instanced")
+        wb = world_bounds(p)
+        if wb:
+            mn, mx = wb
+            bx, by, bz = exp_boll[k - 1]
+            if not (mn[0] >= bx - 0.145 and mx[0] <= bx + 0.145 and mn[1] >= by - 0.145 and mx[1] <= by + 0.145
+                    and mn[2] >= bz - 0.002 and mx[2] <= bz + 0.865):
+                errs.append(f"bollard proxy {k} not tight: {mn}..{mx}")
+
+    # ---- 7) 16 machined nozzles + mist + 3 uplights
+    noz = unique_node("INST_ARCH_POND_NOZZLE")
+    exp_noz = sorted(
+        [(1.5 + ix, -64.0 + iy, 0.058) for ix in (-3.6, -1.2, 1.2, 3.6) for iy in (-6.4, -2.15, 2.15, 6.4)]
+    )
+    if noz is not None:
+        if not noz["ext"] or noz["count"] != 16:
+            errs.append(f"INST_ARCH_POND_NOZZLE expected EXT count 16, got ext={noz['ext']} count={noz['count']}")
+        got = sorted(noz["translations"])
+        if len(got) != 16 or any(
+            max(abs(got[k][j] - exp_noz[k][j]) for j in range(3)) > 0.003 for k in range(min(16, len(got)))
+        ):
+            errs.append("nozzle translations do not match the 4x4 grid at z = 0.058")
+        if not {"mat_lamp_led_warm", "mat_int_steel", "mat_metal_dark"} <= noz["materials"]:
+            errs.append(f"nozzle master materials incomplete: {sorted(noz['materials'])}")
+        lp = mesh_positions(noz["mesh"])
+        if lp:
+            zmax = max(p[1] for p in lp)
+            max_r = max(math.hypot(p[0], p[2]) for p in lp)
+            if zmax > 0.056 + 0.002:
+                errs.append(f"nozzle tip height {zmax:.4f} m exceeds 0.056")
+            if max_r > 0.09 + 0.001:
+                errs.append(f"nozzle radius {max_r:.4f} m exceeds 0.09")
+            report["nozzles"] = {"instances": noz["count"], "tip_local_z_m": round(zmax, 4), "max_radius_m": round(max_r, 4)}
+    mist = unique_node("DECOR_POND_MIST")
+    if mist is not None:
+        if not mist["ext"] or mist["count"] != 16:
+            errs.append(f"DECOR_POND_MIST expected EXT count 16, got ext={mist['ext']} count={mist['count']}")
+        if "mat_gate_mist" not in mist["materials"]:
+            errs.append("DECOR_POND_MIST missing translucent mat_gate_mist")
+    upl = unique_node("DECOR_POND_UPLIGHT")
+    if upl is not None and (not upl["ext"] or upl["count"] != 3):
+        errs.append(f"DECOR_POND_UPLIGHT expected EXT count 3, got ext={upl['ext']} count={upl['count']}")
+
+    # ---- 8) 1 DECOR_MOTTO_TEXT (glyph embedding + ink material) & COLLIDE_POND_MOTTO
+    motto_col = unique_node("COLLIDE_POND_MOTTO")
+    if motto_col is not None:
+        if motto_col["ext"]:
+            errs.append("COLLIDE_POND_MOTTO must be a plain collide node")
+        if "mat_rock_grey" not in motto_col["materials"]:
+            errs.append("COLLIDE_POND_MOTTO missing mat_rock_grey")
+        if motto_col["tris"] < 600:
+            errs.append(f"COLLIDE_POND_MOTTO tris too low ({motto_col['tris']})")
+    txt = unique_node("DECOR_MOTTO_TEXT")
+    if txt is not None:
+        if "mat_motto_ink" not in txt["materials"]:
+            errs.append("DECOR_MOTTO_TEXT missing mat_motto_ink")
+        tx, ty, tz = txt["translations"][0]
+        if not (close(tx, 1.5, 0.02) and close(ty, -52.89, 0.02) and close(tz, 1.32, 0.02)):
+            errs.append(f"DECOR_MOTTO_TEXT translation {(round(tx, 3), round(ty, 3), round(tz, 3))} != (1.5, -52.89, 1.32)")
+        pts = mesh_positions(txt["mesh"])
+        wm = txt["worlds"][0]
+        worst = -1e9
+        bw = []
+        for p in pts:
+            bx, by, bz = _gltf_to_blender(wm, p)
+            bw.append((bx, by, bz))
+            if by > -52.827:   # glyph back-face vertices (extrusion 0.056 + bevel 0.008 from y=-52.89)
+                rock_y = -52.875 + 0.028 * math.sin(bx * 2.4 + bz * 3.1) + 0.015 * math.cos(bx * 5.3 - bz * 4.2)
+                worst = max(worst, rock_y - by)
+        if txt["tris"] < 5000:
+            errs.append(f"DECOR_MOTTO_TEXT triangle count too low ({txt['tris']}); missing glyphs?")
+        if bw:
+            xs = [p[0] for p in bw]
+            ys = [p[1] for p in bw]
+            zs = [p[2] for p in bw]
+            if not (close(min(xs), -1.286, 0.06) and close(max(xs), 4.305, 0.06)):
+                errs.append(f"DECOR_MOTTO_TEXT x span {min(xs):.3f}..{max(xs):.3f} incomplete")
+            if not (close(min(zs), 1.031, 0.06) and close(max(zs), 1.678, 0.06)):
+                errs.append(f"DECOR_MOTTO_TEXT z span {min(zs):.3f}..{max(zs):.3f} incomplete")
+            if worst > -0.002:
+                errs.append(f"DECOR_MOTTO_TEXT floating glyph: rock-face minus glyph-back {worst:.4f} m")
+            report["motto_text"] = {
+                "tris": txt["tris"],
+                "x": [round(min(xs), 3), round(max(xs), 3)],
+                "z": [round(min(zs), 3), round(max(zs), 3)],
+                "embed_worst_gap_m": round(worst, 5),
+            }
+
+    # ---- 9) WATER_REFLECTING_POND — exact 4 corners at z = 0.09 + Morning Pond at z = 0.12 (per-triangle)
+    water = unique_node("WATER_REFLECTING_POND")
+    if water is not None:
+        mi = water["mesh"]
+        wm = water["worlds"][0]
+        main_corners = [(-4.5, -73.5), (7.5, -73.5), (7.5, -54.5), (-4.5, -54.5)]
+        refl_tris = 0
+        refl_area = 0.0
+        refl_verts: list[tuple[float, float, float]] = []
+        refl_facing_ok = True
+        morning_tris = 0
+        morning_pts: list[tuple[float, float, float]] = []
+        other_tris = 0
+        for prim in meshes[mi].get("primitives") or []:
+            if prim.get("mode", 4) != 4:
+                errs.append("WATER_REFLECTING_POND contains non-triangle primitive")
+                continue
+            pos = _read_accessor(doc, bin_data, (prim.get("attributes") or {})["POSITION"])
+            pts_b = [_gltf_to_blender(wm, p) for p in pos]
+            idx_vals = _read_accessor(doc, bin_data, prim["indices"]) if "indices" in prim else list(range(len(pts_b)))
+            for k in range(0, len(idx_vals) - 2, 3):
+                tri = [pts_b[idx_vals[k]], pts_b[idx_vals[k + 1]], pts_b[idx_vals[k + 2]]]
+                zs = [p[2] for p in tri]
+                if max(zs) - min(zs) <= 0.004 and all(abs(z - 0.09) <= 0.004 for z in zs):
+                    refl_tris += 1
+                    refl_verts.extend(tri)
+                    tri_area, nrm, _ln = _prim_triangle_area_normal(tri[0], tri[1], tri[2])
+                    if nrm[2] <= 0.0:
+                        refl_facing_ok = False
+                    refl_area += tri_area
+                elif max(zs) - min(zs) <= 0.004 and all(abs(z - 0.12) <= 0.004 for z in zs):
+                    morning_tris += 1
+                    morning_pts.extend(tri)
+                else:
+                    other_tris += 1
+        if refl_tris != 2:
+            errs.append(f"WATER_REFLECTING_POND expected 2 upward triangles at z=0.09, found {refl_tris}")
+        if other_tris:
+            errs.append(f"WATER_REFLECTING_POND has {other_tris} unexpected-height triangles")
+        if not refl_facing_ok:
+            errs.append("WATER_REFLECTING_POND reflecting triangles not facing +Z")
+        if not close(refl_area, 12.0 * 19.0, 0.05):
+            errs.append(f"WATER_REFLECTING_POND area {refl_area:.3f} != 228.0 m2")
+        if refl_verts:
+            for (cx_e, cy_e) in main_corners:
+                dmin = min(math.hypot(p[0] - cx_e, p[1] - cy_e) for p in refl_verts)
+                if dmin > 0.004:
+                    errs.append(f"WATER_REFLECTING_POND corner ({cx_e}, {cy_e}) off by {dmin:.4f} m")
+            for p in refl_verts:
+                dmin = min(math.hypot(p[0] - cx_e, p[1] - cy_e) for (cx_e, cy_e) in main_corners)
+                if dmin > 0.004:
+                    errs.append(f"WATER_REFLECTING_POND stray vertex ({p[0]:.3f}, {p[1]:.3f})")
+                    break
+        if morning_tris < 8 or not morning_pts:
+            errs.append(f"WATER_REFLECTING_POND Morning Pond component missing/small (tris={morning_tris})")
+        else:
+            mxs = [p[0] for p in morning_pts]
+            mys = [p[1] for p in morning_pts]
+            mzs = [p[2] for p in morning_pts]
+            if not all(abs(z - 0.12) <= 0.004 for z in mzs):
+                errs.append("Morning Pond water height deviates from z = 0.12")
+            mcx = 0.5 * (min(mxs) + max(mxs))
+            mcy = 0.5 * (min(mys) + max(mys))
+            if not (4.0 <= mcx <= 6.0 and 44.5 <= mcy <= 46.5):
+                errs.append(f"Morning Pond component centre off: ({mcx:.2f}, {mcy:.2f})")
+            report["water"] = {
+                "reflecting_tris": refl_tris, "reflecting_z": 0.09, "reflecting_area_m2": round(refl_area, 3),
+                "morning_tris": morning_tris, "morning_z": 0.12,
+            }
+
+    # ---- 10) Unique pond rim + curved north bank sweep continuity
+    rim = unique_node("COLLIDE_POND_RIM")
+    if rim is not None:
+        if rim["ext"]:
+            errs.append("COLLIDE_POND_RIM must be a plain collide node")
+        need_mats = {"mat_gate_basalt_wet", "mat_stone_light", "mat_couplet_black"}
+        missing = need_mats - rim["materials"]
+        if missing:
+            errs.append(f"COLLIDE_POND_RIM missing materials: {sorted(missing)}")
+        wb = world_bounds(rim)
+        if wb:
+            mn, mx = wb
+            if not (close(mn[0], -4.88, 0.02) and close(mx[0], 7.88, 0.02)):
+                errs.append(f"pond rim x extent {mn[0]:.3f}..{mx[0]:.3f} != -4.88..7.88")
+            if not close(mn[1], -73.88, 0.02):
+                errs.append(f"pond rim south edge {mn[1]:.3f} != -73.88")
+            if not (-52.78 < mx[1] < -52.52):
+                errs.append(f"pond rim curved bank north edge {mx[1]:.3f} != -52.645")
+            if not (close(mn[2], 0.0, 0.006) and close(mx[2], 0.36, 0.01)):
+                errs.append(f"pond rim z extent {mn[2]:.3f}..{mx[2]:.3f} != 0.0..0.36")
+        pts = mesh_positions(rim["mesh"])
+        wm = rim["worlds"][0]
+        curve_x = set()
+        for p in pts:
+            bx, by, bz = _gltf_to_blender(wm, p)
+            if abs(bz - 0.36) < 0.001 and -53.5 < by < -52.4:
+                curve_x.add(round(bx, 3))
+        if len(curve_x) < 48:
+            errs.append(f"curved north bank cap sweep has only {len(curve_x)} x stations (expected 49-point sweep)")
+        elif not (min(curve_x) <= -4.25 and max(curve_x) >= 7.25):
+            errs.append(f"curved north bank cap x span {min(curve_x)}..{max(curve_x)} != -4.26..7.26")
+        report["pond_rim"] = {"tris": rim["tris"], "curve_x_stations": len(curve_x)}
+
+    # ---- 11) Front planter + trimmed CC0 MASK shrubs
+    pl = unique_node("COLLIDE_GATE_PLANTER")
+    if pl is not None:
+        wb = world_bounds(pl)
+        if wb:
+            mn, mx = wb
+            if not (close(mn[0], 9.30, 0.02) and close(mx[0], 31.70, 0.02)
+                    and close(mn[1], -89.75, 0.02) and close(mx[1], -88.65, 0.02)
+                    and close(mx[2], 0.22, 0.01)):
+                errs.append(f"planter bounds unexpected: {mn}..{mx}")
+        if not {"mat_concrete_dark", "mat_pebble_dark"} <= pl["materials"]:
+            errs.append(f"planter missing granite/soil materials: {sorted(pl['materials'])}")
+    shrub_infos = [i for i in all_infos if i["name"].startswith("INST_ARCH_GATE_PLANTER_SHRUB_")]
+    if len(shrub_infos) < 15:
+        errs.append(f"planter CC0 shrub instances too few: {len(shrub_infos)}")
+    shrub_max_top = 0.0
+    for si in shrub_infos:
+        if si["mesh"] is None:
+            continue
+        mname = mesh_nm(si["mesh"])
+        if not mname.startswith("MASTER_cc0_shrub_"):
+            errs.append(f"planter shrub {si['name']} does not reference a CC0 shrub master ({mname!r})")
+            continue
+        alphas = [
+            str(mats[prim["material"]].get("alphaMode", "OPAQUE")).upper()
+            for prim in meshes[si["mesh"]].get("primitives") or [] if "material" in prim
+        ]
+        if not alphas or any(a != "MASK" for a in alphas):
+            errs.append(f"planter shrub {si['name']} materials are not all MASK: {alphas}")
+        wb = world_bounds(si)
+        if wb:
+            mn, mx = wb
+            shrub_max_top = max(shrub_max_top, mx[2])
+            if mx[2] > 0.62 + 0.002:
+                errs.append(f"planter shrub {si['name']} crown top {mx[2]:.3f} m exceeds 0.62 m world cap")
+            if mn[0] < 9.25 or mx[0] > 31.75 or mn[1] < -89.82 or mx[1] > -88.60:
+                errs.append(f"planter shrub {si['name']} outside planter footprint: {mn}..{mx}")
+    report["planter_shrubs"] = {"count": len(shrub_infos), "max_world_top_m": round(shrub_max_top, 4)}
+
+    # ---- 12) CC0 roof AC + CCTV camera on the guard booth
+    ac = unique_node("DECOR_GATE_BOOTH_AC")
+    if ac is not None:
+        if not ac["mesh_name"].startswith("MASTER_cc0_exterior_aircon_unit"):
+            errs.append(f"booth AC not using CC0 exterior_aircon_unit master: {ac['mesh_name']!r}")
+        x, y, z = ac["translations"][0]
+        if not (close(x, -17.76, 0.05) and close(y, -85.65, 0.05) and close(z, 3.78, 0.05)):
+            errs.append(f"booth AC position {(round(x, 3), round(y, 3), round(z, 3))} unexpected")
+    cam = unique_node("DECOR_GATE_BOOTH_CAMERA")
+    if cam is not None:
+        if not cam["mesh_name"].startswith("MASTER_cc0_security_camera_01"):
+            errs.append(f"booth CCTV not using CC0 security_camera_01 master: {cam['mesh_name']!r}")
+        x, y, z = cam["translations"][0]
+        if not (close(x, -12.58, 0.05) and close(y, -88.46, 0.05) and close(z, 3.22, 0.05)):
+            errs.append(f"booth CCTV position {(round(x, 3), round(y, 3), round(z, 3))} unexpected")
+
+    # ---- 13) Walk-lane clearance assertions (actual exported collider geometry)
+    def _collider_infos():
+        out = []
+        for i in all_infos:
+            if i["mesh"] is None:
+                continue
+            if (i["name"].startswith("COLLIDE_GATE_") or i["name"].startswith("COLLIDE_POND_")
+                    or i["name"].startswith("COLLIDE_PROXY_GATE_") or i["name"].startswith("GROUND_POND_")):
+                out.append(i)
+        return out
+
+    # West gate / turnstile lane centre line x = -10.3 with 0.36 m player radius, y -91.5..-84.0, z 0.06..2.2.
+    lane_min = (-10.3 - 0.36, -91.5, 0.06)
+    lane_max = (-10.3 + 0.36, -84.0, 2.20)
+    # Legacy merged fence/garbage/back-gate mesh has a campus-wide AABB: verify it by vertices only.
+    LANE_AABB_EXEMPT = {"COLLIDE_GATE_AND_FENCE"}
+    lane_intruders = []
+
+    def _verts_in_box(info: dict, bmin, bmax) -> bool:
+        pts = mesh_positions(info["mesh"])
+        for m in info["worlds"]:
+            for p in pts:
+                bx, by, bz = _gltf_to_blender(m, p)
+                if bmin[0] < bx < bmax[0] and bmin[1] < by < bmax[1] and bmin[2] < bz < bmax[2]:
+                    return True
+        return False
+
+    for i in _collider_infos():
+        wb = world_bounds(i)
+        if wb and i["name"] not in LANE_AABB_EXEMPT:
+            mn, mx = wb
+            if all(mn[k] < lane_max[k] and mx[k] > lane_min[k] for k in range(3)):
+                lane_intruders.append(i["name"])
+                continue
+        if _verts_in_box(i, lane_min, lane_max):
+            lane_intruders.append(i["name"])
+    if lane_intruders:
+        errs.append(f"colliders intersect west pedestrian lane centre corridor: {sorted(set(lane_intruders))}")
+    # Guard booth east open bay x [-14.6, -12.9], y [-88.4, -84.0], z 0..2.2: zero geometry vertices inside.
+    bay_min = (-14.59, -88.39, 0.01)
+    bay_max = (-12.91, -84.01, 2.19)
+    bay_intruders = [i["name"] for i in _collider_infos() if _verts_in_box(i, bay_min, bay_max)]
+    if bay_intruders:
+        errs.append(f"guard booth east bay obstructed by: {sorted(set(bay_intruders))}")
+
+    # ---- 14) Budgets
+    delta = expanded_tris - MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS
+    if expanded_tris > MODULE2_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed cap {MODULE2_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if delta > MODULE2_MAX_DELTA_EXPANDED_TRIS:
+        errs.append(f"module2 exterior delta {delta:+,} exceeds budget +{MODULE2_MAX_DELTA_EXPANDED_TRIS:,}")
+    if nbytes > MODULE2_MAX_EXTERIOR_BYTES:
+        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 2 16 MiB budget")
+
+    report["budget"] = {
+        "baseline_exterior_expanded_tris": MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS,
+        "exterior_expanded_tris": expanded_tris,
+        "delta_expanded_tris": delta,
+        "delta_cap_expanded_tris": MODULE2_MAX_DELTA_EXPANDED_TRIS,
+        "exterior_limit_expanded_tris": MODULE2_MAX_EXTERIOR_EXPANDED_TRIS,
+        "exterior_bytes": nbytes,
+        "exterior_mib": round(nbytes / (1024 * 1024), 3),
+        "exterior_limit_bytes": MODULE2_MAX_EXTERIOR_BYTES,
+        "total_cap_expanded_tris": MODULE2_MAX_TOTAL_EXPANDED_TRIS,
+    }
+    return report, errs
+
+
 def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | None, interior_id: str | None = None) -> dict:
-    doc, nbytes, errors = parse_glb(path)
+    doc, nbytes, errors, bin_data = parse_glb(path)
     accessors = doc.get("accessors") or []
     meshes = doc.get("meshes") or []
     nodes = doc.get("nodes") or []
@@ -538,6 +1470,9 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         m1, m1_errs = audit_module1_exterior(doc, node_records, nbytes, expanded_tris)
         result["module1"] = m1
         errors.extend(m1_errs)
+        m2, m2_errs = audit_module2_exterior(doc, nbytes, expanded_tris, bin_data, layout)
+        result["module2"] = m2
+        errors.extend(m2_errs)
     return result
 
 
@@ -570,6 +1505,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"size {res['bytes'] / (1024 * 1024):.2f} MiB exceeds limit {limit / (1024 * 1024):.0f} MiB"
             )
         res["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if is_interior and interior_id:
+            exp_sha = MODULE2_INTERIOR_SHA256.get(interior_id)
+            if exp_sha and res["sha256"] != exp_sha:
+                res["errors"].append(
+                    f"interior SHA-256 changed vs Module 1 baseline: {res['sha256'][:12]} != {exp_sha[:12]}"
+                )
         if not res["has_shared"] and not is_interior:
             res["errors"].append("exterior has no shared-mesh reuse or EXT_mesh_gpu_instancing")
         # A package only needs shared reuse when it actually places repeated meshes;
@@ -589,6 +1530,10 @@ def main(argv: list[str] | None = None) -> int:
     if total_expanded > MAX_TOTAL_EXPANDED_TRIS:
         global_errors.append(
             f"total expanded tris {total_expanded:,} exceed hard ceiling {MAX_TOTAL_EXPANDED_TRIS:,}"
+        )
+    if total_expanded > MODULE2_MAX_TOTAL_EXPANDED_TRIS:
+        global_errors.append(
+            f"8-pack total expanded tris {total_expanded:,} exceed Module 2 cap {MODULE2_MAX_TOTAL_EXPANDED_TRIS:,}"
         )
 
     header = (
@@ -642,6 +1587,35 @@ def main(argv: list[str] | None = None) -> int:
             f"MODULE1 legacy corridor_gallery: nodes={len(m1['legacy_corridor_gallery']['nodes'])} "
             f"materials={len(m1['legacy_corridor_gallery']['materials'])} images={len(m1['legacy_corridor_gallery']['images'])}"
         )
+    if ext_res and "module2" in ext_res:
+        m2 = ext_res["module2"]
+        bd2 = m2["budget"]
+        print(
+            f"MODULE2 budget: exterior={bd2['exterior_mib']:.2f} MiB/{bd2['exterior_limit_bytes'] / (1024 * 1024):.0f} MiB "
+            f"expandedTris={bd2['exterior_expanded_tris']:,} delta={bd2['delta_expanded_tris']:+,} "
+            f"cap=+{bd2['delta_cap_expanded_tris']:,} limit={bd2['exterior_limit_expanded_tris']:,} "
+            f"8packCap={bd2['total_cap_expanded_tris']:,}"
+        )
+        print(
+            f"MODULE2 nodes={m2.get('node_count')} nodesExpandedTris={m2.get('module2_nodes_expanded_tris', 0):,} "
+            f"fins={len(m2.get('fins', {}))} turnstiles={m2.get('turnstiles', {}).get('instances', 0)} "
+            f"posts={m2.get('gate_posts', {}).get('instances', 0)} xBays={m2.get('gate_x_bays', {}).get('instances', 0)} "
+            f"xBars={m2.get('gate_x_bars', {}).get('instances', 0)} bollards={m2.get('bollards', {}).get('instances', 0)} "
+            f"nozzles={m2.get('nozzles', {}).get('instances', 0)} mottoTextTris={m2.get('motto_text', {}).get('tris', 0)} "
+            f"shrubs={m2.get('planter_shrubs', {}).get('count', 0)}"
+        )
+        if "water" in m2:
+            w = m2["water"]
+            print(
+                f"MODULE2 water: reflectingTris={w['reflecting_tris']} z={w['reflecting_z']} area={w['reflecting_area_m2']}m2 "
+                f"morningTris={w['morning_tris']} z={w['morning_z']}"
+            )
+        if "motto_text" in m2:
+            print(f"MODULE2 motto text: {m2['motto_text']}")
+        if "turnstiles" in m2:
+            print(f"MODULE2 turnstiles: {m2['turnstiles']}")
+        if "pond_rim" in m2:
+            print(f"MODULE2 pond rim: {m2['pond_rim']}")
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -663,6 +1637,7 @@ def main(argv: list[str] | None = None) -> int:
                     "total_ext_batches": total_ext_batches,
                     "files": results,
                     "module1": ext_res.get("module1") if ext_res else None,
+                    "module2": ext_res.get("module2") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

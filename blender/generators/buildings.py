@@ -661,10 +661,12 @@ def build_teaching_building(
             xp = xp_of(i)
             poly = _oct_rect(xp - 0.22, xp + 0.22, y0 - 1.38, y0, 0.014)
             piers.extrude_z(cz + 0.14, z_f1 - 0.22, poly, wall_mat, caps=True)
-        # 2F-5F full-height gallery piers (0.44 x 2.23) with chamfered south arrises.
+        # 2F-5F freestanding outer gallery columns (0.44 x 0.58) with 14 mm chamfered arrises.
+        # V2 Stage 2 Module 1 hotfix: columns stand only at the outer railing line so a continuous
+        # 1.65 m wide walkway (y0 - 0.80 .. y0 + 0.85) runs behind every bay.
         for i in range(bays + 1):
             xp = xp_of(i)
-            poly = _oct_rect(xp - 0.22, xp + 0.22, y0 - 1.38, y_cor_back, 0.014)
+            poly = _oct_rect(xp - 0.22, xp + 0.22, y0 - 1.38, y0 - 0.80, 0.014)
             piers.extrude_z(z_f1 - 0.22, roof_z, poly, wall_mat, caps=True)
     if has_cube and cfg.get("entranceSouth"):
         ex = cx + 10.0

@@ -242,6 +242,9 @@ def _make_corridor_rail(kit: "TeachingKit", key: str, tri_limit: int = 440) -> b
     metal, conc = m["metal_dark"], m["concrete_dark"]
     am = ArchMesh(f"ARCH_{key}", (metal, conc))
     hx = HALF_CLEAR
+    # The 0.49 x 0.63 m granite base collar projects 25 mm inside each bay; the lower shoe rail and
+    # its bottom mounting plates stop on the collar cheek (module 1 hotfix) so nothing interpenetrates.
+    hx_shoe = hx - 0.025
 
     # Profiled octagonal-oval top handrail (top at 1.10 m).
     hand_yz = [
@@ -252,7 +255,7 @@ def _make_corridor_rail(kit: "TeachingKit", key: str, tri_limit: int = 440) -> b
     am.sweep([(-hx, 0.0, 0.0), (hx, 0.0, 0.0)], hand_sec, (0.0, 0.0, 1.0), metal, caps=True, tile=1.0)
     # Upper sub-rail + lower shoe rail.
     am.extrude_x(-hx, hx, [(-0.018, 0.887), (0.018, 0.887), (0.018, 0.913), (-0.018, 0.913)], metal, caps=True)
-    am.extrude_x(-hx, hx, [(-0.026, 0.080), (0.026, 0.080), (0.026, 0.110), (-0.026, 0.110)], metal, caps=True)
+    am.extrude_x(-hx_shoe, hx_shoe, [(-0.026, 0.080), (0.026, 0.080), (0.026, 0.110), (-0.026, 0.110)], metal, caps=True)
 
     # 20 hexagonal vertical pickets (~184 mm OC, ends embedded cleanly in lower/upper rails).
     n_pk = 20
@@ -266,9 +269,14 @@ def _make_corridor_rail(kit: "TeachingKit", key: str, tri_limit: int = 440) -> b
         am.extrude_z(0.0, 0.012, [(sx - 0.055, -0.055), (sx + 0.055, -0.055), (sx + 0.055, 0.055), (sx - 0.055, 0.055)], conc, caps=True)
 
     # 6 side pier wall-mount flange plates (shoe rail, sub-rail, and top handrail on both cheeks).
+    # The bottom shoe-rail plates land on the granite collar cheek (hx_shoe); upper plates seat on
+    # the brick column cheek (hx).
     for sgn in (-1.0, 1.0):
-        xa, xb = (hx - 0.012, hx) if sgn > 0 else (-hx, -hx + 0.012)
         for zc in (0.095, 0.900, 1.079):
+            if zc < 0.18:
+                xa, xb = (hx_shoe - 0.012, hx_shoe) if sgn > 0 else (-hx_shoe, -hx_shoe + 0.012)
+            else:
+                xa, xb = (hx - 0.012, hx) if sgn > 0 else (-hx, -hx + 0.012)
             plate = [(-0.045, zc - 0.045), (0.045, zc - 0.045), (0.045, zc + 0.045), (-0.045, zc + 0.045)]
             am.extrude_x(xa, xb, plate, metal, caps=True)
     return am.finish(tri_limit=tri_limit)
@@ -278,8 +286,9 @@ def _make_corridor_pier_trim(kit: "TeachingKit", key: str, tri_limit: int = 80) 
     m = kit.mats
     conc = m["concrete_dark"]
     am = ArchMesh(f"ARCH_{key}", (conc,))
-    # Chamfered granite base collar 0.49 x 2.28 x 0.18 with top edge highlight.
-    am.solid((-0.245, 0.0, 0.0), (0.245, 2.28, 0.18), conc, bevel=0.012, segments=1)
+    # Chamfered granite base collar 0.49 x 0.63 x 0.18: uniform 25 mm skirt around the
+    # 0.44 x 0.58 m freestanding 2F-5F column (placed at y0 - 1.405 -> spans y0 - 1.405 .. y0 - 0.775).
+    am.solid((-0.245, 0.0, 0.0), (0.245, 0.63, 0.18), conc, bevel=0.012, segments=1)
     return am.finish(tri_limit=tri_limit)
 
 

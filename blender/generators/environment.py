@@ -7,6 +7,7 @@ from typing import Any
 import bpy
 from .common import MeshBuilder, get_or_create_collection
 from .asset_library import AssetLibrary
+from .gate_pond_modules import GatePondKit, build_gate_module, build_pond_module
 
 
 def _add_sika_deer(
@@ -291,10 +292,12 @@ def build_environment(
     asset_lib: AssetLibrary | None = None,
 ) -> list[bpy.types.Object]:
     objs: list[bpy.types.Object] = []
-    mat_list = list(mats.values())
     rng = random.Random(2026)
     if asset_lib is None:
         asset_lib = AssetLibrary(mats, get_or_create_collection("MASTERS_HIDDEN"))
+    # V2 Stage 2 Module 2 master cache (also registers its solid-only materials).
+    gp_kit = GatePondKit(mats)
+    mat_list = list(mats.values())
 
     bounds = layout["meta"]["worldBounds"]
     ext = bounds["groundExtent"]
@@ -329,6 +332,12 @@ def build_environment(
         mb_gnd.add_box((5.2, 0.5 * (py0 + py1), 0.035), (ln, 2.2, 0.045), mats["paving_courtyard"], 4.0, rot_z=ang)
     # Smooth plaza connector linking West track road, reflecting pond & wide B6 entrance avenue
     mb_gnd.add_box_bounds(-12.0, 24.0, -76.0, -50.0, -0.02, 0.048, mats["paving_courtyard"], 4.5)
+    # Main-gate entrance granite apron & flanking south sidewalk (grounds all 4 bollards,
+    # retractable gate wheels/track, guard-booth apron & sign planter cleanly on stone paving;
+    # z_top = 0.004 stays flush with z = 0.0 bases without burying track/flanges or z-fighting lawn).
+    mb_gnd.add_box_bounds(-19.8, 37.0, -94.0, -88.98, -0.04, 0.004, mats["paving_courtyard"], 4.5)
+    mb_gnd.add_box_bounds(-112.0, -19.8, -94.0, -90.0, -0.04, 0.004, mats["paving_courtyard"], 4.5)
+    mb_gnd.add_box_bounds(37.0, 116.0, -94.0, -90.0, -0.04, 0.004, mats["paving_courtyard"], 4.5)
 
     # Crisp concrete curbs & subtle dashed markings along East & North internal service roads!
     mb_gnd.add_box_bounds(104.8, 105.05, -77.2, 82.0, -0.01, 0.085, mats["stone_light"], 3.0)
@@ -350,94 +359,14 @@ def build_environment(
 
     objs.append(mb_gnd.build())
 
-    # Reusable builders
-    mb_pond_rim = MeshBuilder("COLLIDE_POND_RIM", col, mat_list)
+    # Reusable builders (mb_pond_rim removed: V2 Stage 2 Module 2 builds the pool shell)
     mb_water = MeshBuilder("WATER_REFLECTING_POND", col, mat_list)
     mb_decor = MeshBuilder("DECOR_CAMPUS_PROPS", col, mat_list)
     mb_props_col = MeshBuilder("COLLIDE_CAMPUS_PROPS", col, mat_list)
 
-    # 2. Main Gate Reflecting Pool (supp_15.png & supp_02.gif: flush dark basalt coping, aligned behind electric gate, NO giant cones!)
-    pond = layout["landmarks"]["reflectingPond"]
-    pcx, pcy = pond["center"]
-    pw, pd = pond["size"]
-    rim_t = 0.38
-    rim_h = 0.14  # low flush stone rim matching left & right grey plaza walkways!
-    mb_pond_rim.add_box_bounds(pcx - pw * 0.5 - rim_t, pcx + pw * 0.5 + rim_t, pcy - pd * 0.5 - rim_t, pcy - pd * 0.5, 0.0, rim_h, mats["pebble_dark"], 2.8)
-    mb_pond_rim.add_box_bounds(pcx - pw * 0.5 - rim_t, pcx + pw * 0.5 + rim_t, pcy + pd * 0.5, pcy + pd * 0.5 + rim_t, 0.0, rim_h, mats["pebble_dark"], 2.8)
-    mb_pond_rim.add_box_bounds(pcx - pw * 0.5 - rim_t, pcx - pw * 0.5, pcy - pd * 0.5, pcy + pd * 0.5, 0.0, rim_h, mats["pebble_dark"], 2.8)
-    mb_pond_rim.add_box_bounds(pcx + pw * 0.5, pcx + pw * 0.5 + rim_t, pcy - pd * 0.5, pcy + pd * 0.5, 0.0, rim_h, mats["pebble_dark"], 2.8)
-    # Recessed dark slate bottom floor
-    mb_decor.add_box_bounds(pcx - pw * 0.5, pcx + pw * 0.5, pcy - pd * 0.5, pcy + pd * 0.5, -0.02, 0.04, mats["pebble_dark"], 3.0)
-    # Subtle warm under-lip linear LED cove strip (glows cleanly at sunset/dusk!)
-    mb_decor.add_box_bounds(pcx - pw * 0.5 + 0.06, pcx + pw * 0.5 - 0.06, pcy - pd * 0.5 + 0.06, pcy - pd * 0.5 + 0.11, 0.09, 0.11, mats["lamp_glow"], 2.0)
-    mb_decor.add_box_bounds(pcx - pw * 0.5 + 0.06, pcx + pw * 0.5 - 0.06, pcy + pd * 0.5 - 0.11, pcy + pd * 0.5 - 0.06, 0.09, 0.11, mats["lamp_glow"], 2.0)
-    # Mirror-calm dark water plane
-    mb_water.add_textured_quad_z(pcx - pw * 0.5, pcx + pw * 0.5, pcy - pd * 0.5, pcy + pd * 0.5, 0.09, mats["water_pond"])
-    # Delicate low pinpoint glowing fountain nozzles (matches teaching_wings_pond_dusk.jpg & supp_15.png!)
-    for ix in (-3.6, -1.2, 1.2, 3.6):
-        for iy in (-6.4, -2.15, 2.15, 6.4):
-            nx, ny = pcx + ix, pcy + iy
-            mb_decor.add_cylinder((nx, ny, 0.065), 0.075, 0.06, 0.05, 8, mats["metal_white"])
-            mb_decor.add_cylinder((nx, ny, 0.095), 0.06, 0.048, 0.024, 10, mats["lamp_glow"])
-            # Subtle mist whisper right above nozzle
-            mb_decor.add_icosphere((nx, ny, 0.135), (0.055, 0.055, 0.038), 1, mats["water_spray"], smooth=True)
-
-    # 2b. Iconic Motto Granite Boulder "学会生存 学会关心" — REAL sculpted silver-grey granite + 3D extruded cobalt calligraphy (ZERO sticker!)
-    mb_cfg = layout["landmarks"].get("mottoBoulder")
-    if mb_cfg:
-        mbx, mby = mb_cfg["center"]
-        mbw, mbd, mbh = mb_cfg["size"]
-        chisel_y = mby - 1.06
-        # Curved wet dark-slate retaining band + crisp white curved walkway curb behind water edge (supp_02.gif!)
-        for k_c in range(9):
-            t = k_c / 8.0
-            cx_b = mbx - pw * 0.48 + t * pw * 0.96
-            cy_b = mby - 1.48 + math.sin(t * math.pi) * 0.40
-            ang_b = math.atan2(math.cos(t * math.pi) * 0.40 * math.pi, pw * 0.96)
-            mb_props_col.add_box((cx_b, cy_b, 0.16), (pw * 0.14, 0.34, 0.32), mats["pebble_dark"], 2.5, rot_z=ang_b)
-            mb_decor.add_box((cx_b, cy_b + 0.28, 0.30), (pw * 0.14, 0.42, 0.12), mats["stone_light"], 2.5, rot_z=ang_b)
-        mb_decor.add_box((mbx, mby + 0.55, 0.06), (pw + 1.6, 4.2, 0.12), mats["lawn"], 5.0)
-        # Cohesive multi-ridge pale silver-grey granite monolith with gently chiseled South face (supp_02.gif!)
-        mb_props_col.add_sculpted_rock((mbx, mby + 0.05, mbh * 0.46), (mbw * 0.51, mbd * 0.60, mbh * 0.62), 3, mats["rock_grey"], seed=11, flatten_south_y=chisel_y, tile_size=2.8, smooth=True)
-        mb_props_col.add_sculpted_rock((mbx - 2.55, mby + 0.20, mbh * 0.34), (1.92, 1.38, 1.12), 2, mats["rock_grey"], seed=17, flatten_south_y=chisel_y + 0.06, tile_size=2.4, smooth=True)
-        mb_props_col.add_sculpted_rock((mbx + 2.65, mby + 0.18, mbh * 0.36), (1.88, 1.34, 1.14), 2, mats["rock_grey"], seed=23, flatten_south_y=chisel_y + 0.06, tile_size=2.4, smooth=True)
-        mb_decor.add_sculpted_rock((mbx - 0.85, mby + 0.30, mbh * 0.78), (1.48, 0.96, 0.84), 2, mats["rock_grey"], seed=29, tile_size=2.2, smooth=True)
-        mb_decor.add_sculpted_rock((mbx + 1.05, mby + 0.26, mbh * 0.74), (1.38, 0.92, 0.80), 2, mats["rock_grey"], seed=31, tile_size=2.2, smooth=True)
-
-        # REAL 3D extruded & beveled Chinese calligraphy carved directly into the silver-grey granite face!
-        font_curve = bpy.data.curves.new(name="_tmp_motto_curve", type="FONT")
-        font_curve.body = "学会生存  学会关心"
-        for font_cand in (r"C:\Windows\Fonts\STXINGKA.TTF", r"C:\Windows\Fonts\STKAITI.TTF", r"C:\Windows\Fonts\simkai.ttf"):
-            try:
-                font_curve.font = bpy.data.fonts.load(font_cand, check_existing=True)
-                break
-            except Exception:
-                continue
-        font_curve.align_x = "CENTER"
-        font_curve.align_y = "CENTER"
-        font_curve.size = 0.72
-        font_curve.space_character = 1.04
-        font_curve.extrude = 0.056
-        font_curve.bevel_depth = 0.008
-        font_curve.bevel_resolution = 1
-        font_curve.resolution_u = 3
-        tmp_txt = bpy.data.objects.new("_tmp_motto_text", font_curve)
-        col.objects.link(tmp_txt)
-        tmp_txt.location = (mbx, chisel_y - 0.03, 1.32)
-        tmp_txt.rotation_euler = (math.pi * 0.5, 0.0, 0.0)
-        bpy.context.view_layer.update()
-        depsgraph = bpy.context.evaluated_depsgraph_get()
-        eval_txt = tmp_txt.evaluated_get(depsgraph)
-        txt_mesh = bpy.data.meshes.new_from_object(eval_txt)
-        txt_mesh.name = "DECOR_MOTTO_TEXT"
-        txt_mesh.materials.clear()
-        txt_mesh.materials.append(mats["motto_ink"])
-        txt_obj = bpy.data.objects.new("DECOR_MOTTO_TEXT", txt_mesh)
-        txt_obj.matrix_world = tmp_txt.matrix_world.copy()
-        col.objects.link(txt_obj)
-        bpy.data.objects.remove(tmp_txt, do_unlink=True)
-        bpy.data.curves.remove(font_curve, do_unlink=True)
-        objs.append(txt_obj)
+    # 2. Main Reflecting Pool, 16 machined micro-nozzles, curved north bank & Motto Boulder
+    #    (V2 Stage 2 Module 2 — gate_pond_modules.py; exact water bounds & z = 0.09 locked).
+    objs.extend(build_pond_module(layout, mats, col, gp_kit, mb_water, asset_lib=asset_lib, rng=rng))
 
     # 2c. REAL Morning Pond / Sunken Rockery Pond (晨池/沉池) RIGHT of the LAST (northernmost) basketball court (aerial_real_oblique.jpg + supp_04.gif!)
     mp = layout["landmarks"].get("morningPond")
@@ -697,7 +626,6 @@ def build_environment(
                         bend=0.20,
                     )
 
-    objs.append(mb_pond_rim.build())
     objs.append(mb_water.build())
 
     # 3. Single-story open ground-level red-brick pergola walkways ONLY (NO 2nd-floor skybridge! supp_06.png!)
@@ -753,76 +681,12 @@ def build_environment(
             mb_decor.add_box((gbx - 3.6 + k * 0.72, gby - gbd * 0.5 - 0.9, terrace_z + 0.50), (0.56, 0.56, 0.98), bmat, 1.0)
         mb_decor.add_box((gbx, gby - gbd * 0.5 - 0.04, terrace_z + 2.98), (6.4, 0.06, 0.36), mats["metal_dark"], 1.5)
 
-    # Iconic South Main Gate, Sign Wall, White Guard Booth & Silver X-Lattice Electric Gate (supp_14.png, supp_15.png!)
+    # Iconic South Main Gate, Guard Booth, Turnstiles, X-Lattice Gate & Bollards
+    # (V2 Stage 2 Module 2 — gate_pond_modules.py; 100% beveled/swept, zero raw add_box stacking).
     mg = layout["landmarks"]["mainGate"]
     gx0, gx1 = mg["openingXRange"]
     fy = float(mg["fenceY"])
-    swx, swy = mg["signWallCenter"]
-    sww, swd, swh = mg["signWallSize"]
-
-    mb_gate.add_box((swx, swy, swh * 0.5), (sww, swd, swh), mats["stone_light"], 3.5)
-    mb_decor.add_textured_panel_y(swx - sww * 0.48, swx + sww * 0.48, swy - swd * 0.5 - 0.04, 0.25, swh - 0.15, mats["school_sign"], facing="-Y")
-    mb_gate.add_cylinder((swx - sww * 0.5 - 1.2, swy, 2.1), 0.95, 1.2, 4.2, 16, mats["stone_light"], rot_y=-0.10)
-    mb_gate.add_box((swx + sww * 0.5 + 0.9, swy + 0.1, 2.05), (1.3, 1.2, 4.1), mats["navy_accent"], 2.5)
-    for k, fh_fin in enumerate((3.9, 3.6, 3.25)):
-        mb_gate.add_box((swx + sww * 0.5 + 2.1 + k * 0.95, swy + 0.1, fh_fin * 0.5), (0.65, 1.15, fh_fin), mats["stone_light"], 2.5)
-    # 4th rightward-tilted slender white accent fin matching main_gate_dusk.jpg!
-    mb_gate.add_box((swx + sww * 0.5 + 4.95, swy + 0.1, 1.52), (0.52, 1.10, 3.05), mats["stone_light"], 2.5, rot_y=0.20)
-    mb_decor.add_box((swx, swy - 1.0, 0.28), (sww + 1.4, 1.1, 0.56), mats["shrub"], 2.5)
-
-    # Open U-shaped white concrete Guard Booth (门卫室) with recessed glass office, rooftop AC, black-gold plaque & pedestrian turnstiles (supp_15.png!)
-    gb_c = mg.get("guardBoothCenter")
-    if gb_c:
-        gbx2, gby2 = gb_c
-        gbw2, gbd2, gbh2 = mg["guardBoothSize"]
-        # Recessed dark-glass duty office occupying left 62% (leaves open pass-through pedestrian bay on right!)
-        off_w = gbw2 * 0.62
-        off_cx = gbx2 - gbw2 * 0.5 + off_w * 0.5 + 0.25
-        mb_gate.add_box((off_cx, gby2 + 0.35, (gbh2 - 0.15) * 0.5), (off_w, gbd2 - 0.85, gbh2 - 0.15), mats["stone_light"], 3.0)
-        mb_decor.add_box((off_cx, gby2 - gbd2 * 0.5 + 0.72, 1.48), (off_w - 0.35, 0.08, 2.55), mats["glass_blue"], 2.0)
-        mb_decor.add_box((off_cx, gby2 - gbd2 * 0.5 + 0.70, 1.48), (off_w - 0.32, 0.10, 0.08), mats["metal_dark"], 1.0)
-        # White corner piers framing open pedestrian corridor on right (east) side
-        mb_gate.add_box((gbx2 - gbw2 * 0.5 + 0.28, gby2 - gbd2 * 0.5 + 0.28, gbh2 * 0.5), (0.56, 0.56, gbh2), mats["stone_light"], 2.5)
-        mb_gate.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 + 0.28, gbh2 * 0.5), (0.60, 0.56, gbh2), mats["stone_light"], 2.5)
-        mb_gate.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 + gbd2 * 0.5 - 0.28, gbh2 * 0.5), (0.60, 0.56, gbh2), mats["stone_light"], 2.5)
-        # Vertical black-gold plaque on front-right corner pier (supp_15.png!)
-        mb_decor.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 - 0.02, 1.65), (0.34, 0.05, 1.75), mats["couplet_black"], 1.0)
-        mb_decor.add_box((gbx2 + gbw2 * 0.5 - 0.30, gby2 - gbd2 * 0.5 - 0.04, 1.65), (0.20, 0.02, 1.50), mats["blossom_gold"], 1.0)
-        # Flat white parapet canopy overhanging entire booth + recessed dark roof membrane + 1 rooftop AC unit!
-        mb_gate.add_box((gbx2, gby2, gbh2 + 0.14), (gbw2 + 0.55, gbd2 + 0.55, 0.28), mats["stone_light"], 3.0)
-        mb_decor.add_box((gbx2, gby2, gbh2 + 0.30), (gbw2 - 0.35, gbd2 - 0.35, 0.08), mats["concrete_dark"], 3.0)
-        mb_decor.add_box((gbx2, gby2 - gbd2 * 0.5 - 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
-        mb_decor.add_box((gbx2, gby2 + gbd2 * 0.5 + 0.12, gbh2 + 0.42), (gbw2 + 0.55, 0.26, 0.36), mats["stone_light"], 3.0)
-        # Rooftop split AC unit → instanced CC0 exterior_aircon_unit (clean grey variant)
-        ac_roof = asset_lib.place_cc0(
-            "exterior_aircon_unit", (gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.34), col,
-            variant="clean_grey", yaw=0.0, tag="DECOR",
-        )
-        if ac_roof is None:
-            mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.55, gbh2 + 0.66), (0.82, 0.48, 0.66), mats["roof_slab"], 1.5)
-            mb_decor.add_box((gbx2 - gbw2 * 0.28, gby2 + 0.30, gbh2 + 0.66), (0.48, 0.04, 0.44), mats["metal_dark"], 1.0)
-        # Guard booth CCTV camera → instanced CC0 security_camera_01 facing south plaza
-        cam_guard = asset_lib.place_cc0(
-            "security_camera_01", (gbx2 + gbw2 * 0.5 - 0.55, gby2 - gbd2 * 0.5 - 0.02, gbh2 + 0.22), col,
-            variant="clean_white", yaw=0.0, tag="DECOR",
-        )
-        # 3 low stainless pedestrian facial-recognition turnstile gates beside guard booth (supp_15.png!)
-        for tg_x in (gbx2 + gbw2 * 0.5 + 0.65, gbx2 + gbw2 * 0.5 + 1.55, gbx2 + gbw2 * 0.5 + 2.45):
-            mb_decor.add_box((tg_x, gby2 - 0.4, 0.48), (0.20, 1.35, 0.96), mats["metal_white"], 1.5)
-            mb_decor.add_box((tg_x, gby2 - 0.4, 0.98), (0.22, 1.38, 0.06), mats["metal_dark"], 1.0)
-
-    # Silver X-lattice retractable electric gate spanning main opening (supp_14.png & supp_15.png!)
-    n_gate = 13
-    g_start = gx0 + 0.4
-    g_step = (gx1 - 1.6 - g_start) / n_gate
-    for k in range(n_gate + 1):
-        kx = g_start + k * g_step
-        mb_decor.add_box((kx, fy, 0.88), (0.10, 0.46, 1.68), mats["metal_white"], 1.5)
-        mb_decor.add_box((kx, fy, 1.74), (0.12, 0.48, 0.08), mats["rim_orange"], 1.0)
-        if k < n_gate:
-            mx = kx + g_step * 0.5
-            mb_decor.add_box((mx, fy - 0.18, 0.90), (g_step * 1.15, 0.04, 0.08), mats["metal_white"], 1.0, rot_y=0.72)
-            mb_decor.add_box((mx, fy - 0.18, 0.90), (g_step * 1.15, 0.04, 0.08), mats["metal_white"], 1.0, rot_y=-0.72)
+    objs.extend(build_gate_module(layout, mats, col, gp_kit, asset_lib=asset_lib))
 
     # Perimeter Campus Fence (brick piers + low base; East road next to Deer Garden uses white diagonal louver fence from supp_01.webp!)
     def add_fence_run(x_a: float, y_a: float, x_b: float, y_b: float, white_diag: bool = False) -> None:
@@ -852,7 +716,7 @@ def build_environment(
 
     fx0, fx1, fy0, fy1 = fence["minX"], fence["maxX"], fence["minY"], fence["maxY"]
     add_fence_run(fx0, fy0, gx0 - 7.8, fy0)  # South-West
-    add_fence_run(swx + sww * 0.5 + 4.8, fy0, fx1, fy0)  # South-East
+    add_fence_run(36.25, fy0, fx1, fy0)  # South-East (clears tilted Fin 4 at x = 35.95)
     # North perimeter fence split around the Back Gate (后门) centered between 体育馆·食堂(-18) & 寝室楼(+24)!
     bg = layout["landmarks"].get("backGate")
     if bg:
@@ -1421,5 +1285,8 @@ def build_environment(
         mh = 20.0 + 14.0 * (0.5 + 0.5 * math.sin(ang * 5.0 + 1.1)) + (9.0 if 0.2 < ang < 2.2 else 0.0)
         mb_sky.add_icosphere((mx, my, mh * 0.12 - 5.0), (88.0, 48.0, mh), 2, mats["mountain_haze"], rot_z=ang + math.pi * 0.5, smooth=True)
     objs.append(mb_sky.build())
+
+    for _line in gp_kit.summary_lines():
+        print(_line)
 
     return objs

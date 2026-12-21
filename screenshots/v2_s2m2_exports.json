@@ -1,0 +1,2863 @@
+{
+  "passed": true,
+  "total_unique_tris": 249588,
+  "total_expanded_tris": 779028,
+  "total_bytes": 17401428,
+  "total_ext_instances": 2726,
+  "total_ext_batches": 232,
+  "files": [
+    {
+      "label": "campus_exterior.glb",
+      "bytes": 14427720,
+      "nodes": 749,
+      "meshes": 196,
+      "materials": 144,
+      "images": 112,
+      "unique_tris": 224584,
+      "expanded_tris": 722235,
+      "plain_mesh_nodes": 355,
+      "ext_batches": 224,
+      "ext_instances": 2647,
+      "instance_refs": 3002,
+      "unique_meshes_used": 196,
+      "shared_meshes": 93,
+      "shared_refs": 2899,
+      "has_shared": true,
+      "errors": [],
+      "module1": {
+        "inst_arch": {
+          "total_nodes": 173,
+          "unique_meshes": 58,
+          "total_instances": 2363,
+          "ext_batches": 148,
+          "ext_instances": 2338,
+          "plain_nodes": 25,
+          "expanded_tris": 284014,
+          "unique_tris": 8498,
+          "all_shared_by_contract": true,
+          "by_category": {
+            "b6_curtain_fluted_canopy_lobby": {
+              "nodes": 9,
+              "instances": 29,
+              "expanded_tris": 5108,
+              "ext_batches": 5,
+              "unique_tris": 3644
+            },
+            "balcony_glass_clamps_rails": {
+              "nodes": 30,
+              "instances": 488,
+              "expanded_tris": 13816,
+              "ext_batches": 30,
+              "unique_tris": 790
+            },
+            "class_windows_1f": {
+              "nodes": 4,
+              "instances": 12,
+              "expanded_tris": 3000,
+              "ext_batches": 4,
+              "unique_tris": 1000
+            },
+            "corridor_bay_upper": {
+              "nodes": 8,
+              "instances": 144,
+              "expanded_tris": 9504,
+              "ext_batches": 8,
+              "unique_tris": 520
+            },
+            "corridor_doors_1f": {
+              "nodes": 4,
+              "instances": 16,
+              "expanded_tris": 1376,
+              "ext_batches": 4,
+              "unique_tris": 344
+            },
+            "corridor_doors_upper": {
+              "nodes": 4,
+              "instances": 64,
+              "expanded_tris": 4864,
+              "ext_batches": 4,
+              "unique_tris": 304
+            },
+            "corridor_furniture_planters": {
+              "nodes": 8,
+              "instances": 216,
+              "expanded_tris": 14400,
+              "ext_batches": 8,
+              "unique_tris": 576
+            },
+            "corridor_pier_trim": {
+              "nodes": 4,
+              "instances": 160,
+              "expanded_tris": 7040,
+              "ext_batches": 4,
+              "unique_tris": 176
+            },
+            "corridor_railings": {
+              "nodes": 4,
+              "instances": 144,
+              "expanded_tris": 58176,
+              "ext_batches": 4,
+              "unique_tris": 1616
+            },
+            "corridor_soffit_lighting": {
+              "nodes": 8,
+              "instances": 132,
+              "expanded_tris": 2472,
+              "ext_batches": 8,
+              "unique_tris": 136
+            },
+            "facade_windows": {
+              "nodes": 21,
+              "instances": 403,
+              "expanded_tris": 106878,
+              "ext_batches": 17,
+              "unique_tris": 5458
+            },
+            "gallery_windows": {
+              "nodes": 8,
+              "instances": 144,
+              "expanded_tris": 36000,
+              "ext_batches": 8,
+              "unique_tris": 2000
+            },
+            "misc_fittings": {
+              "nodes": 12,
+              "instances": 12,
+              "expanded_tris": 696,
+              "ext_batches": 0,
+              "unique_tris": 696
+            },
+            "portal_liners_slits_rafters": {
+              "nodes": 24,
+              "instances": 106,
+              "expanded_tris": 3552,
+              "ext_batches": 19,
+              "unique_tris": 928
+            },
+            "roof_coping_ac_downspouts": {
+              "nodes": 25,
+              "instances": 293,
+              "expanded_tris": 17132,
+              "ext_batches": 25,
+              "unique_tris": 2300
+            }
+          },
+          "by_mesh": [
+            {
+              "mesh": 157,
+              "tris": 266,
+              "instances": 304,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_brick_dark",
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_STD_Y_B6_SOUTH_MAIN",
+                "INST_ARCH_WIN_STD_Y_B5_TEACHING",
+                "INST_ARCH_WIN_STD_Y_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 105,
+              "tris": 20,
+              "instances": 184,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_int_steel"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_GLASS_CLAMP_B6_SOUTH_MAIN",
+                "INST_ARCH_BALCONY_GLASS_CLAMP_B5_TEACHING",
+                "INST_ARCH_BALCONY_GLASS_CLAMP_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 118,
+              "tris": 44,
+              "instances": 160,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_concrete_dark"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_PIER_TRIM_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_PIER_TRIM_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_PIER_TRIM_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 119,
+              "tris": 60,
+              "instances": 156,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_brick_dark",
+                "mat_concrete_dark",
+                "mat_leaf_canna"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_PLANTER_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_PLANTER_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_PLANTER_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 120,
+              "tris": 404,
+              "instances": 144,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_RAIL_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_RAIL_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_RAIL_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 106,
+              "tris": 56,
+              "instances": 132,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_POST_B6_SOUTH_MAIN",
+                "INST_ARCH_BALCONY_POST_B5_TEACHING",
+                "INST_ARCH_BALCONY_POST_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 138,
+              "tris": 36,
+              "instances": 120,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_PARAPET_COPING_SEG_3_0573_B5_TEACHING",
+                "INST_ARCH_PARAPET_COPING_SEG_3_0573_B4_TEACHING",
+                "INST_ARCH_PARAPET_COPING_SEG_3_0573_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 151,
+              "tris": 20,
+              "instances": 104,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_SOFFIT_SLAT_B5_TEACHING",
+                "INST_ARCH_SOFFIT_SLAT_B4_TEACHING",
+                "INST_ARCH_SOFFIT_SLAT_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 104,
+              "tris": 12,
+              "instances": 96,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_glass_rail"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_GLASS_1_3317_B5_TEACHING",
+                "INST_ARCH_BALCONY_GLASS_1_3317_B4_TEACHING",
+                "INST_ARCH_BALCONY_GLASS_1_3317_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 114,
+              "tris": 74,
+              "instances": 80,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_int_led_panel",
+                "mat_metal_white",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_BAY_PLAIN_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_BAY_PLAIN_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_BAY_PLAIN_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 156,
+              "tris": 250,
+              "instances": 80,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_wall_white",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_GALLERY_PLAIN_B5_TEACHING",
+                "INST_ARCH_WIN_GALLERY_PLAIN_B4_TEACHING",
+                "INST_ARCH_WIN_GALLERY_PLAIN_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 113,
+              "tris": 56,
+              "instances": 64,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_int_led_panel",
+                "mat_metal_white",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_BAY_DOOR_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_BAY_DOOR_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_BAY_DOOR_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 117,
+              "tris": 76,
+              "instances": 64,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_corridor_door_wood",
+                "mat_glass_blue",
+                "mat_int_exit_green",
+                "mat_int_steel",
+                "mat_metal_dark",
+                "mat_metal_white",
+                "mat_navy_accent"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_DOOR_UPPER_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_DOOR_UPPER_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_DOOR_UPPER_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 155,
+              "tris": 250,
+              "instances": 64,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_wall_white",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_GALLERY_NARROW_B5_TEACHING",
+                "INST_ARCH_WIN_GALLERY_NARROW_B4_TEACHING",
+                "INST_ARCH_WIN_GALLERY_NARROW_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 115,
+              "tris": 84,
+              "instances": 60,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_int_pine_wood",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_DESK_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_DESK_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_DESK_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 147,
+              "tris": 28,
+              "instances": 50,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_RAFTER_CAP_B6_SOUTH_MAIN",
+                "INST_ARCH_PORTAL_RAFTER_CAP_B5_TEACHING",
+                "INST_ARCH_PORTAL_RAFTER_CAP_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 137,
+              "tris": 36,
+              "instances": 48,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_PARAPET_COPING_SEG_2_9904_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 154,
+              "tris": 266,
+              "instances": 48,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_brick_dark",
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_GABLE_X_B6_SOUTH_MAIN",
+                "INST_ARCH_WIN_GABLE_X_B5_TEACHING",
+                "INST_ARCH_WIN_GABLE_X_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 96,
+              "tris": 96,
+              "instances": 40,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_metal_dark",
+                "mat_metal_white",
+                "mat_roof_slab"
+              ],
+              "names": [
+                "INST_ARCH_AC_WALL_UNIT_B6_SOUTH_MAIN",
+                "INST_ARCH_AC_WALL_UNIT_B5_TEACHING",
+                "INST_ARCH_AC_WALL_UNIT_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 139,
+              "tris": 36,
+              "instances": 32,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_PARAPET_COPING_SEG_3_1025_B5_TEACHING",
+                "INST_ARCH_PARAPET_COPING_SEG_3_1025_B4_TEACHING",
+                "INST_ARCH_PARAPET_COPING_SEG_3_1025_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 150,
+              "tris": 14,
+              "instances": 28,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_int_led_panel",
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_SOFFIT_LED_B5_TEACHING",
+                "INST_ARCH_SOFFIT_LED_B4_TEACHING",
+                "INST_ARCH_SOFFIT_LED_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 158,
+              "tris": 266,
+              "instances": 25,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_brick_dark",
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_TALL_Y_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 122,
+              "tris": 104,
+              "instances": 20,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_DOWNSPOUT_18_80_B5_TEACHING",
+                "INST_ARCH_DOWNSPOUT_18_80_B4_TEACHING",
+                "INST_ARCH_DOWNSPOUT_18_80_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 146,
+              "tris": 20,
+              "instances": 20,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_RAFTER_11_62_B5_TEACHING",
+                "INST_ARCH_PORTAL_RAFTER_11_62_B4_TEACHING",
+                "INST_ARCH_PORTAL_RAFTER_11_62_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 102,
+              "tris": 28,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_CAP_8_0500_B5_TEACHING",
+                "INST_ARCH_BALCONY_CAP_8_0500_B4_TEACHING",
+                "INST_ARCH_BALCONY_CAP_8_0500_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 103,
+              "tris": 12,
+              "instances": 16,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_glass_rail"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_GLASS_1_1035_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 108,
+              "tris": 20,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_SHOE_8_0500_B5_TEACHING",
+                "INST_ARCH_BALCONY_SHOE_8_0500_B4_TEACHING",
+                "INST_ARCH_BALCONY_SHOE_8_0500_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 110,
+              "tris": 22,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_lamp_glow",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B5_TEACHING",
+                "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B4_TEACHING",
+                "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 116,
+              "tris": 86,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_corridor_door_wood",
+                "mat_glass_blue",
+                "mat_int_exit_green",
+                "mat_int_steel",
+                "mat_metal_dark",
+                "mat_metal_white",
+                "mat_navy_accent"
+              ],
+              "names": [
+                "INST_ARCH_CORRIDOR_DOOR_1F_B5_TEACHING",
+                "INST_ARCH_CORRIDOR_DOOR_1F_B4_TEACHING",
+                "INST_ARCH_CORRIDOR_DOOR_1F_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 148,
+              "tris": 62,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_SLIT_B5_TEACHING",
+                "INST_ARCH_PORTAL_SLIT_B4_TEACHING",
+                "INST_ARCH_PORTAL_SLIT_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 160,
+              "tris": 250,
+              "instances": 16,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light",
+                "mat_stone_warm"
+              ],
+              "names": [
+                "INST_ARCH_WIN_WEST_WIDE_X_B5_TEACHING",
+                "INST_ARCH_WIN_WEST_WIDE_X_B4_TEACHING",
+                "INST_ARCH_WIN_WEST_WIDE_X_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 95,
+              "tris": 188,
+              "instances": 15,
+              "nodes": 5,
+              "ext_nodes": 5,
+              "materials": [
+                "mat_metal_dark",
+                "mat_roof_slab"
+              ],
+              "names": [
+                "INST_ARCH_AC_LOUVER_UNIT_B6_SOUTH_MAIN",
+                "INST_ARCH_AC_LOUVER_UNIT_B5_TEACHING",
+                "INST_ARCH_AC_LOUVER_UNIT_B4_TEACHING"
+              ]
+            },
+            {
+              "mesh": 112,
+              "tris": 250,
+              "instances": 12,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_wall_white",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_CLASS_WIN_1F_B5_TEACHING",
+                "INST_ARCH_CLASS_WIN_1F_B4_TEACHING",
+                "INST_ARCH_CLASS_WIN_1F_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 111,
+              "tris": 112,
+              "instances": 10,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_lamp_glow",
+                "mat_metal_dark",
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_CANOPY_DOWNLIGHT_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 136,
+              "tris": 36,
+              "instances": 10,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_PARAPET_COPING_SEG_2_9800_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 123,
+              "tris": 104,
+              "instances": 8,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_DOWNSPOUT_19_45_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 141,
+              "tris": 44,
+              "instances": 8,
+              "nodes": 4,
+              "ext_nodes": 4,
+              "materials": [
+                "mat_portal_ochre"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B5_TEACHING",
+                "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B4_TEACHING",
+                "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B3_TEACHING"
+              ]
+            },
+            {
+              "mesh": 145,
+              "tris": 20,
+              "instances": 5,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_RAFTER_4_47_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 149,
+              "tris": 12,
+              "instances": 5,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_ROOF_LOUVER_BLADE_7_80_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 101,
+              "tris": 28,
+              "instances": 4,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_CAP_4_4500_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 107,
+              "tris": 20,
+              "instances": 4,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_SHOE_4_4500_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 109,
+              "tris": 22,
+              "instances": 4,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_lamp_glow",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_BALCONY_SLAB_TRIM_4_0000_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 121,
+              "tris": 24,
+              "instances": 4,
+              "nodes": 4,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_corridor_directory",
+                "mat_glass_rail",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_DIRECTORY_BOARD_B5_TEACHING_0",
+                "INST_ARCH_DIRECTORY_BOARD_B4_TEACHING_0",
+                "INST_ARCH_DIRECTORY_BOARD_B3_TEACHING_0"
+              ]
+            },
+            {
+              "mesh": 133,
+              "tris": 64,
+              "instances": 4,
+              "nodes": 4,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_hydrant_red",
+                "mat_int_steel",
+                "mat_metal_dark",
+                "mat_metal_white"
+              ],
+              "names": [
+                "INST_ARCH_HYDRANT_BOX_B5_TEACHING_0",
+                "INST_ARCH_HYDRANT_BOX_B4_TEACHING_0",
+                "INST_ARCH_HYDRANT_BOX_B3_TEACHING_0"
+              ]
+            },
+            {
+              "mesh": 135,
+              "tris": 52,
+              "instances": 4,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_int_steel"
+              ],
+              "names": [
+                "INST_ARCH_LOBBY_PULL_HANDLE_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 144,
+              "tris": 44,
+              "instances": 4,
+              "nodes": 4,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_portal_ochre"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B5_TEACHING_0",
+                "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B4_TEACHING_0",
+                "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B3_TEACHING_0"
+              ]
+            },
+            {
+              "mesh": 152,
+              "tris": 86,
+              "instances": 4,
+              "nodes": 4,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_steel",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_VESTIBULE_DOOR_B5_TEACHING_0",
+                "INST_ARCH_VESTIBULE_DOOR_B4_TEACHING_0",
+                "INST_ARCH_VESTIBULE_DOOR_B3_TEACHING_0"
+              ]
+            },
+            {
+              "mesh": 159,
+              "tris": 250,
+              "instances": 4,
+              "nodes": 4,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_wall_white",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_WEST_WHITE_X_B5_TEACHING_0",
+                "INST_ARCH_WIN_WEST_WHITE_X_B4_TEACHING_0",
+                "INST_ARCH_WIN_WEST_WHITE_X_B3_TEACHING_0"
+              ]
+            },
+            {
+              "mesh": 161,
+              "tris": 266,
+              "instances": 4,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_brick_dark",
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_WEST_X_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 94,
+              "tris": 82,
+              "instances": 3,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_metal_dark",
+                "mat_metal_white",
+                "mat_roof_slab"
+              ],
+              "names": [
+                "INST_ARCH_AC_CANOPY_UNIT_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 134,
+              "tris": 44,
+              "instances": 3,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_LOBBY_COLUMN_5_14_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 142,
+              "tris": 44,
+              "instances": 2,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_portal_ochre"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_LINER_3_50x0_14x20_97_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 153,
+              "tris": 266,
+              "instances": 2,
+              "nodes": 1,
+              "ext_nodes": 1,
+              "materials": [
+                "mat_brick_dark",
+                "mat_brick_warm",
+                "mat_glass_blue",
+                "mat_metal_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_WIN_GABLE_TALL_X_B6_SOUTH_MAIN"
+              ]
+            },
+            {
+              "mesh": 97,
+              "tris": 752,
+              "instances": 1,
+              "nodes": 1,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_curtain_b6",
+                "mat_glass_rail",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_B6_CURTAIN_GRID_B6_SOUTH_MAIN_0"
+              ]
+            },
+            {
+              "mesh": 98,
+              "tris": 1712,
+              "instances": 1,
+              "nodes": 1,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_stone_light"
+              ],
+              "names": [
+                "INST_ARCH_B6_FLUTED_CHEEK_B6_SOUTH_MAIN_0"
+              ]
+            },
+            {
+              "mesh": 99,
+              "tris": 804,
+              "instances": 1,
+              "nodes": 1,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_concrete_dark",
+                "mat_glass_blue",
+                "mat_int_led_panel",
+                "mat_int_steel",
+                "mat_int_tile_floor",
+                "mat_int_wall_white",
+                "mat_metal_dark",
+                "mat_metal_white",
+                "mat_stone_light",
+                "mat_stone_warm"
+              ],
+              "names": [
+                "INST_ARCH_B6_LOBBY_INTERIOR_B6_SOUTH_MAIN_0"
+              ]
+            },
+            {
+              "mesh": 100,
+              "tris": 74,
+              "instances": 1,
+              "nodes": 1,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_glass_blue",
+                "mat_int_steel",
+                "mat_metal_dark"
+              ],
+              "names": [
+                "INST_ARCH_B6_SOUTH_DOOR_B6_SOUTH_MAIN_0"
+              ]
+            },
+            {
+              "mesh": 143,
+              "tris": 44,
+              "instances": 1,
+              "nodes": 1,
+              "ext_nodes": 0,
+              "materials": [
+                "mat_portal_ochre"
+              ],
+              "names": [
+                "INST_ARCH_PORTAL_LINER_3_50x4_47x0_14_B6_SOUTH_MAIN_0"
+              ]
+            }
+          ]
+        },
+        "collide_visible": [
+          {
+            "name": "COLLIDE_B6_SOUTH_MAIN_SHELL",
+            "tris": 3332
+          },
+          {
+            "name": "COLLIDE_B6_SOUTH_MAIN_PORTAL",
+            "tris": 244
+          },
+          {
+            "name": "COLLIDE_B6_SOUTH_MAIN_PIERS",
+            "tris": 248
+          },
+          {
+            "name": "COLLIDE_B6_SOUTH_MAIN_DECK",
+            "tris": 208
+          },
+          {
+            "name": "COLLIDE_B5_TEACHING_SHELL",
+            "tris": 2988
+          },
+          {
+            "name": "COLLIDE_B5_TEACHING_PORTAL",
+            "tris": 236
+          },
+          {
+            "name": "COLLIDE_B5_TEACHING_PIERS",
+            "tris": 924
+          },
+          {
+            "name": "COLLIDE_B5_TEACHING_DECK",
+            "tris": 544
+          },
+          {
+            "name": "COLLIDE_B4_TEACHING_SHELL",
+            "tris": 2988
+          },
+          {
+            "name": "COLLIDE_B4_TEACHING_PORTAL",
+            "tris": 236
+          },
+          {
+            "name": "COLLIDE_B4_TEACHING_PIERS",
+            "tris": 924
+          },
+          {
+            "name": "COLLIDE_B4_TEACHING_DECK",
+            "tris": 544
+          },
+          {
+            "name": "COLLIDE_B3_TEACHING_SHELL",
+            "tris": 2988
+          },
+          {
+            "name": "COLLIDE_B3_TEACHING_PORTAL",
+            "tris": 236
+          },
+          {
+            "name": "COLLIDE_B3_TEACHING_PIERS",
+            "tris": 924
+          },
+          {
+            "name": "COLLIDE_B3_TEACHING_DECK",
+            "tris": 544
+          },
+          {
+            "name": "COLLIDE_B2_TEACHING_SHELL",
+            "tris": 2988
+          },
+          {
+            "name": "COLLIDE_B2_TEACHING_PORTAL",
+            "tris": 236
+          },
+          {
+            "name": "COLLIDE_B2_TEACHING_PIERS",
+            "tris": 924
+          },
+          {
+            "name": "COLLIDE_B2_TEACHING_DECK",
+            "tris": 544
+          }
+        ],
+        "collide_proxy": [
+          {
+            "name": "COLLIDE_PROXY_B6_SOUTH_MAIN_LOBBY",
+            "tris": 24
+          },
+          {
+            "name": "COLLIDE_PROXY_B6_SOUTH_MAIN_INFILL",
+            "tris": 72
+          },
+          {
+            "name": "COLLIDE_PROXY_B5_TEACHING_INFILL",
+            "tris": 96
+          },
+          {
+            "name": "COLLIDE_PROXY_B4_TEACHING_INFILL",
+            "tris": 96
+          },
+          {
+            "name": "COLLIDE_PROXY_B3_TEACHING_INFILL",
+            "tris": 96
+          },
+          {
+            "name": "COLLIDE_PROXY_B2_TEACHING_INFILL",
+            "tris": 96
+          }
+        ],
+        "ground_hall": [
+          {
+            "name": "GROUND_B5_TEACHING_HALL",
+            "tris": 12
+          },
+          {
+            "name": "GROUND_B4_TEACHING_HALL",
+            "tris": 12
+          },
+          {
+            "name": "GROUND_B3_TEACHING_HALL",
+            "tris": 12
+          },
+          {
+            "name": "GROUND_B2_TEACHING_HALL",
+            "tris": 12
+          }
+        ],
+        "decor": [
+          {
+            "name": "DECOR_B6_SOUTH_MAIN_SIGN",
+            "tris": 456,
+            "ext": false
+          },
+          {
+            "name": "DECOR_B6_SOUTH_MAIN_CANOPY",
+            "tris": 210,
+            "ext": false
+          },
+          {
+            "name": "DECOR_B5_TEACHING_SIGN",
+            "tris": 456,
+            "ext": false
+          },
+          {
+            "name": "DECOR_B4_TEACHING_SIGN",
+            "tris": 456,
+            "ext": false
+          },
+          {
+            "name": "DECOR_B3_TEACHING_SIGN",
+            "tris": 456,
+            "ext": false
+          },
+          {
+            "name": "DECOR_B2_TEACHING_SIGN",
+            "tris": 456,
+            "ext": false
+          }
+        ],
+        "legacy_corridor_gallery": {
+          "nodes": [],
+          "materials": [],
+          "images": []
+        },
+        "budget": {
+          "baseline_exterior_expanded_tris": 459343,
+          "exterior_expanded_tris": 722235,
+          "delta_expanded_tris": 262892,
+          "delta_cap_expanded_tris": 342600,
+          "exported_delta_target_tris": 330600,
+          "exterior_bytes": 14427720,
+          "exterior_mib": 13.759,
+          "exterior_limit_bytes": 25165824
+        }
+      },
+      "module2": {
+        "node_count": 140,
+        "module2_nodes_expanded_tris": 63114,
+        "sign_bounds": {
+          "min": [
+            7.1386,
+            -89.44,
+            0.0
+          ],
+          "max": [
+            32.5,
+            -86.96,
+            4.286
+          ]
+        },
+        "school_sign_panel": {
+          "x": [
+            10.42,
+            30.58
+          ],
+          "z": [
+            0.25,
+            2.75
+          ],
+          "y": -88.602,
+          "area_m2": 50.4
+        },
+        "fins": {
+          "fin_1": {
+            "height": 3.9,
+            "base_z": 0.0,
+            "top_shift_m": 0.0,
+            "sheared": false
+          },
+          "fin_2": {
+            "height": 3.6,
+            "base_z": 0.0,
+            "top_shift_m": 0.0,
+            "sheared": false
+          },
+          "fin_3": {
+            "height": 3.25,
+            "base_z": 0.0,
+            "top_shift_m": 0.0,
+            "sheared": false
+          },
+          "fin_4": {
+            "height": 3.05,
+            "base_z": 0.0,
+            "top_shift_m": 0.6152,
+            "sheared": true
+          }
+        },
+        "motor_head": {
+          "x": [
+            -9.4,
+            -8.7
+          ],
+          "y": [
+            -90.31,
+            -89.69
+          ],
+          "z": [
+            0.0,
+            1.885
+          ]
+        },
+        "turnstiles": {
+          "instances": 3,
+          "master_half_width_m": 0.12,
+          "gap_mid_east_m": 1.66
+        },
+        "gate_posts": {
+          "instances": 14
+        },
+        "gate_x_bays": {
+          "instances": 13
+        },
+        "gate_x_bars": {
+          "instances": 26
+        },
+        "bollards": {
+          "instances": 4,
+          "max_radius_m": 0.14,
+          "height_m": 0.86
+        },
+        "nozzles": {
+          "instances": 16,
+          "tip_local_z_m": 0.0548,
+          "max_radius_m": 0.058
+        },
+        "motto_text": {
+          "tris": 25776,
+          "x": [
+            -1.286,
+            4.305
+          ],
+          "z": [
+            1.031,
+            1.678
+          ],
+          "embed_worst_gap_m": -0.00607
+        },
+        "water": {
+          "reflecting_tris": 2,
+          "reflecting_z": 0.09,
+          "reflecting_area_m2": 228.0,
+          "morning_tris": 12,
+          "morning_z": 0.12
+        },
+        "pond_rim": {
+          "tris": 2610,
+          "curve_x_stations": 97
+        },
+        "planter_shrubs": {
+          "count": 92,
+          "max_world_top_m": 0.5325
+        },
+        "budget": {
+          "baseline_exterior_expanded_tris": 693627,
+          "exterior_expanded_tris": 722235,
+          "delta_expanded_tris": 28608,
+          "delta_cap_expanded_tris": 85000,
+          "exterior_limit_expanded_tris": 778627,
+          "exterior_bytes": 14427720,
+          "exterior_mib": 13.759,
+          "exterior_limit_bytes": 16777216,
+          "total_cap_expanded_tris": 835420
+        }
+      },
+      "sha256": "45fbcd52d4d8d88eac12513b2d598c5853f22c6727779427e07152aef551b7fc"
+    },
+    {
+      "label": "interiors/auditorium.glb",
+      "bytes": 997132,
+      "nodes": 3,
+      "meshes": 3,
+      "materials": 20,
+      "images": 11,
+      "unique_tris": 10902,
+      "expanded_tris": 10902,
+      "plain_mesh_nodes": 3,
+      "ext_batches": 0,
+      "ext_instances": 0,
+      "instance_refs": 3,
+      "unique_meshes_used": 3,
+      "shared_meshes": 0,
+      "shared_refs": 0,
+      "has_shared": false,
+      "errors": [],
+      "sha256": "e78a7ebccbb050bd43e86134a0e12771a7f4d025dff129b7f00fd4099fabf651"
+    },
+    {
+      "label": "interiors/canteen.glb",
+      "bytes": 296052,
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 13,
+      "images": 4,
+      "unique_tris": 3834,
+      "expanded_tris": 3834,
+      "plain_mesh_nodes": 2,
+      "ext_batches": 0,
+      "ext_instances": 0,
+      "instance_refs": 2,
+      "unique_meshes_used": 2,
+      "shared_meshes": 0,
+      "shared_refs": 0,
+      "has_shared": false,
+      "errors": [],
+      "sha256": "731f9893f6f57fe0ad8f6ddd9884f125bf4b7ccb8952b20d59c1cf2bbfa94390"
+    },
+    {
+      "label": "interiors/gym.glb",
+      "bytes": 184412,
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 17,
+      "images": 4,
+      "unique_tris": 1948,
+      "expanded_tris": 1948,
+      "plain_mesh_nodes": 2,
+      "ext_batches": 0,
+      "ext_instances": 0,
+      "instance_refs": 2,
+      "unique_meshes_used": 2,
+      "shared_meshes": 0,
+      "shared_refs": 0,
+      "has_shared": false,
+      "errors": [],
+      "sha256": "e2c341f03b99725a55ed191fd1782fa6cc0985fdddec02e6aa3e0d9478214665"
+    },
+    {
+      "label": "interiors/dorm.glb",
+      "bytes": 342244,
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 15,
+      "images": 9,
+      "unique_tris": 1428,
+      "expanded_tris": 1428,
+      "plain_mesh_nodes": 2,
+      "ext_batches": 0,
+      "ext_instances": 0,
+      "instance_refs": 2,
+      "unique_meshes_used": 2,
+      "shared_meshes": 0,
+      "shared_refs": 0,
+      "has_shared": false,
+      "errors": [],
+      "sha256": "14eaa74e618c44e8ab597b468eeab30d19ecbcb4d8e4cf340bfa969093633004"
+    },
+    {
+      "label": "interiors/art_studio.glb",
+      "bytes": 243140,
+      "nodes": 3,
+      "meshes": 3,
+      "materials": 10,
+      "images": 8,
+      "unique_tris": 1243,
+      "expanded_tris": 7832,
+      "plain_mesh_nodes": 2,
+      "ext_batches": 1,
+      "ext_instances": 12,
+      "instance_refs": 14,
+      "unique_meshes_used": 3,
+      "shared_meshes": 1,
+      "shared_refs": 12,
+      "has_shared": true,
+      "errors": [],
+      "sha256": "85bd9c9da31e02a701caaa9fabfd1a87c69c30cd8ddff64daebb364ef303a1fc"
+    },
+    {
+      "label": "interiors/classroom.glb",
+      "bytes": 394172,
+      "nodes": 8,
+      "meshes": 6,
+      "materials": 18,
+      "images": 21,
+      "unique_tris": 2224,
+      "expanded_tris": 25024,
+      "plain_mesh_nodes": 3,
+      "ext_batches": 4,
+      "ext_instances": 60,
+      "instance_refs": 63,
+      "unique_meshes_used": 6,
+      "shared_meshes": 3,
+      "shared_refs": 60,
+      "has_shared": true,
+      "errors": [],
+      "sha256": "c50555aca2900daf6b82a538a297078f910f7d435ab13e653fc4b6291946eb90"
+    },
+    {
+      "label": "interiors/office.glb",
+      "bytes": 516556,
+      "nodes": 9,
+      "meshes": 7,
+      "materials": 17,
+      "images": 20,
+      "unique_tris": 3425,
+      "expanded_tris": 5825,
+      "plain_mesh_nodes": 4,
+      "ext_batches": 3,
+      "ext_instances": 7,
+      "instance_refs": 11,
+      "unique_meshes_used": 7,
+      "shared_meshes": 3,
+      "shared_refs": 7,
+      "has_shared": true,
+      "errors": [],
+      "sha256": "7b3d7b46611a2863cb3d059af59b7877e95eff38ceee01d4b6c5740cfabd03fb"
+    }
+  ],
+  "module1": {
+    "inst_arch": {
+      "total_nodes": 173,
+      "unique_meshes": 58,
+      "total_instances": 2363,
+      "ext_batches": 148,
+      "ext_instances": 2338,
+      "plain_nodes": 25,
+      "expanded_tris": 284014,
+      "unique_tris": 8498,
+      "all_shared_by_contract": true,
+      "by_category": {
+        "b6_curtain_fluted_canopy_lobby": {
+          "nodes": 9,
+          "instances": 29,
+          "expanded_tris": 5108,
+          "ext_batches": 5,
+          "unique_tris": 3644
+        },
+        "balcony_glass_clamps_rails": {
+          "nodes": 30,
+          "instances": 488,
+          "expanded_tris": 13816,
+          "ext_batches": 30,
+          "unique_tris": 790
+        },
+        "class_windows_1f": {
+          "nodes": 4,
+          "instances": 12,
+          "expanded_tris": 3000,
+          "ext_batches": 4,
+          "unique_tris": 1000
+        },
+        "corridor_bay_upper": {
+          "nodes": 8,
+          "instances": 144,
+          "expanded_tris": 9504,
+          "ext_batches": 8,
+          "unique_tris": 520
+        },
+        "corridor_doors_1f": {
+          "nodes": 4,
+          "instances": 16,
+          "expanded_tris": 1376,
+          "ext_batches": 4,
+          "unique_tris": 344
+        },
+        "corridor_doors_upper": {
+          "nodes": 4,
+          "instances": 64,
+          "expanded_tris": 4864,
+          "ext_batches": 4,
+          "unique_tris": 304
+        },
+        "corridor_furniture_planters": {
+          "nodes": 8,
+          "instances": 216,
+          "expanded_tris": 14400,
+          "ext_batches": 8,
+          "unique_tris": 576
+        },
+        "corridor_pier_trim": {
+          "nodes": 4,
+          "instances": 160,
+          "expanded_tris": 7040,
+          "ext_batches": 4,
+          "unique_tris": 176
+        },
+        "corridor_railings": {
+          "nodes": 4,
+          "instances": 144,
+          "expanded_tris": 58176,
+          "ext_batches": 4,
+          "unique_tris": 1616
+        },
+        "corridor_soffit_lighting": {
+          "nodes": 8,
+          "instances": 132,
+          "expanded_tris": 2472,
+          "ext_batches": 8,
+          "unique_tris": 136
+        },
+        "facade_windows": {
+          "nodes": 21,
+          "instances": 403,
+          "expanded_tris": 106878,
+          "ext_batches": 17,
+          "unique_tris": 5458
+        },
+        "gallery_windows": {
+          "nodes": 8,
+          "instances": 144,
+          "expanded_tris": 36000,
+          "ext_batches": 8,
+          "unique_tris": 2000
+        },
+        "misc_fittings": {
+          "nodes": 12,
+          "instances": 12,
+          "expanded_tris": 696,
+          "ext_batches": 0,
+          "unique_tris": 696
+        },
+        "portal_liners_slits_rafters": {
+          "nodes": 24,
+          "instances": 106,
+          "expanded_tris": 3552,
+          "ext_batches": 19,
+          "unique_tris": 928
+        },
+        "roof_coping_ac_downspouts": {
+          "nodes": 25,
+          "instances": 293,
+          "expanded_tris": 17132,
+          "ext_batches": 25,
+          "unique_tris": 2300
+        }
+      },
+      "by_mesh": [
+        {
+          "mesh": 157,
+          "tris": 266,
+          "instances": 304,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_brick_dark",
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_STD_Y_B6_SOUTH_MAIN",
+            "INST_ARCH_WIN_STD_Y_B5_TEACHING",
+            "INST_ARCH_WIN_STD_Y_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 105,
+          "tris": 20,
+          "instances": 184,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_int_steel"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_GLASS_CLAMP_B6_SOUTH_MAIN",
+            "INST_ARCH_BALCONY_GLASS_CLAMP_B5_TEACHING",
+            "INST_ARCH_BALCONY_GLASS_CLAMP_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 118,
+          "tris": 44,
+          "instances": 160,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_concrete_dark"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_PIER_TRIM_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_PIER_TRIM_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_PIER_TRIM_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 119,
+          "tris": 60,
+          "instances": 156,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_brick_dark",
+            "mat_concrete_dark",
+            "mat_leaf_canna"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_PLANTER_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_PLANTER_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_PLANTER_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 120,
+          "tris": 404,
+          "instances": 144,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_RAIL_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_RAIL_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_RAIL_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 106,
+          "tris": 56,
+          "instances": 132,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_POST_B6_SOUTH_MAIN",
+            "INST_ARCH_BALCONY_POST_B5_TEACHING",
+            "INST_ARCH_BALCONY_POST_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 138,
+          "tris": 36,
+          "instances": 120,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_PARAPET_COPING_SEG_3_0573_B5_TEACHING",
+            "INST_ARCH_PARAPET_COPING_SEG_3_0573_B4_TEACHING",
+            "INST_ARCH_PARAPET_COPING_SEG_3_0573_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 151,
+          "tris": 20,
+          "instances": 104,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_SOFFIT_SLAT_B5_TEACHING",
+            "INST_ARCH_SOFFIT_SLAT_B4_TEACHING",
+            "INST_ARCH_SOFFIT_SLAT_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 104,
+          "tris": 12,
+          "instances": 96,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_glass_rail"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_GLASS_1_3317_B5_TEACHING",
+            "INST_ARCH_BALCONY_GLASS_1_3317_B4_TEACHING",
+            "INST_ARCH_BALCONY_GLASS_1_3317_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 114,
+          "tris": 74,
+          "instances": 80,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_int_led_panel",
+            "mat_metal_white",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_BAY_PLAIN_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_BAY_PLAIN_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_BAY_PLAIN_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 156,
+          "tris": 250,
+          "instances": 80,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_wall_white",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_GALLERY_PLAIN_B5_TEACHING",
+            "INST_ARCH_WIN_GALLERY_PLAIN_B4_TEACHING",
+            "INST_ARCH_WIN_GALLERY_PLAIN_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 113,
+          "tris": 56,
+          "instances": 64,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_int_led_panel",
+            "mat_metal_white",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_BAY_DOOR_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_BAY_DOOR_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_BAY_DOOR_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 117,
+          "tris": 76,
+          "instances": 64,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_corridor_door_wood",
+            "mat_glass_blue",
+            "mat_int_exit_green",
+            "mat_int_steel",
+            "mat_metal_dark",
+            "mat_metal_white",
+            "mat_navy_accent"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_DOOR_UPPER_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_DOOR_UPPER_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_DOOR_UPPER_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 155,
+          "tris": 250,
+          "instances": 64,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_wall_white",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_GALLERY_NARROW_B5_TEACHING",
+            "INST_ARCH_WIN_GALLERY_NARROW_B4_TEACHING",
+            "INST_ARCH_WIN_GALLERY_NARROW_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 115,
+          "tris": 84,
+          "instances": 60,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_int_pine_wood",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_DESK_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_DESK_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_DESK_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 147,
+          "tris": 28,
+          "instances": 50,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_RAFTER_CAP_B6_SOUTH_MAIN",
+            "INST_ARCH_PORTAL_RAFTER_CAP_B5_TEACHING",
+            "INST_ARCH_PORTAL_RAFTER_CAP_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 137,
+          "tris": 36,
+          "instances": 48,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_PARAPET_COPING_SEG_2_9904_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 154,
+          "tris": 266,
+          "instances": 48,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_brick_dark",
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_GABLE_X_B6_SOUTH_MAIN",
+            "INST_ARCH_WIN_GABLE_X_B5_TEACHING",
+            "INST_ARCH_WIN_GABLE_X_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 96,
+          "tris": 96,
+          "instances": 40,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_metal_dark",
+            "mat_metal_white",
+            "mat_roof_slab"
+          ],
+          "names": [
+            "INST_ARCH_AC_WALL_UNIT_B6_SOUTH_MAIN",
+            "INST_ARCH_AC_WALL_UNIT_B5_TEACHING",
+            "INST_ARCH_AC_WALL_UNIT_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 139,
+          "tris": 36,
+          "instances": 32,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_PARAPET_COPING_SEG_3_1025_B5_TEACHING",
+            "INST_ARCH_PARAPET_COPING_SEG_3_1025_B4_TEACHING",
+            "INST_ARCH_PARAPET_COPING_SEG_3_1025_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 150,
+          "tris": 14,
+          "instances": 28,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_int_led_panel",
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_SOFFIT_LED_B5_TEACHING",
+            "INST_ARCH_SOFFIT_LED_B4_TEACHING",
+            "INST_ARCH_SOFFIT_LED_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 158,
+          "tris": 266,
+          "instances": 25,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_brick_dark",
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_TALL_Y_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 122,
+          "tris": 104,
+          "instances": 20,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_DOWNSPOUT_18_80_B5_TEACHING",
+            "INST_ARCH_DOWNSPOUT_18_80_B4_TEACHING",
+            "INST_ARCH_DOWNSPOUT_18_80_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 146,
+          "tris": 20,
+          "instances": 20,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_RAFTER_11_62_B5_TEACHING",
+            "INST_ARCH_PORTAL_RAFTER_11_62_B4_TEACHING",
+            "INST_ARCH_PORTAL_RAFTER_11_62_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 102,
+          "tris": 28,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_CAP_8_0500_B5_TEACHING",
+            "INST_ARCH_BALCONY_CAP_8_0500_B4_TEACHING",
+            "INST_ARCH_BALCONY_CAP_8_0500_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 103,
+          "tris": 12,
+          "instances": 16,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_glass_rail"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_GLASS_1_1035_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 108,
+          "tris": 20,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_SHOE_8_0500_B5_TEACHING",
+            "INST_ARCH_BALCONY_SHOE_8_0500_B4_TEACHING",
+            "INST_ARCH_BALCONY_SHOE_8_0500_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 110,
+          "tris": 22,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_lamp_glow",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B5_TEACHING",
+            "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B4_TEACHING",
+            "INST_ARCH_BALCONY_SLAB_TRIM_5_2000_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 116,
+          "tris": 86,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_corridor_door_wood",
+            "mat_glass_blue",
+            "mat_int_exit_green",
+            "mat_int_steel",
+            "mat_metal_dark",
+            "mat_metal_white",
+            "mat_navy_accent"
+          ],
+          "names": [
+            "INST_ARCH_CORRIDOR_DOOR_1F_B5_TEACHING",
+            "INST_ARCH_CORRIDOR_DOOR_1F_B4_TEACHING",
+            "INST_ARCH_CORRIDOR_DOOR_1F_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 148,
+          "tris": 62,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_SLIT_B5_TEACHING",
+            "INST_ARCH_PORTAL_SLIT_B4_TEACHING",
+            "INST_ARCH_PORTAL_SLIT_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 160,
+          "tris": 250,
+          "instances": 16,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light",
+            "mat_stone_warm"
+          ],
+          "names": [
+            "INST_ARCH_WIN_WEST_WIDE_X_B5_TEACHING",
+            "INST_ARCH_WIN_WEST_WIDE_X_B4_TEACHING",
+            "INST_ARCH_WIN_WEST_WIDE_X_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 95,
+          "tris": 188,
+          "instances": 15,
+          "nodes": 5,
+          "ext_nodes": 5,
+          "materials": [
+            "mat_metal_dark",
+            "mat_roof_slab"
+          ],
+          "names": [
+            "INST_ARCH_AC_LOUVER_UNIT_B6_SOUTH_MAIN",
+            "INST_ARCH_AC_LOUVER_UNIT_B5_TEACHING",
+            "INST_ARCH_AC_LOUVER_UNIT_B4_TEACHING"
+          ]
+        },
+        {
+          "mesh": 112,
+          "tris": 250,
+          "instances": 12,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_wall_white",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_CLASS_WIN_1F_B5_TEACHING",
+            "INST_ARCH_CLASS_WIN_1F_B4_TEACHING",
+            "INST_ARCH_CLASS_WIN_1F_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 111,
+          "tris": 112,
+          "instances": 10,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_lamp_glow",
+            "mat_metal_dark",
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_CANOPY_DOWNLIGHT_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 136,
+          "tris": 36,
+          "instances": 10,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_PARAPET_COPING_SEG_2_9800_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 123,
+          "tris": 104,
+          "instances": 8,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_DOWNSPOUT_19_45_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 141,
+          "tris": 44,
+          "instances": 8,
+          "nodes": 4,
+          "ext_nodes": 4,
+          "materials": [
+            "mat_portal_ochre"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B5_TEACHING",
+            "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B4_TEACHING",
+            "INST_ARCH_PORTAL_LINER_3_50x0_14x20_32_B3_TEACHING"
+          ]
+        },
+        {
+          "mesh": 145,
+          "tris": 20,
+          "instances": 5,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_RAFTER_4_47_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 149,
+          "tris": 12,
+          "instances": 5,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_ROOF_LOUVER_BLADE_7_80_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 101,
+          "tris": 28,
+          "instances": 4,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_CAP_4_4500_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 107,
+          "tris": 20,
+          "instances": 4,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_SHOE_4_4500_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 109,
+          "tris": 22,
+          "instances": 4,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_lamp_glow",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_BALCONY_SLAB_TRIM_4_0000_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 121,
+          "tris": 24,
+          "instances": 4,
+          "nodes": 4,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_corridor_directory",
+            "mat_glass_rail",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_DIRECTORY_BOARD_B5_TEACHING_0",
+            "INST_ARCH_DIRECTORY_BOARD_B4_TEACHING_0",
+            "INST_ARCH_DIRECTORY_BOARD_B3_TEACHING_0"
+          ]
+        },
+        {
+          "mesh": 133,
+          "tris": 64,
+          "instances": 4,
+          "nodes": 4,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_hydrant_red",
+            "mat_int_steel",
+            "mat_metal_dark",
+            "mat_metal_white"
+          ],
+          "names": [
+            "INST_ARCH_HYDRANT_BOX_B5_TEACHING_0",
+            "INST_ARCH_HYDRANT_BOX_B4_TEACHING_0",
+            "INST_ARCH_HYDRANT_BOX_B3_TEACHING_0"
+          ]
+        },
+        {
+          "mesh": 135,
+          "tris": 52,
+          "instances": 4,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_int_steel"
+          ],
+          "names": [
+            "INST_ARCH_LOBBY_PULL_HANDLE_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 144,
+          "tris": 44,
+          "instances": 4,
+          "nodes": 4,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_portal_ochre"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B5_TEACHING_0",
+            "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B4_TEACHING_0",
+            "INST_ARCH_PORTAL_LINER_3_50x11_62x0_14_B3_TEACHING_0"
+          ]
+        },
+        {
+          "mesh": 152,
+          "tris": 86,
+          "instances": 4,
+          "nodes": 4,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_steel",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_VESTIBULE_DOOR_B5_TEACHING_0",
+            "INST_ARCH_VESTIBULE_DOOR_B4_TEACHING_0",
+            "INST_ARCH_VESTIBULE_DOOR_B3_TEACHING_0"
+          ]
+        },
+        {
+          "mesh": 159,
+          "tris": 250,
+          "instances": 4,
+          "nodes": 4,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_wall_white",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_WEST_WHITE_X_B5_TEACHING_0",
+            "INST_ARCH_WIN_WEST_WHITE_X_B4_TEACHING_0",
+            "INST_ARCH_WIN_WEST_WHITE_X_B3_TEACHING_0"
+          ]
+        },
+        {
+          "mesh": 161,
+          "tris": 266,
+          "instances": 4,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_brick_dark",
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_WEST_X_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 94,
+          "tris": 82,
+          "instances": 3,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_metal_dark",
+            "mat_metal_white",
+            "mat_roof_slab"
+          ],
+          "names": [
+            "INST_ARCH_AC_CANOPY_UNIT_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 134,
+          "tris": 44,
+          "instances": 3,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_LOBBY_COLUMN_5_14_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 142,
+          "tris": 44,
+          "instances": 2,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_portal_ochre"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_LINER_3_50x0_14x20_97_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 153,
+          "tris": 266,
+          "instances": 2,
+          "nodes": 1,
+          "ext_nodes": 1,
+          "materials": [
+            "mat_brick_dark",
+            "mat_brick_warm",
+            "mat_glass_blue",
+            "mat_metal_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_WIN_GABLE_TALL_X_B6_SOUTH_MAIN"
+          ]
+        },
+        {
+          "mesh": 97,
+          "tris": 752,
+          "instances": 1,
+          "nodes": 1,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_curtain_b6",
+            "mat_glass_rail",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_B6_CURTAIN_GRID_B6_SOUTH_MAIN_0"
+          ]
+        },
+        {
+          "mesh": 98,
+          "tris": 1712,
+          "instances": 1,
+          "nodes": 1,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_stone_light"
+          ],
+          "names": [
+            "INST_ARCH_B6_FLUTED_CHEEK_B6_SOUTH_MAIN_0"
+          ]
+        },
+        {
+          "mesh": 99,
+          "tris": 804,
+          "instances": 1,
+          "nodes": 1,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_concrete_dark",
+            "mat_glass_blue",
+            "mat_int_led_panel",
+            "mat_int_steel",
+            "mat_int_tile_floor",
+            "mat_int_wall_white",
+            "mat_metal_dark",
+            "mat_metal_white",
+            "mat_stone_light",
+            "mat_stone_warm"
+          ],
+          "names": [
+            "INST_ARCH_B6_LOBBY_INTERIOR_B6_SOUTH_MAIN_0"
+          ]
+        },
+        {
+          "mesh": 100,
+          "tris": 74,
+          "instances": 1,
+          "nodes": 1,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_glass_blue",
+            "mat_int_steel",
+            "mat_metal_dark"
+          ],
+          "names": [
+            "INST_ARCH_B6_SOUTH_DOOR_B6_SOUTH_MAIN_0"
+          ]
+        },
+        {
+          "mesh": 143,
+          "tris": 44,
+          "instances": 1,
+          "nodes": 1,
+          "ext_nodes": 0,
+          "materials": [
+            "mat_portal_ochre"
+          ],
+          "names": [
+            "INST_ARCH_PORTAL_LINER_3_50x4_47x0_14_B6_SOUTH_MAIN_0"
+          ]
+        }
+      ]
+    },
+    "collide_visible": [
+      {
+        "name": "COLLIDE_B6_SOUTH_MAIN_SHELL",
+        "tris": 3332
+      },
+      {
+        "name": "COLLIDE_B6_SOUTH_MAIN_PORTAL",
+        "tris": 244
+      },
+      {
+        "name": "COLLIDE_B6_SOUTH_MAIN_PIERS",
+        "tris": 248
+      },
+      {
+        "name": "COLLIDE_B6_SOUTH_MAIN_DECK",
+        "tris": 208
+      },
+      {
+        "name": "COLLIDE_B5_TEACHING_SHELL",
+        "tris": 2988
+      },
+      {
+        "name": "COLLIDE_B5_TEACHING_PORTAL",
+        "tris": 236
+      },
+      {
+        "name": "COLLIDE_B5_TEACHING_PIERS",
+        "tris": 924
+      },
+      {
+        "name": "COLLIDE_B5_TEACHING_DECK",
+        "tris": 544
+      },
+      {
+        "name": "COLLIDE_B4_TEACHING_SHELL",
+        "tris": 2988
+      },
+      {
+        "name": "COLLIDE_B4_TEACHING_PORTAL",
+        "tris": 236
+      },
+      {
+        "name": "COLLIDE_B4_TEACHING_PIERS",
+        "tris": 924
+      },
+      {
+        "name": "COLLIDE_B4_TEACHING_DECK",
+        "tris": 544
+      },
+      {
+        "name": "COLLIDE_B3_TEACHING_SHELL",
+        "tris": 2988
+      },
+      {
+        "name": "COLLIDE_B3_TEACHING_PORTAL",
+        "tris": 236
+      },
+      {
+        "name": "COLLIDE_B3_TEACHING_PIERS",
+        "tris": 924
+      },
+      {
+        "name": "COLLIDE_B3_TEACHING_DECK",
+        "tris": 544
+      },
+      {
+        "name": "COLLIDE_B2_TEACHING_SHELL",
+        "tris": 2988
+      },
+      {
+        "name": "COLLIDE_B2_TEACHING_PORTAL",
+        "tris": 236
+      },
+      {
+        "name": "COLLIDE_B2_TEACHING_PIERS",
+        "tris": 924
+      },
+      {
+        "name": "COLLIDE_B2_TEACHING_DECK",
+        "tris": 544
+      }
+    ],
+    "collide_proxy": [
+      {
+        "name": "COLLIDE_PROXY_B6_SOUTH_MAIN_LOBBY",
+        "tris": 24
+      },
+      {
+        "name": "COLLIDE_PROXY_B6_SOUTH_MAIN_INFILL",
+        "tris": 72
+      },
+      {
+        "name": "COLLIDE_PROXY_B5_TEACHING_INFILL",
+        "tris": 96
+      },
+      {
+        "name": "COLLIDE_PROXY_B4_TEACHING_INFILL",
+        "tris": 96
+      },
+      {
+        "name": "COLLIDE_PROXY_B3_TEACHING_INFILL",
+        "tris": 96
+      },
+      {
+        "name": "COLLIDE_PROXY_B2_TEACHING_INFILL",
+        "tris": 96
+      }
+    ],
+    "ground_hall": [
+      {
+        "name": "GROUND_B5_TEACHING_HALL",
+        "tris": 12
+      },
+      {
+        "name": "GROUND_B4_TEACHING_HALL",
+        "tris": 12
+      },
+      {
+        "name": "GROUND_B3_TEACHING_HALL",
+        "tris": 12
+      },
+      {
+        "name": "GROUND_B2_TEACHING_HALL",
+        "tris": 12
+      }
+    ],
+    "decor": [
+      {
+        "name": "DECOR_B6_SOUTH_MAIN_SIGN",
+        "tris": 456,
+        "ext": false
+      },
+      {
+        "name": "DECOR_B6_SOUTH_MAIN_CANOPY",
+        "tris": 210,
+        "ext": false
+      },
+      {
+        "name": "DECOR_B5_TEACHING_SIGN",
+        "tris": 456,
+        "ext": false
+      },
+      {
+        "name": "DECOR_B4_TEACHING_SIGN",
+        "tris": 456,
+        "ext": false
+      },
+      {
+        "name": "DECOR_B3_TEACHING_SIGN",
+        "tris": 456,
+        "ext": false
+      },
+      {
+        "name": "DECOR_B2_TEACHING_SIGN",
+        "tris": 456,
+        "ext": false
+      }
+    ],
+    "legacy_corridor_gallery": {
+      "nodes": [],
+      "materials": [],
+      "images": []
+    },
+    "budget": {
+      "baseline_exterior_expanded_tris": 459343,
+      "exterior_expanded_tris": 722235,
+      "delta_expanded_tris": 262892,
+      "delta_cap_expanded_tris": 342600,
+      "exported_delta_target_tris": 330600,
+      "exterior_bytes": 14427720,
+      "exterior_mib": 13.759,
+      "exterior_limit_bytes": 25165824
+    }
+  },
+  "module2": {
+    "node_count": 140,
+    "module2_nodes_expanded_tris": 63114,
+    "sign_bounds": {
+      "min": [
+        7.1386,
+        -89.44,
+        0.0
+      ],
+      "max": [
+        32.5,
+        -86.96,
+        4.286
+      ]
+    },
+    "school_sign_panel": {
+      "x": [
+        10.42,
+        30.58
+      ],
+      "z": [
+        0.25,
+        2.75
+      ],
+      "y": -88.602,
+      "area_m2": 50.4
+    },
+    "fins": {
+      "fin_1": {
+        "height": 3.9,
+        "base_z": 0.0,
+        "top_shift_m": 0.0,
+        "sheared": false
+      },
+      "fin_2": {
+        "height": 3.6,
+        "base_z": 0.0,
+        "top_shift_m": 0.0,
+        "sheared": false
+      },
+      "fin_3": {
+        "height": 3.25,
+        "base_z": 0.0,
+        "top_shift_m": 0.0,
+        "sheared": false
+      },
+      "fin_4": {
+        "height": 3.05,
+        "base_z": 0.0,
+        "top_shift_m": 0.6152,
+        "sheared": true
+      }
+    },
+    "motor_head": {
+      "x": [
+        -9.4,
+        -8.7
+      ],
+      "y": [
+        -90.31,
+        -89.69
+      ],
+      "z": [
+        0.0,
+        1.885
+      ]
+    },
+    "turnstiles": {
+      "instances": 3,
+      "master_half_width_m": 0.12,
+      "gap_mid_east_m": 1.66
+    },
+    "gate_posts": {
+      "instances": 14
+    },
+    "gate_x_bays": {
+      "instances": 13
+    },
+    "gate_x_bars": {
+      "instances": 26
+    },
+    "bollards": {
+      "instances": 4,
+      "max_radius_m": 0.14,
+      "height_m": 0.86
+    },
+    "nozzles": {
+      "instances": 16,
+      "tip_local_z_m": 0.0548,
+      "max_radius_m": 0.058
+    },
+    "motto_text": {
+      "tris": 25776,
+      "x": [
+        -1.286,
+        4.305
+      ],
+      "z": [
+        1.031,
+        1.678
+      ],
+      "embed_worst_gap_m": -0.00607
+    },
+    "water": {
+      "reflecting_tris": 2,
+      "reflecting_z": 0.09,
+      "reflecting_area_m2": 228.0,
+      "morning_tris": 12,
+      "morning_z": 0.12
+    },
+    "pond_rim": {
+      "tris": 2610,
+      "curve_x_stations": 97
+    },
+    "planter_shrubs": {
+      "count": 92,
+      "max_world_top_m": 0.5325
+    },
+    "budget": {
+      "baseline_exterior_expanded_tris": 693627,
+      "exterior_expanded_tris": 722235,
+      "delta_expanded_tris": 28608,
+      "delta_cap_expanded_tris": 85000,
+      "exterior_limit_expanded_tris": 778627,
+      "exterior_bytes": 14427720,
+      "exterior_mib": 13.759,
+      "exterior_limit_bytes": 16777216,
+      "total_cap_expanded_tris": 835420
+    }
+  },
+  "global_errors": []
+}

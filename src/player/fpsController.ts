@@ -144,6 +144,9 @@ export class FpsController {
   private probeItems: ProbeItem[] = [];
   private probeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, -1, 0), GROUND_PROBE_LENGTH);
   private camRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, 0, -1), THIRD_MAX_DIST);
+  private escapeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, 0, 1), 1.0);
+  private blockedMoveDirX = 0;
+  private blockedMoveDirZ = 0;
 
   constructor(
     scene: Scene,
@@ -219,6 +222,8 @@ export class FpsController {
     this.flying = next;
     this.velocityY = 0;
     this.jumpRequestedAt = -1;
+    this.blockedMoveDirX = 0;
+    this.blockedMoveDirZ = 0;
     if (next) {
       this.grounded = false;
       if (boostLift) {
@@ -343,6 +348,8 @@ export class FpsController {
     this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     this.grounded = false;
+    this.blockedMoveDirX = 0;
+    this.blockedMoveDirZ = 0;
     this.syncAvatarVisibility();
     this.camera.position.copyFrom(position);
     this.applyCameraRotation();
@@ -377,6 +384,8 @@ export class FpsController {
       this.grounded = false;
     }
     this.jumpRequestedAt = -1;
+    this.blockedMoveDirX = 0;
+    this.blockedMoveDirZ = 0;
     this.syncAvatarVisibility();
     this.syncProxy();
     this.applyFpsCamera();
@@ -564,7 +573,60 @@ export class FpsController {
     let fz = this.proxy.position.z;
 
     const wantedHorizontal = Math.hypot(dx, dz);
-    const actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+    let actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+
+    if (wantedHorizontal > 1e-4) {
+      const dirX = dx / wantedHorizontal;
+      const dirZ = dz / wantedHorizontal;
+      const hasBlockedDir =
+        this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0;
+      const dotBlocked = hasBlockedDir
+        ? dirX * this.blockedMoveDirX + dirZ * this.blockedMoveDirZ
+        : 1;
+      const pullingAway = hasBlockedDir && dotBlocked < 0.25;
+
+      if (pullingAway) {
+        // Pulling away from a wall we were just blocked against: never suppress contact recovery,
+        // and if Babylon's ellipsoid is grazing-stuck at t=0, nudge out cleanly when unobstructed.
+        if (
+          actualHorizontal < 0.006 &&
+          this.isHorizontalClear(startX, prevFeetY, startZ, dirX, dirZ, PLAYER_RADIUS + 0.08)
+        ) {
+          const nudge = Math.min(wantedHorizontal, 0.025);
+          this.proxy.position.set(
+            startX + dirX * nudge,
+            prevFeetY + PLAYER_HALF_HEIGHT,
+            startZ + dirZ * nudge,
+          );
+          this.proxy.computeWorldMatrix(true);
+          const rem = wantedHorizontal - nudge;
+          if (rem > 1e-4) {
+            this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
+          }
+          fx = this.proxy.position.x;
+          fz = this.proxy.position.z;
+          actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+        }
+        if (actualHorizontal >= Math.min(0.012, wantedHorizontal * 0.25)) {
+          this.blockedMoveDirX = 0;
+          this.blockedMoveDirZ = 0;
+        }
+      } else if (actualHorizontal < Math.min(0.012, wantedHorizontal * 0.25)) {
+        // Reject Babylon moveWithCollisions internal ellipsoid-epsilon wall creep (~0.0036m/call)
+        // when pushing squarely into a vertical barrier (preserves angled wall sliding).
+        fx = startX;
+        fz = startZ;
+        actualHorizontal = 0;
+        this.blockedMoveDirX = dirX;
+        this.blockedMoveDirZ = dirZ;
+      } else if (actualHorizontal < wantedHorizontal * 0.6) {
+        this.blockedMoveDirX = dirX;
+        this.blockedMoveDirZ = dirZ;
+      } else {
+        this.blockedMoveDirX = 0;
+        this.blockedMoveDirZ = 0;
+      }
+    }
 
     if (this.grounded && wantedHorizontal > 1e-6 && actualHorizontal < wantedHorizontal * 0.6) {
       const blockedX = fx;
@@ -578,7 +640,8 @@ export class FpsController {
       const raisedZ = this.proxy.position.z;
       const raisedHorizontal = Math.hypot(raisedX - startX, raisedZ - startZ);
       let accepted = false;
-      if (raisedHorizontal > actualHorizontal + 0.002) {
+      // Require meaningful forward clearance at step height (not wall creep into a plinth/sill).
+      if (raisedHorizontal > Math.max(actualHorizontal + 0.015, wantedHorizontal * 0.35)) {
         const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
         const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
         if (g !== null && g >= prevFeetY - 0.04 && g <= prevFeetY + raise + 0.08) {
@@ -601,7 +664,7 @@ export class FpsController {
     const ground = this.sampleGround(fx, fz, fy + GROUND_PROBE_HEIGHT);
 
     if (vy <= 0 && fy <= ground + 0.08) {
-      const risingStep = ground > fy + 0.08 && ground - prevFeetY <= STEP_HEIGHT + 0.14;
+      const risingStep = ground > prevFeetY - 0.02 && ground - prevFeetY <= STEP_HEIGHT + 0.14;
       const landedFromAbove = prevFeetY >= ground - 0.02;
       if (landedFromAbove || risingStep) {
         fy = ground;
@@ -701,6 +764,33 @@ export class FpsController {
   private clampValue(value: number, min: number, max: number): number {
     if (min > max) return (min + max) / 2;
     return Math.max(min, Math.min(max, value));
+  }
+
+  private isHorizontalClear(
+    x: number,
+    feetY: number,
+    z: number,
+    dirX: number,
+    dirZ: number,
+    distance: number,
+  ): boolean {
+    const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT];
+    this.escapeRay.direction.set(dirX, 0, dirZ);
+    this.escapeRay.length = distance;
+    for (const h of heights) {
+      this.escapeRay.origin.set(x, h, z);
+      for (const m of this.scene.meshes) {
+        if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
+        if ((m.collisionGroup & 1) === 0) continue;
+        const bb = m.getBoundingInfo().boundingBox;
+        if (bb.maximumWorld.y < h - 0.1 || bb.minimumWorld.y > h + 0.1) continue;
+        const info = m.intersects(this.escapeRay, false);
+        if (info.hit && info.distance <= distance) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   private probeGroundRaw(x: number, z: number, fromY: number): number | null {

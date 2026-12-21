@@ -1,7 +1,27 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：V2 阶段二 · 模块 ①（五栋教学/办公楼 `B2–B6` 倒角/放样标准立面与实体走廊母件 + Cycles 近景特写独立审片闭环 + 216/216 浏览器全量回归）完成
+- **当前阶段**：V2 阶段二 · 模块 ②（主校门、白色门卫室、三台人脸闸机、伸缩门、镜面水池 16 喷头与弧形校训石岸 + 模块 ① `B2–B6` 2F–5F 贯通外廊热修 + 物理防贴墙微渗/路缘死区修复）完成
 - **更新时间**：2026-12-21
+
+## V2 阶段二 · 模块 ②：主校门与镜面水池精雕重构 + 2F–5F 贯通外廊热修（多模型协同）
+
+- **架构构思与实景读图锚定**：
+  - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE2_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE2_PLAN.md)，确立 `gate_pond_modules.py` 倒角/扫掠型材重构、`2F–5F` 外廊独立柱热修、闸机/伸缩门/门卫室独立隐藏碰撞壳契约、`+85,000` 展开面 / `≤ 16 MiB` 室外预算与 `--cycles-closeup gate_pond` 四机位独立审片方案；
+  - **实景读图锚定（`he xhigh`）**：输出 [V2_STAGE2_MODULE2_GROUNDING.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE2_GROUNDING.md)，前置排查出 `CORRIDOR_PIER_TRIM` `2.28 m` 旧深度、东南围墙 `x=35.80` 穿插倾斜 4 号鳍片、4 号鳍片底部贴 `Z=0` 剪切梯形、弧岸三层结构与校训字嵌入深度要求。
+- **核心建模实现、2F–5F 贯通外廊热修与 Cycles 近景自审闭环（cc ds + `he xhigh`）**：
+  - **模块 ① 热修**（[buildings.py](file:///D:/lsmxh/blender/generators/buildings.py)、[teaching_modules.py](file:///D:/lsmxh/blender/generators/teaching_modules.py)）：按用户实图反馈将 `B2–B6` 2F–5F 外廊南侧 `2.23 m` 跨墙墩收缩为 `0.44 × 0.58 m` 独立红砖柱，同步收缩 `CORRIDOR_PIER_TRIM` 至 `0.63 m` 并裁齐栏杆底法兰，贯通全楼 9 跨 `1.65 m` 连续净廊（已在 Cycles 与 WebGL [v2_s2m1_web_b5_rail.png](file:///D:/lsmxh/screenshots/v2_s2m1_web_b5_rail.png) 双端确认）；
+  - **模块 ② 建模**（新增 [gate_pond_modules.py](file:///D:/lsmxh/blender/generators/gate_pond_modules.py)，更新 [environment.py](file:///D:/lsmxh/blender/generators/environment.py)、[build_campus.py](file:///D:/lsmxh/blender/scripts/build_campus.py)、[verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py)）：
+    - 主校门：倒角校名石墙与滴水槽 + 真凹槽 `school_sign`、斜切西端圆鼓、嵌钢条深蓝碑柱、4 片倒角白鳍（4 号鳍 `+0.20 rad` 斜切平坐 `Z=0`，东南围墙起于 `x=36.25` 零穿插）、倒角花岗岩前花池与 **92 株错落 CC0 MASK 灌木**（最高 `0.5325 ≤ 0.54 m`）+ 5 盏洗墙灯；
+    - 门卫室与机电：U 形敞开白色门卫室（顶檐滴水槽、透明橱窗与室内柜台/背墙纵深、4 隔柱黑金挂牌、CC0 空调与监控）、3 台拉丝钢人脸闸机（中心通道净宽 `1.66 m`）、红 LED 机头 + 14 柱 13 跨 X 格栅伸缩门（平铺钢轨）+ 4 根拉丝钢路桩，统一坐落于新建连续石材地坪（`z=0.004 m`）；
+    - 镜面水池与校训石：45° 拼角倒角深玄武岩压顶池沿 + 内凹暖光灯带槽、抬升至 `z=0.058 m` 深板岩池底、精确 `z=0.09 m` 镜面水面（`228.0 m²`）、16 枚车削不锈钢微喷头（4 颗六角螺栓 + 16 边柔雾）、49 点扫掠双层弧形北岸与 3 盏照石灯、银灰雕塑校训石及 8 字深蓝 3D 浮雕书法（`≥ 6 mm` 实嵌零悬空）。
+  - **Cycles 独立近景自审**（`--cycles-closeup gate_pond`，OPTIX GPU 1280×720 48 spp + OIDN，严格校验 8 包 GLB SHA-256 零变化）：4 张新近景（`v2_s2m2_cycles_{gate_sign,guard_turnstiles,pond_nozzle,motto_curb}.png`）+ 刷新后的 `v2_s2m1_cycles_b5_rail.png` 合计 **13/13 项检查全部 PASS**。
+- **物理控制器根因修复与全链路实机验收（[fpsController.ts](file:///D:/lsmxh/src/player/fpsController.ts) + `he medium`）**：
+  - 修复两处运行期物理回归：① `moveWithCollisions` 顶墙微渗（增加方向感知死区与背墙撤离射线安全脱粘 `<= 2.5 cm`，并收紧窄台基台阶误抬条件）；② 2–8 cm 路缘台阶 `grounded` 死区（消除 `0.004 m` 石材地坪上 `0.052 m` 南广场时的悬空判定）。
+  - **Blender 八包审计**（[v2_s2m2_exports.json](file:///D:/lsmxh/screenshots/v2_s2m2_exports.json) **PASS**）：`campus_exterior.glb` **13.76 MiB**（`14,427,720 B`），展开面 **722,235**（模块 ② 净增 **`+28,608` / `+85,000`**）；八包合计 **16.60 MiB**、总展开面 **779,028 / 1,500,000**；7 个室内 GLB 散列全部零变动。
+  - **标准分包构建**（`npm run typecheck && npm run build && npm run verify:dist` **PASS**）：`dist/` 总计 **23.49 MiB**，入口 `148.7 KiB`，动态室内分块 `loadInterior` `3.9 KiB`。
+  - **Playwright 实机浏览器验收**（Chromium 149.0.7827.55，[verify_v2_report.json](file:///D:/lsmxh/screenshots/verify_v2_report.json)）：
+    - 模块 ② 专项 **28 / 28 全部通过**（`gate_lane` 往返、`booth_bay`、`office` / `se_pier` / `gate_scissor` 停墙+贴墙保持+干净后退、`WATER` 无碰撞代理+水波 `changedFraction=0.16374`、池沿南北东西步行、`R` 复位 `SPAWN_MAIN`、`main_gate`/`motto_pond` 打卡与 5 张 WebGL 近景 + 黄昏时段复原）；
+    - 全量回归 **248 / 249 通过**，正常路径 **0 控制台错误 / 0 页面错误 / 0 调试错误 / 0 失败请求**；唯一非模块 ② 偶发超时（`a4_race:canteen_requested_and_delayed`，冷页面动态导入 `loadInterior` 略超固定 `100 ms`）已将 `RACE_JS` 等待窗由 `100 ms` 调为 `350 ms` 并独立复测 A4 全部通过。（无头 Chromium 为 SwiftShader 软件渲染，2–6 FPS，本机 RTX 5060 实机帧率未在本轮实测。）
 
 ## V2 阶段二 · 模块 ①：五栋教学楼与麓山楼精雕重构（`B2–B6`，多模型协同）
 

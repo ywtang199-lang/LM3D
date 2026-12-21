@@ -1,20 +1,125 @@
 {
   "meta": {
-    "commit": "2bb3541387b7e77c5ea91be7e6b6a72c166304f0",
+    "commit": "05963693f1958c99c5750648458ecd7b8bc0a1ab",
     "viewport": {
       "width": 1280,
       "height": 720
     },
     "dist": "D:\\lsmxh\\dist",
-    "startedAt": "2026-12-21T11:57:16+0900",
-    "baseUrl": "http://127.0.0.1:63898",
-    "browserVersion": "149.0.7827.55"
+    "startedAt": "2026-12-21T23:55:45+0900",
+    "distMetrics": {
+      "dist": "D:\\lsmxh\\dist",
+      "fileCount": 18,
+      "totalBytes": 24626605,
+      "files": [
+        {
+          "path": ".vite/manifest.json",
+          "bytes": 1026,
+          "sha256": "6e56e615966ea2196db0a20dc194ab4bb520745b8f080696c37a683a6fd798d3"
+        },
+        {
+          "path": "assets/babylon-core-DDY_9ouw.js",
+          "bytes": 5150340,
+          "sha256": "e7f43b585acd067dbd1761f7cdecbe145d708177595fadc946e504eb7f1bece9"
+        },
+        {
+          "path": "assets/babylon-loaders-_Q2Nxzrs.js",
+          "bytes": 213309,
+          "sha256": "507e6d0bc797641d3dc83600c3baefb3cf2c58f69de53b74c5cc8700db4486e0"
+        },
+        {
+          "path": "assets/index-BHHgN90m.css",
+          "bytes": 17112,
+          "sha256": "7f84b7d60513c3a386027094a61e6aba021db1ea9c48dbb004e1dbcb6c838d00"
+        },
+        {
+          "path": "assets/index-BZv9FFfv.js",
+          "bytes": 152285,
+          "sha256": "c1c05d2ff0a01bd9f5d8a32da29b9fb56457765c518fda71cd4c6c114a3c139c"
+        },
+        {
+          "path": "assets/loadInterior-tmw4wyk8.js",
+          "bytes": 4040,
+          "sha256": "a618270a71f2240dc459dc62c74b2277f2263ab4385371bd13b153750adbe01c"
+        },
+        {
+          "path": "draco/draco_decoder_gltf.wasm",
+          "bytes": 192420,
+          "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac"
+        },
+        {
+          "path": "draco/draco_wasm_wrapper_gltf.js",
+          "bytes": 58509,
+          "sha256": "524cbee7c5c24b36e8dee16539cba40d830934b7083c07c348dcd69139cf9535"
+        },
+        {
+          "path": "env/campus_sky.hdr",
+          "bytes": 1435119,
+          "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
+        },
+        {
+          "path": "index.html",
+          "bytes": 1017,
+          "sha256": "108aba31fb49a71ae3ede30714a394ba1f0b9b5d8119b57dee9a2e7fa6dda1f0"
+        },
+        {
+          "path": "models/campus_exterior.glb",
+          "bytes": 14427720,
+          "sha256": "45fbcd52d4d8d88eac12513b2d598c5853f22c6727779427e07152aef551b7fc"
+        },
+        {
+          "path": "models/interiors/art_studio.glb",
+          "bytes": 243140,
+          "sha256": "85bd9c9da31e02a701caaa9fabfd1a87c69c30cd8ddff64daebb364ef303a1fc"
+        },
+        {
+          "path": "models/interiors/auditorium.glb",
+          "bytes": 997132,
+          "sha256": "e78a7ebccbb050bd43e86134a0e12771a7f4d025dff129b7f00fd4099fabf651"
+        },
+        {
+          "path": "models/interiors/canteen.glb",
+          "bytes": 296052,
+          "sha256": "731f9893f6f57fe0ad8f6ddd9884f125bf4b7ccb8952b20d59c1cf2bbfa94390"
+        },
+        {
+          "path": "models/interiors/classroom.glb",
+          "bytes": 394172,
+          "sha256": "c50555aca2900daf6b82a538a297078f910f7d435ab13e653fc4b6291946eb90"
+        },
+        {
+          "path": "models/interiors/dorm.glb",
+          "bytes": 342244,
+          "sha256": "14eaa74e618c44e8ab597b468eeab30d19ecbcb4d8e4cf340bfa969093633004"
+        },
+        {
+          "path": "models/interiors/gym.glb",
+          "bytes": 184412,
+          "sha256": "e2c341f03b99725a55ed191fd1782fa6cc0985fdddec02e6aa3e0d9478214665"
+        },
+        {
+          "path": "models/interiors/office.glb",
+          "bytes": 516556,
+          "sha256": "7b3d7b46611a2863cb3d059af59b7877e95eff38ceee01d4b6c5740cfabd03fb"
+        }
+      ]
+    },
+    "baseUrl": "http://127.0.0.1:51877",
+    "browserVersion": "149.0.7827.55",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36",
+    "webgl": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "shadingLanguageVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
   },
   "a2_cold_start": {
-    "url": "http://127.0.0.1:63898/",
+    "url": "http://127.0.0.1:51877/",
     "requestPaths": [
       "/",
-      "/assets/index-DJCP6TVu.js",
+      "/assets/index-BZv9FFfv.js",
       "/assets/babylon-core-DDY_9ouw.js",
       "/assets/babylon-loaders-_Q2Nxzrs.js",
       "/assets/index-BHHgN90m.css",
@@ -28,15 +133,15 @@
     "stats": {
       "loaded": true,
       "loadError": null,
-      "fps": 5.1,
-      "triangles": 290912,
-      "activeMeshes": 1020,
-      "drawCalls": 1648,
+      "fps": 7.3,
+      "triangles": 292788,
+      "activeMeshes": 1038,
+      "drawCalls": 1723,
       "quality": "high",
       "mood": "morning",
       "zone": "主校门广场",
       "hudVisible": true,
-      "shadowCasters": 1141,
+      "shadowCasters": 1367,
       "shadowEnabled": true,
       "mode": "fps",
       "perspective": "first",
@@ -65,19 +170,19 @@
       "introVisible": false,
       "minimapOpen": true,
       "errorCount": 0,
-      "totalMeshes": 1270,
+      "totalMeshes": 1525,
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 143,
+      "collisionProxyCount": 202,
       "groundProxyCount": 0,
-      "instanceCount": 7460,
+      "instanceCount": 7896,
       "avatarSource": "procedural",
       "activeTextureCount": 136,
       "meshCounts": {
-        "COLLIDE": 143,
-        "GROUND": 21,
+        "COLLIDE": 202,
+        "GROUND": 23,
         "WATER": 1,
-        "INST": 987,
-        "DECOR": 117,
+        "INST": 1176,
+        "DECOR": 122,
         "INTERIOR": 0,
         "OTHER": 1
       },
@@ -87,14 +192,14 @@
     },
     "statsSubset": {
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 143,
+      "collisionProxyCount": 202,
       "groundProxyCount": 0,
-      "instanceCount": 7460,
+      "instanceCount": 7896,
       "avatarSource": "procedural",
       "activeTextureCount": 136,
-      "triangles": 290912,
-      "drawCalls": 1648,
-      "activeMeshes": 1020,
+      "triangles": 292788,
+      "drawCalls": 1723,
+      "activeMeshes": 1038,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -110,10 +215,10 @@
     "debugErrorCount": 0
   },
   "a2_subpath": {
-    "url": "http://127.0.0.1:63898/campus/",
+    "url": "http://127.0.0.1:51877/campus/",
     "requestPaths": [
       "/campus/",
-      "/campus/assets/index-DJCP6TVu.js",
+      "/campus/assets/index-BZv9FFfv.js",
       "/campus/assets/babylon-core-DDY_9ouw.js",
       "/campus/assets/babylon-loaders-_Q2Nxzrs.js",
       "/campus/assets/index-BHHgN90m.css",
@@ -127,14 +232,14 @@
     "wrongPrefixRequests": [],
     "statsSubset": {
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 143,
+      "collisionProxyCount": 202,
       "groundProxyCount": 0,
-      "instanceCount": 7460,
+      "instanceCount": 7896,
       "avatarSource": "procedural",
       "activeTextureCount": 136,
-      "triangles": 290912,
-      "drawCalls": 1648,
-      "activeMeshes": 1020,
+      "triangles": 292788,
+      "drawCalls": 1723,
+      "activeMeshes": 1038,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -152,9 +257,9 @@
   "a3_interiors": {
     "auditorium": {
       "returned": true,
-      "elapsedSec": 14.47,
+      "elapsedSec": 13.62,
       "requestPaths": [
-        "/assets/loadInterior-B7Q6l5Dc.js",
+        "/assets/loadInterior-tmw4wyk8.js",
         "/models/interiors/auditorium.glb"
       ],
       "modelRequests": [
@@ -165,9 +270,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/auditorium.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 2,
-        "instanceCount": 7484,
+        "instanceCount": 7920,
         "avatarSource": "procedural",
         "activeTextureCount": 148,
         "triangles": 18062,
@@ -192,13 +297,13 @@
           "name": "v2_int_auditorium.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
           "relativePath": "screenshots/v2_int_auditorium.png",
-          "bytes": 484560
+          "bytes": 490425
         },
         "v2_int_auditorium_piano.png": {
           "name": "v2_int_auditorium_piano.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
           "relativePath": "screenshots/v2_int_auditorium_piano.png",
-          "bytes": 565170,
+          "bytes": 572127,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -229,7 +334,7 @@
     },
     "canteen": {
       "returned": true,
-      "elapsedSec": 0.09,
+      "elapsedSec": 0.22,
       "requestPaths": [
         "/models/interiors/canteen.glb"
       ],
@@ -241,9 +346,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/canteen.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7474,
+        "instanceCount": 7910,
         "avatarSource": "procedural",
         "activeTextureCount": 142,
         "triangles": 10994,
@@ -278,7 +383,7 @@
     },
     "gym": {
       "returned": true,
-      "elapsedSec": 0.09,
+      "elapsedSec": 0.15,
       "requestPaths": [
         "/models/interiors/gym.glb"
       ],
@@ -290,9 +395,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/gym.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7478,
+        "instanceCount": 7914,
         "avatarSource": "procedural",
         "activeTextureCount": 140,
         "triangles": 9108,
@@ -327,7 +432,7 @@
     },
     "dorm": {
       "returned": true,
-      "elapsedSec": 0.13,
+      "elapsedSec": 0.17,
       "requestPaths": [
         "/models/interiors/dorm.glb"
       ],
@@ -339,9 +444,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/dorm.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7476,
+        "instanceCount": 7912,
         "avatarSource": "procedural",
         "activeTextureCount": 145,
         "triangles": 1428,
@@ -388,9 +493,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/art_studio.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7482,
+        "instanceCount": 7918,
         "avatarSource": "procedural",
         "activeTextureCount": 145,
         "triangles": 1243,
@@ -415,7 +520,7 @@
           "name": "v2_int_art_studio_stools.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
           "relativePath": "screenshots/v2_int_art_studio_stools.png",
-          "bytes": 446443,
+          "bytes": 460858,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -446,7 +551,7 @@
     },
     "classroom": {
       "returned": true,
-      "elapsedSec": 3.78,
+      "elapsedSec": 4.26,
       "requestPaths": [
         "/models/interiors/classroom.glb"
       ],
@@ -458,13 +563,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/classroom.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7555,
+        "instanceCount": 7991,
         "avatarSource": "procedural",
         "activeTextureCount": 158,
         "triangles": 2524,
-        "drawCalls": 966,
+        "drawCalls": 1030,
         "activeMeshes": 19,
         "grounded": true,
         "mode": "fps",
@@ -485,7 +590,7 @@
           "name": "v2_int_classroom_desks.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
           "relativePath": "screenshots/v2_int_classroom_desks.png",
-          "bytes": 609077,
+          "bytes": 616188,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -516,7 +621,7 @@
     },
     "office": {
       "returned": true,
-      "elapsedSec": 8.84,
+      "elapsedSec": 2.37,
       "requestPaths": [
         "/models/interiors/office.glb"
       ],
@@ -528,9 +633,9 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/office.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
-        "instanceCount": 7484,
+        "instanceCount": 7920,
         "avatarSource": "procedural",
         "activeTextureCount": 156,
         "triangles": 3425,
@@ -555,7 +660,7 @@
           "name": "v2_int_office_furniture.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
           "relativePath": "screenshots/v2_int_office_furniture.png",
-          "bytes": 696387,
+          "bytes": 704872,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -587,10 +692,10 @@
   },
   "a3_leak_cycles": {
     "baseline": {
-      "collisionProxyCount": 143,
+      "collisionProxyCount": 202,
       "groundProxyCount": 0,
       "activeTextureCount": 136,
-      "activeMeshes": 250
+      "activeMeshes": 443
     },
     "cycles": [
       {
@@ -601,7 +706,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -610,11 +715,11 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         }
       },
       {
@@ -625,7 +730,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -634,11 +739,11 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         }
       },
       {
@@ -649,7 +754,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -658,11 +763,11 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         }
       }
     ],
@@ -674,7 +779,7 @@
         "name": "v2_s2m1_web_b5_rail.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
-        "bytes": 1043842,
+        "bytes": 944004,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -694,7 +799,7 @@
         "name": "v2_s2m1_web_b5_sill.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
-        "bytes": 1024198,
+        "bytes": 1026812,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -714,7 +819,7 @@
         "name": "v2_s2m1_web_b5_portal.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
-        "bytes": 1176496,
+        "bytes": 1174450,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -734,7 +839,7 @@
         "name": "v2_s2m1_web_b6_lobby.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
         "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
-        "bytes": 1116389,
+        "bytes": 1119747,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -754,7 +859,7 @@
         "name": "v2_s2m1_web_b5_walk.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
-        "bytes": 701707,
+        "bytes": 715761,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -1213,7 +1318,7 @@
       "reached": true,
       "last": {
         "playerBlender": [
-          42.32,
+          42.81,
           -35.5,
           0.14
         ],
@@ -1231,10 +1336,10 @@
           "error": null
         }
       },
-      "sampleCount": 14,
+      "sampleCount": 16,
       "corridorSamples": [
         {
-          "x": 25.008,
+          "x": 24.539,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1242,7 +1347,7 @@
           "flying": false
         },
         {
-          "x": 25.314,
+          "x": 24.761,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1250,7 +1355,7 @@
           "flying": false
         },
         {
-          "x": 27.218,
+          "x": 24.908,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1258,7 +1363,7 @@
           "flying": false
         },
         {
-          "x": 29.122,
+          "x": 25.065,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1266,7 +1371,7 @@
           "flying": false
         },
         {
-          "x": 30.5,
+          "x": 26.969,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1274,7 +1379,7 @@
           "flying": false
         },
         {
-          "x": 32.404,
+          "x": 28.873,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1282,7 +1387,7 @@
           "flying": false
         },
         {
-          "x": 34.308,
+          "x": 30.777,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1290,7 +1395,7 @@
           "flying": false
         },
         {
-          "x": 34.499,
+          "x": 32.681,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1298,7 +1403,7 @@
           "flying": false
         },
         {
-          "x": 36.403,
+          "x": 34.585,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1306,7 +1411,7 @@
           "flying": false
         },
         {
-          "x": 36.608,
+          "x": 36.489,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1314,7 +1419,7 @@
           "flying": false
         },
         {
-          "x": 38.512,
+          "x": 38.393,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1322,7 +1427,15 @@
           "flying": false
         },
         {
-          "x": 40.416,
+          "x": 39.002,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 40.906,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1335,6 +1448,14 @@
       "maxStallRun": 0,
       "samples": [
         {
+          "x": 21.2,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
           "x": 23.104,
           "y": -35.5,
           "z": 0.14,
@@ -1343,7 +1464,7 @@
           "flying": false
         },
         {
-          "x": 25.008,
+          "x": 24.539,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1351,7 +1472,7 @@
           "flying": false
         },
         {
-          "x": 25.314,
+          "x": 24.761,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1359,7 +1480,7 @@
           "flying": false
         },
         {
-          "x": 27.218,
+          "x": 24.908,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1367,7 +1488,7 @@
           "flying": false
         },
         {
-          "x": 29.122,
+          "x": 25.065,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1375,7 +1496,7 @@
           "flying": false
         },
         {
-          "x": 30.5,
+          "x": 26.969,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1383,7 +1504,7 @@
           "flying": false
         },
         {
-          "x": 32.404,
+          "x": 28.873,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1391,7 +1512,7 @@
           "flying": false
         },
         {
-          "x": 34.308,
+          "x": 30.777,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1399,7 +1520,7 @@
           "flying": false
         },
         {
-          "x": 34.499,
+          "x": 32.681,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1407,7 +1528,7 @@
           "flying": false
         },
         {
-          "x": 36.403,
+          "x": 34.585,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1415,7 +1536,7 @@
           "flying": false
         },
         {
-          "x": 36.608,
+          "x": 36.489,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1423,7 +1544,7 @@
           "flying": false
         },
         {
-          "x": 38.512,
+          "x": 38.393,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1431,7 +1552,7 @@
           "flying": false
         },
         {
-          "x": 40.416,
+          "x": 39.002,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1439,7 +1560,15 @@
           "flying": false
         },
         {
-          "x": 42.32,
+          "x": 40.906,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 42.81,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1565,10 +1694,10 @@
         "approachWalkAgain": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.396,
+          "finalDist": 0.207,
           "last": {
             "playerBlender": [
-              25.104,
+              25.707,
               -10.5,
               0.14
             ],
@@ -1588,7 +1717,7 @@
           },
           "afterWalk": {
             "playerBlender": [
-              25.104,
+              25.707,
               -10.5,
               0.14
             ],
@@ -1678,11 +1807,11 @@
         "approachWalk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.496,
+          "finalDist": 0.356,
           "last": {
             "playerBlender": [
               36,
-              -53.504,
+              -53.644,
               0
             ],
             "grounded": true,
@@ -1702,7 +1831,7 @@
           "afterWalk": {
             "playerBlender": [
               36,
-              -53.504,
+              -53.644,
               0
             ],
             "grounded": true,
@@ -1770,11 +1899,11 @@
         "approachWalkAgain": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.349,
+          "finalDist": 0.428,
           "last": {
             "playerBlender": [
               36,
-              -53.651,
+              -53.572,
               0
             ],
             "grounded": true,
@@ -1794,7 +1923,7 @@
           "afterWalk": {
             "playerBlender": [
               36,
-              -53.651,
+              -53.572,
               0
             ],
             "grounded": true,
@@ -1861,12 +1990,546 @@
       }
     }
   },
+  "s2m2_module2": {
+    "webShots": {
+      "v2_s2m2_web_gate_sign.png": {
+        "name": "v2_s2m2_web_gate_sign.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_gate_sign.png",
+        "relativePath": "screenshots/v2_s2m2_web_gate_sign.png",
+        "bytes": 1237188,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            17.0,
+            -113.0,
+            4.3
+          ],
+          "target": [
+            22.0,
+            -88.2,
+            2.0
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m2_web_guard_turnstiles.png": {
+        "name": "v2_s2m2_web_guard_turnstiles.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_guard_turnstiles.png",
+        "relativePath": "screenshots/v2_s2m2_web_guard_turnstiles.png",
+        "bytes": 1138147,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            -8.1,
+            -99.0,
+            2.15
+          ],
+          "target": [
+            -13.1,
+            -87.8,
+            1.75
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m2_web_pond_nozzle.png": {
+        "name": "v2_s2m2_web_pond_nozzle.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_nozzle.png",
+        "relativePath": "screenshots/v2_s2m2_web_pond_nozzle.png",
+        "bytes": 670821,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            -1.45,
+            -69.92,
+            0.46
+          ],
+          "target": [
+            -2.62,
+            -70.82,
+            0.085
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m2_web_motto_curb.png": {
+        "name": "v2_s2m2_web_motto_curb.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_motto_curb.png",
+        "relativePath": "screenshots/v2_s2m2_web_motto_curb.png",
+        "bytes": 1059140,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            2.6,
+            -63.8,
+            1.9
+          ],
+          "target": [
+            1.5,
+            -52.95,
+            1.18
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m2_web_pond_dusk.png": {
+        "name": "v2_s2m2_web_pond_dusk.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_dusk.png",
+        "relativePath": "screenshots/v2_s2m2_web_pond_dusk.png",
+        "bytes": 963929,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            2.6,
+            -63.8,
+            1.9
+          ],
+          "target": [
+            1.5,
+            -52.95,
+            1.18
+          ],
+          "freeMode": true
+        }
+      }
+    },
+    "walks": {
+      "gateLane": {
+        "start": {
+          "playerBlender": [
+            -10.3,
+            -92,
+            0.004
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 34,
+            "error": null
+          }
+        },
+        "north": {
+          "reached": true,
+          "final": [
+            -10.3,
+            -82.487,
+            0.052
+          ],
+          "samples": 7
+        },
+        "south": {
+          "reached": true,
+          "final": [
+            -10.3,
+            -92.412,
+            0.004
+          ],
+          "samples": 15
+        }
+      },
+      "boothBay": {
+        "start": {
+          "playerBlender": [
+            -13.75,
+            -89,
+            0.052
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 34,
+            "error": null
+          }
+        },
+        "north": {
+          "reached": true,
+          "final": [
+            -13.75,
+            -81.125,
+            0.052
+          ],
+          "samples": 6
+        },
+        "south": {
+          "reached": true,
+          "final": [
+            -13.75,
+            -88.932,
+            0.052
+          ],
+          "samples": 11
+        }
+      }
+    },
+    "collisionStops": {
+      "office": {
+        "label": "guard booth duty office",
+        "start": {
+          "playerBlender": [
+            -17,
+            -89,
+            0.052
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 34,
+            "error": null
+          }
+        },
+        "stalled": true,
+        "blockedFinal": [
+          -16.866,
+          -88.058,
+          0.052
+        ],
+        "stallSamples": 58,
+        "stallMinY": -89.0,
+        "stallMaxY": -88.058,
+        "backedOut": {
+          "reached": true,
+          "final": [
+            -16.866,
+            -89.874,
+            0.004
+          ],
+          "samples": 2
+        }
+      },
+      "se_pier": {
+        "label": "guard booth SE corner pier",
+        "start": {
+          "playerBlender": [
+            -12.6,
+            -89.5,
+            0.004
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 34,
+            "error": null
+          }
+        },
+        "stalled": true,
+        "blockedFinal": [
+          -12.6,
+          -88.819,
+          0.052
+        ],
+        "stallSamples": 65,
+        "stallMinY": -89.5,
+        "stallMaxY": -88.819,
+        "backedOut": {
+          "reached": true,
+          "final": [
+            -12.6,
+            -90.957,
+            0.004
+          ],
+          "samples": 4
+        }
+      },
+      "gate_scissor": {
+        "label": "retractable X-lattice gate",
+        "start": {
+          "playerBlender": [
+            -0.0,
+            -92,
+            0.004
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 34,
+            "error": null
+          }
+        },
+        "stalled": true,
+        "blockedFinal": [
+          -0.0,
+          -90.666,
+          0.004
+        ],
+        "stallSamples": 68,
+        "stallMinY": -92.0,
+        "stallMaxY": -90.666,
+        "backedOut": {
+          "reached": true,
+          "final": [
+            0.0,
+            -92.57,
+            0.004
+          ],
+          "samples": 2
+        }
+      }
+    },
+    "water": {
+      "collisionSegments": [
+        {
+          "segment": {
+            "from": [
+              1.5,
+              -72.0,
+              0.06
+            ],
+            "to": [
+              1.5,
+              -56.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              1.5,
+              -72,
+              0.06
+            ],
+            "to": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "final": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16,
+            "actualDistance": 16
+          }
+        },
+        {
+          "segment": {
+            "from": [
+              -3.2,
+              -64.0,
+              0.06
+            ],
+            "to": [
+              6.2,
+              -64.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              -3.2,
+              -64,
+              0.06
+            ],
+            "to": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "final": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 9.4,
+            "actualDistance": 9.4
+          }
+        },
+        {
+          "segment": {
+            "from": [
+              -3.0,
+              -71.0,
+              0.06
+            ],
+            "to": [
+              6.0,
+              -57.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              -3,
+              -71,
+              0.06
+            ],
+            "to": [
+              6,
+              -57,
+              0.06
+            ],
+            "final": [
+              6,
+              -57,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16.6433,
+            "actualDistance": 16.6433
+          }
+        }
+      ],
+      "ripple": {
+        "cameraSet": true,
+        "clip": {
+          "x": 440,
+          "y": 190,
+          "width": 400,
+          "height": 330
+        },
+        "available": true,
+        "width": 400,
+        "height": 330,
+        "totalPixels": 132000,
+        "changedPixels": 21614,
+        "strongChangedPixels": 8046,
+        "changedFraction": 0.16374,
+        "strongFraction": 0.06095,
+        "meanMaxChannelDiff": 6.242,
+        "identicalPngBytes": false
+      }
+    },
+    "pondRim": {
+      "south": {
+        "start": {
+          "playerBlender": [
+            1.5,
+            -76,
+            0.052
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 180,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 35,
+            "error": null
+          }
+        },
+        "reached": true,
+        "final": [
+          1.5,
+          -71.053,
+          0.059
+        ],
+        "samples": 6,
+        "minZ": 0.052,
+        "maxZ": 0.141,
+        "maxConsecutiveUngrounded": 1
+      },
+      "east": {
+        "start": {
+          "playerBlender": [
+            9,
+            -64,
+            0.052
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 35,
+            "error": null
+          }
+        },
+        "reached": true,
+        "final": [
+          5.223,
+          -64.0,
+          0.059
+        ],
+        "samples": 3,
+        "minZ": 0.052,
+        "maxZ": 0.059,
+        "maxConsecutiveUngrounded": 0
+      }
+    },
+    "spawnAndCheckins": {
+      "respawn": {
+        "player": [
+          13.5,
+          -83,
+          0.052
+        ],
+        "grounded": true,
+        "spawnSource": "SPAWN_MAIN",
+        "lookAngleDeg": 0.07
+      },
+      "checkins": {
+        "main_gate": {
+          "count": 1,
+          "total": 10,
+          "visited": [
+            "main_gate"
+          ]
+        },
+        "motto_pond": {
+          "count": 2,
+          "total": 10,
+          "visited": [
+            "main_gate",
+            "motto_pond"
+          ]
+        }
+      }
+    }
+  },
   "v2_exterior_screenshots": {
     "v2_spawn_trees_lamps.png": {
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 997237,
+      "bytes": 1001094,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -1886,7 +2549,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 833239,
+      "bytes": 843110,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -1906,7 +2569,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1404114,
+      "bytes": 1401456,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -1926,7 +2589,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1218948,
+      "bytes": 1224006,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -1946,7 +2609,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1402813,
+      "bytes": 1394464,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -1966,7 +2629,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1206852,
+      "bytes": 1208423,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2102,12 +2765,12 @@
       "postKick": {
         "ballBlender": [
           -59,
-          -5.83,
+          -5.752,
           1.188
         ],
         "velBlender": [
           0,
-          0.526,
+          0.443,
           0
         ],
         "score": 0,
@@ -2189,14 +2852,14 @@
       "forbiddenIssues": [],
       "finalStatsSubset": {
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 0,
-        "instanceCount": 7460,
+        "instanceCount": 7896,
         "avatarSource": "procedural",
         "activeTextureCount": 136,
-        "triangles": 294496,
-        "drawCalls": 1648,
-        "activeMeshes": 1034,
+        "triangles": 295502,
+        "drawCalls": 1717,
+        "activeMeshes": 1046,
         "grounded": true,
         "mode": "fps",
         "perspective": "first",
@@ -2232,12 +2895,11 @@
         },
         "packageName": "interiors/gym.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1
       },
       "requestPaths": [
-        "/assets/loadInterior-B7Q6l5Dc.js",
-        "/models/interiors/canteen.glb",
+        "/assets/loadInterior-tmw4wyk8.js",
         "/models/interiors/gym.glb"
       ]
     },
@@ -2281,7 +2943,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:51877/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -2299,7 +2961,7 @@
         },
         "packageName": "interiors/office.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
         "activeTextureCount": 156
       },
@@ -2313,7 +2975,7 @@
     "faultPagePageErrors": [],
     "faultPageBadResponses": [
       {
-        "url": "http://127.0.0.1:63898/models/interiors/office.glb",
+        "url": "http://127.0.0.1:51877/models/interiors/office.glb",
         "status": 404
       }
     ]
@@ -2343,7 +3005,7 @@
       "detail": {
         "paths": [
           "/",
-          "/assets/index-DJCP6TVu.js",
+          "/assets/index-BZv9FFfv.js",
           "/assets/babylon-core-DDY_9ouw.js",
           "/assets/babylon-loaders-_Q2Nxzrs.js",
           "/assets/index-BHHgN90m.css",
@@ -2453,7 +3115,7 @@
           "/models/interiors/auditorium.glb"
         ],
         "allRequests": [
-          "/assets/loadInterior-B7Q6l5Dc.js",
+          "/assets/loadInterior-tmw4wyk8.js",
           "/models/interiors/auditorium.glb"
         ]
       }
@@ -2500,14 +3162,14 @@
       "name": "screenshot:v2_int_auditorium.png",
       "pass": true,
       "detail": {
-        "bytes": 484560
+        "bytes": 490425
       }
     },
     {
       "name": "screenshot:v2_int_auditorium_piano.png",
       "pass": true,
       "detail": {
-        "bytes": 565170,
+        "bytes": 572127,
         "cameraSet": true
       }
     },
@@ -2867,7 +3529,7 @@
       "name": "screenshot:v2_int_art_studio_stools.png",
       "pass": true,
       "detail": {
-        "bytes": 446443,
+        "bytes": 460858,
         "cameraSet": true
       }
     },
@@ -2963,7 +3625,7 @@
       "name": "screenshot:v2_int_classroom_desks.png",
       "pass": true,
       "detail": {
-        "bytes": 609077,
+        "bytes": 616188,
         "cameraSet": true
       }
     },
@@ -3059,7 +3721,7 @@
       "name": "screenshot:v2_int_office_furniture.png",
       "pass": true,
       "detail": {
-        "bytes": 696387,
+        "bytes": 704872,
         "cameraSet": true
       }
     },
@@ -3108,7 +3770,7 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
         "activeTextureCount": 158,
         "activeMeshes": 19,
@@ -3121,11 +3783,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 0,
         "activeTextureCount": 136,
-        "activeMeshes": 653,
-        "triangles": 160003
+        "activeMeshes": 647,
+        "triangles": 156781
       }
     },
     {
@@ -3136,7 +3798,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3146,7 +3808,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3161,17 +3823,17 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         },
         "baseline": {
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 250
+          "activeMeshes": 443
         }
       }
     },
@@ -3187,7 +3849,7 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
         "activeTextureCount": 158,
         "activeMeshes": 19,
@@ -3200,11 +3862,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 0,
         "activeTextureCount": 136,
-        "activeMeshes": 653,
-        "triangles": 160003
+        "activeMeshes": 647,
+        "triangles": 156781
       }
     },
     {
@@ -3215,7 +3877,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3225,7 +3887,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3240,17 +3902,17 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         },
         "baseline": {
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 250
+          "activeMeshes": 443
         }
       }
     },
@@ -3266,7 +3928,7 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
         "activeTextureCount": 158,
         "activeMeshes": 19,
@@ -3279,11 +3941,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 0,
         "activeTextureCount": 136,
-        "activeMeshes": 653,
-        "triangles": 160003
+        "activeMeshes": 647,
+        "triangles": 156781
       }
     },
     {
@@ -3294,7 +3956,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3304,7 +3966,7 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 1,
           "activeTextureCount": 158,
           "activeMeshes": 19,
@@ -3319,17 +3981,17 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 653,
-          "triangles": 160003
+          "activeMeshes": 647,
+          "triangles": 156781
         },
         "baseline": {
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
           "activeTextureCount": 136,
-          "activeMeshes": 250
+          "activeMeshes": 443
         }
       }
     },
@@ -3337,7 +3999,7 @@
       "name": "screenshot:v2_s2m1_web_b5_rail.png",
       "pass": true,
       "detail": {
-        "bytes": 1043842,
+        "bytes": 944004,
         "cameraSet": true
       }
     },
@@ -3345,7 +4007,7 @@
       "name": "screenshot:v2_s2m1_web_b5_sill.png",
       "pass": true,
       "detail": {
-        "bytes": 1024198,
+        "bytes": 1026812,
         "cameraSet": true
       }
     },
@@ -3353,7 +4015,7 @@
       "name": "screenshot:v2_s2m1_web_b5_portal.png",
       "pass": true,
       "detail": {
-        "bytes": 1176496,
+        "bytes": 1174450,
         "cameraSet": true
       }
     },
@@ -3361,7 +4023,7 @@
       "name": "screenshot:v2_s2m1_web_b6_lobby.png",
       "pass": true,
       "detail": {
-        "bytes": 1116389,
+        "bytes": 1119747,
         "cameraSet": true
       }
     },
@@ -3369,7 +4031,7 @@
       "name": "screenshot:v2_s2m1_web_b5_walk.png",
       "pass": true,
       "detail": {
-        "bytes": 701707,
+        "bytes": 715761,
         "cameraSet": true
       }
     },
@@ -3385,14 +4047,14 @@
         },
         "after": {
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 143,
+          "collisionProxyCount": 202,
           "groundProxyCount": 0,
-          "instanceCount": 7460,
+          "instanceCount": 7896,
           "avatarSource": "procedural",
           "activeTextureCount": 136,
-          "triangles": 290896,
-          "drawCalls": 1646,
-          "activeMeshes": 1018,
+          "triangles": 292772,
+          "drawCalls": 1721,
+          "activeMeshes": 1036,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -3922,7 +4584,7 @@
         "reached": true,
         "last": {
           "playerBlender": [
-            42.32,
+            42.81,
             -35.5,
             0.14
           ],
@@ -3940,14 +4602,14 @@
             "error": null
           }
         },
-        "samples": 14
+        "samples": 16
       }
     },
     {
       "name": "s2m1_walk_b5:corridor_grounded_and_flat",
       "pass": true,
       "detail": {
-        "sampleCount": 12,
+        "sampleCount": 13,
         "minZ": 0.14,
         "maxZ": 0.14,
         "ungrounded": []
@@ -3957,7 +4619,7 @@
       "name": "s2m1_walk_b5:never_airborne_during_walk",
       "pass": true,
       "detail": {
-        "sampleCount": 14,
+        "sampleCount": 16,
         "ungroundedSamples": []
       }
     },
@@ -3965,7 +4627,7 @@
       "name": "s2m1_walk_b5:smooth_no_snag",
       "pass": true,
       "detail": {
-        "movingSamples": 13,
+        "movingSamples": 14,
         "maxStepDz": 0.0,
         "maxForwardDx": 1.904,
         "maxBackwardDx": 0.0,
@@ -4110,10 +4772,10 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.396,
+          "finalDist": 0.207,
           "last": {
             "playerBlender": [
-              25.104,
+              25.707,
               -10.5,
               0.14
             ],
@@ -4134,7 +4796,7 @@
         },
         "afterWalk": {
           "playerBlender": [
-            25.104,
+            25.707,
             -10.5,
             0.14
           ],
@@ -4209,11 +4871,11 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.496,
+          "finalDist": 0.356,
           "last": {
             "playerBlender": [
               36,
-              -53.504,
+              -53.644,
               0
             ],
             "grounded": true,
@@ -4234,7 +4896,7 @@
         "afterWalk": {
           "playerBlender": [
             36,
-            -53.504,
+            -53.644,
             0
           ],
           "grounded": true,
@@ -4340,11 +5002,11 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.349,
+          "finalDist": 0.428,
           "last": {
             "playerBlender": [
               36,
-              -53.651,
+              -53.572,
               0
             ],
             "grounded": true,
@@ -4365,7 +5027,7 @@
         "afterWalk": {
           "playerBlender": [
             36,
-            -53.651,
+            -53.572,
             0
           ],
           "grounded": true,
@@ -4433,10 +5095,720 @@
       }
     },
     {
+      "name": "screenshot:v2_s2m2_web_gate_sign.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1237188,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m2_web_guard_turnstiles.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1138147,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m2_web_pond_nozzle.png",
+      "pass": true,
+      "detail": {
+        "bytes": 670821,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m2_web_motto_curb.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1059140,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m2_web_pond_dusk.png",
+      "pass": true,
+      "detail": {
+        "bytes": 963929,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "s2m2:web_pond_dusk_mood_apply_and_restore",
+      "pass": true,
+      "detail": {
+        "duskApplied": "dusk",
+        "duskState": {
+          "mood": "dusk",
+          "statsMood": "dusk"
+        },
+        "morningApplied": "morning",
+        "morningState": {
+          "mood": "morning",
+          "statsMood": "morning"
+        }
+      }
+    },
+    {
+      "name": "s2m2:shots_camera_mood_reset_to_fps_spawn",
+      "pass": true,
+      "detail": {
+        "reset": {
+          "viewpointOk": true,
+          "flying": false,
+          "perspective": "first",
+          "active": null,
+          "mood": "morning"
+        },
+        "after": {
+          "packageName": "campus_exterior.glb",
+          "collisionProxyCount": 202,
+          "groundProxyCount": 0,
+          "instanceCount": 7896,
+          "avatarSource": "procedural",
+          "activeTextureCount": 136,
+          "triangles": 292772,
+          "drawCalls": 1722,
+          "activeMeshes": 1036,
+          "grounded": true,
+          "mode": "fps",
+          "perspective": "first",
+          "flying": false,
+          "mood": "morning",
+          "quality": "high",
+          "zone": "主校门广场"
+        }
+      }
+    },
+    {
+      "name": "s2m2_walk_gate_lane:start_grounded_fps",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          -10.3,
+          -92,
+          0.004
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 34,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m2_walk_gate_lane:north_crosses_gate_line_and_turnstiles",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          -10.3,
+          -82.487,
+          0.052
+        ],
+        "sampleCount": 7,
+        "minY": -92.0,
+        "maxY": -82.487,
+        "grounded": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "s2m2_walk_gate_lane:returns_south_through_lane",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          -10.3,
+          -92.412,
+          0.004
+        ],
+        "sampleCount": 15,
+        "minY": -92.412,
+        "maxY": -82.487
+      }
+    },
+    {
+      "name": "s2m2_walk_booth_bay:start_grounded_fps",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          -13.75,
+          -89,
+          0.052
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 34,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m2_walk_booth_bay:north_passage_clear",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          -13.75,
+          -81.125,
+          0.052
+        ],
+        "sampleCount": 6,
+        "insideSamples": true,
+        "minY": -89.0,
+        "maxY": -81.125
+      }
+    },
+    {
+      "name": "s2m2_walk_booth_bay:returns_south_clear",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          -13.75,
+          -88.932,
+          0.052
+        ],
+        "sampleCount": 11,
+        "minY": -88.932,
+        "maxY": -81.125
+      }
+    },
+    {
+      "name": "s2m2_collide_office:stops_outside",
+      "pass": true,
+      "detail": {
+        "label": "guard booth duty office",
+        "stalled": true,
+        "final": [
+          -16.866,
+          -88.058,
+          0.052
+        ],
+        "limitY": -87.7,
+        "startY": -89.0,
+        "sampleCount": 58,
+        "minY": -89.0,
+        "maxY": -88.058
+      }
+    },
+    {
+      "name": "s2m2_collide_office:holds_at_wall",
+      "pass": true,
+      "detail": {
+        "stalled": true,
+        "maxY": -88.058,
+        "minY": -89.0,
+        "tailMaxY": -88.058,
+        "tailMinY": -88.058,
+        "tailCount": 5,
+        "limitY": -87.7
+      }
+    },
+    {
+      "name": "s2m2_collide_office:backs_out_cleanly",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "blockedFinalY": -88.058,
+        "backedOutFinal": [
+          -16.866,
+          -89.874,
+          0.004
+        ],
+        "sampleCount": 2
+      }
+    },
+    {
+      "name": "s2m2_collide_se_pier:stops_outside",
+      "pass": true,
+      "detail": {
+        "label": "guard booth SE corner pier",
+        "stalled": true,
+        "final": [
+          -12.6,
+          -88.819,
+          0.052
+        ],
+        "limitY": -88.42,
+        "startY": -89.5,
+        "sampleCount": 65,
+        "minY": -89.5,
+        "maxY": -88.819
+      }
+    },
+    {
+      "name": "s2m2_collide_se_pier:holds_at_wall",
+      "pass": true,
+      "detail": {
+        "stalled": true,
+        "maxY": -88.819,
+        "minY": -89.5,
+        "tailMaxY": -88.819,
+        "tailMinY": -88.819,
+        "tailCount": 5,
+        "limitY": -88.42
+      }
+    },
+    {
+      "name": "s2m2_collide_se_pier:backs_out_cleanly",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "blockedFinalY": -88.819,
+        "backedOutFinal": [
+          -12.6,
+          -90.957,
+          0.004
+        ],
+        "sampleCount": 4
+      }
+    },
+    {
+      "name": "s2m2_collide_gate_scissor:stops_outside",
+      "pass": true,
+      "detail": {
+        "label": "retractable X-lattice gate",
+        "stalled": true,
+        "final": [
+          -0.0,
+          -90.666,
+          0.004
+        ],
+        "limitY": -90.33,
+        "startY": -92.0,
+        "sampleCount": 68,
+        "minY": -92.0,
+        "maxY": -90.666
+      }
+    },
+    {
+      "name": "s2m2_collide_gate_scissor:holds_at_wall",
+      "pass": true,
+      "detail": {
+        "stalled": true,
+        "maxY": -90.666,
+        "minY": -92.0,
+        "tailMaxY": -90.666,
+        "tailMinY": -90.666,
+        "tailCount": 5,
+        "limitY": -90.33
+      }
+    },
+    {
+      "name": "s2m2_collide_gate_scissor:backs_out_cleanly",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "blockedFinalY": -90.666,
+        "backedOutFinal": [
+          0.0,
+          -92.57,
+          0.004
+        ],
+        "sampleCount": 2
+      }
+    },
+    {
+      "name": "s2m2_water:no_collision_proxy_over_pond",
+      "pass": true,
+      "detail": [
+        {
+          "ok": true,
+          "from": [
+            1.5,
+            -72.0,
+            0.06
+          ],
+          "to": [
+            1.5,
+            -56.0,
+            0.06
+          ],
+          "result": {
+            "from": [
+              1.5,
+              -72,
+              0.06
+            ],
+            "to": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "final": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16,
+            "actualDistance": 16
+          }
+        },
+        {
+          "ok": true,
+          "from": [
+            -3.2,
+            -64.0,
+            0.06
+          ],
+          "to": [
+            6.2,
+            -64.0,
+            0.06
+          ],
+          "result": {
+            "from": [
+              -3.2,
+              -64,
+              0.06
+            ],
+            "to": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "final": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 9.4,
+            "actualDistance": 9.4
+          }
+        },
+        {
+          "ok": true,
+          "from": [
+            -3.0,
+            -71.0,
+            0.06
+          ],
+          "to": [
+            6.0,
+            -57.0,
+            0.06
+          ],
+          "result": {
+            "from": [
+              -3,
+              -71,
+              0.06
+            ],
+            "to": [
+              6,
+              -57,
+              0.06
+            ],
+            "final": [
+              6,
+              -57,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16.6433,
+            "actualDistance": 16.6433
+          }
+        }
+      ]
+    },
+    {
+      "name": "s2m2_water:interior_steps_unblocked_all",
+      "pass": true,
+      "detail": [
+        {
+          "segment": {
+            "from": [
+              1.5,
+              -72.0,
+              0.06
+            ],
+            "to": [
+              1.5,
+              -56.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              1.5,
+              -72,
+              0.06
+            ],
+            "to": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "final": [
+              1.5,
+              -56,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16,
+            "actualDistance": 16
+          }
+        },
+        {
+          "segment": {
+            "from": [
+              -3.2,
+              -64.0,
+              0.06
+            ],
+            "to": [
+              6.2,
+              -64.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              -3.2,
+              -64,
+              0.06
+            ],
+            "to": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "final": [
+              6.2,
+              -64,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 9.4,
+            "actualDistance": 9.4
+          }
+        },
+        {
+          "segment": {
+            "from": [
+              -3.0,
+              -71.0,
+              0.06
+            ],
+            "to": [
+              6.0,
+              -57.0,
+              0.06
+            ]
+          },
+          "ok": true,
+          "result": {
+            "from": [
+              -3,
+              -71,
+              0.06
+            ],
+            "to": [
+              6,
+              -57,
+              0.06
+            ],
+            "final": [
+              6,
+              -57,
+              0.06
+            ],
+            "blocked": false,
+            "requestedDistance": 16.6433,
+            "actualDistance": 16.6433
+          }
+        }
+      ]
+    },
+    {
+      "name": "s2m2_water:normal_map_ripple_animates",
+      "pass": true,
+      "detail": {
+        "cameraSet": true,
+        "clip": {
+          "x": 440,
+          "y": 190,
+          "width": 400,
+          "height": 330
+        },
+        "available": true,
+        "width": 400,
+        "height": 330,
+        "totalPixels": 132000,
+        "changedPixels": 21614,
+        "strongChangedPixels": 8046,
+        "changedFraction": 0.16374,
+        "strongFraction": 0.06095,
+        "meanMaxChannelDiff": 6.242,
+        "identicalPngBytes": false
+      }
+    },
+    {
+      "name": "s2m2_pond_rim_south:start_grounded_fps",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          1.5,
+          -76,
+          0.052
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 35,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m2_pond_rim_south:crosses_rim_no_fall_no_snag",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          1.5,
+          -71.053,
+          0.059
+        ],
+        "sampleCount": 6,
+        "minZ": 0.052,
+        "maxZ": 0.141,
+        "maxConsecutiveUngrounded": 1
+      }
+    },
+    {
+      "name": "s2m2_pond_rim_east:start_grounded_fps",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          9,
+          -64,
+          0.052
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 90,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 35,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m2_pond_rim_east:crosses_rim_no_fall_no_snag",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "final": [
+          5.223,
+          -64.0,
+          0.059
+        ],
+        "sampleCount": 3,
+        "minZ": 0.052,
+        "maxZ": 0.059,
+        "maxConsecutiveUngrounded": 0
+      }
+    },
+    {
+      "name": "s2m2_spawn:keyR_respawns_at_SPAWN_MAIN",
+      "pass": true,
+      "detail": {
+        "player": [
+          13.5,
+          -83,
+          0.052
+        ],
+        "grounded": true,
+        "spawnSource": "SPAWN_MAIN",
+        "packageName": "campus_exterior.glb"
+      }
+    },
+    {
+      "name": "s2m2_spawn:respawn_looks_toward_plaza_axis",
+      "pass": true,
+      "detail": {
+        "angleDeg": 0.07,
+        "yawDeg": 168.41,
+        "pitchDeg": 4.05,
+        "cameraBlender": [
+          13.5,
+          -83,
+          1.732
+        ]
+      }
+    },
+    {
+      "name": "s2m2_checkin:main_gate_at_2_-82",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "total": 10,
+        "visited": [
+          "main_gate"
+        ]
+      }
+    },
+    {
+      "name": "s2m2_checkin:motto_pond_at_-5.5_-55",
+      "pass": true,
+      "detail": {
+        "count": 2,
+        "total": 10,
+        "visited": [
+          "main_gate",
+          "motto_pond"
+        ]
+      }
+    },
+    {
       "name": "screenshot:v2_spawn_trees_lamps.png",
       "pass": true,
       "detail": {
-        "bytes": 997237,
+        "bytes": 1001094,
         "cameraSet": true
       }
     },
@@ -4444,7 +5816,7 @@
       "name": "screenshot:v2_bike_shed_closeup.png",
       "pass": true,
       "detail": {
-        "bytes": 833239,
+        "bytes": 843110,
         "cameraSet": true
       }
     },
@@ -4452,7 +5824,7 @@
       "name": "screenshot:v2_deer_garden_maples.png",
       "pass": true,
       "detail": {
-        "bytes": 1404114,
+        "bytes": 1401456,
         "cameraSet": true
       }
     },
@@ -4460,7 +5832,7 @@
       "name": "screenshot:v2_confucius_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1218948,
+        "bytes": 1224006,
         "cameraSet": true
       }
     },
@@ -4468,7 +5840,7 @@
       "name": "screenshot:v2_east_pergola_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1402813,
+        "bytes": 1394464,
         "cameraSet": true
       }
     },
@@ -4476,7 +5848,7 @@
       "name": "screenshot:v2_aerial_overview.png",
       "pass": true,
       "detail": {
-        "bytes": 1206852,
+        "bytes": 1208423,
         "cameraSet": true
       }
     },
@@ -4637,8 +6009,8 @@
       "name": "a6:football_kick_moves_ball",
       "pass": true,
       "detail": {
-        "movedNorth": 8.17,
-        "movedDist": 8.17,
+        "movedNorth": 8.248,
+        "movedDist": 8.248,
         "pre": [
           -59,
           -14,
@@ -4646,7 +6018,7 @@
         ],
         "post": [
           -59,
-          -5.83,
+          -5.752,
           1.188
         ]
       }
@@ -4797,7 +6169,7 @@
         },
         "packageName": "interiors/gym.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1
       }
     },
@@ -4808,10 +6180,9 @@
     },
     {
       "name": "a4_race:canteen_requested_and_delayed",
-      "pass": true,
+      "pass": false,
       "detail": [
-        "/assets/loadInterior-B7Q6l5Dc.js",
-        "/models/interiors/canteen.glb",
+        "/assets/loadInterior-tmw4wyk8.js",
         "/models/interiors/gym.glb"
       ]
     },
@@ -4946,7 +6317,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:51877/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -4964,7 +6335,7 @@
         "active": null,
         "pending": null,
         "epoch": 6,
-        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
+        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:51877/models/interiors/office.glb: Not Found"
       }
     },
     {
@@ -4977,7 +6348,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:51877/models/interiors/office.glb: Not Found"
         }
       }
     },
@@ -4995,7 +6366,7 @@
         },
         "packageName": "interiors/office.glb",
         "grounded": true,
-        "collisionProxyCount": 143,
+        "collisionProxyCount": 202,
         "groundProxyCount": 1,
         "activeTextureCount": 156
       }
@@ -5037,13 +6408,13 @@
       "name": "v2_int_auditorium.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
       "relativePath": "screenshots/v2_int_auditorium.png",
-      "bytes": 484560
+      "bytes": 490425
     },
     "v2_int_auditorium_piano.png": {
       "name": "v2_int_auditorium_piano.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
       "relativePath": "screenshots/v2_int_auditorium_piano.png",
-      "bytes": 565170,
+      "bytes": 572127,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5063,7 +6434,7 @@
       "name": "v2_int_art_studio_stools.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
       "relativePath": "screenshots/v2_int_art_studio_stools.png",
-      "bytes": 446443,
+      "bytes": 460858,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5083,7 +6454,7 @@
       "name": "v2_int_classroom_desks.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
       "relativePath": "screenshots/v2_int_classroom_desks.png",
-      "bytes": 609077,
+      "bytes": 616188,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5103,7 +6474,7 @@
       "name": "v2_int_office_furniture.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
       "relativePath": "screenshots/v2_int_office_furniture.png",
-      "bytes": 696387,
+      "bytes": 704872,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5123,7 +6494,7 @@
       "name": "v2_s2m1_web_b5_rail.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
-      "bytes": 1043842,
+      "bytes": 944004,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5143,7 +6514,7 @@
       "name": "v2_s2m1_web_b5_sill.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
-      "bytes": 1024198,
+      "bytes": 1026812,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5163,7 +6534,7 @@
       "name": "v2_s2m1_web_b5_portal.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
-      "bytes": 1176496,
+      "bytes": 1174450,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5183,7 +6554,7 @@
       "name": "v2_s2m1_web_b6_lobby.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
       "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
-      "bytes": 1116389,
+      "bytes": 1119747,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5203,7 +6574,7 @@
       "name": "v2_s2m1_web_b5_walk.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
-      "bytes": 701707,
+      "bytes": 715761,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5219,11 +6590,111 @@
         "freeMode": true
       }
     },
+    "v2_s2m2_web_gate_sign.png": {
+      "name": "v2_s2m2_web_gate_sign.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_gate_sign.png",
+      "relativePath": "screenshots/v2_s2m2_web_gate_sign.png",
+      "bytes": 1237188,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          17.0,
+          -113.0,
+          4.3
+        ],
+        "target": [
+          22.0,
+          -88.2,
+          2.0
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m2_web_guard_turnstiles.png": {
+      "name": "v2_s2m2_web_guard_turnstiles.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_guard_turnstiles.png",
+      "relativePath": "screenshots/v2_s2m2_web_guard_turnstiles.png",
+      "bytes": 1138147,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          -8.1,
+          -99.0,
+          2.15
+        ],
+        "target": [
+          -13.1,
+          -87.8,
+          1.75
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m2_web_pond_nozzle.png": {
+      "name": "v2_s2m2_web_pond_nozzle.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_nozzle.png",
+      "relativePath": "screenshots/v2_s2m2_web_pond_nozzle.png",
+      "bytes": 670821,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          -1.45,
+          -69.92,
+          0.46
+        ],
+        "target": [
+          -2.62,
+          -70.82,
+          0.085
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m2_web_motto_curb.png": {
+      "name": "v2_s2m2_web_motto_curb.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_motto_curb.png",
+      "relativePath": "screenshots/v2_s2m2_web_motto_curb.png",
+      "bytes": 1059140,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          2.6,
+          -63.8,
+          1.9
+        ],
+        "target": [
+          1.5,
+          -52.95,
+          1.18
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m2_web_pond_dusk.png": {
+      "name": "v2_s2m2_web_pond_dusk.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_dusk.png",
+      "relativePath": "screenshots/v2_s2m2_web_pond_dusk.png",
+      "bytes": 963929,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          2.6,
+          -63.8,
+          1.9
+        ],
+        "target": [
+          1.5,
+          -52.95,
+          1.18
+        ],
+        "freeMode": true
+      }
+    },
     "v2_spawn_trees_lamps.png": {
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 997237,
+      "bytes": 1001094,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5243,7 +6714,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 833239,
+      "bytes": 843110,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5263,7 +6734,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1404114,
+      "bytes": 1401456,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5283,7 +6754,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1218948,
+      "bytes": 1224006,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5303,7 +6774,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1402813,
+      "bytes": 1394464,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5323,7 +6794,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1206852,
+      "bytes": 1208423,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -5341,13 +6812,15 @@
     }
   },
   "summary": {
-    "ok": true,
-    "passed": 216,
-    "failed": 0,
-    "totalChecks": 216,
-    "failures": [],
+    "ok": false,
+    "passed": 248,
+    "failed": 1,
+    "totalChecks": 249,
+    "failures": [
+      "a4_race:canteen_requested_and_delayed"
+    ],
     "fatalError": null,
-    "durationSec": 905.1,
+    "durationSec": 889.4,
     "screenshots": {
       "v2_int_auditorium.png": "screenshots/v2_int_auditorium.png",
       "v2_int_auditorium_piano.png": "screenshots/v2_int_auditorium_piano.png",
@@ -5359,6 +6832,11 @@
       "v2_s2m1_web_b5_portal.png": "screenshots/v2_s2m1_web_b5_portal.png",
       "v2_s2m1_web_b6_lobby.png": "screenshots/v2_s2m1_web_b6_lobby.png",
       "v2_s2m1_web_b5_walk.png": "screenshots/v2_s2m1_web_b5_walk.png",
+      "v2_s2m2_web_gate_sign.png": "screenshots/v2_s2m2_web_gate_sign.png",
+      "v2_s2m2_web_guard_turnstiles.png": "screenshots/v2_s2m2_web_guard_turnstiles.png",
+      "v2_s2m2_web_pond_nozzle.png": "screenshots/v2_s2m2_web_pond_nozzle.png",
+      "v2_s2m2_web_motto_curb.png": "screenshots/v2_s2m2_web_motto_curb.png",
+      "v2_s2m2_web_pond_dusk.png": "screenshots/v2_s2m2_web_pond_dusk.png",
       "v2_spawn_trees_lamps.png": "screenshots/v2_spawn_trees_lamps.png",
       "v2_bike_shed_closeup.png": "screenshots/v2_bike_shed_closeup.png",
       "v2_deer_garden_maples.png": "screenshots/v2_deer_garden_maples.png",
