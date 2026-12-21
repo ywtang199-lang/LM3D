@@ -12,6 +12,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import math
 import re
 import subprocess
 import sys
@@ -377,7 +378,7 @@ def capture_screenshot(
     wait_frames(page, frames)
     page.wait_for_timeout(120)
     path = SHOTS / filename
-    page.screenshot(path=str(path))
+    page.screenshot(path=str(path), timeout=180000)
     size = path.stat().st_size if path.exists() else 0
     info = {
         "name": filename,
@@ -401,7 +402,7 @@ def plain_screenshot(page: Any, results: Results, filename: str, frames: int = 5
     wait_frames(page, frames)
     page.wait_for_timeout(120)
     path = SHOTS / filename
-    page.screenshot(path=str(path))
+    page.screenshot(path=str(path), timeout=180000)
     size = path.stat().st_size if path.exists() else 0
     info = {
         "name": filename,
@@ -435,6 +436,186 @@ def stats_subset(stats: dict[str, Any]) -> dict[str, Any]:
         "zone",
     ]
     return {k: stats.get(k) for k in keys}
+
+
+STAGE2_M1_SHOTS: list[tuple[str, list[float], list[float]]] = [
+    ("v2_s2m1_web_b5_rail.png", [44.6, -45.2, 6.0], [46.8, -38.8, 6.4]),
+    ("v2_s2m1_web_b5_sill.png", [45.6, -21.0, 4.08], [46.8, -24.25, 4.99]),
+    ("v2_s2m1_web_b5_portal.png", [1.0, -42.0, 6.2], [22.5, -31.8, 10.4]),
+    ("v2_s2m1_web_b6_lobby.png", [1.0, -87.0, 6.3], [24.0, -66.0, 9.6]),
+    ("v2_s2m1_web_b5_walk.png", [23.2, -35.5, 1.75], [41.0, -35.5, 1.75]),
+]
+
+CORRIDOR_WINGS: list[tuple[str, float]] = [
+    ("b5", -35.5),
+    ("b4", -10.5),
+    ("b3", 14.5),
+    ("b2", 39.5),
+]
+
+DOOR_CYCLES: list[dict[str, Any]] = [
+    {
+        "id": "classroom",
+        "label": "B4 classroom",
+        "returnPos": [23.2, -10.5, 0.0],
+        "door": [25.5, -10.5],
+        "yawDeg": 90.0,
+        "stopDist": 0.45,
+    },
+    {
+        "id": "office",
+        "label": "B6 office",
+        "returnPos": [36.0, -51.6, 0.0],
+        "door": [36.0, -54.0],
+        "yawDeg": 180.0,
+        "stopDist": 0.6,
+    },
+]
+
+
+def read_player(page: Any) -> dict[str, Any]:
+    return page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          const s = d.getStats();
+          return {
+            playerBlender: s.playerBlender,
+            grounded: s.grounded,
+            mode: s.mode,
+            flying: s.flying,
+            perspective: s.perspective,
+            yawDeg: s.yawDeg,
+            active: d.getActiveInterior(),
+            packageName: s.packageName,
+            loadState: d.getInteriorLoadState(),
+          };
+        }"""
+    )
+
+
+def walk_sampler_start(page: Any) -> None:
+    page.evaluate(
+        """() => {
+          window.__s2m1Walk = { active: true, samples: [] };
+          const tick = () => {
+            const w = window.__s2m1Walk;
+            if (!w) return;
+            const d = window.__campusDebug;
+            const s = d.getStats();
+            const p = s.playerBlender || [0, 0, 0];
+            w.samples.push({
+              x: p[0], y: p[1], z: p[2],
+              grounded: Boolean(s.grounded),
+              mode: s.mode,
+              flying: Boolean(s.flying),
+            });
+            if (w.active) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }"""
+    )
+
+
+def walk_sampler_stop(page: Any) -> list[dict[str, Any]]:
+    return page.evaluate(
+        """() => {
+          const w = window.__s2m1Walk;
+          if (!w) return [];
+          w.active = false;
+          const samples = w.samples.slice();
+          delete window.__s2m1Walk;
+          return samples;
+        }"""
+    )
+
+
+def walk_key_until(
+    page: Any, key: str, predicate: Any, timeout_s: float = 40.0, poll_ms: int = 100
+) -> tuple[bool, dict[str, Any]]:
+    page.keyboard.down(key)
+    reached = False
+    last = read_player(page)
+    t0 = time.time()
+    try:
+        while time.time() - t0 < timeout_s:
+            page.wait_for_timeout(poll_ms)
+            last = read_player(page)
+            if predicate(last):
+                reached = True
+                break
+    finally:
+        try:
+            page.keyboard.up(key)
+        except PlaywrightError:
+            pass
+    return reached, last
+
+
+def walk_key_toward_door(
+    page: Any, key: str, door: list[float], stop_dist: float, timeout_s: float = 20.0, poll_ms: int = 100
+) -> dict[str, Any]:
+    page.keyboard.down(key)
+    reached = False
+    stopped_by_wall = False
+    last = read_player(page)
+    best_dist = float("inf")
+    last_progress = time.time()
+    t0 = time.time()
+    try:
+        while time.time() - t0 < timeout_s:
+            page.wait_for_timeout(poll_ms)
+            last = read_player(page)
+            p = last.get("playerBlender") or [0.0, 0.0, 0.0]
+            dist = math.hypot(p[0] - door[0], p[1] - door[1])
+            if dist < best_dist - 0.02:
+                best_dist = dist
+                last_progress = time.time()
+            if dist <= stop_dist:
+                reached = True
+                break
+            # SwiftShader can take >1s per frame in close-up scenes; allow several
+            # frames without forward progress before treating the walk as wall-blocked.
+            if time.time() - last_progress > 6.0:
+                stopped_by_wall = True
+                break
+    finally:
+        try:
+            page.keyboard.up(key)
+        except PlaywrightError:
+            pass
+    p = last.get("playerBlender") or [0.0, 0.0, 0.0]
+    return {
+        "reached": reached,
+        "stoppedByWall": stopped_by_wall,
+        "finalDist": round(math.hypot(p[0] - door[0], p[1] - door[1]), 4),
+        "last": last,
+    }
+
+
+def press_key_and_wait_interior(page: Any, key: str, interior_id: str, timeout_ms: int = 120000) -> bool:
+    page.keyboard.press(key)
+    try:
+        page.wait_for_function(
+            "(id) => window.__campusDebug.getActiveInterior() === id",
+            arg=interior_id,
+            timeout=timeout_ms,
+        )
+        return True
+    except PlaywrightError:
+        return False
+
+
+def press_key_and_wait_exterior(page: Any, key: str, timeout_ms: int = 60000) -> bool:
+    page.keyboard.press(key)
+    try:
+        page.wait_for_function(
+            "() => window.__campusDebug.getActiveInterior() === null"
+            " && window.__campusDebug.getStats().packageName === 'campus_exterior.glb'",
+            timeout=timeout_ms,
+        )
+        return True
+    except PlaywrightError:
+        return False
 
 
 def open_game(browser: Any, url: str) -> tuple[Any, Any, PageProbe]:
@@ -826,6 +1007,373 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
     }
 
 
+def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> None:
+    """Stage 2 Module 1: teaching-building facade close-ups, 4-wing 1F corridor
+    collision / walk-through checks and B4 classroom / B6 office door entry cycles."""
+    log("\n=== Stage 2 Module 1: WebGL Close-Up Screenshots ===")
+    page.evaluate(
+        "() => { const d = window.__campusDebug; if (d.getActiveInterior()) d.exitInterior();"
+        " d.setFlying(false); d.setPerspective('first'); d.setViewpoint('spawn'); }"
+    )
+    wait_frames(page, 5)
+    module1_report: dict[str, Any] = {}
+
+    web_shots: dict[str, Any] = {}
+    for filename, pos, target in STAGE2_M1_SHOTS:
+        web_shots[filename] = capture_screenshot(page, results, filename, pos, target, frames=8)
+    module1_report["webShots"] = web_shots
+
+    # Reset camera and leave flying/free mode cleanly before collision and walking checks.
+    reset_result = page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setFlying(false);
+          d.setPerspective('first');
+          const viewpointOk = d.setViewpoint('spawn');
+          return {
+            viewpointOk,
+            flying: d.isFlying(),
+            perspective: d.getPerspective(),
+            active: d.getActiveInterior(),
+          };
+        }"""
+    )
+    wait_frames(page, 5)
+    after_reset = get_state(page)
+    results.check(
+        "s2m1:shots_camera_reset_to_fps_spawn",
+        reset_result.get("viewpointOk") is True
+        and reset_result.get("flying") is False
+        and reset_result.get("perspective") == "first"
+        and reset_result.get("active") is None
+        and after_reset["stats"].get("mode") == "fps"
+        and after_reset["flying"] is False
+        and after_reset["stats"].get("packageName") == "campus_exterior.glb",
+        {"reset": reset_result, "after": stats_subset(after_reset["stats"])},
+    )
+
+    # ---------- 4-wing 1F corridor collision checks ----------
+    log("\n=== Stage 2 Module 1: 4-Wing 1F Corridor Collisions ===")
+    corridor_report: dict[str, Any] = {}
+    step_js = "(a) => window.__campusDebug.testCollisionStep(a.from, a.to)"
+
+    def clear_step_ok(step: Any) -> bool:
+        return (
+            isinstance(step, dict)
+            and step.get("blocked") is False
+            and abs(float(step.get("actualDistance", -9)) - float(step.get("requestedDistance", 0))) <= 0.02
+        )
+
+    for wing, y in CORRIDOR_WINGS:
+        prefix = f"s2m1_corridor_{wing}"
+        east_fwd = page.evaluate(step_js, {"from": [23.2, y, 0.14], "to": [45.2, y, 0.14]})
+        west_rev = page.evaluate(step_js, {"from": [45.2, y, 0.14], "to": [23.2, y, 0.14]})
+        east_seal = page.evaluate(step_js, {"from": [43.0, y, 0.14], "to": [47.5, y, 0.14]})
+        north_wall = page.evaluate(step_js, {"from": [32.0, y, 0.14], "to": [32.0, y + 3.0, 0.14]})
+        south_pier = page.evaluate(step_js, {"from": [29.8, y, 0.14], "to": [29.8, y - 3.2, 0.14]})
+
+        results.check(f"{prefix}:eastbound_corridor_clear", clear_step_ok(east_fwd), east_fwd)
+        results.check(f"{prefix}:westbound_corridor_clear", clear_step_ok(west_rev), west_rev)
+        results.check(
+            f"{prefix}:east_seal_wall_blocks",
+            isinstance(east_seal, dict) and east_seal.get("blocked") is True,
+            east_seal,
+        )
+        results.check(
+            f"{prefix}:north_back_wall_blocks",
+            isinstance(north_wall, dict) and north_wall.get("blocked") is True,
+            north_wall,
+        )
+        results.check(
+            f"{prefix}:south_brick_pier_blocks",
+            isinstance(south_pier, dict) and south_pier.get("blocked") is True,
+            south_pier,
+        )
+        wing_info: dict[str, Any] = {
+            "y": y,
+            "eastbound": east_fwd,
+            "westbound": west_rev,
+            "eastSealWall": east_seal,
+            "northBackWall": north_wall,
+            "southBrickPier": south_pier,
+        }
+        log(
+            f"   {wing} y={y}: fwd blocked={east_fwd.get('blocked') if isinstance(east_fwd, dict) else east_fwd}"
+            f" rev blocked={west_rev.get('blocked') if isinstance(west_rev, dict) else west_rev}"
+            f" eastSeal={east_seal.get('blocked') if isinstance(east_seal, dict) else east_seal}"
+            f" northWall={north_wall.get('blocked') if isinstance(north_wall, dict) else north_wall}"
+            f" southPier={south_pier.get('blocked') if isinstance(south_pier, dict) else south_pier}"
+        )
+
+        if wing == "b5":
+            xs = [round(23.2 + 0.5 * i, 3) for i in range(0, 45)]
+            step_failures: list[dict[str, Any]] = []
+            step_count = 0
+            for i in range(len(xs) - 1):
+                a, b = xs[i], xs[i + 1]
+                for direction, start_x, end_x in (("east", a, b), ("west", b, a)):
+                    step = page.evaluate(step_js, {"from": [start_x, y, 0.14], "to": [end_x, y, 0.14]})
+                    step_count += 1
+                    if not clear_step_ok(step):
+                        step_failures.append(
+                            {"direction": direction, "fromX": start_x, "toX": end_x, "result": step}
+                        )
+            results.check(
+                "s2m1_corridor_b5:half_meter_steps_clear",
+                step_count == (len(xs) - 1) * 2 and len(step_failures) == 0,
+                {"stepCount": step_count, "failures": step_failures[:10]},
+            )
+            wing_info["halfMeterSteps"] = {"stepCount": step_count, "failures": step_failures}
+        corridor_report[wing] = wing_info
+    module1_report["corridorCollisions"] = corridor_report
+
+    # ---------- B5 1F corridor real walk-through (west outside -> east) ----------
+    log("\n=== Stage 2 Module 1: B5 1F Corridor Walk-Through ===")
+    page.evaluate(
+        """() => {
+          const d = window.__campusDebug;
+          d.setFlying(false);
+          d.setPerspective('first');
+          d.teleportPlayerBlender([21.2, -35.5, 0.0], 90);
+        }"""
+    )
+    wait_frames(page, 6)
+    walk_start = read_player(page)
+    walk_sampler_start(page)
+    walk_reached, walk_last = walk_key_until(
+        page,
+        "KeyW",
+        lambda st: float((st.get("playerBlender") or [0.0])[0]) >= 42.0,
+        timeout_s=75.0,
+        poll_ms=100,
+    )
+    walk_samples_raw = walk_sampler_stop(page)
+    walk_samples = [s for s in walk_samples_raw if isinstance(s.get("x"), (int, float))]
+
+    start_pb = walk_start.get("playerBlender") or [0.0, 0.0, 0.0]
+    results.check(
+        "s2m1_walk_b5:start_on_west_ground",
+        walk_start.get("grounded") is True
+        and walk_start.get("mode") == "fps"
+        and walk_start.get("flying") is False
+        and abs(float(start_pb[0]) - 21.2) <= 0.12
+        and abs(float(start_pb[1]) + 35.5) <= 0.12,
+        walk_start,
+    )
+    last_pb = walk_last.get("playerBlender") or [0.0, 0.0, 0.0]
+    results.check(
+        "s2m1_walk_b5:reaches_east_corridor",
+        walk_reached is True
+        and float(last_pb[0]) >= 42.0
+        and abs(float(last_pb[1]) + 35.5) <= 0.12,
+        {"reached": walk_reached, "last": walk_last, "samples": len(walk_samples)},
+    )
+    corridor_samples = [s for s in walk_samples if 24.3 <= float(s["x"]) <= 41.8]
+    results.check(
+        "s2m1_walk_b5:corridor_grounded_and_flat",
+        len(corridor_samples) >= 3
+        and all(s.get("grounded") is True for s in corridor_samples)
+        and all(0.10 <= float(s["z"]) <= 0.18 for s in corridor_samples),
+        {
+            "sampleCount": len(corridor_samples),
+            "minZ": min((float(s["z"]) for s in corridor_samples), default=None),
+            "maxZ": max((float(s["z"]) for s in corridor_samples), default=None),
+            "ungrounded": [s for s in corridor_samples if s.get("grounded") is not True][:10],
+        },
+    )
+    results.check(
+        "s2m1_walk_b5:never_airborne_during_walk",
+        len(walk_samples) >= 5 and all(s.get("grounded") is True for s in walk_samples),
+        {
+            "sampleCount": len(walk_samples),
+            "ungroundedSamples": [s for s in walk_samples if s.get("grounded") is not True][:10],
+        },
+    )
+    moving_interior = [s for s in walk_samples if 21.25 <= float(s["x"]) <= 41.9]
+    max_dz = 0.0
+    max_backward_dx = 0.0
+    stall_run = 0
+    max_stall_run = 0
+    max_forward_dx = 0.0
+    for a, b in zip(walk_samples, walk_samples[1:]):
+        max_dz = max(max_dz, abs(float(b["z"]) - float(a["z"])))
+    for a, b in zip(moving_interior, moving_interior[1:]):
+        dx = float(b["x"]) - float(a["x"])
+        max_forward_dx = max(max_forward_dx, dx)
+        max_backward_dx = min(max_backward_dx, dx)
+        if dx < 0.005:
+            stall_run += 1
+            max_stall_run = max(max_stall_run, stall_run)
+        else:
+            stall_run = 0
+    results.check(
+        "s2m1_walk_b5:smooth_no_snag",
+        len(moving_interior) >= 4
+        and max_dz <= 0.16
+        and max_backward_dx >= -0.02
+        and max_stall_run <= 2,
+        {
+            "movingSamples": len(moving_interior),
+            "maxStepDz": round(max_dz, 4),
+            "maxForwardDx": round(max_forward_dx, 4),
+            "maxBackwardDx": round(max_backward_dx, 4),
+            "maxStallRun": max_stall_run,
+        },
+    )
+    module1_report["b5Walk"] = {
+        "start": walk_start,
+        "reached": walk_reached,
+        "last": walk_last,
+        "sampleCount": len(walk_samples),
+        "corridorSamples": corridor_samples,
+        "maxStepDz": round(max_dz, 4),
+        "maxBackwardDx": round(max_backward_dx, 4),
+        "maxStallRun": max_stall_run,
+        "samples": walk_samples,
+    }
+    log(
+        f"   walk samples={len(walk_samples)} corridor={len(corridor_samples)} "
+        f"final={walk_last.get('playerBlender')} grounded={walk_last.get('grounded')} "
+        f"maxDz={max_dz:.4f} maxBackDx={max_backward_dx:.4f} stallRun={max_stall_run}"
+    )
+
+    # ---------- B4 classroom / B6 office exterior door cycles ----------
+    log("\n=== Stage 2 Module 1: B4 classroom / B6 office Door Entry Cycles ===")
+    door_report: dict[str, Any] = {}
+    for spec in DOOR_CYCLES:
+        interior_id = spec["id"]
+        label = spec["label"]
+        door = spec["door"]
+        return_pos = spec["returnPos"]
+        prefix = f"s2m1_door_{interior_id}"
+        cycle: dict[str, Any] = {}
+
+        page.evaluate(
+            """(arg) => {
+              const d = window.__campusDebug;
+              if (d.getActiveInterior()) d.exitInterior();
+              d.setFlying(false);
+              d.setPerspective('first');
+              d.setViewpoint('spawn');
+              d.teleportPlayerBlender(arg.pos, arg.yawDeg);
+            }""",
+            {"pos": return_pos, "yawDeg": spec["yawDeg"]},
+        )
+        wait_frames(page, 6)
+        cycle["returnStart"] = read_player(page)
+
+        walk_info = walk_key_toward_door(
+            page, "KeyW", door, float(spec["stopDist"]), timeout_s=15.0
+        )
+        wait_frames(page, 2)
+        after_walk = read_player(page)
+        cycle["approachWalk"] = {**walk_info, "afterWalk": after_walk}
+        approach_dist = float(walk_info.get("finalDist", 99))
+        results.check(
+            f"{prefix}:walk_into_door_trigger_zone",
+            (walk_info.get("reached") is True or walk_info.get("stoppedByWall") is True)
+            and approach_dist <= 0.85
+            and after_walk.get("grounded") is True
+            and after_walk.get("active") is None,
+            {"walk": walk_info, "afterWalk": after_walk},
+        )
+
+        e_enter_ok = press_key_and_wait_interior(page, "KeyE", interior_id, timeout_ms=120000)
+        wait_frames(page, 5)
+        inside = read_player(page)
+        cycle["enterByKeyE"] = {"ok": e_enter_ok, "state": inside}
+        results.check(
+            f"{prefix}:keyE_enters_interior",
+            e_enter_ok is True
+            and inside.get("active") == interior_id
+            and inside.get("packageName") == f"interiors/{interior_id}.glb"
+            and inside.get("grounded") is True
+            and isinstance(inside.get("loadState"), dict)
+            and inside["loadState"].get("pending") is None
+            and inside["loadState"].get("error") is None,
+            inside,
+        )
+        results.check(
+            f"{prefix}:interior_grounded_landing",
+            inside.get("grounded") is True and inside.get("mode") == "fps",
+            inside,
+        )
+        if not e_enter_ok:
+            page.evaluate(
+                "() => { const d = window.__campusDebug; if (d.getActiveInterior()) d.exitInterior(); }"
+            )
+            cycle["aborted"] = True
+            door_report[interior_id] = cycle
+            log(f"   {label} door: approachDist={approach_dist} enter={e_enter_ok} (aborted)")
+            continue
+
+        e_exit_ok = press_key_and_wait_exterior(page, "KeyE", timeout_ms=60000)
+        wait_frames(page, 5)
+        outside = read_player(page)
+        out_pb = outside.get("playerBlender") or [0.0, 0.0, 0.0]
+        at_return = (
+            abs(float(out_pb[0]) - float(return_pos[0])) <= 0.25
+            and abs(float(out_pb[1]) - float(return_pos[1])) <= 0.25
+        )
+        cycle["exitByKeyE"] = {"ok": e_exit_ok, "state": outside, "atReturnPos": at_return}
+        results.check(
+            f"{prefix}:keyE_exits_to_exterior_return",
+            e_exit_ok is True
+            and outside.get("active") is None
+            and outside.get("packageName") == "campus_exterior.glb"
+            and outside.get("grounded") is True
+            and at_return,
+            {"exitOk": e_exit_ok, "state": outside, "returnPos": return_pos},
+        )
+
+        rewalk_info = walk_key_toward_door(
+            page, "KeyW", door, float(spec["stopDist"]), timeout_s=15.0
+        )
+        wait_frames(page, 2)
+        after_rewalk = read_player(page)
+        cycle["approachWalkAgain"] = {**rewalk_info, "afterWalk": after_rewalk}
+        rewalk_dist = float(rewalk_info.get("finalDist", 99))
+        results.check(
+            f"{prefix}:rewalk_after_exit_reaches_trigger",
+            (rewalk_info.get("reached") is True or rewalk_info.get("stoppedByWall") is True)
+            and rewalk_dist <= 0.85
+            and after_rewalk.get("grounded") is True,
+            {"walk": rewalk_info, "afterWalk": after_rewalk},
+        )
+
+        e_enter2_ok = press_key_and_wait_interior(page, "KeyE", interior_id, timeout_ms=120000)
+        wait_frames(page, 4)
+        inside2 = read_player(page)
+        cycle["enterAgainByKeyE"] = {"ok": e_enter2_ok, "state": inside2}
+        results.check(
+            f"{prefix}:rewalk_keyE_reenters",
+            e_enter2_ok is True
+            and inside2.get("active") == interior_id
+            and inside2.get("packageName") == f"interiors/{interior_id}.glb"
+            and inside2.get("grounded") is True,
+            inside2,
+        )
+        e_exit2_ok = press_key_and_wait_exterior(page, "KeyE", timeout_ms=60000)
+        wait_frames(page, 4)
+        outside2 = read_player(page)
+        cycle["exitAgainByKeyE"] = {"ok": e_exit2_ok, "state": outside2}
+        results.check(
+            f"{prefix}:second_exit_clean",
+            e_exit2_ok is True
+            and outside2.get("active") is None
+            and outside2.get("packageName") == "campus_exterior.glb"
+            and outside2.get("grounded") is True,
+            outside2,
+        )
+        door_report[interior_id] = cycle
+        log(
+            f"   {label} door: approachDist={approach_dist} enter={e_enter_ok} exit={e_exit_ok} "
+            f"rewalkDist={rewalk_dist} reenter={e_enter2_ok} secondExit={e_exit2_ok}"
+        )
+    module1_report["doorCycles"] = door_report
+    report["s2m1_module1"] = module1_report
+
+
 def run_gameplay_and_exterior_shots(page: Any, probe: PageProbe, results: Results, report: dict[str, Any]) -> None:
     log("\n=== A6/A7 Exterior V2 Screenshots ===")
     page.evaluate("() => window.__campusDebug.setViewpoint('spawn')")
@@ -907,6 +1455,14 @@ def run_gameplay_and_exterior_shots(page: Any, probe: PageProbe, results: Result
         bool(collision)
         and collision.get("blocked") is True
         and collision.get("actualDistance", 99) < collision.get("requestedDistance", 0) - 0.02,
+        collision,
+    )
+    results.check(
+        "s2m1:b6_north_wall_stops_outside",
+        bool(collision)
+        and isinstance(collision.get("final"), list)
+        and len(collision["final"]) >= 2
+        and float(collision["final"][1]) > -54.5,
         collision,
     )
 
@@ -1240,6 +1796,7 @@ def main() -> int:
             ctx_main, page, probe_main = run_cold_start_and_subpath(browser, base_url, results, report)
             try:
                 run_interiors(page, probe_main, results, report)
+                run_stage2_module1(page, results, report)
                 run_gameplay_and_exterior_shots(page, probe_main, results, report)
             finally:
                 ctx_main.close()
@@ -1290,6 +1847,40 @@ def main() -> int:
         for iid, info in report.get("a3_interiors", {}).items()
     }
     summary_for_stdout["leakCycles"] = report.get("a3_leak_cycles")
+    s2m1 = report.get("s2m1_module1", {})
+    summary_for_stdout["s2m1"] = {
+        "webShots": list(s2m1.get("webShots", {}).keys()),
+        "corridorCollisions": {
+            wing: {
+                key: {
+                    "blocked": val.get("blocked"),
+                    "actualDistance": val.get("actualDistance"),
+                    "requestedDistance": val.get("requestedDistance"),
+                }
+                for key, val in info.items()
+                if key in ("eastbound", "westbound", "eastSealWall", "northBackWall", "southBrickPier")
+                and isinstance(val, dict)
+            }
+            for wing, info in s2m1.get("corridorCollisions", {}).items()
+        },
+        "b5Walk": {
+            k: v
+            for k, v in s2m1.get("b5Walk", {}).items()
+            if k in ("start", "reached", "last", "sampleCount", "maxStepDz", "maxBackwardDx", "maxStallRun")
+        },
+        "doorCycles": {
+            iid: {
+                "approachDist": info.get("approachWalk", {}).get("finalDist"),
+                "enter": info.get("enterByKeyE", {}).get("ok"),
+                "exit": info.get("exitByKeyE", {}).get("ok"),
+                "atReturnPos": info.get("exitByKeyE", {}).get("atReturnPos"),
+                "rewalkDist": info.get("approachWalkAgain", {}).get("finalDist"),
+                "reenter": info.get("enterAgainByKeyE", {}).get("ok"),
+                "secondExit": info.get("exitAgainByKeyE", {}).get("ok"),
+            }
+            for iid, info in s2m1.get("doorCycles", {}).items()
+        },
+    }
     summary_for_stdout["normalPathErrors"] = {
         k: report.get("a6_a7_gameplay", {}).get("normalPath", {}).get(k)
         for k in ("consoleErrors", "pageErrors", "debugErrorCount", "failedRequests", "badResponses")

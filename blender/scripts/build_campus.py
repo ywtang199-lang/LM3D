@@ -25,6 +25,7 @@ lights / cameras are never exported.
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import sys
@@ -40,6 +41,7 @@ sys.path.insert(0, str(ROOT / "blender"))
 from generators.common import clear_scene, create_empty, get_or_create_collection, link_object
 from generators.materials import create_material_library
 from generators.buildings import build_dorm_building, build_folded_roof_hall, build_hall_block, build_teaching_building
+from generators.teaching_modules import TeachingKit
 from generators.sports import build_sports_zone
 from generators.environment import build_environment
 from generators.interiors import build_interiors
@@ -183,6 +185,171 @@ def render_view(name: str, pos: tuple[float, float, float], target: tuple[float,
     bpy.data.objects.remove(cam, do_unlink=True)
 
 
+# ---------------------------------------------------------------------------
+# Stage 2 Module 1 — independent Cycles close-up harness (`--cycles-closeup teaching_facade`)
+# ---------------------------------------------------------------------------
+
+CYCLES_CLOSEUP_MODULES = ("teaching_facade",)
+
+# Fixed camera presets (docs/V2_STAGE2_MODULE1_PLAN.md section 4).
+# suffix, position, target, lens_mm, sun_vector
+TEACHING_FACADE_VIEWS = (
+    ("b5_rail", (44.6, -45.2, 6.0), (46.8, -38.8, 6.4), 27.0, (-0.6, -0.7, 0.65)),
+    ("b5_sill", (45.6, -21.0, 4.08), (46.8, -24.25, 4.99), 48.0, (-0.6, 0.7, 0.45)),
+    ("b5_portal", (1.0, -42.0, 6.2), (22.5, -31.8, 10.4), 20.0, (-0.6, -0.7, 0.65)),
+    ("b6_lobby", (1.0, -87.0, 6.3), (24.0, -66.0, 9.6), 23.0, (-0.6, -0.7, 0.65)),
+)
+
+
+def _setup_cycles_world_and_sun(sun_vec: tuple[float, float, float]) -> bpy.types.Object:
+    scene = bpy.context.scene
+    world = bpy.data.worlds.new("CyclesCloseupWorld")
+    world.use_nodes = True
+    scene.world = world
+    bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
+    if bg is not None:
+        bg.inputs["Color"].default_value = (0.62, 0.78, 0.95, 1.0)
+        bg.inputs["Strength"].default_value = 0.65
+    col_l = get_or_create_collection("CloseupLighting")
+    sun_data = bpy.data.lights.new("Sun_Cycles", type="SUN")
+    sun_data.energy = 3.0
+    sun_data.angle = math.radians(2.0)
+    sun_data.color = (1.0, 0.96, 0.90)
+    sun = bpy.data.objects.new("Sun_Cycles", sun_data)
+    col_l.objects.link(sun)
+    d = Vector(sun_vec).normalized()
+    # SUN lamp emits along local -Z; point +Z toward the sun vector.
+    sun.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    sun.location = (0.0, 0.0, 60.0)
+    return sun
+
+
+def _configure_cycles_render() -> None:
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
+    scene.render.image_settings.color_depth = "8"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "None"
+    scene.view_settings.exposure = 0.0
+    cy = scene.cycles
+    cy.samples = 48
+    cy.seed = 21
+    cy.use_adaptive_sampling = False
+    cy.use_denoising = True
+    cy.denoiser = "OPENIMAGEDENOISE"
+    try:
+        cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    except Exception:
+        pass
+    cy.max_bounces = 6
+    cy.transparent_max_bounces = 8
+    cy.use_preview_denoising = False
+
+
+def _try_enable_optix() -> bool:
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "OPTIX"
+        prefs.get_devices()
+        enabled = False
+        for dev in prefs.devices:
+            if dev.type in ("OPTIX", "CUDA"):
+                dev.use = True
+                enabled = enabled or dev.type == "OPTIX"
+        if any(dev.use and dev.type == "OPTIX" for dev in prefs.devices):
+            bpy.context.scene.cycles.device = "GPU"
+            return True
+        for dev in prefs.devices:
+            dev.use = dev.type == "OPTIX"
+        return False
+    except Exception as exc:  # noqa: BLE001
+        print(f"[cycles-closeup] OPTIX probe unavailable: {exc}")
+        return False
+
+
+def run_cycles_closeup_teaching_facade() -> None:
+    """Render the four fixed Cycles close-ups on B5 + B6 only; never exports GLBs."""
+    clear_scene()
+    buildings_cfg = json.loads((DATA_DIR / "buildings.json").read_text(encoding="utf-8"))
+    defaults = buildings_cfg["defaults"]
+    mats = create_material_library()
+    col_bld = get_or_create_collection("Buildings")
+    storage_col = get_or_create_collection("MASTERS_HIDDEN")
+    storage_col.hide_render = True
+    storage_col.hide_viewport = True
+    kit = TeachingKit(mats, storage_col)
+
+    scene = bpy.context.scene
+    _configure_cycles_render()
+    # Neutral ground plane (no full campus environment for fast close-ups).
+    gcol = get_or_create_collection("CloseupGround")
+    from generators.arch_profiles import ArchMesh
+
+    g_am = ArchMesh("GROUND_CLOSEUP_FLAT", ())
+    g_am.extrude_x(-70.0, 160.0, [(-130.0, -0.10), (90.0, -0.10), (90.0, 0.0), (-130.0, 0.0)], mats["paving_courtyard"], caps=True, tile=4.5)
+    g_mesh = g_am.finish(tri_limit=100)
+    g_obj = bpy.data.objects.new("GROUND_CLOSEUP_FLAT", g_mesh)
+    gcol.objects.link(g_obj)
+
+    for b in buildings_cfg["buildings"]:
+        if b["id"] in ("B5_TEACHING", "B6_SOUTH_MAIN"):
+            build_teaching_building(b, defaults, mats, col_bld, teaching_kit=kit)
+
+    # Hide invisible collision-proxy shells from rendering.
+    for obj in bpy.data.objects:
+        if obj.name.startswith("COLLIDE_PROXY_"):
+            obj.hide_render = True
+            obj.hide_viewport = True
+    if "MASTERS_HIDDEN" in bpy.data.collections:
+        bpy.data.collections["MASTERS_HIDDEN"].hide_render = True
+
+    print("[cycles-closeup] teaching_facade masters: " + ", ".join(f"{k}={v}" for k, v in sorted(kit.master_stats.items())))
+
+    optix_ok = _try_enable_optix()
+    print(f"[cycles-closeup] device preference: {'OPTIX GPU' if optix_ok else 'CPU'}")
+
+    cam_data = bpy.data.cameras.new("CloseupCam")
+    cam_data.sensor_fit = "HORIZONTAL"
+    cam_data.sensor_width = 36.0
+    cam_data.clip_start = 0.03
+    cam_data.clip_end = 500.0
+    cam = bpy.data.objects.new("CloseupCam", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+
+    sun = None
+    for suffix, pos, target, lens_mm, sun_vec in TEACHING_FACADE_VIEWS:
+        if sun is not None:
+            bpy.data.objects.remove(sun, do_unlink=True)
+        sun = _setup_cycles_world_and_sun(sun_vec)
+        cam_data.lens = float(lens_mm)
+        cam.location = Vector(pos)
+        look_at(cam, target)
+        out_path = SHOTS_DIR / f"v2_s2m1_cycles_{suffix}.png"
+        scene.render.filepath = str(out_path)
+        bpy.context.view_layer.update()
+        rendered = False
+        if optix_ok:
+            try:
+                scene.cycles.device = "GPU"
+                bpy.ops.render.render(write_still=True)
+                rendered = True
+                print(f"[cycles-closeup] {suffix}: rendered on OPTIX GPU -> {out_path.name}")
+            except Exception as exc:  # noqa: BLE001
+                print(f"[cycles-closeup] {suffix}: OPTIX render failed ({exc}); retrying on CPU")
+        if not rendered:
+            scene.cycles.device = "CPU"
+            bpy.ops.render.render(write_still=True)
+            print(f"[cycles-closeup] {suffix}: rendered on CPU -> {out_path.name}")
+    print("[cycles-closeup] teaching_facade complete (no GLB touched).")
+
+
 def collect_collection_objects(col: bpy.types.Collection, out: set[bpy.types.Object]) -> None:
     for obj in col.objects:
         out.add(obj)
@@ -275,10 +442,19 @@ def export_package(
 
 def main() -> None:
     opts = parse_args()
+    if opts["cycles_closeup"]:
+        mod = opts["cycles_closeup"]
+        if mod not in CYCLES_CLOSEUP_MODULES:
+            raise SystemExit(
+                f"--cycles-closeup unknown module {mod!r}; expected one of {CYCLES_CLOSEUP_MODULES}"
+            )
+        if opts["no_render"] or opts["only_exterior"] or opts["only_interiors"]:
+            raise SystemExit("--cycles-closeup cannot be combined with --no-render or --only-* flags")
     assert_exporter_rna()
     if opts["cycles_closeup"]:
-        # Step 3 / Stage 2 hook (reserved; must not alter production packages or collision).
-        print(f"[cycles-closeup] module={opts['cycles_closeup']!r} requested — hook reserved for Step 3; no closeup rendered in Step 2.")
+        if opts["cycles_closeup"] == "teaching_facade":
+            run_cycles_closeup_teaching_facade()
+        return
     clear_scene()
 
     layout = json.loads((DATA_DIR / "campus-layout.json").read_text(encoding="utf-8"))
@@ -298,6 +474,8 @@ def main() -> None:
     storage_col.hide_viewport = True
 
     asset_lib = AssetLibrary(mats, storage_col)
+    # One TeachingKit per build (Stage 2 Module 1): canonical shared architectural masters.
+    teaching_kit = TeachingKit(mats, storage_col)
     # Fail fast on malformed or present-but-invalid custom override GLBs (release audit requirement).
     for slot_id in asset_lib.custom_slots.keys():
         if asset_lib.custom_glb_path(slot_id).is_file():
@@ -316,7 +494,7 @@ def main() -> None:
     for b in buildings_cfg["buildings"]:
         btype = b["type"]
         if btype in ("teaching_wing", "landmark_teaching"):
-            build_teaching_building(b, defaults, mats, col_bld)
+            build_teaching_building(b, defaults, mats, col_bld, teaching_kit=teaching_kit)
         elif btype == "dormitory":
             build_dorm_building(b, defaults, mats, col_bld)
         elif btype == "folded_roof_hall":
@@ -384,6 +562,8 @@ def main() -> None:
     print("[asset_library] master stats:")
     for k in sorted(asset_lib.stats["masters"].keys()):
         print(f"  {k}: {asset_lib.stats['masters'][k]}")
+    for line in teaching_kit.summary_lines():
+        print(line)
     print("[asset_library] placed instances:")
     for k in sorted(asset_lib.stats["placed"].keys()):
         print(f"  {k}: {asset_lib.stats['placed'][k]}")
@@ -408,6 +588,10 @@ def main() -> None:
         "custom_errors": asset_lib.custom_errors,
         "missing_cc0": asset_lib.stats["missing_cc0"],
         "instances_recorded": len(asset_lib.instances),
+        "teaching_kit": {
+            "masters": dict(sorted(teaching_kit.master_stats.items())),
+            "instances": dict(sorted(teaching_kit.instance_counts.items())),
+        },
     }
     (CACHE_DIR / "last_build_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"CAMPUS V2 BUILT | packages={len(results)} | blend={blend_path}")

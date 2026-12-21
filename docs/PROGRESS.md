@@ -1,9 +1,26 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：V2 阶段一（第 1 步架构升级 + 第 2 步免费 CC0 精模/真树与自定义覆盖槽落地）完成
+- **当前阶段**：V2 阶段二 · 模块 ①（五栋教学/办公楼 `B2–B6` 倒角/放样标准立面与实体走廊母件 + Cycles 近景特写独立审片闭环 + 216/216 浏览器全量回归）完成
 - **更新时间**：2026-12-21
 
-## V2 阶段一：分包懒加载架构、自定义高精覆盖槽与 CC0 实例化资产替换（多模型协同）
+## V2 阶段二 · 模块 ①：五栋教学楼与麓山楼精雕重构（`B2–B6`，多模型协同）
+
+- **架构构思与实景读图锚定**：
+  - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE1_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE1_PLAN.md)，确立 `arch_profiles.py` 倒角/放样型材库、`teaching_modules.py` 共享母件、`COLLIDE_<bid>_SHELL/_PORTAL/_PIERS/_DECK` + `COLLIDE_PROXY_*` + `GROUND_<bid>_HALL` + `INST_ARCH_*` 阴影/碰撞分离架构与 `--cycles-closeup teaching_facade` 四机位独立审片方案；
+  - **读图锚定**：输出 [V2_STAGE2_MODULE1_GROUNDING.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE1_GROUNDING.md)，逐项量化 `220 mm` 真开洞窗与滴水线、2F–5F 实体外廊与栏杆五金、1F 格栅吊顶与木门、西侧金赭石门框玻璃护栏夹具及麓山楼 3D 竖纹石材/8×3 幕墙尺寸，并制定 12 项 Cycles 去“积木感”核对表。
+- **核心建模实现与 Cycles 近景自审闭环（cc ds + 视觉审校）**：
+  - 新增 [arch_profiles.py](file:///D:/lsmxh/blender/generators/arch_profiles.py)（`ArchMesh.solid` 强制倒角 + 面积加权法线 + 世界米制盒式 UV、`sweep` 轮廓放样与滴水凹槽、`reveal` 真开洞四壁、先绑材质槽后 `bm.to_mesh()` 彻底防索引归零）与 [teaching_modules.py](file:///D:/lsmxh/blender/generators/teaching_modules.py)（58 个共享 `INST_ARCH_*` 母件，实例化 **2,363** 次）；
+  - 重构 [buildings.py](file:///D:/lsmxh/blender/generators/buildings.py) 中 `B2 麓行楼`、`B3 麓问楼`、`B4 麓学楼`、`B5 麓辩楼` 与 `B6 麓山楼`，彻底移除旧 `corridor_gallery` 平面贴片（0 节点/0 材质/0 贴图）；
+  - 激活 [build_campus.py](file:///D:/lsmxh/blender/scripts/build_campus.py) `--cycles-closeup teaching_facade`（OPTIX GPU，1280×720，48 spp，AgX + OIDN 去噪，验证 GLB SHA-256 严格零变动），通过 Cycles 100% 近景自审定位并修复 4 项问题：① `ArchMesh.solid` 倒角重建面 UV 塌陷与 `extrude_z` 红砖 90° 竖旋；② B6 幕墙西侧 `extrude_y` `(x,z)` 反置导致的缺横档与东南角露头黑条；③ B6 5.3 m 透明大堂挖通内墙并补全水磨石地坪、白灰墙裙、内柱与吊顶灯带；④ 1F 隔墙穿出 2F 走廊地面的白块伪影，同时升级 20 根竖杆、顶扶手墙法兰、阳台立柱玻璃夹具与对齐西侧竖匾。12/12 项 Cycles 近景特写复拍全部 **PASS**。
+- **全链路构建与实机浏览器验收（minimax ds high，[verify_v2.py](file:///D:/lsmxh/tests/verify_v2.py)）**：
+  - **Blender 八包审计**（[verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py) / [v2_s2m1_exports.json](file:///D:/lsmxh/screenshots/v2_s2m1_exports.json) **PASS**）：`campus_exterior.glb` **13.25 MiB**（反较阶段一缩减 `2.70 MiB`），展开面 **693,627**（增量 `+234,284`，低于 `+342,600` 预算上限）；八包合计 **16.08 MiB**、总展开面 **750,420 / 1,500,000**；7 个室内 GLB 散列全部零变动。
+  - **标准分包构建**（`npm run typecheck && npm run build && npm run verify:dist` **PASS**）：`dist/` 总计 **22.97 MiB**，动态室内分块 `loadInterior` `3.9 KiB` 保持懒加载。
+  - **Playwright 浏览器全量回归**（Chromium 149.0.7827.55，[verify_v2_report.json](file:///D:/lsmxh/screenshots/verify_v2_report.json)）：**216 / 216 通过，0 失败**（正常路径 `consoleErrors=[]`、`pageErrors=[]`、`debugErrorCount=0`、`failedRequests=[]`、`badResponses=[]`）；
+    - 四栋教学楼（`B2–B5`）首层走廊双向通行 `22.0 / 22.0 m` 全畅通（B5 `±0.5 m` 88/88 步无阻挡），东端墙/北背墙/南红砖柱准确阻挡；B5 键盘实走入廊 14/14 采样 `grounded=true`、脚高稳定 `0.14 m`、`maxStepDz=0`、`maxStallRun=0`；
+    - `B4` 教室门与 `B6` 接待室门实走 `KeyE` 进出与二次重进正常，`B6` 北墙阻挡测试保持通过；
+    - 5 张 WebGL 近景对照图已落盘（`v2_s2m1_web_{b5_rail,b5_sill,b5_portal,b6_lobby,b5_walk}.png`，注：`b5_sill` 固定机位右侧被庭院实景树冠遮挡，左侧窗框滴水线可见，无遮挡特写见 Cycles 图）。（无头 Chromium 为 SwiftShader 软件渲染，1–8 FPS，本机 RTX 5060 实机帧率未在本轮实测。）
+
+## V2 阶段一：分包懒加载架构、自定义高精覆盖槽与 CC0 实例化资产替换（提交 `2bb3541`）
 
 - **分工与规范落地**：
   - **构思（CA Astra 6.3 medium）**：输出 [V2_UPGRADE_PLAN.md](file:///D:/lsmxh/docs/V2_UPGRADE_PLAN.md)，确立八包拆分、150 万展开面硬上限、`assets/custom_models/` 覆盖槽契约、Poly Haven CC0 缓存与实例化方案、RTX 5060 本地 Hunyuan3D 评估及阶段二/三接口预留。

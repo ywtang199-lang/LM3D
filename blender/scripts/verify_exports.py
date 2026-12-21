@@ -24,6 +24,7 @@ Exits non-zero on any violation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import struct
@@ -43,6 +44,14 @@ TARGET_TOTAL_EXPANDED_TRIS = 1_280_000
 MAX_EXTERIOR_BYTES = 32 * 1024 * 1024
 MAX_INTERIOR_BYTES = 8 * 1024 * 1024
 SPAWN_TOLERANCE_M = 0.02
+
+# Stage 2 Module 1 (teaching facades) audit budgets (docs/V2_STAGE2_MODULE1_PLAN.md).
+MODULE1_BASELINE_EXTERIOR_EXPANDED_TRIS = 459_343
+MODULE1_MAX_DELTA_EXPANDED_TRIS = 342_600          # exported + runtime baked replication cap
+MODULE1_EXPORTED_DELTA_TARGET_TRIS = 330_600       # exported-only target
+MODULE1_MAX_EXTERIOR_BYTES = 24 * 1024 * 1024      # 25,165,824 B (stop-merge limit)
+MODULE1_BIDS = ("B2_TEACHING", "B3_TEACHING", "B4_TEACHING", "B5_TEACHING", "B6_SOUTH_MAIN")
+MODULE1_WING_BIDS = ("B2_TEACHING", "B3_TEACHING", "B4_TEACHING", "B5_TEACHING")
 
 INTERIOR_FORBIDDEN_PREFIXES = (
     "GROUND_",
@@ -172,6 +181,180 @@ def mesh_triangle_count(doc: dict, mesh: dict) -> int:
     return total
 
 
+def prim_material_names(mesh: dict, doc: dict) -> list[str]:
+    mats = doc.get("materials") or []
+    out: list[str] = []
+    for prim in mesh.get("primitives") or []:
+        mi = prim.get("material")
+        if mi is not None and 0 <= mi < len(mats):
+            out.append(str(mats[mi].get("name") or f"material_{mi}"))
+    return sorted(set(out))
+
+
+def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded_tris: int) -> tuple[dict, list[str]]:
+    """Stage 2 Module 1 stats: INST_ARCH instancing, COLLIDE/GROUND shells, budgets, legacy ban."""
+    errs: list[str] = []
+    nodes = doc.get("nodes") or []
+    mats = doc.get("materials") or []
+    images = doc.get("images") or []
+
+    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_")]
+    collide_vis = [r for r in records if re.match(r"^COLLIDE_B[2-6]_", r["name"]) and not r["name"].startswith("COLLIDE_PROXY_")]
+    collide_proxy = [r for r in records if r["name"].startswith("COLLIDE_PROXY_B")]
+    ground_hall = [r for r in records if re.match(r"^GROUND_B[2-6]_[A-Z_]+_HALL$", r["name"])]
+    decor_m1 = [r for r in records if re.match(r"^DECOR_B[2-6]_", r["name"])]
+    legacy_gallery_nodes = [r["name"] for r in records if "corridor_gallery" in r["name"].lower()]
+    legacy_gallery_mats = [str(m.get("name") or "") for m in mats if "corridor_gallery" in str(m.get("name") or "").lower()]
+    legacy_gallery_imgs = [str(i.get("name") or "") for i in images if "corridor_gallery" in str(i.get("name") or "").lower()]
+
+    # GPU instancing must never be applied to collision or probe meshes.
+    for r in records:
+        if r["ext"] and (r["name"].startswith("COLLIDE_") or r["name"].startswith("GROUND_")):
+            errs.append(f"collision/probe mesh must not be GPU-instanced: {r['name']}")
+
+    # Required Module 1 object naming contract per building.
+    names = {r["name"] for r in records}
+    for bid in MODULE1_BIDS:
+        for suffix in ("SHELL", "PORTAL", "PIERS", "DECK"):
+            req = f"COLLIDE_{bid}_{suffix}"
+            if req not in names:
+                errs.append(f"module1 missing {req}")
+        if f"COLLIDE_PROXY_{bid}_INFILL" not in names:
+            errs.append(f"module1 missing COLLIDE_PROXY_{bid}_INFILL")
+        if f"DECOR_{bid}_SIGN" not in names:
+            errs.append(f"module1 missing DECOR_{bid}_SIGN")
+    for bid in MODULE1_WING_BIDS:
+        if f"GROUND_{bid}_HALL" not in names:
+            errs.append(f"module1 missing GROUND_{bid}_HALL")
+        if f"COLLIDE_PROXY_{bid}_LOBBY" in names:
+            errs.append(f"unexpected COLLIDE_PROXY_{bid}_LOBBY on wing {bid}")
+    if "COLLIDE_PROXY_B6_SOUTH_MAIN_LOBBY" not in names:
+        errs.append("module1 missing COLLIDE_PROXY_B6_SOUTH_MAIN_LOBBY")
+    if "DECOR_B6_SOUTH_MAIN_CANOPY" not in names:
+        errs.append("module1 missing DECOR_B6_SOUTH_MAIN_CANOPY")
+
+    if legacy_gallery_nodes or legacy_gallery_mats or legacy_gallery_imgs:
+        errs.append(
+            f"legacy corridor_gallery leaked: nodes={legacy_gallery_nodes[:4]} mats={legacy_gallery_mats[:4]} imgs={legacy_gallery_imgs[:4]}"
+        )
+
+    def bucket(pred) -> dict:
+        rs = [r for r in inst_arch if pred(r["name"])]
+        return {
+            "nodes": len(rs),
+            "instances": sum(r["count"] for r in rs),
+            "expanded_tris": sum(r["expanded_tris"] for r in rs),
+            "ext_batches": sum(1 for r in rs if r["ext"]),
+        }
+
+    def classify_arch(n: str) -> str:
+        # Mutually-exclusive classification of INST_ARCH_* module nodes.
+        if "_WIN_GALLERY_" in n:
+            return "gallery_windows"
+        if "_CLASS_WIN_" in n:
+            return "class_windows_1f"
+        if "_WIN_" in n:
+            return "facade_windows"
+        if "_CORRIDOR_BAY_" in n:
+            return "corridor_bay_upper"
+        if "_CORRIDOR_RAIL_" in n:
+            return "corridor_railings"
+        if "_CORRIDOR_PIER_" in n:
+            return "corridor_pier_trim"
+        if "_CORRIDOR_DOOR_UPPER_" in n:
+            return "corridor_doors_upper"
+        if "_CORRIDOR_DOOR_1F_" in n:
+            return "corridor_doors_1f"
+        if "_CORRIDOR_DESK_" in n or "_CORRIDOR_PLANTER_" in n:
+            return "corridor_furniture_planters"
+        if "_SOFFIT_" in n:
+            return "corridor_soffit_lighting"
+        if "_BALCONY_" in n:
+            return "balcony_glass_clamps_rails"
+        if "_PORTAL_" in n:
+            return "portal_liners_slits_rafters"
+        if any(tok in n for tok in ("_PARAPET_", "_AC_WALL_", "_AC_LOUVER_", "_DOWNSPOUT")):
+            return "roof_coping_ac_downspouts"
+        if any(tok in n for tok in ("_B6_CURTAIN_GRID_", "_B6_FLUTED_CHEEK_", "_B6_SOUTH_DOOR_", "_LOBBY_", "_CANOPY_DOWNLIGHT_", "_AC_CANOPY_UNIT_", "_ROOF_LOUVER_BLADE_")):
+            return "b6_curtain_fluted_canopy_lobby"
+        return "misc_fittings"
+
+    by_mesh: dict[int, dict] = {}
+    for r in inst_arch:
+        ent = by_mesh.setdefault(r["mesh"], {"mesh": r["mesh"], "tris": r["tris"], "instances": 0, "nodes": 0, "ext_nodes": 0, "materials": r["materials"], "names": []})
+        ent["instances"] += r["count"]
+        ent["nodes"] += 1
+        ent["ext_nodes"] += 1 if r["ext"] else 0
+        if len(ent["names"]) < 3:
+            ent["names"].append(r["name"])
+    inst_ext_batches = sum(1 for r in inst_arch if r["ext"])
+    inst_ext_instances = sum(r["count"] for r in inst_arch if r["ext"])
+    inst_plain_nodes = sum(1 for r in inst_arch if not r["ext"])
+    # Every INST_ARCH mesh referenced more than once must be shared (one mesh index for many instances).
+    unique_inst_meshes = len(by_mesh)
+    inst_total_instances = sum(e["instances"] for e in by_mesh.values())
+    shared_by_contract = all(
+        (e["ext_nodes"] > 0) or (e["instances"] == 1) or (e["nodes"] >= 1 and e["instances"] == e["nodes"])
+        for e in by_mesh.values()
+    )
+
+    delta = expanded_tris - MODULE1_BASELINE_EXTERIOR_EXPANDED_TRIS
+    if delta > MODULE1_MAX_DELTA_EXPANDED_TRIS:
+        errs.append(
+            f"module1 expanded-triangle delta {delta:+,} exceeds cap +{MODULE1_MAX_DELTA_EXPANDED_TRIS:,}"
+        )
+    if nbytes > MODULE1_MAX_EXTERIOR_BYTES:
+        errs.append(
+            f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 1 24 MiB budget"
+        )
+
+    report = {
+        "inst_arch": {
+            "total_nodes": len(inst_arch),
+            "unique_meshes": unique_inst_meshes,
+            "total_instances": inst_total_instances,
+            "ext_batches": inst_ext_batches,
+            "ext_instances": inst_ext_instances,
+            "plain_nodes": inst_plain_nodes,
+            "expanded_tris": sum(r["expanded_tris"] for r in inst_arch),
+            "unique_tris": sum(e["tris"] for e in by_mesh.values()),
+            "all_shared_by_contract": shared_by_contract,
+            "by_category": {
+                cat: {
+                    "nodes": sum(1 for r in rs if r["ext"] or r["count"] == 1),
+                    "instances": sum(r["count"] for r in rs),
+                    "expanded_tris": sum(r["expanded_tris"] for r in rs),
+                    "ext_batches": sum(1 for r in rs if r["ext"]),
+                    "unique_tris": sum(r["tris"] for r in rs),
+                }
+                for cat in sorted({classify_arch(r["name"]) for r in inst_arch})
+                for rs in [[r for r in inst_arch if classify_arch(r["name"]) == cat]]
+            },
+            "by_mesh": sorted(by_mesh.values(), key=lambda e: (-e["instances"], e["mesh"])),
+        },
+        "collide_visible": [{"name": r["name"], "tris": r["tris"]} for r in collide_vis],
+        "collide_proxy": [{"name": r["name"], "tris": r["tris"]} for r in collide_proxy],
+        "ground_hall": [{"name": r["name"], "tris": r["tris"]} for r in ground_hall],
+        "decor": [{"name": r["name"], "tris": r["tris"], "ext": r["ext"]} for r in decor_m1],
+        "legacy_corridor_gallery": {
+            "nodes": legacy_gallery_nodes,
+            "materials": legacy_gallery_mats,
+            "images": legacy_gallery_imgs,
+        },
+        "budget": {
+            "baseline_exterior_expanded_tris": MODULE1_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_expanded_tris": expanded_tris,
+            "delta_expanded_tris": delta,
+            "delta_cap_expanded_tris": MODULE1_MAX_DELTA_EXPANDED_TRIS,
+            "exported_delta_target_tris": MODULE1_EXPORTED_DELTA_TARGET_TRIS,
+            "exterior_bytes": nbytes,
+            "exterior_mib": round(nbytes / (1024 * 1024), 3),
+            "exterior_limit_bytes": MODULE1_MAX_EXTERIOR_BYTES,
+        },
+    }
+    return report, errs
+
+
 def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | None, interior_id: str | None = None) -> dict:
     doc, nbytes, errors = parse_glb(path)
     accessors = doc.get("accessors") or []
@@ -203,6 +386,7 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
     mesh_ref_counts: dict[int, int] = {}
     node_names: list[str] = []
     spawn_translations: list[list[float]] = []
+    node_records: list[dict] = []
 
     for ni in reachable:
         node = nodes[ni]
@@ -241,10 +425,18 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
             ext_instances += count
             expanded_tris += tris * count
             mesh_ref_counts[mi] = mesh_ref_counts.get(mi, 0) + count
+            node_records.append({
+                "name": name, "mesh": mi, "tris": tris, "count": count,
+                "expanded_tris": tris * count, "ext": True, "materials": prim_material_names(meshes[mi], doc),
+            })
         else:
             plain_mesh_nodes += 1
             expanded_tris += tris
             mesh_ref_counts[mi] = mesh_ref_counts.get(mi, 0) + 1
+            node_records.append({
+                "name": name, "mesh": mi, "tris": tris, "count": 1,
+                "expanded_tris": tris, "ext": False, "materials": prim_material_names(meshes[mi], doc),
+            })
 
     unique_tris = sum(mesh_tris[mi] for mi in mesh_ref_counts.keys())
     unique_meshes_used = len(mesh_ref_counts)
@@ -323,7 +515,7 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
     # Shared-mesh reuse check (applies to every package: no duplicated vertex buffers for instanced props)
     has_shared = shared_meshes > 0 or ext_batches > 0
 
-    return {
+    result = {
         "label": label,
         "bytes": nbytes,
         "nodes": len(reachable),
@@ -342,6 +534,11 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         "has_shared": has_shared,
         "errors": errors,
     }
+    if not expect_interior:
+        m1, m1_errs = audit_module1_exterior(doc, node_records, nbytes, expanded_tris)
+        result["module1"] = m1
+        errors.extend(m1_errs)
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -372,6 +569,7 @@ def main(argv: list[str] | None = None) -> int:
             res["errors"].append(
                 f"size {res['bytes'] / (1024 * 1024):.2f} MiB exceeds limit {limit / (1024 * 1024):.0f} MiB"
             )
+        res["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         if not res["has_shared"] and not is_interior:
             res["errors"].append("exterior has no shared-mesh reuse or EXT_mesh_gpu_instancing")
         # A package only needs shared reuse when it actually places repeated meshes;
@@ -421,6 +619,29 @@ def main(argv: list[str] | None = None) -> int:
             f"NOTE: expanded tris {total_expanded:,} exceed the {TARGET_TOTAL_EXPANDED_TRIS:,} target "
             f"(hard ceiling {MAX_TOTAL_EXPANDED_TRIS:,}) — document reasons if intentional."
         )
+    ext_res = next((r for r in results if r["label"] == "campus_exterior.glb"), None)
+    if ext_res and "module1" in ext_res:
+        m1 = ext_res["module1"]
+        ia = m1["inst_arch"]
+        bd = m1["budget"]
+        print(
+            f"MODULE1 inst_arch: nodes={ia['total_nodes']} meshes={ia['unique_meshes']} instances={ia['total_instances']} "
+            f"extBatches={ia['ext_batches']} extInst={ia['ext_instances']} plainNodes={ia['plain_nodes']} "
+            f"uniqueTris={ia['unique_tris']:,} expandedTris={ia['expanded_tris']:,}"
+        )
+        print(
+            f"MODULE1 budget: exterior={bd['exterior_mib']:.2f} MiB/{bd['exterior_limit_bytes'] / (1024 * 1024):.0f} MiB "
+            f"expandedTris={bd['exterior_expanded_tris']:,} delta={bd['delta_expanded_tris']:+,} "
+            f"cap=+{bd['delta_cap_expanded_tris']:,}"
+        )
+        print(
+            "MODULE1 categories: "
+            + ", ".join(f"{k}={v['expanded_tris']:,}({v['instances']}x)" for k, v in ia["by_category"].items())
+        )
+        print(
+            f"MODULE1 legacy corridor_gallery: nodes={len(m1['legacy_corridor_gallery']['nodes'])} "
+            f"materials={len(m1['legacy_corridor_gallery']['materials'])} images={len(m1['legacy_corridor_gallery']['images'])}"
+        )
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -441,6 +662,7 @@ def main(argv: list[str] | None = None) -> int:
                     "total_ext_instances": total_ext_instances,
                     "total_ext_batches": total_ext_batches,
                     "files": results,
+                    "module1": ext_res.get("module1") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

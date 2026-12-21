@@ -1,0 +1,1031 @@
+"""Canonical shared architectural masters for V2 Stage 2 Module 1 (five teaching blocks).
+
+``TeachingKit(mats, storage_col)`` builds each master **once** on a clean
+``ArchMesh`` (beveled solids, profiled sweeps, chamfered reveals) with no
+modifiers, caches the resulting ``bpy.types.Mesh`` and places every repeated
+element as a transform-only shared instance named
+``INST_ARCH_<module>_<bid>_<index>`` grouped under an
+``INST_ARCH_<module>_<bid>`` parent empty so Blender's glTF exporter can emit
+``EXT_mesh_gpu_instancing`` batches with zero mesh duplication and zero
+negative scales.
+
+Master orientation contract (docs/V2_STAGE2_MODULE1_PLAN.md):
+    Y-facing masters look toward **-Y**.  North-facing placement = yaw π,
+    east = +π/2, west = -π/2.
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections import defaultdict
+from typing import Callable
+
+import bpy
+from mathutils import Vector
+
+from .arch_profiles import ArchMesh
+from .common import create_empty, mesh_triangle_count, place_instance
+
+# ---------------------------------------------------------------------------
+# Small geometry helpers
+# ---------------------------------------------------------------------------
+
+
+def _oct_rect(x0: float, x1: float, y0: float, y1: float, c: float) -> list[tuple[float, float]]:
+    """Chamfered rectangle (8-point) polygon in (x, y)."""
+    return [
+        (x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+        (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c),
+    ]
+
+
+def _quad_y(x0: float, x1: float, y: float, z0: float, z1: float) -> list[tuple[float, float, float]]:
+    """Vertices for a quad facing -Y (outward south)."""
+    return [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]
+
+
+def _safe_tag(s: str | None) -> str:
+    if not s:
+        return ""
+    return re.sub(r"[^0-9A-Za-z_]+", "_", str(s)).strip("_")
+
+
+# ---------------------------------------------------------------------------
+# Window masters (exterior brick / interior plaster variants share one builder)
+# ---------------------------------------------------------------------------
+
+def _make_window_mesh(kit: "TeachingKit", key: str, W: float, H: float, *, style: str, tri_limit: int = 300) -> bpy.types.Mesh:
+    m = kit.mats
+    if style == "exterior":
+        reveal_mat = m["brick_warm"]
+        sill_mat = m["stone_light"]
+        lintel_mat = m["brick_dark"]
+    elif style == "portal_cream":
+        reveal_mat = m["stone_warm"]
+        sill_mat = m["stone_light"]
+        lintel_mat = None
+    elif style == "portal_white":
+        reveal_mat = m["int_wall_white"]
+        sill_mat = m["stone_light"]
+        lintel_mat = None
+    else:
+        reveal_mat = m["int_wall_white"]
+        sill_mat = m["stone_light"]
+        lintel_mat = None
+    frame_mat = m["metal_dark"]
+    glass_mat = m["glass_blue"]
+    am = ArchMesh(f"ARCH_{key}", (reveal_mat, sill_mat, frame_mat, glass_mat, m["brick_dark"], m["int_wall_white"], m["metal_dark"], m["stone_warm"]))
+    hw = W * 0.5
+
+    # 1) Brick / plaster reveal (4 inward walls with subtle arris chamfer).
+    am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.28, reveal_mat, bevel=0.012)
+
+    # 2) Sloped stone sill with underside drip groove (滴水线).
+    sill_poly = [
+        (0.210, 0.015), (-0.060, 0.001), (-0.066, -0.005), (-0.066, -0.071),
+        (-0.060, -0.077), (-0.038, -0.077), (-0.038, -0.065), (-0.024, -0.065),
+        (-0.024, -0.077), (0.210, -0.077),
+    ]
+    am.extrude_x(-(hw + 0.08), hw + 0.08, sill_poly, sill_mat, caps=True)
+
+    # 3) Dark brick soldier-course lintel with chamfered underside (exterior only).
+    if lintel_mat is not None:
+        lintel_poly = [
+            (-0.016, H + 0.008), (-0.008, H), (0.060, H), (0.060, H + 0.21), (-0.016, H + 0.21),
+        ]
+        am.extrude_x(-(hw + 0.07), hw + 0.07, lintel_poly, lintel_mat, caps=True)
+
+    # 4) Outer perimeter frame (closed mitred ring, 4 mm outer arris chamfer).
+    frame_sec = [
+        (0.0, 0.124), (0.004, 0.120), (0.051, 0.120), (0.055, 0.124), (0.055, 0.195), (0.0, 0.195),
+    ]
+    am.sweep([(-hw, 0.0, 0.0), (hw, 0.0, 0.0), (hw, 0.0, H), (-hw, 0.0, H)], frame_sec, (0.0, 1.0, 0.0), frame_mat, closed=True, caps=False, tile=1.0)
+
+    # 5) Stepped inner sash ring (recessed 70 mm behind frame face).
+    z_tr = 0.68 * H
+    xs = hw - 0.055
+    z_s0 = 0.055
+    z_s1 = z_tr - 0.030
+    sash_sec = [(0.0, 0.190), (0.038, 0.190), (0.038, 0.226), (0.0, 0.226)]
+    am.sweep([(-xs, 0.0, z_s0), (xs, 0.0, z_s0), (xs, 0.0, z_s1), (-xs, 0.0, z_s1)], sash_sec, (0.0, 1.0, 0.0), frame_mat, closed=True, caps=False, tile=1.0)
+
+    # 6) Center vertical mullion (proud nose).
+    mull_xy = [(-0.032, 0.116), (-0.028, 0.112), (0.028, 0.112), (0.032, 0.116), (0.032, 0.192), (-0.032, 0.192)]
+    am.extrude_z(0.050, H - 0.050, mull_xy, frame_mat, caps=True)
+
+    # 7) Primary horizontal transom bar at 0.68 H.
+    trans_yz = [
+        (0.112, z_tr - 0.026), (0.116, z_tr - 0.030), (0.190, z_tr - 0.030),
+        (0.190, z_tr + 0.030), (0.116, z_tr + 0.030), (0.112, z_tr + 0.026),
+    ]
+    am.extrude_x(-(xs + 0.005), xs + 0.005, trans_yz, frame_mat, caps=True)
+
+    # 8) Two secondary vertical sash stiles splitting the lower tier into 4 columns.
+    xs2 = xs * 0.5
+    for sx in (-xs2, xs2):
+        stile_xy = [
+            (sx - 0.019, 0.194), (sx - 0.015, 0.190), (sx + 0.015, 0.190),
+            (sx + 0.019, 0.194), (sx + 0.019, 0.226), (sx - 0.019, 0.226),
+        ]
+        am.extrude_z(z_s0 + 0.036, z_s1 - 0.036, stile_xy, frame_mat, caps=True)
+
+    # 9) Three slim interior safety bars behind the lower sash (in front of glass).
+    for zb in (0.28, 0.54, 0.80):
+        if zb + 0.02 > H - 0.08:
+            continue
+        bar_yz = [(0.228, zb - 0.008), (0.244, zb - 0.008), (0.244, zb + 0.008), (0.228, zb + 0.008)]
+        am.extrude_x(-xs, xs, bar_yz, frame_mat, caps=True)
+
+    # 10) Recessed glass plane (single outward-facing quad, metric UV).
+    gx0, gx1 = -(hw - 0.02), (hw - 0.02)
+    gz0, gz1 = 0.02, H - 0.02
+    uv = [(0.0, 0.0), (W / 2.5, 0.0), (W / 2.5, H / 2.5), (0.0, H / 2.5)]
+    am.quad((gx0, 0.246, gz0), (gx1, 0.246, gz0), (gx1, 0.246, gz1), (gx0, 0.246, gz1), glass_mat, uv=uv)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# 2F-5F open-air corridor masters
+# ---------------------------------------------------------------------------
+
+CLEAR_BAY = 39.2 / 9.0 - 0.44  # 3.91556 m between brick pier cheeks
+HALF_CLEAR = CLEAR_BAY * 0.5
+
+
+def _make_corridor_bay(kit: "TeachingKit", key: str, door_bay: bool, tri_limit: int = 200) -> bpy.types.Mesh:
+    m = kit.mats
+    stone, conc, mw, led = m["stone_light"], m["concrete_dark"], m["metal_white"], m["int_led_panel"]
+    am = ArchMesh(f"ARCH_{key}", (stone, conc, mw, led))
+    hc = HALF_CLEAR
+    yb = 0.85  # back wall face plane (local y)
+
+    def wainscot(xa: float, xb: float, zt: float) -> None:
+        if xb - xa < 0.01:
+            return
+        if zt >= 1.34:
+            poly = [(yb, 0.26), (yb, 1.36), (yb - 0.002, 1.36), (yb - 0.017, 1.345), (yb - 0.017, 0.26)]
+        else:
+            poly = [(yb, 0.26), (yb, zt), (yb - 0.017, zt), (yb - 0.017, 0.26)]
+        am.extrude_x(xa, xb, poly, stone, caps=False)
+
+    def baseboard(xa: float, xb: float) -> None:
+        if xb - xa < 0.01:
+            return
+        poly = [(yb, 0.16), (yb, 0.26), (yb - 0.022, 0.26), (yb - 0.022, 0.16)]
+        am.extrude_x(xa, xb, poly, conc, caps=False)
+
+    if not door_bay:
+        wx0, wx1 = -1.10, 1.10
+    else:
+        wx0, wx1 = -1.352, 0.748
+
+    # Stone wainscot below + flanking the classroom window.
+    wainscot(wx0, wx1, 1.21)
+    wainscot(-hc, wx0, 1.36)
+    if not door_bay:
+        wainscot(wx1, hc, 1.36)
+    # Dark granite baseboard.
+    baseboard(wx0, wx1)
+    baseboard(-hc, wx0)
+    if not door_bay:
+        baseboard(wx1, hc)
+
+    # Flush ceiling LED fixture (white chamfered bezel + recessed emissive diffuser).
+    ly0, ly1 = -0.355, -0.115
+    bezel_poly = [
+        (ly0, 3.710), (ly0, 3.690), (ly0 + 0.015, 3.685), (ly1 - 0.015, 3.685),
+        (ly1, 3.690), (ly1, 3.710),
+    ]
+    am.extrude_x(-0.74, 0.74, bezel_poly, mw, caps=True)
+    # Emissive diffuser facing down (-Z).
+    am.quad((-0.69, -0.325, 3.684), (-0.69, -0.145, 3.684), (0.69, -0.145, 3.684), (0.69, -0.325, 3.684), led)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_corridor_door_upper(kit: "TeachingKit", key: str, tri_limit: int = 160) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, wood, glass, steel = m["metal_dark"], m["corridor_door_wood"], m["glass_blue"], m["int_steel"]
+    navy, exitg, mw = m["navy_accent"], m["int_exit_green"], m["metal_white"]
+    am = ArchMesh(f"ARCH_{key}", (metal, wood, glass, steel, navy, exitg, mw))
+
+    # Architrave jambs + lintel.
+    left = [(-0.595, 0.0), (-0.595, -0.032), (-0.588, -0.040), (-0.525, -0.040), (-0.525, 0.0)]
+    right = [(0.525, 0.0), (0.525, -0.040), (0.588, -0.040), (0.595, -0.032), (0.595, 0.0)]
+    am.extrude_z(0.0, 2.45, left, metal, caps=False)
+    am.extrude_z(0.0, 2.45, right, metal, caps=False)
+    lintel = [(0.0, 2.45), (-0.040, 2.45), (-0.040, 2.512), (-0.032, 2.52), (0.0, 2.52)]
+    am.extrude_x(-0.595, 0.595, lintel, metal, caps=False)
+
+    # Door leaf (solid 12 mm recessed-panel wood leaf + raised side stiles).
+    am.extrude_z(0.005, 2.08, [(-0.525, 0.003), (-0.525, -0.032), (0.525, -0.032), (0.525, 0.003)], wood, caps=True)
+    am.quad((-0.44, -0.035, 0.14), (-0.37, -0.035, 0.14), (-0.37, -0.035, 1.96), (-0.44, -0.035, 1.96), wood)
+    am.quad((0.37, -0.035, 0.14), (0.44, -0.035, 0.14), (0.44, -0.035, 1.96), (0.37, -0.035, 1.96), wood)
+    # Vertical vision lite with dark bead + glass.
+    am.quad((-0.17, -0.034, 1.15), (0.17, -0.034, 1.15), (0.17, -0.034, 1.81), (-0.17, -0.034, 1.81), metal)
+    am.quad((-0.14, -0.036, 1.18), (0.14, -0.036, 1.18), (0.14, -0.036, 1.78), (-0.14, -0.036, 1.78), glass)
+    # Transom above leaf (dark frame + glass).
+    am.quad((-0.525, -0.006, 2.08), (0.525, -0.006, 2.08), (0.525, -0.006, 2.45), (-0.525, -0.006, 2.45), metal)
+    am.quad((-0.485, -0.008, 2.12), (0.485, -0.008, 2.12), (0.485, -0.008, 2.41), (-0.485, -0.008, 2.41), glass)
+    # Stainless lever handle + rose.
+    am.quad((0.36, -0.034, 0.94), (0.42, -0.034, 0.94), (0.42, -0.034, 1.10), (0.36, -0.034, 1.10), steel)
+    am.extrude_x(0.24, 0.40, [(-0.072, 0.995), (-0.058, 0.995), (-0.058, 1.011), (-0.072, 1.011)], steel, caps=True)
+    # Silver-framed class plaque above lintel + framed green EXIT sign clear of architrave.
+    am.quad((-0.23, -0.026, 2.56), (0.23, -0.026, 2.56), (0.23, -0.026, 2.76), (-0.23, -0.026, 2.76), mw)
+    am.quad((-0.21, -0.030, 2.58), (0.21, -0.030, 2.58), (0.21, -0.030, 2.74), (-0.21, -0.030, 2.74), navy)
+    am.quad((-0.90, -0.010, 0.43), (-0.60, -0.010, 0.43), (-0.60, -0.010, 0.63), (-0.90, -0.010, 0.63), mw)
+    am.quad((-0.88, -0.014, 0.45), (-0.62, -0.014, 0.45), (-0.62, -0.014, 0.61), (-0.88, -0.014, 0.61), exitg)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_corridor_rail(kit: "TeachingKit", key: str, tri_limit: int = 440) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, conc = m["metal_dark"], m["concrete_dark"]
+    am = ArchMesh(f"ARCH_{key}", (metal, conc))
+    hx = HALF_CLEAR
+
+    # Profiled octagonal-oval top handrail (top at 1.10 m).
+    hand_yz = [
+        (-0.032, 1.069), (-0.032, 1.089), (-0.022, 1.100), (0.022, 1.100),
+        (0.032, 1.089), (0.032, 1.069), (0.022, 1.058), (-0.022, 1.058),
+    ]
+    hand_sec = [(-y, z) for (y, z) in hand_yz]
+    am.sweep([(-hx, 0.0, 0.0), (hx, 0.0, 0.0)], hand_sec, (0.0, 0.0, 1.0), metal, caps=True, tile=1.0)
+    # Upper sub-rail + lower shoe rail.
+    am.extrude_x(-hx, hx, [(-0.018, 0.887), (0.018, 0.887), (0.018, 0.913), (-0.018, 0.913)], metal, caps=True)
+    am.extrude_x(-hx, hx, [(-0.026, 0.080), (0.026, 0.080), (0.026, 0.110), (-0.026, 0.110)], metal, caps=True)
+
+    # 20 hexagonal vertical pickets (~184 mm OC, ends embedded cleanly in lower/upper rails).
+    n_pk = 20
+    for k in range(n_pk):
+        px = -1.75 + k * (3.50 / (n_pk - 1))
+        am.cylinder((px, 0.0, 0.10), (px, 0.0, 0.892), 0.0105, 0.0105, metal, segments=6, cap=False, smooth=False)
+
+    # 2 structural stanchions running full height into the top handrail + bolted base anchor plates.
+    for sx in (-hx / 3.0, hx / 3.0):
+        am.extrude_z(0.012, 1.066, [(sx - 0.0225, -0.0225), (sx + 0.0225, -0.0225), (sx + 0.0225, 0.0225), (sx - 0.0225, 0.0225)], metal, caps=False)
+        am.extrude_z(0.0, 0.012, [(sx - 0.055, -0.055), (sx + 0.055, -0.055), (sx + 0.055, 0.055), (sx - 0.055, 0.055)], conc, caps=True)
+
+    # 6 side pier wall-mount flange plates (shoe rail, sub-rail, and top handrail on both cheeks).
+    for sgn in (-1.0, 1.0):
+        xa, xb = (hx - 0.012, hx) if sgn > 0 else (-hx, -hx + 0.012)
+        for zc in (0.095, 0.900, 1.079):
+            plate = [(-0.045, zc - 0.045), (0.045, zc - 0.045), (0.045, zc + 0.045), (-0.045, zc + 0.045)]
+            am.extrude_x(xa, xb, plate, metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_corridor_pier_trim(kit: "TeachingKit", key: str, tri_limit: int = 80) -> bpy.types.Mesh:
+    m = kit.mats
+    conc = m["concrete_dark"]
+    am = ArchMesh(f"ARCH_{key}", (conc,))
+    # Chamfered granite base collar 0.49 x 2.28 x 0.18 with top edge highlight.
+    am.solid((-0.245, 0.0, 0.0), (0.245, 2.28, 0.18), conc, bevel=0.012, segments=1)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_planter(kit: "TeachingKit", key: str, tri_limit: int = 80) -> bpy.types.Mesh:
+    m = kit.mats
+    pot, leaf = m["brick_dark"], m["leaf_canna"]
+    am = ArchMesh(f"ARCH_{key}", (pot, leaf))
+    # Octagonal terracotta pot 0.34 x 0.24 x 0.24.
+    oct_xy = _oct_rect(-0.17, 0.17, -0.12, 0.12, 0.035)
+    am.extrude_z(0.0, 0.24, oct_xy, pot, caps=True)
+    # Soil cap slightly recessed dark rim.
+    rim_xy = _oct_rect(-0.155, 0.155, -0.105, 0.105, 0.03)
+    am.extrude_z(0.24, 0.252, rim_xy, m["concrete_dark"], caps=True)
+    # Two crossed botanical leaf-spray cards (alpha-cutout material, [0,1] UV).
+    uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    am.quad((-0.23, 0.0, 0.20), (0.23, 0.0, 0.20), (0.23, 0.0, 0.70), (-0.23, 0.0, 0.70), leaf, uv=uv)
+    am.quad((0.0, 0.21, 0.20), (0.0, -0.21, 0.20), (0.0, -0.21, 0.70), (0.0, 0.21, 0.70), leaf, uv=uv)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_corridor_desk(kit: "TeachingKit", key: str, tri_limit: int = 90) -> bpy.types.Mesh:
+    m = kit.mats
+    pine, metal = m["int_pine_wood"], m["metal_dark"]
+    am = ArchMesh(f"ARCH_{key}", (pine, metal))
+    # Honey-oak desk top + steel sled panels.
+    am.extrude_z(0.72, 0.76, [(-0.36, -0.25), (0.36, -0.25), (0.36, 0.25), (-0.36, 0.25)], pine, caps=True)
+    for sx in (-0.32, 0.32):
+        am.extrude_z(0.0, 0.72, [(sx - 0.02, -0.22), (sx + 0.02, -0.22), (sx + 0.02, 0.22), (sx - 0.02, 0.22)], metal, caps=True)
+    # Contoured oak chair tucked behind (+Y) the desk.
+    am.extrude_z(0.42, 0.46, [(-0.21, 0.28), (0.21, 0.28), (0.21, 0.66), (-0.21, 0.66)], pine, caps=True)
+    am.extrude_z(0.46, 0.88, [(-0.21, 0.62), (0.21, 0.62), (0.21, 0.66), (-0.21, 0.66)], pine, caps=True)
+    for sx in (-0.19, 0.19):
+        am.extrude_z(0.0, 0.42, [(sx - 0.015, 0.30), (sx + 0.015, 0.30), (sx + 0.015, 0.62), (sx - 0.015, 0.62)], metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# 1F open-air corridor masters
+# ---------------------------------------------------------------------------
+
+def _make_corridor_door_1f(kit: "TeachingKit", key: str, tri_limit: int = 200) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, wood, glass, steel = m["metal_dark"], m["corridor_door_wood"], m["glass_blue"], m["int_steel"]
+    navy, exitg, mw = m["navy_accent"], m["int_exit_green"], m["metal_white"]
+    am = ArchMesh(f"ARCH_{key}", (metal, wood, glass, steel, navy, exitg, mw))
+
+    # Dark-mahogany architrave jambs (75 mm face, 40 mm proud, chamfered) + lintel.
+    left = [(-0.645, 0.0), (-0.645, -0.032), (-0.637, -0.040), (-0.570, -0.040), (-0.570, 0.0)]
+    right = [(0.570, 0.0), (0.570, -0.040), (0.637, -0.040), (0.645, -0.032), (0.645, 0.0)]
+    am.extrude_z(0.0, 2.42, left, metal, caps=False)
+    am.extrude_z(0.0, 2.42, right, metal, caps=False)
+    am.extrude_x(-0.645, 0.645, [(0.0, 2.42), (-0.040, 2.42), (-0.040, 2.487), (-0.032, 2.495), (0.0, 2.495)], metal, caps=False)
+
+    # Dark jamb seal behind leaf.
+    am.quad((-0.57, 0.03, 0.0), (0.57, 0.03, 0.0), (0.57, 0.03, 2.42), (-0.57, 0.03, 2.42), metal)
+    # Molded wooden leaf (45 mm deep).
+    am.extrude_z(0.005, 2.34, [(-0.52, 0.012), (-0.52, -0.032), (0.52, -0.032), (0.52, 0.012)], wood, caps=True)
+    # Secondary raised stile molding on the leaf face (recessed panel read).
+    am.quad((-0.44, -0.035, 0.20), (-0.37, -0.035, 0.20), (-0.37, -0.035, 2.14), (-0.44, -0.035, 2.14), wood)
+    am.quad((0.37, -0.035, 0.20), (0.44, -0.035, 0.20), (0.44, -0.035, 2.14), (0.37, -0.035, 2.14), wood)
+    # Vision lite (beaded dark frame + glass).
+    am.quad((-0.17, -0.034, 1.21), (0.17, -0.034, 1.21), (0.17, -0.034, 1.89), (-0.17, -0.034, 1.89), metal)
+    am.quad((-0.14, -0.036, 1.24), (0.14, -0.036, 1.24), (0.14, -0.036, 1.86), (-0.14, -0.036, 1.86), glass)
+    # Stainless lever handle + rose.
+    am.quad((0.36, -0.034, 0.94), (0.42, -0.034, 0.94), (0.42, -0.034, 1.12), (0.36, -0.034, 1.12), steel)
+    am.extrude_x(0.24, 0.40, [(-0.075, 1.02), (-0.060, 1.02), (-0.060, 1.036), (-0.075, 1.036)], steel, caps=True)
+    # Door closer arm.
+    am.extrude_x(0.0, 0.20, [(-0.058, 2.22), (-0.032, 2.22), (-0.032, 2.27), (-0.058, 2.27)], metal, caps=True)
+    # Silver-framed navy class plaque + low EXIT sign.
+    am.quad((-0.26, -0.026, 2.55), (0.26, -0.026, 2.55), (0.26, -0.026, 2.75), (-0.26, -0.026, 2.75), mw)
+    am.quad((-0.23, -0.030, 2.57), (0.23, -0.030, 2.57), (0.23, -0.030, 2.73), (-0.23, -0.030, 2.73), navy)
+    am.quad((-0.95, -0.010, 0.44), (-0.65, -0.010, 0.44), (-0.65, -0.010, 0.64), (-0.95, -0.010, 0.64), mw)
+    am.quad((-0.93, -0.014, 0.46), (-0.67, -0.014, 0.46), (-0.67, -0.014, 0.62), (-0.93, -0.014, 0.62), exitg)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_hydrant_box(kit: "TeachingKit", key: str, tri_limit: int = 120) -> bpy.types.Mesh:
+    m = kit.mats
+    mw, red, metal, glass = m["metal_white"], m["hydrant_red"], m["metal_dark"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (mw, red, metal, glass))
+    # Bezel frame 4 strips (0.70 x 1.12 hole, 50 mm face, 30 mm proud).
+    for (za, zb) in ((0.0, 0.05), (1.07, 1.12)):
+        am.extrude_x(-0.35, 0.35, [(-0.03, za), (0.0, za), (0.0, zb), (-0.03, zb)], mw, caps=True)
+    for (xa, xb) in ((-0.35, -0.30), (0.30, 0.35)):
+        am.extrude_z(0.05, 1.07, [(xa, -0.03), (xa, 0.0), (xb, 0.0), (xb, -0.03)], mw, caps=True)
+    # Red cavity back + lower crimson band + upper glass viewing pane + vertical pull.
+    am.quad((-0.30, 0.10, 0.05), (0.30, 0.10, 0.05), (0.30, 0.10, 1.07), (-0.30, 0.10, 1.07), red)
+    am.quad((-0.12, -0.008, 0.74), (0.12, -0.008, 0.74), (0.12, -0.008, 1.00), (-0.12, -0.008, 1.00), glass)
+    am.extrude_z(0.44, 0.64, [(0.205, -0.035), (0.235, -0.035), (0.235, -0.005), (0.205, -0.005)], metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_soffit_slat(kit: "TeachingKit", key: str, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    metal = m["metal_dark"]
+    am = ArchMesh(f"ARCH_{key}", (metal,))
+    L = 3.55
+    poly = [(-0.03, 0.0), (0.03, 0.0), (0.03, 0.085), (0.015, 0.09), (-0.015, 0.09), (-0.03, 0.085)]
+    am.extrude_y(0.0, L, poly, metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_soffit_led(kit: "TeachingKit", key: str, tri_limit: int = 60) -> bpy.types.Mesh:
+    m = kit.mats
+    mw, led = m["metal_white"], m["int_led_panel"]
+    am = ArchMesh(f"ARCH_{key}", (mw, led))
+    am.extrude_x(-0.10, 0.10, [(-0.975, 0.0), (0.975, 0.0), (0.975, 0.02), (-0.975, 0.02)], mw, caps=True)
+    am.quad((-0.065, -0.925, -0.001), (-0.065, 0.925, -0.001), (0.065, 0.925, -0.001), (0.065, -0.925, -0.001), led)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_directory_board(kit: "TeachingKit", key: str, tri_limit: int = 120) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, poster, glass = m["metal_dark"], m["corridor_directory"], m["glass_rail"]
+    am = ArchMesh(f"ARCH_{key}", (metal, poster, glass))
+    # Cabinet body (1.44 x 1.94 x 0.06).
+    am.extrude_z(0.0, 1.94, [(-0.72, 0.0), (-0.72, 0.06), (0.72, 0.06), (0.72, 0.0)], metal, caps=True)
+    # Front bezel border quads (60 mm perimeter).
+    by = -0.012
+    am.quad((-0.72, by, 0.0), (0.72, by, 0.0), (0.72, by, 0.06), (-0.72, by, 0.06), metal)
+    am.quad((-0.72, by, 1.88), (0.72, by, 1.88), (0.72, by, 1.94), (-0.72, by, 1.94), metal)
+    am.quad((-0.72, by, 0.06), (-0.66, by, 0.06), (-0.66, by, 1.88), (-0.72, by, 1.88), metal)
+    am.quad((0.66, by, 0.06), (0.72, by, 0.06), (0.72, by, 1.88), (0.66, by, 1.88), metal)
+    # Poster graphic (full [0,1] UV) + glass cover plate.
+    uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    am.quad((-0.66, -0.016, 0.07), (0.66, -0.016, 0.07), (0.66, -0.016, 1.87), (-0.66, -0.016, 1.87), poster, uv=uv)
+    am.quad((-0.68, -0.022, 0.05), (0.68, -0.022, 0.05), (0.68, -0.022, 1.89), (-0.68, -0.022, 1.89), glass)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_vestibule_door(kit: "TeachingKit", key: str, tri_limit: int = 200) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, glass, steel = m["metal_dark"], m["glass_blue"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (metal, glass, steel))
+    # Glazed double vestibule doors 2.10 x 2.48, facing -Y.
+    am.quad((-1.02, 0.02, 0.04), (1.02, 0.02, 0.04), (1.02, 0.02, 2.44), (-1.02, 0.02, 2.44), glass)
+    for (xa, xb) in ((-1.05, -0.98), (0.98, 1.05)):
+        am.extrude_z(0.0, 2.48, [(xa, -0.03), (xa, 0.05), (xb, 0.05), (xb, -0.03)], metal, caps=True)
+    am.extrude_x(-1.05, 1.05, [(-0.03, 2.42), (0.05, 2.42), (0.05, 2.48), (-0.03, 2.48)], metal, caps=True)
+    am.extrude_z(0.0, 2.42, [(-0.035, -0.025), (-0.035, 0.05), (0.035, 0.05), (0.035, -0.025)], metal, caps=True)
+    am.extrude_x(-0.98, 0.98, [(-0.03, 2.04), (0.05, 2.04), (0.05, 2.10), (-0.03, 2.10)], metal, caps=True)
+    # Twin tubular stainless push handles.
+    for hx in (-0.20, 0.20):
+        am.extrude_z(1.02, 1.62, [(hx - 0.014, -0.06), (hx - 0.014, -0.03), (hx + 0.014, -0.03), (hx + 0.014, -0.06)], steel, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# West U-portal / staggered balcony masters
+# ---------------------------------------------------------------------------
+
+def _make_portal_slit(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy.types.Mesh:
+    m = kit.mats
+    brick, stone, metal, glass = m["brick_warm"], m["stone_light"], m["metal_dark"], m["glass_blue"]
+    am = ArchMesh(f"ARCH_{key}", (brick, stone, metal, glass))
+    W, H = 1.94, 0.56
+    am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.16, brick, bevel=0.010)
+    # Sloped stone sill (50 mm, projecting 50 mm, small drip bevel).
+    hw = W * 0.5
+    am.extrude_x(-(hw + 0.06), hw + 0.06, [(0.16, 0.004), (-0.05, -0.012), (-0.05, -0.055), (0.16, -0.055)], stone, caps=True)
+    # 45 mm dark aluminium perimeter frame ring.
+    sec = [(0.0, 0.095), (0.045, 0.095), (0.045, 0.145), (0.0, 0.145)]
+    am.sweep([(-hw, 0.0, 0.0), (hw, 0.0, 0.0), (hw, 0.0, H), (-hw, 0.0, H)], sec, (0.0, 1.0, 0.0), metal, closed=True, caps=False, tile=1.0)
+    am.quad((-(hw - 0.04), 0.148, 0.02), (hw - 0.04, 0.148, 0.02), (hw - 0.04, 0.148, H - 0.02), (-(hw - 0.04), 0.148, H - 0.02), glass)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_portal_liner(kit: "TeachingKit", key: str, variant: str, tri_limit: int = 60) -> bpy.types.Mesh:
+    m = kit.mats
+    ochre = m["portal_ochre"]
+    L, W, H = (float(v) for v in str(variant).split("x"))
+    am = ArchMesh(f"ARCH_{key}", (ochre,))
+    am.solid((0.0, 0.0, 0.0), (L, W, H), ochre, bevel=0.014, segments=1)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_rafter(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 80) -> bpy.types.Mesh:
+    m = kit.mats
+    mw = m["metal_white"]
+    L = float(variant) if variant else 11.62
+    am = ArchMesh(f"ARCH_{key}", (mw,))
+    poly = [(-0.10, -0.148), (-0.088, -0.16), (0.088, -0.16), (0.10, -0.148), (0.10, 0.16), (-0.10, 0.16)]
+    am.extrude_y(0.0, L, poly, mw, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_rafter_cap(kit: "TeachingKit", key: str, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    metal = m["metal_dark"]
+    am = ArchMesh(f"ARCH_{key}", (metal,))
+    poly = _oct_rect(-0.12, 0.12, -0.18, 0.18, 0.022)
+    am.extrude_x(-0.015, 0.015, poly, metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_glass(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    glass = m["glass_rail"]
+    w = float(variant) if variant else 1.3317
+    am = ArchMesh(f"ARCH_{key}", (glass,))
+    # 12 mm tempered glass panel: 0.04..0.90 above deck, width w along Y, thickness along X.
+    poly = [(-w * 0.5, 0.04), (w * 0.5, 0.04), (w * 0.5, 0.90), (-w * 0.5, 0.90)]
+    am.extrude_x(-0.006, 0.006, poly, glass, caps=True, tile=1.0)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_clamp(kit: "TeachingKit", key: str, tri_limit: int = 44) -> bpy.types.Mesh:
+    m = kit.mats
+    steel = m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (steel,))
+    # Paired clamp standoff gripping the 12 mm glass panel and tying back into the stanchion post (+X).
+    am.cylinder((-0.022, 0.0, 0.0), (0.026, 0.0, 0.0), 0.024, 0.028, steel, segments=6, cap=True, smooth=False)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_post(kit: "TeachingKit", key: str, tri_limit: int = 72) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, conc = m["metal_dark"], m["concrete_dark"]
+    am = ArchMesh(f"ARCH_{key}", (metal, conc))
+    # Stanchion post (x = +0.026 behind glass) rising from bolted base flange to handrail center z=0.915.
+    am.extrude_z(0.0, 0.010, _oct_rect(-0.008, 0.056, -0.036, 0.036, 0.004), conc, caps=True)
+    am.extrude_z(0.010, 0.915, _oct_rect(0.008, 0.044, -0.018, 0.018, 0.004), metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_cap(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 60) -> bpy.types.Mesh:
+    m = kit.mats
+    metal = m["metal_dark"]
+    L = float(variant) if variant else 8.05
+    am = ArchMesh(f"ARCH_{key}", (metal,))
+    am.cylinder((0.0, -L * 0.5, 0.915), (0.0, L * 0.5, 0.915), 0.024, 0.024, metal, segments=8, cap=True, smooth=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_shoe(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    metal = m["metal_dark"]
+    L = float(variant) if variant else 8.05
+    am = ArchMesh(f"ARCH_{key}", (metal,))
+    poly = [(-0.0275, 0.0), (0.0275, 0.0), (0.0275, 0.055), (0.022, 0.060), (-0.022, 0.060), (-0.0275, 0.055)]
+    am.extrude_y(-L * 0.5, L * 0.5, poly, metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_balcony_slab_trim(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 40) -> bpy.types.Mesh:
+    """Linear soffit cove-light emitter + dark trim seated in the slab cove recess."""
+    m = kit.mats
+    metal, glow = m["metal_dark"], m["lamp_glow"]
+    L = float(variant) if variant else 5.2
+    am = ArchMesh(f"ARCH_{key}", (metal, glow))
+    trim = [(-0.09, 0.0), (0.09, 0.0), (0.09, 0.018), (0.075, 0.024), (-0.075, 0.024), (-0.09, 0.018)]
+    am.extrude_y(-L * 0.5, L * 0.5, trim, metal, caps=True)
+    am.quad((-0.055, -L * 0.5 + 0.04, -0.001), (-0.055, L * 0.5 - 0.04, -0.001), (0.055, L * 0.5 - 0.04, -0.001), (0.055, -L * 0.5 + 0.04, -0.001), glow)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# Rooftop masters
+# ---------------------------------------------------------------------------
+
+def _make_parapet_coping(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 64) -> bpy.types.Mesh:
+    m = kit.mats
+    stone = m["stone_light"]
+    L = float(variant) if variant else 2.99
+    am = ArchMesh(f"ARCH_{key}", (stone,))
+    # Local origin: centre of outer brick face at z=0 (parapet top). y<0 = exterior.
+    prof = [
+        (-0.070, 0.0), (-0.055, 0.0), (-0.055, 0.012), (-0.041, 0.012), (-0.041, 0.0),
+        (0.53, 0.0), (0.53, 0.18), (-0.072, 0.132), (-0.080, 0.124), (-0.080, 0.008),
+    ]
+    am.extrude_x(-L * 0.5, L * 0.5, prof, stone, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_downspout(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 140) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, dark = m["metal_dark"], m["concrete_dark"]
+    L = float(variant) if variant else 18.75
+    am = ArchMesh(f"ARCH_{key}", (metal, dark))
+    # Ø 85 mm downpipe along Z from 0..L.
+    am.cylinder((0.0, 0.0, 0.0), (0.0, 0.0, L), 0.0425, 0.0425, metal, segments=8, cap=True, smooth=True)
+    # 4 U-shaped wall clamps.
+    n_cl = 4
+    for k in range(n_cl):
+        zc = 1.6 + k * ((L - 2.2) / max(n_cl - 1, 1))
+        band = [(-0.065, -0.065), (0.065, -0.065), (0.065, 0.065), (-0.065, 0.065)]
+        am.extrude_z(zc - 0.015, zc + 0.015, band, dark, caps=True)
+    # Discharge shoe (angled stub near base).
+    am.cylinder((0.0, 0.0, 0.08), (0.0, -0.02, 0.0), 0.0425, 0.0425, metal, segments=8, cap=True, smooth=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_ac_wall_unit(kit: "TeachingKit", key: str, tri_limit: int = 120) -> bpy.types.Mesh:
+    m = kit.mats
+    shell, dark, mw = m["roof_slab"], m["metal_dark"], m["metal_white"]
+    am = ArchMesh(f"ARCH_{key}", (shell, dark, mw))
+    # Front faces -Y. Casing 0.78 x 0.34 x 0.56 on two L-brackets.
+    am.solid((-0.39, -0.17, 0.02), (0.39, 0.17, 0.58), shell, bevel=0.012)
+    # Fan grille recess (dark front face) + hub.
+    am.quad((-0.30, -0.174, 0.10), (0.30, -0.174, 0.10), (0.30, -0.174, 0.50), (-0.30, -0.174, 0.50), dark)
+    am.quad((-0.10, -0.178, 0.22), (0.10, -0.178, 0.22), (0.10, -0.178, 0.40), (-0.10, -0.178, 0.40), mw)
+    # Twin steel wall brackets (L legs).
+    for sx in (-0.28, 0.28):
+        am.extrude_z(-0.02, 0.02, [(sx - 0.02, 0.10), (sx + 0.02, 0.10), (sx + 0.02, 0.34), (sx - 0.02, 0.34)], dark, caps=True)
+        am.extrude_x(sx - 0.02, sx + 0.02, [(0.10, -0.02), (0.34, -0.02), (0.34, 0.0), (0.10, 0.0)], dark, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_ac_canopy_unit(kit: "TeachingKit", key: str, tri_limit: int = 160) -> bpy.types.Mesh:
+    m = kit.mats
+    shell, dark, mw, conc = m["roof_slab"], m["metal_dark"], m["metal_white"], m["concrete_dark"]
+    am = ArchMesh(f"ARCH_{key}", (shell, dark, mw, conc))
+    # Concrete plinth pad 40 mm.
+    am.extrude_z(0.0, 0.04, _oct_rect(-0.45, 0.45, -0.25, 0.25, 0.015), conc, caps=True)
+    # Chamfered light-grey casing 0.78 x 0.36 x 0.58, front faces -Y.
+    am.solid((-0.39, -0.18, 0.04), (0.39, 0.18, 0.62), shell, bevel=0.010)
+    # Recessed circular fan cavity: dark bezel ring + fan hub + louver bars (octagonal).
+    am.quad((-0.19, -0.184, 0.15), (0.19, -0.184, 0.15), (0.19, -0.184, 0.53), (-0.19, -0.184, 0.53), dark)
+    am.quad((-0.05, -0.188, 0.27), (0.05, -0.188, 0.27), (0.05, -0.188, 0.41), (-0.05, -0.188, 0.41), mw)
+    for zb in (0.22, 0.34, 0.46):
+        am.quad((-0.18, -0.187, zb - 0.012), (0.18, -0.187, zb - 0.012), (0.18, -0.187, zb + 0.012), (-0.18, -0.187, zb + 0.012), mw)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_ac_louver_unit(kit: "TeachingKit", key: str, tri_limit: int = 260) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, slab = m["metal_dark"], m["roof_slab"]
+    am = ArchMesh(f"ARCH_{key}", (metal, slab))
+    W, D, H = 2.4, 1.4, 2.2
+    hw, hd = W * 0.5, D * 0.5
+    # 4 corner posts 80 x 80.
+    for sx in (-hw, hw):
+        for sy in (-hd, hd):
+            am.extrude_z(0.0, H, [(sx - 0.04, sy - 0.04), (sx + 0.04, sy - 0.04), (sx + 0.04, sy + 0.04), (sx - 0.04, sy + 0.04)], metal, caps=True)
+    # Top + bottom channel rails (front/back/left/right).
+    for zc in (0.05, H - 0.05):
+        am.extrude_x(-hw, hw, [(-hd - 0.04, zc - 0.04), (hd + 0.04, zc - 0.04), (hd + 0.04, zc + 0.04), (-hd - 0.04, zc + 0.04)], metal, caps=True)
+        am.extrude_y(-hd, hd, [(-hw - 0.04, zc - 0.04), (hw + 0.04, zc - 0.04), (hw + 0.04, zc + 0.04), (-hw - 0.04, zc + 0.04)], metal, caps=True)
+    # 45-degree slanted louver blades (single outward quads) on front + two sides.
+    for k in range(8):
+        z0 = 0.18 + k * 0.24
+        if z0 + 0.18 > H - 0.1:
+            break
+        am.quad((-hw + 0.06, -hd - 0.01, z0), (hw - 0.06, -hd - 0.01, z0), (hw - 0.06, -hd + 0.10, z0 + 0.16), (-hw + 0.06, -hd + 0.10, z0 + 0.16), metal)
+        am.quad((-hw - 0.01, -hd + 0.06, z0), (-hw - 0.01, hd - 0.06, z0), (-hw + 0.10, hd - 0.06, z0 + 0.16), (-hw + 0.10, -hd + 0.06, z0 + 0.16), metal)
+        am.quad((hw + 0.01, hd - 0.06, z0), (hw + 0.01, -hd + 0.06, z0), (hw - 0.10, -hd + 0.06, z0 + 0.16), (hw - 0.10, hd - 0.06, z0 + 0.16), metal)
+    # Inner HVAC condenser body (beveled).
+    am.solid((-0.8, -0.45, 0.09), (0.8, 0.45, 1.25), slab, bevel=0.02)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_roof_louver_blade(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    mw = m["metal_white"]
+    L = float(variant) if variant else 8.4
+    am = ArchMesh(f"ARCH_{key}", (mw,))
+    am.extrude_y(0.0, L, [(-0.09, 0.0), (0.09, 0.0), (0.09, 0.5), (-0.09, 0.5)], mw, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# B6 麓山楼 signature masters
+# ---------------------------------------------------------------------------
+
+def _make_b6_fluted_cheek(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 2400) -> bpy.types.Mesh:
+    m = kit.mats
+    stone, conc = m["stone_light"], m["concrete_dark"]
+    am = ArchMesh(f"ARCH_{key}", (stone, conc))
+    pitch = 0.14
+    n_flutes = 48
+    cheek_w = n_flutes * pitch  # 6.72 m (gy0 + 0.40*cd .. gy1)
+    height = 16.92 - 5.98  # 10.94
+    # Profile points (y, depth_x): 0 = flute nose (outermost west), 0.030 = trough root.
+    # One symmetric period [k*p, (k+1)*p]: trough 30 mm, shoulders 10 mm, flat nose 90 mm.
+    pts: list[tuple[float, float]] = [(0.0, 0.030)]
+    for k in range(n_flutes):
+        base = k * pitch
+        pts.append((base + 0.015, 0.030))
+        pts.append((base + 0.025, 0.000))
+        pts.append((base + 0.115, 0.000))
+        pts.append((base + 0.125, 0.030))
+    pts.append((cheek_w, 0.030))
+    pts.append((cheek_w, 0.660))
+    pts.append((0.0, 0.660))
+    xy_poly = [(d, y) for (y, d) in pts]
+    # 4 horizontal panel courses with 16 mm shadow reveal joints.
+    gap = 0.016
+    course_h = (height - 3 * gap) / 4.0
+    for i in range(4):
+        z0 = i * (course_h + gap)
+        am.extrude_z(z0, z0 + course_h, xy_poly, stone, caps=False, tile=3.5)
+    # Recessed dark backing visible inside the horizontal joints (in front of the solid back).
+    am.extrude_z(0.0, height, [(0.040, 0.0), (0.10, 0.0), (0.10, cheek_w), (0.040, cheek_w)], conc, caps=True)
+    # 2 vertical utility cover channels (130 x 110 mm) behind the canopy AC units.
+    for yc in (1.10, 1.48):
+        am.solid((-0.012, yc, 0.0), (0.095, yc + 0.13, 2.70), stone, bevel=0.006)
+    # Stone top cap sealing the exposed flute nose (remaining depth hidden under the crown).
+    am.solid((-0.012, -0.01, height), (0.115, cheek_w + 0.01, height + 0.02), stone, bevel=0.008)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_b6_curtain_grid(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 2000) -> bpy.types.Mesh:
+    """Upper 8-bay south + 3-bay west stepped curtain wall, spandrels, lobby mullions, thin lobby glass."""
+    m = kit.mats
+    metal, curtain, glass_rail, stone = m["metal_dark"], m["curtain_b6"], m["glass_rail"], m["stone_light"]
+    am = ArchMesh(f"ARCH_{key}", (metal, curtain, glass_rail, stone))
+    # Local origin = cube SW corner (gx0, gy0, 5.98).  x east 0..10.5, y north 0..11.2.
+    up_z0, up_z1 = 5.98, 15.88
+    # Upper curtain glass box (opaque reflective textured glass, floor-aligned UVs for 3 x 3.30 m stories).
+    glass_part = am.solid((0.48, 0.38, up_z0), (10.28, 10.98, up_z1), curtain, bevel=0.02, tile=13.2)
+    uv_layer = am.uv_layer
+    for f in glass_part.faces:
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        if az >= ax and az >= ay:
+            continue
+        for loop in f.loops:
+            co = loop.vert.co
+            v = (co.z - up_z0) / 13.20
+            if ax >= ay:
+                # West 3 bays (0.40..4.48, 4.08 m): 0.60 texture width -> 3 interior ceiling light strips.
+                u = (co.y - 0.40) / 6.80
+            else:
+                # South 8 bays (0.62..10.35, 9.73 m): 1.60 texture widths -> 8 interior ceiling light strips.
+                u = (co.x - 0.62) / 6.08
+            loop[uv_layer].uv = (u, v)
+
+    def stepped_profile(across: bool, center: float, plane: float) -> list[tuple[float, float]]:
+        # (a, d) offsets: cap front d=-0.042, shoulder d=+0.02, back d=+0.10.
+        ad = [
+            (-0.035, 0.10), (-0.035, 0.02), (-0.026, 0.02), (-0.026, -0.037),
+            (-0.021, -0.042), (0.021, -0.042), (0.026, -0.037), (0.026, 0.02),
+            (0.035, 0.02), (0.035, 0.10),
+        ]
+        if across:  # south face: across = x, depth = y
+            return [(center + a, plane + d) for (a, d) in ad]
+        # west face: across = y, depth = x
+        return [(plane + d, center + a) for (a, d) in ad]
+
+    # South vertical stepped mullions: 8 bays across local x 0.62..10.35.
+    xs0, xs1 = 0.62, 10.35
+    for k in range(9):
+        xm = xs0 + k * ((xs1 - xs0) / 8.0)
+        am.extrude_z(up_z0, up_z1, stepped_profile(True, xm, 0.38), metal, caps=False)
+    # West vertical stepped mullions: 3 bays across local y 0.40..4.48 (clear of SW corner pier & fluted cheek).
+    yw0, yw1 = 0.40, 4.48
+    for k in range(4):
+        ym = yw0 + k * ((yw1 - yw0) / 3.0)
+        am.extrude_z(up_z0, up_z1, stepped_profile(False, ym, 0.48), metal, caps=False)
+
+    # Horizontal spandrel bands (320 mm) at inter-floor slabs + awning transoms across all 3 floors (S & W wrapped).
+    def _add_horiz_bar(za: float, zb: float) -> None:
+        hh = (zb - za) * 0.5
+        cham = min(0.006, hh * 0.4)
+        prof_s = [(0.338, za + cham), (0.343, za), (0.48, za), (0.48, zb), (0.343, zb), (0.338, zb - cham)]
+        am.extrude_x(xs0, xs1, prof_s, metal, caps=False)
+        prof_w = [(0.438, za + cham), (0.443, za), (0.58, za), (0.58, zb), (0.443, zb), (0.438, zb - cham)]
+        am.extrude_y(yw0, yw1, prof_w, metal, caps=False)
+
+    for zc in (up_z0 + 3.30, up_z0 + 6.60):
+        _add_horiz_bar(zc - 0.16, zc + 0.16)
+        _add_horiz_bar(zc - 0.72 - 0.035, zc - 0.72 + 0.035)
+    # Top-floor awning transom bar (720 mm below top stone crown).
+    _add_horiz_bar(up_z1 - 0.72 - 0.035, up_z1 - 0.72 + 0.035)
+
+    # Sill & head perimeter caps (wrapping both South and West upper curtain faces).
+    am.extrude_x(xs0, xs1, [(0.335, up_z0), (0.48, up_z0), (0.48, up_z0 + 0.08), (0.335, up_z0 + 0.08)], metal, caps=False)
+    am.extrude_y(yw0, yw1, [(0.435, up_z0), (0.58, up_z0), (0.58, up_z0 + 0.08), (0.435, up_z0 + 0.08)], metal, caps=False)
+    am.extrude_x(xs0, xs1, [(0.335, up_z1 - 0.08), (0.48, up_z1 - 0.08), (0.48, up_z1), (0.335, up_z1)], metal, caps=False)
+    am.extrude_y(yw0, yw1, [(0.435, up_z1 - 0.08), (0.58, up_z1 - 0.08), (0.58, up_z1), (0.435, up_z1)], metal, caps=False)
+
+    # Transparent 5.3 m lobby glazing: thin 20 mm West & South glass sheets (clear sightlines into foyer!).
+    am.solid((0.49, 0.44, 0.16), (0.51, 11.05, 5.30), glass_rail, bevel=0.004, tile=1.0)
+    am.solid((0.51, 0.44, 0.16), (10.50, 0.46, 5.30), glass_rail, bevel=0.004, tile=1.0)
+    # Lobby mullions: 7 west + 7 south (closing SE corner at x=10.45), plus 3.10 m transom beam on both faces.
+    for iy in range(7):
+        ym = 0.72 + iy * ((10.70 - 0.72) / 6.0)
+        am.extrude_z(0.16, 5.30, [(0.40, ym - 0.05), (0.40, ym + 0.05), (0.58, ym + 0.05), (0.58, ym - 0.05)], metal, caps=False)
+    for ix in range(6):
+        xm = 0.65 + ix * ((10.30 - 0.95) / 5.0)
+        am.extrude_z(0.16, 5.30, [(xm - 0.05, 0.34), (xm + 0.05, 0.34), (xm + 0.05, 0.50), (xm - 0.05, 0.50)], metal, caps=False)
+    am.extrude_z(0.16, 5.30, [(10.40, 0.34), (10.50, 0.34), (10.50, 0.50), (10.40, 0.50)], metal, caps=False)
+    am.extrude_y(0.62, 10.70, [(0.38, 3.10), (0.58, 3.10), (0.58, 3.22), (0.38, 3.22)], metal, caps=False)
+    am.extrude_x(0.62, 10.50, [(0.34, 3.10), (0.50, 3.10), (0.50, 3.22), (0.34, 3.22)], metal, caps=False)
+    # Double-leaf entrance door framing at two west entry bays (y = 2.8 and 8.064 centres).
+    for yc_d in (0.25 * 11.2, 0.72 * 11.2):
+        for (ya, yb) in ((yc_d - 1.025, yc_d - 0.985), (yc_d - 0.020, yc_d + 0.020), (yc_d + 0.985, yc_d + 1.025)):
+            am.extrude_z(0.16, 3.08, [(0.42, ya), (0.42, yb), (0.58, yb), (0.58, ya)], metal, caps=False)
+        am.extrude_y(yc_d - 1.025, yc_d + 1.025, [(0.42, 2.94), (0.42, 3.08), (0.58, 3.08), (0.58, 2.94)], metal, caps=False)
+        am.extrude_y(yc_d - 1.025, yc_d + 1.025, [(0.42, 0.16), (0.42, 0.30), (0.58, 0.30), (0.58, 0.16)], metal, caps=False)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_b6_lobby_interior(kit: "TeachingKit", key: str, tri_limit: int = 900) -> bpy.types.Mesh:
+    """Finished 5.3 m double-height lobby interior (terrazzo floor, cream plaster walls, columns, LEDs)."""
+    m = kit.mats
+    white, stone_w, stone = m["int_wall_white"], m["stone_warm"], m["stone_light"]
+    conc, tile_m, led, mw = m["concrete_dark"], m["int_tile_floor"], m["int_led_panel"], m["metal_white"]
+    metal, glass, steel = m["metal_dark"], m["glass_blue"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (white, stone_w, stone, conc, tile_m, led, mw, metal, glass, steel))
+
+    # Polished terrazzo floor (local cube: x 0.45..10.52, y 0.44..11.15).
+    am.extrude_x(0.45, 10.52, [(0.44, 0.13), (11.15, 0.13), (11.15, 0.16), (0.44, 0.16)], tile_m, caps=True, tile=3.2)
+
+    # Back East wall (x = 10.34..10.52, y = 0.44..11.15, z = 0.16..5.10) with cream plaster + stone dado + baseboard.
+    am.extrude_y(0.44, 11.15, [(10.34, 1.25), (10.52, 1.25), (10.52, 5.10), (10.34, 5.10)], white, caps=True)
+    am.extrude_y(0.44, 11.15, [(10.32, 0.28), (10.52, 0.28), (10.52, 1.25), (10.32, 1.25)], stone_w, caps=True)
+    am.extrude_y(0.44, 11.15, [(10.31, 0.16), (10.52, 0.16), (10.52, 0.28), (10.31, 0.28)], conc, caps=True)
+
+    # Back North wall (y = 10.95..11.15, x = 0.48..10.34, z = 0.16..5.10).
+    am.extrude_x(0.48, 10.34, [(10.95, 1.25), (11.15, 1.25), (11.15, 5.10), (10.95, 5.10)], white, caps=True)
+    am.extrude_x(0.48, 10.34, [(10.93, 0.28), (11.15, 0.28), (11.15, 1.25), (10.93, 1.25)], stone_w, caps=True)
+    am.extrude_x(0.48, 10.34, [(10.92, 0.16), (11.15, 0.16), (11.15, 0.28), (10.92, 0.28)], conc, caps=True)
+
+    # Vertical chamfered stone pilasters along back East & North walls.
+    for yp in (2.40, 8.80):
+        am.solid((10.24, yp - 0.22, 0.16), (10.36, yp + 0.22, 5.10), stone, bevel=0.012)
+    for xp in (3.60, 7.20):
+        am.solid((xp - 0.22, 10.85, 0.16), (xp + 0.22, 10.96, 5.10), stone, bevel=0.012)
+
+    # Two freestanding interior lobby columns (5.40, 3.60) & (5.40, 8.20) with granite base collars.
+    for cy_col in (3.60, 8.20):
+        am.solid((5.14, cy_col - 0.26, 0.16), (5.66, cy_col + 0.26, 0.30), conc, bevel=0.010)
+        am.solid((5.16, cy_col - 0.24, 0.30), (5.64, cy_col + 0.24, 5.10), stone, bevel=0.014)
+
+    # Interior double glazed doorway on back East wall (y = 4.6..7.0) connecting lobby to main hall.
+    yc_in = 5.80
+    am.solid((10.26, yc_in - 1.28, 0.16), (10.36, yc_in - 1.18, 2.96), metal, bevel=0.008)
+    am.solid((10.26, yc_in + 1.18, 0.16), (10.36, yc_in + 1.28, 2.96), metal, bevel=0.008)
+    am.solid((10.26, yc_in - 1.28, 2.86), (10.36, yc_in + 1.28, 2.98), metal, bevel=0.008)
+    am.quad((10.31, yc_in + 1.18, 0.18), (10.31, yc_in - 1.18, 0.18), (10.31, yc_in - 1.18, 2.86), (10.31, yc_in + 1.18, 2.86), glass)
+    am.solid((10.28, yc_in - 0.03, 0.18), (10.34, yc_in + 0.03, 2.86), metal, bevel=0.004)
+    for dy_h in (-0.22, 0.22):
+        am.cylinder((10.26, yc_in + dy_h, 1.05), (10.26, yc_in + dy_h, 1.85), 0.014, 0.014, steel, segments=6, cap=True, smooth=True)
+
+    # Bright lobby ceiling soffit (z = 5.08..5.30) + 3 recessed linear LED ceiling strips.
+    am.extrude_x(0.45, 10.52, [(0.44, 5.08), (11.15, 5.08), (11.15, 5.30), (0.44, 5.30)], white, caps=True)
+    for x_led in (2.80, 5.40, 8.00):
+        am.solid((x_led - 0.11, 1.60, 5.055), (x_led + 0.11, 9.80, 5.085), mw, bevel=0.004)
+        am.quad((x_led - 0.07, 1.70, 5.053), (x_led - 0.07, 9.70, 5.053), (x_led + 0.07, 9.70, 5.053), (x_led + 0.07, 1.70, 5.053), led)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_pull_handle(kit: "TeachingKit", key: str, tri_limit: int = 90) -> bpy.types.Mesh:
+    m = kit.mats
+    steel = m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (steel,))
+    # Local: glass face at y=0, outward -Y. Vertical Ø32 D-pull bar 0.90 m with 2 standoff bosses.
+    am.cylinder((0.0, -0.065, 0.0), (0.0, -0.065, 0.90), 0.016, 0.016, steel, segments=8, cap=True, smooth=True)
+    for zb in (0.10, 0.80):
+        am.cylinder((0.0, 0.0, zb), (0.0, -0.065, zb), 0.011, 0.011, steel, segments=6, cap=False, smooth=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_lobby_column(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 80) -> bpy.types.Mesh:
+    m = kit.mats
+    stone = m["stone_light"]
+    h = float(variant) if variant else 5.14
+    am = ArchMesh(f"ARCH_{key}", (stone,))
+    am.solid((-0.22, -0.22, 0.0), (0.22, 0.22, h), stone, bevel=0.012)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_canopy_downlight(kit: "TeachingKit", key: str, tri_limit: int = 130) -> bpy.types.Mesh:
+    m = kit.mats
+    mw, glow, metal = m["metal_white"], m["lamp_glow"], m["metal_dark"]
+    am = ArchMesh(f"ARCH_{key}", (mw, glow, metal))
+    # Local origin = centre on soffit plane z=0; light shines downward (-Z).
+    # Chamfered white bezel annulus (Ø220 outer / Ø160 inner) + recessed lens 20 mm up.
+    seg = 8
+    ro, ri = 0.11, 0.08
+    ring_bot: list[tuple[float, float, float]] = []
+    ring_outer: list[tuple[float, float, float]] = []
+    ring_inner: list[tuple[float, float, float]] = []
+    for k in range(seg):
+        a = 2.0 * math.pi * k / seg
+        ca, sa = math.cos(a), math.sin(a)
+        ring_bot.append((ro * ca, ro * sa, -0.015))
+        ring_outer.append((ro * ca, ro * sa, 0.0))
+        ring_inner.append((ri * ca, ri * sa, -0.015))
+    for k in range(seg):
+        k2 = (k + 1) % seg
+        # Outer side wall.
+        am.sweep([ring_outer[k], ring_outer[k2]], [(-0.002, -0.015), (0.002, -0.015), (0.002, 0.0), (-0.002, 0.0)], (0.0, 0.0, 1.0), mw, caps=False)
+        # Bottom annulus (facing down).
+        am.quad(ring_outer[k], ring_outer[k2], ring_bot[k2], ring_bot[k], mw)
+        # Inner cavity wall.
+        am.quad(ring_bot[k], ring_bot[k2], ring_inner[k2], ring_inner[k], metal)
+    # Emissive lens disk recessed 20 mm into the cavity, facing down.
+    rl = 0.078
+    for k in range(seg):
+        a1 = 2.0 * math.pi * k / seg
+        a2 = 2.0 * math.pi * (k + 1) / seg
+        p0 = (0.0, 0.0, -0.020)
+        p1 = (rl * math.cos(a1), rl * math.sin(a1), -0.020)
+        p2 = (rl * math.cos(a2), rl * math.sin(a2), -0.020)
+        am.quad(p0, p2, p1, p0, glow)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_b6_south_door(kit: "TeachingKit", key: str, tri_limit: int = 160) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, glass, steel = m["metal_dark"], m["glass_blue"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (metal, glass, steel))
+    # Recessed double glass entrance door 4.8 wide x 3.6 high, facing -Y.
+    am.quad((-2.4, 0.0, 0.04), (2.4, 0.0, 0.04), (2.4, 0.0, 3.6), (-2.4, 0.0, 3.6), glass)
+    for (xa, xb) in ((-2.48, -2.32), (-0.06, 0.06), (2.32, 2.48)):
+        am.extrude_z(0.0, 3.7, [(xa, -0.12), (xa, 0.04), (xb, 0.04), (xb, -0.12)], metal, caps=True)
+    am.extrude_x(-2.48, 2.48, [(-0.12, 3.56), (0.04, 3.56), (0.04, 3.7), (-0.12, 3.7)], metal, caps=True)
+    for hx in (-0.26, 0.26):
+        am.extrude_z(1.05, 1.95, [(hx - 0.02, -0.20), (hx - 0.02, -0.10), (hx + 0.02, -0.10), (hx + 0.02, -0.20)], steel, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
+# Builder registry
+# ---------------------------------------------------------------------------
+
+_BUILDERS: dict[str, Callable[["TeachingKit", str | None], bpy.types.Mesh]] = {
+    "WIN_STD_Y": lambda k, v: _make_window_mesh(k, "WIN_STD_Y", 2.45, 1.85, style="exterior"),
+    "WIN_TALL_Y": lambda k, v: _make_window_mesh(k, "WIN_TALL_Y", 2.45, 2.50, style="exterior"),
+    "WIN_GABLE_X": lambda k, v: _make_window_mesh(k, "WIN_GABLE_X", 2.10, 1.85, style="exterior"),
+    "WIN_GABLE_TALL_X": lambda k, v: _make_window_mesh(k, "WIN_GABLE_TALL_X", 2.10, 2.50, style="exterior"),
+    "WIN_WEST_X": lambda k, v: _make_window_mesh(k, "WIN_WEST_X", 2.20, 1.85, style="exterior"),
+    "WIN_WEST_WHITE_X": lambda k, v: _make_window_mesh(k, "WIN_WEST_WHITE_X", 2.20, 1.85, style="portal_white"),
+    "WIN_WEST_WIDE_X": lambda k, v: _make_window_mesh(k, "WIN_WEST_WIDE_X", 2.80, 1.95, style="portal_cream"),
+    "WIN_GALLERY_PLAIN": lambda k, v: _make_window_mesh(k, "WIN_GALLERY_PLAIN", 2.20, 1.35, style="interior"),
+    "WIN_GALLERY_NARROW": lambda k, v: _make_window_mesh(k, "WIN_GALLERY_NARROW", 2.10, 1.35, style="interior"),
+    "CLASS_WIN_1F": lambda k, v: _make_window_mesh(k, "CLASS_WIN_1F", 2.60, 1.38, style="interior"),
+    "CORRIDOR_BAY_PLAIN": lambda k, v: _make_corridor_bay(k, "CORRIDOR_BAY_PLAIN", False),
+    "CORRIDOR_BAY_DOOR": lambda k, v: _make_corridor_bay(k, "CORRIDOR_BAY_DOOR", True),
+    "CORRIDOR_DOOR_UPPER": lambda k, v: _make_corridor_door_upper(k, "CORRIDOR_DOOR_UPPER"),
+    "CORRIDOR_RAIL": lambda k, v: _make_corridor_rail(k, "CORRIDOR_RAIL"),
+    "CORRIDOR_PIER_TRIM": lambda k, v: _make_corridor_pier_trim(k, "CORRIDOR_PIER_TRIM"),
+    "CORRIDOR_PLANTER": lambda k, v: _make_planter(k, "CORRIDOR_PLANTER"),
+    "CORRIDOR_DESK": lambda k, v: _make_corridor_desk(k, "CORRIDOR_DESK"),
+    "CORRIDOR_DOOR_1F": lambda k, v: _make_corridor_door_1f(k, "CORRIDOR_DOOR_1F"),
+    "HYDRANT_BOX": lambda k, v: _make_hydrant_box(k, "HYDRANT_BOX"),
+    "SOFFIT_SLAT": lambda k, v: _make_soffit_slat(k, "SOFFIT_SLAT"),
+    "SOFFIT_LED": lambda k, v: _make_soffit_led(k, "SOFFIT_LED"),
+    "DIRECTORY_BOARD": lambda k, v: _make_directory_board(k, "DIRECTORY_BOARD"),
+    "VESTIBULE_DOOR": lambda k, v: _make_vestibule_door(k, "VESTIBULE_DOOR"),
+    "PORTAL_SLIT": lambda k, v: _make_portal_slit(k, "PORTAL_SLIT"),
+    "PORTAL_LINER": lambda k, v: _make_portal_liner(k, "PORTAL_LINER", v or "3.50x0.14x20.32"),
+    "PORTAL_RAFTER": lambda k, v: _make_rafter(k, "PORTAL_RAFTER", v),
+    "PORTAL_RAFTER_CAP": lambda k, v: _make_rafter_cap(k, "PORTAL_RAFTER_CAP"),
+    "BALCONY_GLASS": lambda k, v: _make_balcony_glass(k, "BALCONY_GLASS", v),
+    "BALCONY_GLASS_CLAMP": lambda k, v: _make_balcony_clamp(k, "BALCONY_GLASS_CLAMP"),
+    "BALCONY_POST": lambda k, v: _make_balcony_post(k, "BALCONY_POST"),
+    "BALCONY_CAP": lambda k, v: _make_balcony_cap(k, "BALCONY_CAP", v),
+    "BALCONY_SHOE": lambda k, v: _make_balcony_shoe(k, "BALCONY_SHOE", v),
+    "BALCONY_SLAB_TRIM": lambda k, v: _make_balcony_slab_trim(k, "BALCONY_SLAB_TRIM", v),
+    "PARAPET_COPING_SEG": lambda k, v: _make_parapet_coping(k, "PARAPET_COPING_SEG", v),
+    "DOWNSPOUT": lambda k, v: _make_downspout(k, "DOWNSPOUT", v),
+    "AC_WALL_UNIT": lambda k, v: _make_ac_wall_unit(k, "AC_WALL_UNIT"),
+    "AC_CANOPY_UNIT": lambda k, v: _make_ac_canopy_unit(k, "AC_CANOPY_UNIT"),
+    "AC_LOUVER_UNIT": lambda k, v: _make_ac_louver_unit(k, "AC_LOUVER_UNIT"),
+    "ROOF_LOUVER_BLADE": lambda k, v: _make_roof_louver_blade(k, "ROOF_LOUVER_BLADE", v),
+    "B6_FLUTED_CHEEK": lambda k, v: _make_b6_fluted_cheek(k, "B6_FLUTED_CHEEK", v),
+    "B6_CURTAIN_GRID": lambda k, v: _make_b6_curtain_grid(k, "B6_CURTAIN_GRID", v),
+    "B6_LOBBY_INTERIOR": lambda k, v: _make_b6_lobby_interior(k, "B6_LOBBY_INTERIOR"),
+    "LOBBY_PULL_HANDLE": lambda k, v: _make_pull_handle(k, "LOBBY_PULL_HANDLE"),
+    "LOBBY_COLUMN": lambda k, v: _make_lobby_column(k, "LOBBY_COLUMN", v),
+    "CANOPY_DOWNLIGHT": lambda k, v: _make_canopy_downlight(k, "CANOPY_DOWNLIGHT"),
+    "B6_SOUTH_DOOR": lambda k, v: _make_b6_south_door(k, "B6_SOUTH_DOOR"),
+}
+
+
+# ---------------------------------------------------------------------------
+# TeachingKit
+# ---------------------------------------------------------------------------
+
+class TeachingKit:
+    """Builds and caches all canonical Module-1 architectural master meshes."""
+
+    def __init__(self, mats: dict[str, bpy.types.Material], storage_col: bpy.types.Collection):
+        self.mats = mats
+        self.storage_col = storage_col
+        self._masters: dict[tuple[str, str], bpy.types.Mesh] = {}
+        self._group_parents: dict[tuple[str, str, str], bpy.types.Object] = {}
+        self._counters: dict[tuple[str, str, str], int] = defaultdict(int)
+        self.master_stats: dict[str, int] = {}
+        self.instance_counts: dict[str, int] = defaultdict(int)
+
+    @staticmethod
+    def _label(key: str, variant: str | None) -> str:
+        vk = str(variant) if variant is not None else ""
+        return key if not vk else f"{key}[{vk}]"
+
+    def master(self, key: str, variant: str | None = None) -> bpy.types.Mesh:
+        if key not in _BUILDERS:
+            raise KeyError(f"TeachingKit: unknown master key {key!r}")
+        vk = str(variant) if variant is not None else ""
+        cache_key = (key, vk)
+        mesh = self._masters.get(cache_key)
+        if mesh is None:
+            mesh = _BUILDERS[key](self, vk or None)
+            self._masters[cache_key] = mesh
+            label = self._label(key, variant)
+            self.master_stats[label] = mesh_triangle_count(mesh)
+            self.instance_counts.setdefault(label, 0)
+        return mesh
+
+    def _parent_for(self, col: bpy.types.Collection, key: str, variant: str | None, bid: str) -> bpy.types.Object:
+        vk = str(variant) if variant is not None else ""
+        pkey = (key, vk, bid)
+        parent = self._group_parents.get(pkey)
+        if parent is None:
+            tag = f"{key}_{_safe_tag(vk)}" if vk else key
+            pname = f"INST_ARCH_{tag}_{bid}"
+            parent = create_empty(pname, col, location=(0.0, 0.0, 0.0), size=0.25)
+            self._group_parents[pkey] = parent
+        return parent
+
+    def place(
+        self,
+        key: str,
+        variant: str | None,
+        bid: str,
+        index: int,
+        origin: tuple[float, float, float],
+        yaw: float,
+        col: bpy.types.Collection,
+    ) -> bpy.types.Object:
+        mesh = self.master(key, variant)
+        parent = self._parent_for(col, key, variant, bid)
+        vk = str(variant) if variant is not None else ""
+        tag = f"{key}_{_safe_tag(vk)}" if vk else key
+        name = f"INST_ARCH_{tag}_{bid}_{index}"
+        obj = place_instance(
+            name,
+            mesh,
+            location=(float(origin[0]), float(origin[1]), float(origin[2])),
+            rotation_euler=(0.0, 0.0, float(yaw)),
+            scale=1.0,
+            collection=col,
+            parent=parent,
+        )
+        self.instance_counts[self._label(key, variant)] += 1
+        self._counters[(key, vk, bid)] += 1
+        return obj
+
+    def summary_lines(self) -> list[str]:
+        lines = ["[teaching_kit] masters:"]
+        for k in sorted(self.master_stats.keys()):
+            lines.append(f"  {k}: tris={self.master_stats[k]} instances={self.instance_counts.get(k, 0)}")
+        placed_total = sum(self.instance_counts.values())
+        lines.append(f"  TOTAL placed instances={placed_total}")
+        return lines

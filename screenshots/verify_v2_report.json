@@ -1,17 +1,17 @@
 {
   "meta": {
-    "commit": "196a2d76011353608e0ff27f9d948a427a5ee325",
+    "commit": "2bb3541387b7e77c5ea91be7e6b6a72c166304f0",
     "viewport": {
       "width": 1280,
       "height": 720
     },
     "dist": "D:\\lsmxh\\dist",
-    "startedAt": "2026-12-21T04:27:40+0900",
-    "baseUrl": "http://127.0.0.1:60876",
+    "startedAt": "2026-12-21T11:57:16+0900",
+    "baseUrl": "http://127.0.0.1:63898",
     "browserVersion": "149.0.7827.55"
   },
   "a2_cold_start": {
-    "url": "http://127.0.0.1:60876/",
+    "url": "http://127.0.0.1:63898/",
     "requestPaths": [
       "/",
       "/assets/index-DJCP6TVu.js",
@@ -28,15 +28,15 @@
     "stats": {
       "loaded": true,
       "loadError": null,
-      "fps": 2.3,
-      "triangles": 322340,
-      "activeMeshes": 623,
-      "drawCalls": 930,
+      "fps": 5.1,
+      "triangles": 290912,
+      "activeMeshes": 1020,
+      "drawCalls": 1648,
       "quality": "high",
       "mood": "morning",
       "zone": "主校门广场",
       "hudVisible": true,
-      "shadowCasters": 733,
+      "shadowCasters": 1141,
       "shadowEnabled": true,
       "mode": "fps",
       "perspective": "first",
@@ -65,19 +65,19 @@
       "introVisible": false,
       "minimapOpen": true,
       "errorCount": 0,
-      "totalMeshes": 837,
+      "totalMeshes": 1270,
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 199,
+      "collisionProxyCount": 143,
       "groundProxyCount": 0,
-      "instanceCount": 1226,
+      "instanceCount": 7460,
       "avatarSource": "procedural",
-      "activeTextureCount": 138,
+      "activeTextureCount": 136,
       "meshCounts": {
-        "COLLIDE": 199,
-        "GROUND": 17,
+        "COLLIDE": 143,
+        "GROUND": 21,
         "WATER": 1,
-        "INST": 521,
-        "DECOR": 98,
+        "INST": 987,
+        "DECOR": 117,
         "INTERIOR": 0,
         "OTHER": 1
       },
@@ -87,14 +87,14 @@
     },
     "statsSubset": {
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 199,
+      "collisionProxyCount": 143,
       "groundProxyCount": 0,
-      "instanceCount": 1226,
+      "instanceCount": 7460,
       "avatarSource": "procedural",
-      "activeTextureCount": 138,
-      "triangles": 322340,
-      "drawCalls": 930,
-      "activeMeshes": 623,
+      "activeTextureCount": 136,
+      "triangles": 290912,
+      "drawCalls": 1648,
+      "activeMeshes": 1020,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -110,7 +110,7 @@
     "debugErrorCount": 0
   },
   "a2_subpath": {
-    "url": "http://127.0.0.1:60876/campus/",
+    "url": "http://127.0.0.1:63898/campus/",
     "requestPaths": [
       "/campus/",
       "/campus/assets/index-DJCP6TVu.js",
@@ -127,14 +127,14 @@
     "wrongPrefixRequests": [],
     "statsSubset": {
       "packageName": "campus_exterior.glb",
-      "collisionProxyCount": 199,
+      "collisionProxyCount": 143,
       "groundProxyCount": 0,
-      "instanceCount": 1226,
+      "instanceCount": 7460,
       "avatarSource": "procedural",
-      "activeTextureCount": 138,
-      "triangles": 322340,
-      "drawCalls": 930,
-      "activeMeshes": 623,
+      "activeTextureCount": 136,
+      "triangles": 290912,
+      "drawCalls": 1648,
+      "activeMeshes": 1020,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -152,7 +152,7 @@
   "a3_interiors": {
     "auditorium": {
       "returned": true,
-      "elapsedSec": 18.9,
+      "elapsedSec": 14.47,
       "requestPaths": [
         "/assets/loadInterior-B7Q6l5Dc.js",
         "/models/interiors/auditorium.glb"
@@ -165,13 +165,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/auditorium.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 2,
-        "instanceCount": 1250,
+        "instanceCount": 7484,
         "avatarSource": "procedural",
-        "activeTextureCount": 150,
+        "activeTextureCount": 148,
         "triangles": 18062,
-        "drawCalls": 50,
+        "drawCalls": 46,
         "activeMeshes": 31,
         "grounded": true,
         "mode": "fps",
@@ -192,13 +192,13 @@
           "name": "v2_int_auditorium.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
           "relativePath": "screenshots/v2_int_auditorium.png",
-          "bytes": 492640
+          "bytes": 484560
         },
         "v2_int_auditorium_piano.png": {
           "name": "v2_int_auditorium_piano.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
           "relativePath": "screenshots/v2_int_auditorium_piano.png",
-          "bytes": 574949,
+          "bytes": 565170,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -241,11 +241,11 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/canteen.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1240,
+        "instanceCount": 7474,
         "avatarSource": "procedural",
-        "activeTextureCount": 144,
+        "activeTextureCount": 142,
         "triangles": 10994,
         "drawCalls": 36,
         "activeMeshes": 21,
@@ -278,7 +278,7 @@
     },
     "gym": {
       "returned": true,
-      "elapsedSec": 0.07,
+      "elapsedSec": 0.09,
       "requestPaths": [
         "/models/interiors/gym.glb"
       ],
@@ -290,13 +290,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/gym.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1244,
+        "instanceCount": 7478,
         "avatarSource": "procedural",
-        "activeTextureCount": 142,
+        "activeTextureCount": 140,
         "triangles": 9108,
-        "drawCalls": 40,
+        "drawCalls": 39,
         "activeMeshes": 25,
         "grounded": true,
         "mode": "fps",
@@ -327,7 +327,7 @@
     },
     "dorm": {
       "returned": true,
-      "elapsedSec": 0.1,
+      "elapsedSec": 0.13,
       "requestPaths": [
         "/models/interiors/dorm.glb"
       ],
@@ -339,13 +339,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/dorm.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1242,
+        "instanceCount": 7476,
         "avatarSource": "procedural",
-        "activeTextureCount": 147,
+        "activeTextureCount": 145,
         "triangles": 1428,
-        "drawCalls": 30,
+        "drawCalls": 29,
         "activeMeshes": 15,
         "grounded": true,
         "mode": "fps",
@@ -376,7 +376,7 @@
     },
     "art_studio": {
       "returned": true,
-      "elapsedSec": 0.08,
+      "elapsedSec": 0.1,
       "requestPaths": [
         "/models/interiors/art_studio.glb"
       ],
@@ -388,13 +388,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/art_studio.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1248,
+        "instanceCount": 7482,
         "avatarSource": "procedural",
-        "activeTextureCount": 147,
+        "activeTextureCount": 145,
         "triangles": 1243,
-        "drawCalls": 26,
+        "drawCalls": 25,
         "activeMeshes": 10,
         "grounded": true,
         "mode": "fps",
@@ -415,7 +415,7 @@
           "name": "v2_int_art_studio_stools.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
           "relativePath": "screenshots/v2_int_art_studio_stools.png",
-          "bytes": 464758,
+          "bytes": 446443,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -446,7 +446,7 @@
     },
     "classroom": {
       "returned": true,
-      "elapsedSec": 3.5,
+      "elapsedSec": 3.78,
       "requestPaths": [
         "/models/interiors/classroom.glb"
       ],
@@ -458,13 +458,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/classroom.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1321,
+        "instanceCount": 7555,
         "avatarSource": "procedural",
-        "activeTextureCount": 160,
+        "activeTextureCount": 158,
         "triangles": 2524,
-        "drawCalls": 584,
+        "drawCalls": 966,
         "activeMeshes": 19,
         "grounded": true,
         "mode": "fps",
@@ -485,7 +485,7 @@
           "name": "v2_int_classroom_desks.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
           "relativePath": "screenshots/v2_int_classroom_desks.png",
-          "bytes": 617547,
+          "bytes": 609077,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -516,7 +516,7 @@
     },
     "office": {
       "returned": true,
-      "elapsedSec": 4.65,
+      "elapsedSec": 8.84,
       "requestPaths": [
         "/models/interiors/office.glb"
       ],
@@ -528,13 +528,13 @@
       "grounded": true,
       "statsSubset": {
         "packageName": "interiors/office.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "instanceCount": 1250,
+        "instanceCount": 7484,
         "avatarSource": "procedural",
-        "activeTextureCount": 158,
+        "activeTextureCount": 156,
         "triangles": 3425,
-        "drawCalls": 31,
+        "drawCalls": 32,
         "activeMeshes": 17,
         "grounded": true,
         "mode": "fps",
@@ -555,7 +555,7 @@
           "name": "v2_int_office_furniture.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
           "relativePath": "screenshots/v2_int_office_furniture.png",
-          "bytes": 707747,
+          "bytes": 696387,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -587,10 +587,10 @@
   },
   "a3_leak_cycles": {
     "baseline": {
-      "collisionProxyCount": 199,
+      "collisionProxyCount": 143,
       "groundProxyCount": 0,
-      "activeTextureCount": 138,
-      "activeMeshes": 187
+      "activeTextureCount": 136,
+      "activeMeshes": 250
     },
     "cycles": [
       {
@@ -601,20 +601,20 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         }
       },
       {
@@ -625,20 +625,20 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         }
       },
       {
@@ -649,31 +649,1224 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         }
       }
     ],
     "leakFree": true
+  },
+  "s2m1_module1": {
+    "webShots": {
+      "v2_s2m1_web_b5_rail.png": {
+        "name": "v2_s2m1_web_b5_rail.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
+        "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
+        "bytes": 1043842,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            44.6,
+            -45.2,
+            6.0
+          ],
+          "target": [
+            46.8,
+            -38.8,
+            6.4
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m1_web_b5_sill.png": {
+        "name": "v2_s2m1_web_b5_sill.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
+        "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
+        "bytes": 1024198,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            45.6,
+            -21.0,
+            4.08
+          ],
+          "target": [
+            46.8,
+            -24.25,
+            4.99
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m1_web_b5_portal.png": {
+        "name": "v2_s2m1_web_b5_portal.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
+        "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
+        "bytes": 1176496,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            1.0,
+            -42.0,
+            6.2
+          ],
+          "target": [
+            22.5,
+            -31.8,
+            10.4
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m1_web_b6_lobby.png": {
+        "name": "v2_s2m1_web_b6_lobby.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
+        "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
+        "bytes": 1116389,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            1.0,
+            -87.0,
+            6.3
+          ],
+          "target": [
+            24.0,
+            -66.0,
+            9.6
+          ],
+          "freeMode": true
+        }
+      },
+      "v2_s2m1_web_b5_walk.png": {
+        "name": "v2_s2m1_web_b5_walk.png",
+        "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
+        "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
+        "bytes": 701707,
+        "cameraSet": true,
+        "camera": {
+          "pos": [
+            23.2,
+            -35.5,
+            1.75
+          ],
+          "target": [
+            41.0,
+            -35.5,
+            1.75
+          ],
+          "freeMode": true
+        }
+      }
+    },
+    "corridorCollisions": {
+      "b5": {
+        "y": -35.5,
+        "eastbound": {
+          "from": [
+            23.2,
+            -35.5,
+            0.14
+          ],
+          "to": [
+            45.2,
+            -35.5,
+            0.14
+          ],
+          "final": [
+            45.2,
+            -35.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "westbound": {
+          "from": [
+            45.2,
+            -35.5,
+            0.14
+          ],
+          "to": [
+            23.2,
+            -35.5,
+            0.14
+          ],
+          "final": [
+            23.2,
+            -35.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "eastSealWall": {
+          "from": [
+            43,
+            -35.5,
+            0.14
+          ],
+          "to": [
+            47.5,
+            -35.5,
+            0.14
+          ],
+          "final": [
+            45.864,
+            -35.5,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 4.5,
+          "actualDistance": 2.8636
+        },
+        "northBackWall": {
+          "from": [
+            32,
+            -35.5,
+            0.14
+          ],
+          "to": [
+            32,
+            -32.5,
+            0.14
+          ],
+          "final": [
+            32,
+            -34.043,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3,
+          "actualDistance": 1.4566
+        },
+        "southBrickPier": {
+          "from": [
+            29.8,
+            -35.5,
+            0.14
+          ],
+          "to": [
+            29.8,
+            -38.7,
+            0.14
+          ],
+          "final": [
+            29.8,
+            -36.544,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3.2,
+          "actualDistance": 1.0436
+        },
+        "halfMeterSteps": {
+          "stepCount": 88,
+          "failures": []
+        }
+      },
+      "b4": {
+        "y": -10.5,
+        "eastbound": {
+          "from": [
+            23.2,
+            -10.5,
+            0.14
+          ],
+          "to": [
+            45.2,
+            -10.5,
+            0.14
+          ],
+          "final": [
+            45.2,
+            -10.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "westbound": {
+          "from": [
+            45.2,
+            -10.5,
+            0.14
+          ],
+          "to": [
+            23.2,
+            -10.5,
+            0.14
+          ],
+          "final": [
+            23.2,
+            -10.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "eastSealWall": {
+          "from": [
+            43,
+            -10.5,
+            0.14
+          ],
+          "to": [
+            47.5,
+            -10.5,
+            0.14
+          ],
+          "final": [
+            45.864,
+            -10.5,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 4.5,
+          "actualDistance": 2.8636
+        },
+        "northBackWall": {
+          "from": [
+            32,
+            -10.5,
+            0.14
+          ],
+          "to": [
+            32,
+            -7.5,
+            0.14
+          ],
+          "final": [
+            32,
+            -9.043,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3,
+          "actualDistance": 1.4566
+        },
+        "southBrickPier": {
+          "from": [
+            29.8,
+            -10.5,
+            0.14
+          ],
+          "to": [
+            29.8,
+            -13.7,
+            0.14
+          ],
+          "final": [
+            29.8,
+            -11.544,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3.2,
+          "actualDistance": 1.0436
+        }
+      },
+      "b3": {
+        "y": 14.5,
+        "eastbound": {
+          "from": [
+            23.2,
+            14.5,
+            0.14
+          ],
+          "to": [
+            45.2,
+            14.5,
+            0.14
+          ],
+          "final": [
+            45.2,
+            14.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "westbound": {
+          "from": [
+            45.2,
+            14.5,
+            0.14
+          ],
+          "to": [
+            23.2,
+            14.5,
+            0.14
+          ],
+          "final": [
+            23.2,
+            14.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "eastSealWall": {
+          "from": [
+            43,
+            14.5,
+            0.14
+          ],
+          "to": [
+            47.5,
+            14.5,
+            0.14
+          ],
+          "final": [
+            45.864,
+            14.5,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 4.5,
+          "actualDistance": 2.8636
+        },
+        "northBackWall": {
+          "from": [
+            32,
+            14.5,
+            0.14
+          ],
+          "to": [
+            32,
+            17.5,
+            0.14
+          ],
+          "final": [
+            32,
+            15.957,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3,
+          "actualDistance": 1.4566
+        },
+        "southBrickPier": {
+          "from": [
+            29.8,
+            14.5,
+            0.14
+          ],
+          "to": [
+            29.8,
+            11.3,
+            0.14
+          ],
+          "final": [
+            29.8,
+            13.456,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3.2,
+          "actualDistance": 1.0436
+        }
+      },
+      "b2": {
+        "y": 39.5,
+        "eastbound": {
+          "from": [
+            23.2,
+            39.5,
+            0.14
+          ],
+          "to": [
+            45.2,
+            39.5,
+            0.14
+          ],
+          "final": [
+            45.2,
+            39.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "westbound": {
+          "from": [
+            45.2,
+            39.5,
+            0.14
+          ],
+          "to": [
+            23.2,
+            39.5,
+            0.14
+          ],
+          "final": [
+            23.2,
+            39.5,
+            0.14
+          ],
+          "blocked": false,
+          "requestedDistance": 22,
+          "actualDistance": 22
+        },
+        "eastSealWall": {
+          "from": [
+            43,
+            39.5,
+            0.14
+          ],
+          "to": [
+            47.5,
+            39.5,
+            0.14
+          ],
+          "final": [
+            45.864,
+            39.5,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 4.5,
+          "actualDistance": 2.8636
+        },
+        "northBackWall": {
+          "from": [
+            32,
+            39.5,
+            0.14
+          ],
+          "to": [
+            32,
+            42.5,
+            0.14
+          ],
+          "final": [
+            32,
+            40.957,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3,
+          "actualDistance": 1.4566
+        },
+        "southBrickPier": {
+          "from": [
+            29.8,
+            39.5,
+            0.14
+          ],
+          "to": [
+            29.8,
+            36.3,
+            0.14
+          ],
+          "final": [
+            29.8,
+            38.456,
+            0.14
+          ],
+          "blocked": true,
+          "requestedDistance": 3.2,
+          "actualDistance": 1.0436
+        }
+      }
+    },
+    "b5Walk": {
+      "start": {
+        "playerBlender": [
+          21.2,
+          -35.5,
+          0.14
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": -90,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 22,
+          "error": null
+        }
+      },
+      "reached": true,
+      "last": {
+        "playerBlender": [
+          42.32,
+          -35.5,
+          0.14
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": -90,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 22,
+          "error": null
+        }
+      },
+      "sampleCount": 14,
+      "corridorSamples": [
+        {
+          "x": 25.008,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 25.314,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 27.218,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 29.122,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 30.5,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 32.404,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 34.308,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 34.499,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 36.403,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 36.608,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 38.512,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 40.416,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        }
+      ],
+      "maxStepDz": 0.0,
+      "maxBackwardDx": 0.0,
+      "maxStallRun": 0,
+      "samples": [
+        {
+          "x": 23.104,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 25.008,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 25.314,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 27.218,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 29.122,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 30.5,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 32.404,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 34.308,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 34.499,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 36.403,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 36.608,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 38.512,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 40.416,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 42.32,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        }
+      ]
+    },
+    "doorCycles": {
+      "classroom": {
+        "returnStart": {
+          "playerBlender": [
+            23.2,
+            -10.5,
+            0.14
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 23,
+            "error": null
+          }
+        },
+        "approachWalk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.396,
+          "last": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 23,
+              "error": null
+            }
+          },
+          "afterWalk": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 23,
+              "error": null
+            }
+          }
+        },
+        "enterByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              560,
+              256.2,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 180,
+            "active": "classroom",
+            "packageName": "interiors/classroom.glb",
+            "loadState": {
+              "active": "classroom",
+              "pending": null,
+              "epoch": 24,
+              "error": null
+            }
+          }
+        },
+        "exitByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              23.2,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 25,
+              "error": null
+            }
+          },
+          "atReturnPos": true
+        },
+        "approachWalkAgain": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.396,
+          "last": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 25,
+              "error": null
+            }
+          },
+          "afterWalk": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 25,
+              "error": null
+            }
+          }
+        },
+        "enterAgainByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              560,
+              256.2,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 180,
+            "active": "classroom",
+            "packageName": "interiors/classroom.glb",
+            "loadState": {
+              "active": "classroom",
+              "pending": null,
+              "epoch": 26,
+              "error": null
+            }
+          }
+        },
+        "exitAgainByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              23.2,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 27,
+              "error": null
+            }
+          }
+        }
+      },
+      "office": {
+        "returnStart": {
+          "playerBlender": [
+            36,
+            -51.6,
+            0
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -0.0,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 28,
+            "error": null
+          }
+        },
+        "approachWalk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.496,
+          "last": {
+            "playerBlender": [
+              36,
+              -53.504,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -0.0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 28,
+              "error": null
+            }
+          },
+          "afterWalk": {
+            "playerBlender": [
+              36,
+              -53.504,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -0.0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 28,
+              "error": null
+            }
+          }
+        },
+        "enterByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              600,
+              257.8,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 180,
+            "active": "office",
+            "packageName": "interiors/office.glb",
+            "loadState": {
+              "active": "office",
+              "pending": null,
+              "epoch": 29,
+              "error": null
+            }
+          }
+        },
+        "exitByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              36,
+              -51.6,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 30,
+              "error": null
+            }
+          },
+          "atReturnPos": true
+        },
+        "approachWalkAgain": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.349,
+          "last": {
+            "playerBlender": [
+              36,
+              -53.651,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 30,
+              "error": null
+            }
+          },
+          "afterWalk": {
+            "playerBlender": [
+              36,
+              -53.651,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 30,
+              "error": null
+            }
+          }
+        },
+        "enterAgainByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              600,
+              257.8,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 180,
+            "active": "office",
+            "packageName": "interiors/office.glb",
+            "loadState": {
+              "active": "office",
+              "pending": null,
+              "epoch": 31,
+              "error": null
+            }
+          }
+        },
+        "exitAgainByKeyE": {
+          "ok": true,
+          "state": {
+            "playerBlender": [
+              36,
+              -51.6,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 32,
+              "error": null
+            }
+          }
+        }
+      }
+    }
   },
   "v2_exterior_screenshots": {
     "v2_spawn_trees_lamps.png": {
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 991965,
+      "bytes": 997237,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -693,7 +1886,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 839910,
+      "bytes": 833239,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -713,7 +1906,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1404551,
+      "bytes": 1404114,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -733,7 +1926,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1232435,
+      "bytes": 1218948,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -753,7 +1946,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1404771,
+      "bytes": 1402813,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -773,7 +1966,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1222641,
+      "bytes": 1206852,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -909,12 +2102,12 @@
       "postKick": {
         "ballBlender": [
           -59,
-          -5.801,
+          -5.83,
           1.188
         ],
         "velBlender": [
           0,
-          0.629,
+          0.526,
           0
         ],
         "score": 0,
@@ -992,18 +2185,18 @@
       "badResponses": [],
       "debugErrorCount": 0,
       "debugErrors": [],
-      "totalRequests": 18,
+      "totalRequests": 22,
       "forbiddenIssues": [],
       "finalStatsSubset": {
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 0,
-        "instanceCount": 1226,
+        "instanceCount": 7460,
         "avatarSource": "procedural",
-        "activeTextureCount": 138,
-        "triangles": 325838,
-        "drawCalls": 930,
-        "activeMeshes": 634,
+        "activeTextureCount": 136,
+        "triangles": 294496,
+        "drawCalls": 1648,
+        "activeMeshes": 1034,
         "grounded": true,
         "mode": "fps",
         "perspective": "first",
@@ -1039,7 +2232,7 @@
         },
         "packageName": "interiors/gym.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1
       },
       "requestPaths": [
@@ -1088,7 +2281,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60876/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -1106,9 +2299,9 @@
         },
         "packageName": "interiors/office.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "activeTextureCount": 158
+        "activeTextureCount": 156
       },
       "requestPaths": [
         "/models/interiors/office.glb"
@@ -1120,7 +2313,7 @@
     "faultPagePageErrors": [],
     "faultPageBadResponses": [
       {
-        "url": "http://127.0.0.1:60876/models/interiors/office.glb",
+        "url": "http://127.0.0.1:63898/models/interiors/office.glb",
         "status": 404
       }
     ]
@@ -1307,14 +2500,14 @@
       "name": "screenshot:v2_int_auditorium.png",
       "pass": true,
       "detail": {
-        "bytes": 492640
+        "bytes": 484560
       }
     },
     {
       "name": "screenshot:v2_int_auditorium_piano.png",
       "pass": true,
       "detail": {
-        "bytes": 574949,
+        "bytes": 565170,
         "cameraSet": true
       }
     },
@@ -1674,7 +2867,7 @@
       "name": "screenshot:v2_int_art_studio_stools.png",
       "pass": true,
       "detail": {
-        "bytes": 464758,
+        "bytes": 446443,
         "cameraSet": true
       }
     },
@@ -1770,7 +2963,7 @@
       "name": "screenshot:v2_int_classroom_desks.png",
       "pass": true,
       "detail": {
-        "bytes": 617547,
+        "bytes": 609077,
         "cameraSet": true
       }
     },
@@ -1866,7 +3059,7 @@
       "name": "screenshot:v2_int_office_furniture.png",
       "pass": true,
       "detail": {
-        "bytes": 707747,
+        "bytes": 696387,
         "cameraSet": true
       }
     },
@@ -1915,9 +3108,9 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "activeTextureCount": 160,
+        "activeTextureCount": 158,
         "activeMeshes": 19,
         "triangles": 2524
       }
@@ -1928,11 +3121,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 0,
-        "activeTextureCount": 138,
-        "activeMeshes": 474,
-        "triangles": 202967
+        "activeTextureCount": 136,
+        "activeMeshes": 653,
+        "triangles": 160003
       }
     },
     {
@@ -1943,9 +3136,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
@@ -1953,9 +3146,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         }
@@ -1968,17 +3161,17 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         },
         "baseline": {
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 187
+          "activeTextureCount": 136,
+          "activeMeshes": 250
         }
       }
     },
@@ -1994,9 +3187,9 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "activeTextureCount": 160,
+        "activeTextureCount": 158,
         "activeMeshes": 19,
         "triangles": 2524
       }
@@ -2007,11 +3200,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 0,
-        "activeTextureCount": 138,
-        "activeMeshes": 474,
-        "triangles": 202967
+        "activeTextureCount": 136,
+        "activeMeshes": 653,
+        "triangles": 160003
       }
     },
     {
@@ -2022,9 +3215,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
@@ -2032,9 +3225,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         }
@@ -2047,17 +3240,17 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         },
         "baseline": {
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 187
+          "activeTextureCount": 136,
+          "activeMeshes": 250
         }
       }
     },
@@ -2073,9 +3266,9 @@
         "active": "classroom",
         "packageName": "interiors/classroom.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "activeTextureCount": 160,
+        "activeTextureCount": 158,
         "activeMeshes": 19,
         "triangles": 2524
       }
@@ -2086,11 +3279,11 @@
       "detail": {
         "active": null,
         "packageName": "campus_exterior.glb",
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 0,
-        "activeTextureCount": 138,
-        "activeMeshes": 474,
-        "triangles": 202967
+        "activeTextureCount": 136,
+        "activeMeshes": 653,
+        "triangles": 160003
       }
     },
     {
@@ -2101,9 +3294,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         },
@@ -2111,9 +3304,9 @@
           "active": "classroom",
           "packageName": "interiors/classroom.glb",
           "grounded": true,
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 1,
-          "activeTextureCount": 160,
+          "activeTextureCount": 158,
           "activeMeshes": 19,
           "triangles": 2524
         }
@@ -2126,17 +3319,1116 @@
         "afterExit": {
           "active": null,
           "packageName": "campus_exterior.glb",
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 474,
-          "triangles": 202967
+          "activeTextureCount": 136,
+          "activeMeshes": 653,
+          "triangles": 160003
         },
         "baseline": {
-          "collisionProxyCount": 199,
+          "collisionProxyCount": 143,
           "groundProxyCount": 0,
-          "activeTextureCount": 138,
-          "activeMeshes": 187
+          "activeTextureCount": 136,
+          "activeMeshes": 250
+        }
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m1_web_b5_rail.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1043842,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m1_web_b5_sill.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1024198,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m1_web_b5_portal.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1176496,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m1_web_b6_lobby.png",
+      "pass": true,
+      "detail": {
+        "bytes": 1116389,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "screenshot:v2_s2m1_web_b5_walk.png",
+      "pass": true,
+      "detail": {
+        "bytes": 701707,
+        "cameraSet": true
+      }
+    },
+    {
+      "name": "s2m1:shots_camera_reset_to_fps_spawn",
+      "pass": true,
+      "detail": {
+        "reset": {
+          "viewpointOk": true,
+          "flying": false,
+          "perspective": "first",
+          "active": null
+        },
+        "after": {
+          "packageName": "campus_exterior.glb",
+          "collisionProxyCount": 143,
+          "groundProxyCount": 0,
+          "instanceCount": 7460,
+          "avatarSource": "procedural",
+          "activeTextureCount": 136,
+          "triangles": 290896,
+          "drawCalls": 1646,
+          "activeMeshes": 1018,
+          "grounded": true,
+          "mode": "fps",
+          "perspective": "first",
+          "flying": false,
+          "mood": "morning",
+          "quality": "high",
+          "zone": "主校门广场"
+        }
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:eastbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          23.2,
+          -35.5,
+          0.14
+        ],
+        "to": [
+          45.2,
+          -35.5,
+          0.14
+        ],
+        "final": [
+          45.2,
+          -35.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:westbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          45.2,
+          -35.5,
+          0.14
+        ],
+        "to": [
+          23.2,
+          -35.5,
+          0.14
+        ],
+        "final": [
+          23.2,
+          -35.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:east_seal_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          43,
+          -35.5,
+          0.14
+        ],
+        "to": [
+          47.5,
+          -35.5,
+          0.14
+        ],
+        "final": [
+          45.864,
+          -35.5,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 4.5,
+        "actualDistance": 2.8636
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:north_back_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          32,
+          -35.5,
+          0.14
+        ],
+        "to": [
+          32,
+          -32.5,
+          0.14
+        ],
+        "final": [
+          32,
+          -34.043,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3,
+        "actualDistance": 1.4566
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:south_brick_pier_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          29.8,
+          -35.5,
+          0.14
+        ],
+        "to": [
+          29.8,
+          -38.7,
+          0.14
+        ],
+        "final": [
+          29.8,
+          -36.544,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3.2,
+        "actualDistance": 1.0436
+      }
+    },
+    {
+      "name": "s2m1_corridor_b5:half_meter_steps_clear",
+      "pass": true,
+      "detail": {
+        "stepCount": 88,
+        "failures": []
+      }
+    },
+    {
+      "name": "s2m1_corridor_b4:eastbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          23.2,
+          -10.5,
+          0.14
+        ],
+        "to": [
+          45.2,
+          -10.5,
+          0.14
+        ],
+        "final": [
+          45.2,
+          -10.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b4:westbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          45.2,
+          -10.5,
+          0.14
+        ],
+        "to": [
+          23.2,
+          -10.5,
+          0.14
+        ],
+        "final": [
+          23.2,
+          -10.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b4:east_seal_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          43,
+          -10.5,
+          0.14
+        ],
+        "to": [
+          47.5,
+          -10.5,
+          0.14
+        ],
+        "final": [
+          45.864,
+          -10.5,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 4.5,
+        "actualDistance": 2.8636
+      }
+    },
+    {
+      "name": "s2m1_corridor_b4:north_back_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          32,
+          -10.5,
+          0.14
+        ],
+        "to": [
+          32,
+          -7.5,
+          0.14
+        ],
+        "final": [
+          32,
+          -9.043,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3,
+        "actualDistance": 1.4566
+      }
+    },
+    {
+      "name": "s2m1_corridor_b4:south_brick_pier_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          29.8,
+          -10.5,
+          0.14
+        ],
+        "to": [
+          29.8,
+          -13.7,
+          0.14
+        ],
+        "final": [
+          29.8,
+          -11.544,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3.2,
+        "actualDistance": 1.0436
+      }
+    },
+    {
+      "name": "s2m1_corridor_b3:eastbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          23.2,
+          14.5,
+          0.14
+        ],
+        "to": [
+          45.2,
+          14.5,
+          0.14
+        ],
+        "final": [
+          45.2,
+          14.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b3:westbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          45.2,
+          14.5,
+          0.14
+        ],
+        "to": [
+          23.2,
+          14.5,
+          0.14
+        ],
+        "final": [
+          23.2,
+          14.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b3:east_seal_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          43,
+          14.5,
+          0.14
+        ],
+        "to": [
+          47.5,
+          14.5,
+          0.14
+        ],
+        "final": [
+          45.864,
+          14.5,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 4.5,
+        "actualDistance": 2.8636
+      }
+    },
+    {
+      "name": "s2m1_corridor_b3:north_back_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          32,
+          14.5,
+          0.14
+        ],
+        "to": [
+          32,
+          17.5,
+          0.14
+        ],
+        "final": [
+          32,
+          15.957,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3,
+        "actualDistance": 1.4566
+      }
+    },
+    {
+      "name": "s2m1_corridor_b3:south_brick_pier_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          29.8,
+          14.5,
+          0.14
+        ],
+        "to": [
+          29.8,
+          11.3,
+          0.14
+        ],
+        "final": [
+          29.8,
+          13.456,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3.2,
+        "actualDistance": 1.0436
+      }
+    },
+    {
+      "name": "s2m1_corridor_b2:eastbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          23.2,
+          39.5,
+          0.14
+        ],
+        "to": [
+          45.2,
+          39.5,
+          0.14
+        ],
+        "final": [
+          45.2,
+          39.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b2:westbound_corridor_clear",
+      "pass": true,
+      "detail": {
+        "from": [
+          45.2,
+          39.5,
+          0.14
+        ],
+        "to": [
+          23.2,
+          39.5,
+          0.14
+        ],
+        "final": [
+          23.2,
+          39.5,
+          0.14
+        ],
+        "blocked": false,
+        "requestedDistance": 22,
+        "actualDistance": 22
+      }
+    },
+    {
+      "name": "s2m1_corridor_b2:east_seal_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          43,
+          39.5,
+          0.14
+        ],
+        "to": [
+          47.5,
+          39.5,
+          0.14
+        ],
+        "final": [
+          45.864,
+          39.5,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 4.5,
+        "actualDistance": 2.8636
+      }
+    },
+    {
+      "name": "s2m1_corridor_b2:north_back_wall_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          32,
+          39.5,
+          0.14
+        ],
+        "to": [
+          32,
+          42.5,
+          0.14
+        ],
+        "final": [
+          32,
+          40.957,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3,
+        "actualDistance": 1.4566
+      }
+    },
+    {
+      "name": "s2m1_corridor_b2:south_brick_pier_blocks",
+      "pass": true,
+      "detail": {
+        "from": [
+          29.8,
+          39.5,
+          0.14
+        ],
+        "to": [
+          29.8,
+          36.3,
+          0.14
+        ],
+        "final": [
+          29.8,
+          38.456,
+          0.14
+        ],
+        "blocked": true,
+        "requestedDistance": 3.2,
+        "actualDistance": 1.0436
+      }
+    },
+    {
+      "name": "s2m1_walk_b5:start_on_west_ground",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          21.2,
+          -35.5,
+          0.14
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": -90,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 22,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_walk_b5:reaches_east_corridor",
+      "pass": true,
+      "detail": {
+        "reached": true,
+        "last": {
+          "playerBlender": [
+            42.32,
+            -35.5,
+            0.14
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 22,
+            "error": null
+          }
+        },
+        "samples": 14
+      }
+    },
+    {
+      "name": "s2m1_walk_b5:corridor_grounded_and_flat",
+      "pass": true,
+      "detail": {
+        "sampleCount": 12,
+        "minZ": 0.14,
+        "maxZ": 0.14,
+        "ungrounded": []
+      }
+    },
+    {
+      "name": "s2m1_walk_b5:never_airborne_during_walk",
+      "pass": true,
+      "detail": {
+        "sampleCount": 14,
+        "ungroundedSamples": []
+      }
+    },
+    {
+      "name": "s2m1_walk_b5:smooth_no_snag",
+      "pass": true,
+      "detail": {
+        "movingSamples": 13,
+        "maxStepDz": 0.0,
+        "maxForwardDx": 1.904,
+        "maxBackwardDx": 0.0,
+        "maxStallRun": 0
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:walk_into_door_trigger_zone",
+      "pass": true,
+      "detail": {
+        "walk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.396,
+          "last": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 23,
+              "error": null
+            }
+          }
+        },
+        "afterWalk": {
+          "playerBlender": [
+            25.104,
+            -10.5,
+            0.14
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 23,
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:keyE_enters_interior",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          560,
+          256.2,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "classroom",
+        "packageName": "interiors/classroom.glb",
+        "loadState": {
+          "active": "classroom",
+          "pending": null,
+          "epoch": 24,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:interior_grounded_landing",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          560,
+          256.2,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "classroom",
+        "packageName": "interiors/classroom.glb",
+        "loadState": {
+          "active": "classroom",
+          "pending": null,
+          "epoch": 24,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:keyE_exits_to_exterior_return",
+      "pass": true,
+      "detail": {
+        "exitOk": true,
+        "state": {
+          "playerBlender": [
+            23.2,
+            -10.5,
+            0.14
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 25,
+            "error": null
+          }
+        },
+        "returnPos": [
+          23.2,
+          -10.5,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:rewalk_after_exit_reaches_trigger",
+      "pass": true,
+      "detail": {
+        "walk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.396,
+          "last": {
+            "playerBlender": [
+              25.104,
+              -10.5,
+              0.14
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -90,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 25,
+              "error": null
+            }
+          }
+        },
+        "afterWalk": {
+          "playerBlender": [
+            25.104,
+            -10.5,
+            0.14
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -90,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 25,
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:rewalk_keyE_reenters",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          560,
+          256.2,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "classroom",
+        "packageName": "interiors/classroom.glb",
+        "loadState": {
+          "active": "classroom",
+          "pending": null,
+          "epoch": 26,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_classroom:second_exit_clean",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          23.2,
+          -10.5,
+          0.14
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": -90,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 27,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:walk_into_door_trigger_zone",
+      "pass": true,
+      "detail": {
+        "walk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.496,
+          "last": {
+            "playerBlender": [
+              36,
+              -53.504,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": -0.0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 28,
+              "error": null
+            }
+          }
+        },
+        "afterWalk": {
+          "playerBlender": [
+            36,
+            -53.504,
+            0
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": -0.0,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 28,
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:keyE_enters_interior",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          600,
+          257.8,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "office",
+        "packageName": "interiors/office.glb",
+        "loadState": {
+          "active": "office",
+          "pending": null,
+          "epoch": 29,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:interior_grounded_landing",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          600,
+          257.8,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "office",
+        "packageName": "interiors/office.glb",
+        "loadState": {
+          "active": "office",
+          "pending": null,
+          "epoch": 29,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:keyE_exits_to_exterior_return",
+      "pass": true,
+      "detail": {
+        "exitOk": true,
+        "state": {
+          "playerBlender": [
+            36,
+            -51.6,
+            0
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 0,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 30,
+            "error": null
+          }
+        },
+        "returnPos": [
+          36.0,
+          -51.6,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "s2m1_door_office:rewalk_after_exit_reaches_trigger",
+      "pass": true,
+      "detail": {
+        "walk": {
+          "reached": true,
+          "stoppedByWall": false,
+          "finalDist": 0.349,
+          "last": {
+            "playerBlender": [
+              36,
+              -53.651,
+              0
+            ],
+            "grounded": true,
+            "mode": "fps",
+            "flying": false,
+            "perspective": "first",
+            "yawDeg": 0,
+            "active": null,
+            "packageName": "campus_exterior.glb",
+            "loadState": {
+              "active": null,
+              "pending": null,
+              "epoch": 30,
+              "error": null
+            }
+          }
+        },
+        "afterWalk": {
+          "playerBlender": [
+            36,
+            -53.651,
+            0
+          ],
+          "grounded": true,
+          "mode": "fps",
+          "flying": false,
+          "perspective": "first",
+          "yawDeg": 0,
+          "active": null,
+          "packageName": "campus_exterior.glb",
+          "loadState": {
+            "active": null,
+            "pending": null,
+            "epoch": 30,
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:rewalk_keyE_reenters",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          600,
+          257.8,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 180,
+        "active": "office",
+        "packageName": "interiors/office.glb",
+        "loadState": {
+          "active": "office",
+          "pending": null,
+          "epoch": 31,
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "s2m1_door_office:second_exit_clean",
+      "pass": true,
+      "detail": {
+        "playerBlender": [
+          36,
+          -51.6,
+          0
+        ],
+        "grounded": true,
+        "mode": "fps",
+        "flying": false,
+        "perspective": "first",
+        "yawDeg": 0,
+        "active": null,
+        "packageName": "campus_exterior.glb",
+        "loadState": {
+          "active": null,
+          "pending": null,
+          "epoch": 32,
+          "error": null
         }
       }
     },
@@ -2144,7 +4436,7 @@
       "name": "screenshot:v2_spawn_trees_lamps.png",
       "pass": true,
       "detail": {
-        "bytes": 991965,
+        "bytes": 997237,
         "cameraSet": true
       }
     },
@@ -2152,7 +4444,7 @@
       "name": "screenshot:v2_bike_shed_closeup.png",
       "pass": true,
       "detail": {
-        "bytes": 839910,
+        "bytes": 833239,
         "cameraSet": true
       }
     },
@@ -2160,7 +4452,7 @@
       "name": "screenshot:v2_deer_garden_maples.png",
       "pass": true,
       "detail": {
-        "bytes": 1404551,
+        "bytes": 1404114,
         "cameraSet": true
       }
     },
@@ -2168,7 +4460,7 @@
       "name": "screenshot:v2_confucius_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1232435,
+        "bytes": 1218948,
         "cameraSet": true
       }
     },
@@ -2176,7 +4468,7 @@
       "name": "screenshot:v2_east_pergola_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1404771,
+        "bytes": 1402813,
         "cameraSet": true
       }
     },
@@ -2184,7 +4476,7 @@
       "name": "screenshot:v2_aerial_overview.png",
       "pass": true,
       "detail": {
-        "bytes": 1222641,
+        "bytes": 1206852,
         "cameraSet": true
       }
     },
@@ -2272,6 +4564,30 @@
       }
     },
     {
+      "name": "s2m1:b6_north_wall_stops_outside",
+      "pass": true,
+      "detail": {
+        "from": [
+          60,
+          -48,
+          0
+        ],
+        "to": [
+          60,
+          -60,
+          0
+        ],
+        "final": [
+          60,
+          -53.644,
+          0
+        ],
+        "blocked": true,
+        "requestedDistance": 12,
+        "actualDistance": 5.6436
+      }
+    },
+    {
       "name": "a6:football_placeBallBlender",
       "pass": true,
       "detail": {
@@ -2321,8 +4637,8 @@
       "name": "a6:football_kick_moves_ball",
       "pass": true,
       "detail": {
-        "movedNorth": 8.199,
-        "movedDist": 8.199,
+        "movedNorth": 8.17,
+        "movedDist": 8.17,
         "pre": [
           -59,
           -14,
@@ -2330,7 +4646,7 @@
         ],
         "post": [
           -59,
-          -5.801,
+          -5.83,
           1.188
         ]
       }
@@ -2481,7 +4797,7 @@
         },
         "packageName": "interiors/gym.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1
       }
     },
@@ -2630,7 +4946,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60876/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -2648,7 +4964,7 @@
         "active": null,
         "pending": null,
         "epoch": 6,
-        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60876/models/interiors/office.glb: Not Found"
+        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
       }
     },
     {
@@ -2661,7 +4977,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60876/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63898/models/interiors/office.glb: Not Found"
         }
       }
     },
@@ -2679,9 +4995,9 @@
         },
         "packageName": "interiors/office.glb",
         "grounded": true,
-        "collisionProxyCount": 199,
+        "collisionProxyCount": 143,
         "groundProxyCount": 1,
-        "activeTextureCount": 158
+        "activeTextureCount": 156
       }
     },
     {
@@ -2721,13 +5037,13 @@
       "name": "v2_int_auditorium.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
       "relativePath": "screenshots/v2_int_auditorium.png",
-      "bytes": 492640
+      "bytes": 484560
     },
     "v2_int_auditorium_piano.png": {
       "name": "v2_int_auditorium_piano.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
       "relativePath": "screenshots/v2_int_auditorium_piano.png",
-      "bytes": 574949,
+      "bytes": 565170,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2747,7 +5063,7 @@
       "name": "v2_int_art_studio_stools.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
       "relativePath": "screenshots/v2_int_art_studio_stools.png",
-      "bytes": 464758,
+      "bytes": 446443,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2767,7 +5083,7 @@
       "name": "v2_int_classroom_desks.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
       "relativePath": "screenshots/v2_int_classroom_desks.png",
-      "bytes": 617547,
+      "bytes": 609077,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2787,7 +5103,7 @@
       "name": "v2_int_office_furniture.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
       "relativePath": "screenshots/v2_int_office_furniture.png",
-      "bytes": 707747,
+      "bytes": 696387,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2803,11 +5119,111 @@
         "freeMode": true
       }
     },
+    "v2_s2m1_web_b5_rail.png": {
+      "name": "v2_s2m1_web_b5_rail.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
+      "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
+      "bytes": 1043842,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          44.6,
+          -45.2,
+          6.0
+        ],
+        "target": [
+          46.8,
+          -38.8,
+          6.4
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m1_web_b5_sill.png": {
+      "name": "v2_s2m1_web_b5_sill.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
+      "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
+      "bytes": 1024198,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          45.6,
+          -21.0,
+          4.08
+        ],
+        "target": [
+          46.8,
+          -24.25,
+          4.99
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m1_web_b5_portal.png": {
+      "name": "v2_s2m1_web_b5_portal.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
+      "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
+      "bytes": 1176496,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          1.0,
+          -42.0,
+          6.2
+        ],
+        "target": [
+          22.5,
+          -31.8,
+          10.4
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m1_web_b6_lobby.png": {
+      "name": "v2_s2m1_web_b6_lobby.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
+      "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
+      "bytes": 1116389,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          1.0,
+          -87.0,
+          6.3
+        ],
+        "target": [
+          24.0,
+          -66.0,
+          9.6
+        ],
+        "freeMode": true
+      }
+    },
+    "v2_s2m1_web_b5_walk.png": {
+      "name": "v2_s2m1_web_b5_walk.png",
+      "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
+      "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
+      "bytes": 701707,
+      "cameraSet": true,
+      "camera": {
+        "pos": [
+          23.2,
+          -35.5,
+          1.75
+        ],
+        "target": [
+          41.0,
+          -35.5,
+          1.75
+        ],
+        "freeMode": true
+      }
+    },
     "v2_spawn_trees_lamps.png": {
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 991965,
+      "bytes": 997237,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2827,7 +5243,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 839910,
+      "bytes": 833239,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2847,7 +5263,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1404551,
+      "bytes": 1404114,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2867,7 +5283,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1232435,
+      "bytes": 1218948,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2887,7 +5303,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1404771,
+      "bytes": 1402813,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2907,7 +5323,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1222641,
+      "bytes": 1206852,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -2926,18 +5342,23 @@
   },
   "summary": {
     "ok": true,
-    "passed": 169,
+    "passed": 216,
     "failed": 0,
-    "totalChecks": 169,
+    "totalChecks": 216,
     "failures": [],
     "fatalError": null,
-    "durationSec": 514.2,
+    "durationSec": 905.1,
     "screenshots": {
       "v2_int_auditorium.png": "screenshots/v2_int_auditorium.png",
       "v2_int_auditorium_piano.png": "screenshots/v2_int_auditorium_piano.png",
       "v2_int_art_studio_stools.png": "screenshots/v2_int_art_studio_stools.png",
       "v2_int_classroom_desks.png": "screenshots/v2_int_classroom_desks.png",
       "v2_int_office_furniture.png": "screenshots/v2_int_office_furniture.png",
+      "v2_s2m1_web_b5_rail.png": "screenshots/v2_s2m1_web_b5_rail.png",
+      "v2_s2m1_web_b5_sill.png": "screenshots/v2_s2m1_web_b5_sill.png",
+      "v2_s2m1_web_b5_portal.png": "screenshots/v2_s2m1_web_b5_portal.png",
+      "v2_s2m1_web_b6_lobby.png": "screenshots/v2_s2m1_web_b6_lobby.png",
+      "v2_s2m1_web_b5_walk.png": "screenshots/v2_s2m1_web_b5_walk.png",
       "v2_spawn_trees_lamps.png": "screenshots/v2_spawn_trees_lamps.png",
       "v2_bike_shed_closeup.png": "screenshots/v2_bike_shed_closeup.png",
       "v2_deer_garden_maples.png": "screenshots/v2_deer_garden_maples.png",

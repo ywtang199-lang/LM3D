@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from typing import Any
 import bpy
-from .common import MeshBuilder
+from .arch_profiles import ArchMesh
+from .common import MeshBuilder, get_or_create_collection
+from .teaching_modules import TeachingKit
 
 
 def _add_recessed_window_y(
@@ -196,381 +199,901 @@ def _add_south_glass_door(
         mb.add_box_bounds(x_center - hw * 0.65, x_center + hw * 0.65, y_wall - 0.40, y_wall - 0.14, z_base + door_h + 0.06, z_base + door_h + 0.13, mats["lamp_glow"], 1.0)
 
 
+def _oct_rect(x0: float, x1: float, y0: float, y1: float, c: float) -> list[tuple[float, float]]:
+    return [
+        (x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+        (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c),
+    ]
+
+
+def _wall_along_x(
+    am: ArchMesh,
+    xa: float,
+    xb: float,
+    ya: float,
+    yb: float,
+    za: float,
+    zb: float,
+    mat,
+    openings: list[tuple[float, float, float, float]],
+) -> None:
+    """Masonry wall slab running along X with real punched openings (ox0, ox1, oz0, oz1)."""
+    xs = [xa, xb]
+    for (ox0, ox1, oz0, oz1) in openings:
+        if ox1 <= xa or ox0 >= xb or oz1 <= za or oz0 >= zb:
+            continue
+        xs.append(max(xa, min(xb, ox0)))
+        xs.append(max(xa, min(xb, ox1)))
+    xs = sorted({round(v, 5) for v in xs})
+    for i in range(len(xs) - 1):
+        xA, xB = xs[i], xs[i + 1]
+        if xB - xA < 0.02:
+            continue
+        mid = 0.5 * (xA + xB)
+        ops = sorted(
+            [o for o in openings if o[0] < mid < o[1] and o[2] < zb and o[3] > za],
+            key=lambda o: o[2],
+        )
+        if not ops:
+            am.extrude_x(xA, xB, [(ya, za), (yb, za), (yb, zb), (ya, zb)], mat, caps=True)
+            continue
+        cur = za
+        for (_ox0, _ox1, oz0, oz1) in ops:
+            oz_a, oz_b = max(za, oz0), min(zb, oz1)
+            if oz_a > cur + 0.01:
+                am.extrude_x(xA, xB, [(ya, cur), (yb, cur), (yb, oz_a), (ya, oz_a)], mat, caps=True)
+            cur = max(cur, oz_b)
+        if cur < zb - 0.01:
+            am.extrude_x(xA, xB, [(ya, cur), (yb, cur), (yb, zb), (ya, zb)], mat, caps=True)
+
+
+def _wall_along_y(
+    am: ArchMesh,
+    xa: float,
+    xb: float,
+    ya: float,
+    yb: float,
+    za: float,
+    zb: float,
+    mat,
+    openings: list[tuple[float, float, float, float]],
+) -> None:
+    """Masonry wall slab running along Y with real punched openings (oy0, oy1, oz0, oz1)."""
+    ys = [ya, yb]
+    for (oy0, oy1, oz0, oz1) in openings:
+        if oy1 <= ya or oy0 >= yb or oz1 <= za or oz0 >= zb:
+            continue
+        ys.append(max(ya, min(yb, oy0)))
+        ys.append(max(ya, min(yb, oy1)))
+    ys = sorted({round(v, 5) for v in ys})
+    for i in range(len(ys) - 1):
+        yA, yB = ys[i], ys[i + 1]
+        if yB - yA < 0.02:
+            continue
+        mid = 0.5 * (yA + yB)
+        ops = sorted(
+            [o for o in openings if o[0] < mid < o[1] and o[2] < zb and o[3] > za],
+            key=lambda o: o[2],
+        )
+        if not ops:
+            am.extrude_y(yA, yB, [(xa, za), (xb, za), (xb, zb), (xa, zb)], mat, caps=True)
+            continue
+        cur = za
+        for (_oy0, _oy1, oz0, oz1) in ops:
+            oz_a, oz_b = max(za, oz0), min(zb, oz1)
+            if oz_a > cur + 0.01:
+                am.extrude_y(yA, yB, [(xa, cur), (xb, cur), (xb, oz_a), (xa, oz_a)], mat, caps=True)
+            cur = max(cur, oz_b)
+        if cur < zb - 0.01:
+            am.extrude_y(yA, yB, [(xa, cur), (xb, cur), (xb, zb), (xa, zb)], mat, caps=True)
+
+
+def _add_sign_panel(
+    am: ArchMesh,
+    face: str,
+    x_face: float,
+    y_face: float,
+    across_c: float,
+    z0: float,
+    z1: float,
+    width: float,
+    sign_mat,
+    metal,
+    accent,
+) -> None:
+    """Framed 3D building-name plaque mounted on 4 standoffs (25 mm off the brick)."""
+    h = z1 - z0
+    bw = 0.045
+    # Build geometry in a local panel frame then emit per face orientation.
+    def P(a: float, d: float, z: float) -> tuple[float, float, float]:
+        # a = across offset from plaque centre, d = depth outward from brick face (>0 proud)
+        if face == "-Y":
+            return (across_c + a, y_face - d, z)
+        return (x_face - d, across_c + a, z)
+
+    # 4 standoffs.
+    for a_s in (-width * 0.36, width * 0.36):
+        for z_s in (z0 + h * 0.12, z1 - h * 0.12):
+            am.solid(
+                tuple(min(P(a_s - 0.028, 0.0, z_s - 0.028)[k], P(a_s + 0.028, 0.025, z_s + 0.028)[k]) for k in range(3)),
+                tuple(max(P(a_s - 0.028, 0.0, z_s - 0.028)[k], P(a_s + 0.028, 0.025, z_s + 0.028)[k]) for k in range(3)),
+                metal, bevel=0.004,
+            )
+    # Outer chamfered bezel frame (45 mm wide x 40 mm deep) from d=0.025..0.065.
+    hw = width * 0.5
+    d0, d1 = 0.025, 0.065
+    # Vertical side rails.
+    for sgn in (-1.0, 1.0):
+        a0, a1 = (sgn * hw, sgn * (hw - bw))
+        aa, bb = min(a0, a1), max(a0, a1)
+        if face == "-Y":
+            am.extrude_z(z0, z1, [(across_c + aa, y_face - d1), (across_c + bb, y_face - d1), (across_c + bb, y_face - d0), (across_c + aa, y_face - d0)], metal, caps=True)
+        else:
+            am.extrude_z(z0, z1, [(x_face - d1, across_c + aa), (x_face - d1, across_c + bb), (x_face - d0, across_c + bb), (x_face - d0, across_c + aa)], metal, caps=True)
+    # Top & bottom rails.
+    for (za, zb) in ((z0, z0 + bw), (z1 - bw, z1)):
+        if face == "-Y":
+            am.extrude_x(across_c - hw, across_c + hw, [(y_face - d1, za), (y_face - d0, za), (y_face - d0, zb), (y_face - d1, zb)], metal, caps=True)
+        else:
+            am.extrude_y(across_c - hw, across_c + hw, [(x_face - d1, za), (x_face - d0, za), (x_face - d0, zb), (x_face - d1, zb)], metal, caps=True)
+    # Raised inner accent panel + sign face (25 mm proud of bezel back plane).
+    d_back = 0.050
+    d_face = 0.052
+    if face == "-Y":
+        am.quad((across_c - hw + 0.005, y_face - d_back, z0 + 0.005), (across_c + hw - 0.005, y_face - d_back, z0 + 0.005),
+                (across_c + hw - 0.005, y_face - d_back, z1 - 0.005), (across_c - hw + 0.005, y_face - d_back, z1 - 0.005), accent)
+        piv = [
+            (across_c - hw + 0.02, y_face - d_face, z0 + 0.02),
+            (across_c + hw - 0.02, y_face - d_face, z0 + 0.02),
+            (across_c + hw - 0.02, y_face - d_face, z1 - 0.02),
+            (across_c - hw + 0.02, y_face - d_face, z1 - 0.02),
+        ]
+    else:
+        am.quad((x_face - d_back, across_c + hw - 0.005, z0 + 0.005), (x_face - d_back, across_c - hw + 0.005, z0 + 0.005),
+                (x_face - d_back, across_c - hw + 0.005, z1 - 0.005), (x_face - d_back, across_c + hw - 0.005, z1 - 0.005), accent)
+        piv = [
+            (x_face - d_face, across_c + hw - 0.02, z0 + 0.02),
+            (x_face - d_face, across_c - hw + 0.02, z0 + 0.02),
+            (x_face - d_face, across_c - hw + 0.02, z1 - 0.02),
+            (x_face - d_face, across_c + hw - 0.02, z1 - 0.02),
+        ]
+    am.quad(piv[0], piv[1], piv[2], piv[3], sign_mat, uv=[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+
+
 def build_teaching_building(
     cfg: dict[str, Any],
     defaults: dict[str, Any],
     mats: dict[str, bpy.types.Material],
     col: bpy.types.Collection,
+    teaching_kit: TeachingKit | None = None,
 ) -> list[bpy.types.Object]:
-    """Build parameterized red-brick teaching wing matching Lushan Meixihu HS photos."""
+    """V2 Stage 2 Module 1: beveled/profiled teaching block built from shared architectural masters."""
     bid = cfg["id"]
     cx, cy, cz = cfg["center"]
     w, d, _ = cfg["size"]
+    cz = float(cz)
     floors = int(cfg.get("floors", 5))
     fh = float(cfg.get("floorHeight", defaults["floorHeight"]))
     gfh = float(cfg.get("groundFloorHeight", fh))
     parapet_h = float(defaults.get("parapetHeight", 1.15))
     wall_key = cfg.get("material", "brickWarm")
     wall_mat = mats["brick_dark"] if wall_key == "brickDark" else mats["brick_warm"]
-
-    def floor_z(idx: int) -> float:
-        return cz if idx == 0 else cz + gfh + (idx - 1) * fh
-
-    total_h = gfh + max(0, floors - 1) * fh
     x0, x1 = cx - w * 0.5, cx + w * 0.5
     y0, y1 = cy - d * 0.5, cy + d * 0.5
+    total_h = gfh + max(0, floors - 1) * fh
+    roof_z = cz + total_h
+    top_parapet = roof_z + parapet_h
+    def floor_z(idx: int) -> float:
+        return cz if idx == 0 else cz + gfh + (idx - 1) * fh
+    z_f1 = floor_z(1)
 
-    mb_solid = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
-
-    # Horizontal classroom windows & authentic open-air outer corridor gallery (supp_16.png, supp_17.png!)
     has_outer_cor = bool(cfg.get("outerCorridorSouth"))
-    has_portal_west = bool(cfg.get("portalFrameWest"))
-    gc_cfg_pre = cfg.get("glassCubeWest")
-    has_cube_pre = bool(gc_cfg_pre and gc_cfg_pre.get("enabled"))
-    open_1f_hall = has_outer_cor and has_portal_west and not has_cube_pre
-    pf_d = 3.6
-    y_cor_n = y0 + 4.15
-    hall_end_x = x0 + 22.0
+    has_portal = bool(cfg.get("portalFrameWest"))
+    gc_cfg = cfg.get("glassCubeWest")
+    has_cube = bool(gc_cfg and gc_cfg.get("enabled"))
+    open_1f_hall = has_outer_cor and has_portal and not has_cube
 
-    # Plinth base strip (avoid blocking the open-air flush 1F terrazzo walk-in corridor!)
-    if open_1f_hall:
-        mb_solid.add_box_bounds(x0 - 0.15, x1 + 0.15, y_cor_n - 0.05, y1 + 0.15, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
-        mb_solid.add_box_bounds(hall_end_x - 0.1, x1 + 0.15, y0 - 0.15, y_cor_n, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
-    else:
-        mb_solid.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz - 0.35, cz + 0.24, mats["concrete_dark"], 4.0)
+    if teaching_kit is None:
+        storage = get_or_create_collection("MASTERS_HIDDEN")
+        storage.hide_render = True
+        storage.hide_viewport = True
+        teaching_kit = TeachingKit(mats, storage)
+    kit = teaching_kit
+
+    _idx_counter: dict[tuple[str, str], int] = defaultdict(int)
+    def place(key: str, variant: str | None, origin: tuple[float, float, float], yaw: float = 0.0) -> bpy.types.Object:
+        tag = (key, str(variant) if variant is not None else "")
+        i = _idx_counter[tag]
+        _idx_counter[tag] = i + 1
+        return kit.place(key, variant, bid, i, origin, yaw, col)
 
     bays = int(cfg.get("windowBaysX", 9))
-    usable_x0 = x0 + 3.2
-    usable_x1 = x1 - 3.6
+    usable_x0, usable_x1 = x0 + 3.2, x1 - 3.6
     bay_span = (usable_x1 - usable_x0) / max(bays, 1)
-    win_w = min(float(defaults["windowWidth"]), bay_span * 0.68)
-    win_h = float(defaults["windowHeight"])
-    sill_off = float(defaults["windowSill"])
+    win_w = float(defaults.get("windowWidth", 2.45))
+    win_h = float(defaults.get("windowHeight", 1.85))
+    sill_off = float(defaults.get("windowSill", 0.95))
+    pf_d, pf_t = 3.6, 1.05
+    pf_h = total_h + parapet_h + 1.35
+    gal_y0 = y0 - 1.32
+    y_cor_back = y0 + 0.85
+    hall_end_x = x0 + 22.0
+    end_x = x0 + 21.92
+    y_cor_n_fin = y0 + 4.09
+    y_cor_n_base = y0 + 4.15
+    f0_extra = 0.65 if (gfh > fh + 0.4) else 0.0
 
-    # Main masonry volume: split 1F on teaching wings (B2-B5) to carve REAL walk-in supp_17.png open-air corridor!
-    if open_1f_hall:
-        z_f1 = floor_z(1)
-        # Upper floors (2F-5F) solid masonry mass
-        mb_solid.add_box_bounds(x0, x1, y0, y1, z_f1, cz + total_h, wall_mat, 4.2)
-        # 1F north classroom wing solid mass (north wall of interior corridor at y_cor_n!)
-        mb_solid.add_box_bounds(x0, x1, y_cor_n, y1, cz + 0.24, z_f1, wall_mat, 4.2)
-        # 1F east seal block past the 22m deep walkable corridor vista
-        mb_solid.add_box_bounds(hall_end_x, x1, y0, y_cor_n, cz + 0.24, z_f1, wall_mat, 4.2)
-        # Glossy pale-grey terrazzo floor flush from outside portal straight 22m deep inside (supp_17.png!)
-        mb_solid.add_box_bounds(x0 - pf_d - 0.6, hall_end_x + 0.05, y0 - 1.32, y_cor_n + 0.02, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.2)
-        # Crisp bright white interior north wall + subtle wainscot band (supp_17.png left wall!)
-        mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.05, y_cor_n + 0.04, cz + 0.14, z_f1 - 0.10, mats["int_wall_white"], 4.0)
-        mb_solid.add_box_bounds(x0 - 0.04, hall_end_x, y_cor_n - 0.06, y_cor_n - 0.04, cz + 0.14, cz + 1.25, mats["stone_light"], 3.5)
-        # Dark interior back stairwell alcove closing vista with glazed double door (supp_17.png!)
-        mb_solid.add_box_bounds(hall_end_x - 0.08, hall_end_x + 0.04, y0, y_cor_n, cz + 0.14, z_f1 - 0.10, mats["int_wall_white"], 3.0)
-        yc_end = 0.5 * (y0 + y_cor_n)
-        mb_solid.add_box_bounds(hall_end_x - 0.15, hall_end_x - 0.06, yc_end - 1.05, yc_end + 1.05, cz + 0.14, cz + 2.55, mats["glass_blue"], 2.0)
-        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 1.12, yc_end - 1.02, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
-        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end + 1.02, yc_end + 1.12, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
-        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 0.04, yc_end + 0.04, cz + 0.14, cz + 2.62, mats["metal_dark"], 1.0)
-        mb_solid.add_box_bounds(hall_end_x - 0.18, hall_end_x - 0.06, yc_end - 1.12, yc_end + 1.12, cz + 2.54, cz + 2.62, mats["metal_dark"], 1.0)
-        # Warm reddish-brown wooden classroom doors + class plaques + fire hydrant + EXIT signs + windows!
-        for k_door, dx_d in enumerate((x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)):
-            mb_solid.add_box_bounds(dx_d - 0.62, dx_d + 0.62, y_cor_n - 0.12, y_cor_n - 0.04, cz + 0.14, cz + 2.48, mats["corridor_door_wood"], 1.8)
-            mb_solid.add_box_bounds(dx_d - 0.68, dx_d - 0.60, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
-            mb_solid.add_box_bounds(dx_d + 0.60, dx_d + 0.68, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.14, cz + 2.54, mats["metal_dark"], 1.0)
-            mb_solid.add_box_bounds(dx_d - 0.22, dx_d + 0.22, y_cor_n - 0.14, y_cor_n - 0.09, cz + 1.48, cz + 2.08, mats["glass_blue"], 1.0)
-            mb_solid.add_box_bounds(dx_d + 0.44, dx_d + 0.50, y_cor_n - 0.17, y_cor_n - 0.11, cz + 1.04, cz + 1.16, mats["stone_light"], 1.0)
-            # Crisp dark-navy class nameplate above doorway + tiny glowing green EXIT sign beside door!
-            mb_solid.add_box_bounds(dx_d - 0.34, dx_d + 0.34, y_cor_n - 0.12, y_cor_n - 0.05, cz + 2.66, cz + 2.86, mats["navy_accent"], 1.0)
-            mb_solid.add_box_bounds(dx_d - 0.96, dx_d - 0.72, y_cor_n - 0.11, y_cor_n - 0.05, cz + 0.48, cz + 0.72, mats["int_exit_green"], 1.0)
-            if k_door < 3:
-                wx = dx_d + 2.9
-                mb_solid.add_box_bounds(wx - 1.35, wx + 1.35, y_cor_n - 0.12, y_cor_n - 0.05, cz + 1.05, cz + 2.42, mats["glass_blue"], 2.0)
-                mb_solid.add_box_bounds(wx - 1.42, wx + 1.42, y_cor_n - 0.15, y_cor_n - 0.04, cz + 0.98, cz + 1.06, mats["metal_dark"], 1.0)
-                mb_solid.add_box_bounds(wx - 0.03, wx + 0.03, y_cor_n - 0.15, y_cor_n - 0.04, cz + 1.05, cz + 2.42, mats["metal_dark"], 1.0)
-        # Recessed red fire hydrant cabinet midway along white corridor wall
-        mb_solid.add_box_bounds(x0 + 1.35, x0 + 2.05, y_cor_n - 0.14, y_cor_n - 0.04, cz + 0.36, cz + 1.48, mats["hydrant_red"], 1.0)
-        mb_solid.add_box_bounds(x0 + 1.46, x0 + 1.94, y_cor_n - 0.16, y_cor_n - 0.12, cz + 0.72, cz + 1.24, mats["stone_light"], 1.0)
-        # Ribbed dark-grey aluminum slatted louver ceiling + 7 crisp glowing white linear LED strips (supp_17.png!)
-        z_ceil = z_f1 - 0.22
-        mb_solid.add_box_bounds(x0 - 0.05, hall_end_x, y0 + 0.02, y_cor_n, z_ceil, z_f1, mats["metal_dark"], 2.5)
-        for rx_s in range(0, 26):
-            rx = x0 + 0.35 + rx_s * 0.84
-            mb_solid.add_box_bounds(rx - 0.04, rx + 0.04, y0 + 0.08, y_cor_n - 0.06, z_ceil - 0.08, z_ceil + 0.01, mats["concrete_dark"], 1.0)
-        for lx_s in range(0, 7):
-            sx_l = x0 + 1.6 + lx_s * 3.05
-            mb_solid.add_box_bounds(sx_l - 0.18, sx_l + 0.18, y0 + 1.18, y_cor_n - 0.78, z_ceil - 0.10, z_ceil - 0.02, mats["int_led_panel"], 1.0)
-        # Rhythmic recessed red-brick piers with grounded plinth collars, hallway study desks & potted plants (supp_16.png!)
-        for sx_p in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
-            mb_solid.add_box_bounds(sx_p - 0.42, sx_p + 0.42, y0 - 0.22, y0 + 0.85, cz + 0.28, z_ceil, wall_mat, 3.0)
-            mb_solid.add_box_bounds(sx_p - 0.47, sx_p + 0.47, y0 - 0.27, y0 + 0.90, cz + 0.14, cz + 0.30, mats["concrete_dark"], 2.0)
-            # Warm-oak corridor study desk & chair tucked neatly beside each pier (exact supp_16.png signature!)
-            dx_st = sx_p + 1.15
-            mb_solid.add_box((dx_st, y0 + 0.56, cz + 0.88), (0.72, 0.50, 0.05), mats["int_pine_wood"], 1.5)
-            mb_solid.add_box((dx_st - 0.28, y0 + 0.56, cz + 0.50), (0.05, 0.44, 0.72), mats["metal_dark"], 1.0)
-            mb_solid.add_box((dx_st + 0.28, y0 + 0.56, cz + 0.50), (0.05, 0.44, 0.72), mats["metal_dark"], 1.0)
-            mb_solid.add_box((dx_st, y0 + 1.02, cz + 0.58), (0.42, 0.38, 0.05), mats["int_pine_wood"], 1.0)
-            mb_solid.add_box((dx_st, y0 + 1.18, cz + 0.82), (0.42, 0.05, 0.44), mats["int_pine_wood"], 1.0)
-            # Lush multi-tuft potted hallway plant flanking pier corner (replaces faceted hex blob!)
-            px_pl, py_pl = sx_p - 0.78, y0 + 0.38
-            mb_solid.add_box((px_pl, py_pl, cz + 0.33), (0.40, 0.36, 0.36), mats["brick_dark"], 1.2)
-            mb_solid.add_box((px_pl, py_pl, cz + 0.52), (0.44, 0.40, 0.05), mats["concrete_dark"], 1.0)
-            for dx_t, dy_t, dz_t, rx_t, rz_t, fmat in (
-                (0.0, 0.0, 0.72, 0.08, 0.15, mats["foliage_a"]),
-                (-0.11, 0.07, 0.66, 0.34, 0.9, mats["foliage_b"]),
-                (0.11, -0.06, 0.65, -0.32, 2.2, mats["foliage_c"]),
-                (0.03, 0.10, 0.62, -0.38, 0.5, mats["foliage_b"]),
-            ):
-                mb_solid.add_box((px_pl + dx_t, py_pl + dy_t, cz + dz_t), (0.24, 0.12, 0.28), fmat, 1.0, rot_x=rx_t, rot_z=rz_t)
-    else:
-        mb_solid.add_box_bounds(x0, x1, y0, y1, cz + 0.24, cz + total_h, wall_mat, 4.2)
+    def xc_of(i: int) -> float:
+        return usable_x0 + (i + 0.5) * bay_span
 
+    def xp_of(i: int) -> float:
+        return usable_x0 + i * bay_span
+
+    objects: list[bpy.types.Object] = []
+
+    def finish_obj(am: ArchMesh, name: str, tri_limit: int = 30000, target_col=None) -> bpy.types.Object:
+        mesh = am.finish(tri_limit=tri_limit)
+        obj = bpy.data.objects.new(name, mesh)
+        (target_col or col).objects.link(obj)
+        objects.append(obj)
+        return obj
+
+    # =====================================================================
+    # COLLIDE_<bid>_SHELL  — visible chamfered masonry walls / roof / penthouses
+    # =====================================================================
+    shell = ArchMesh(f"COLLIDE_{bid}_SHELL", ())
+    brick, stone_warm, white = mats["brick_warm"], mats["stone_warm"], mats["int_wall_white"]
+    stone, conc, roof_slab = mats["stone_light"], mats["concrete_dark"], mats["roof_slab"]
+
+    # ---- North facade wall (real punched openings, 0.30 m masonry thickness)
+    north_ops = []
     for f in range(floors):
-        zf = floor_z(f)
-        cur_fh = gfh if f == 0 else fh
-        cur_win_h = win_h + (0.65 if (f == 0 and gfh > fh + 0.4) else 0.0)
         for i in range(bays):
-            xc = usable_x0 + (i + 0.5) * bay_span
-            # North facade keeps crisp flush red-brick wall with recessed blue classroom windows
-            _add_recessed_window_y(mb_solid, xc, y1, zf + sill_off, win_w, cur_win_h, +1, mats)
-            if has_outer_cor:
-                if open_1f_hall and f == 0 and xc < hall_end_x - 0.5:
-                    continue  # Leave 1F corridor completely open to daylight & south gallery!
-                z_deck = cz + 0.24 if f == 0 else zf + 0.16
-                bx0 = xc - bay_span * 0.46
-                bx1 = xc + bay_span * 0.46
-                mb_solid.add_textured_panel_y(bx0, bx1, y0 - 0.04, z_deck, zf + cur_fh - 0.18, mats["corridor_gallery"], facing="-Y")
-                mb_solid.add_box_bounds(xc - 0.75, xc + 0.75, y0 - 0.92, y0 - 0.52, zf + cur_fh - 0.24, zf + cur_fh - 0.18, mats["lamp_glow"], 1.0)
-            else:
-                _add_recessed_window_y(mb_solid, xc, y0, zf + sill_off, win_w, cur_win_h, -1, mats)
+            zs = floor_z(f) + sill_off
+            wh = win_h + (f0_extra if f == 0 else 0.0)
+            xc = xc_of(i)
+            north_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, zs, zs + wh))
+    _wall_along_x(shell, x0, x1, y1 - 0.30, y1, cz, roof_z, brick, north_ops)
 
-        # Authentic South Open-Air Gallery Slab + Open Dark-Metal Picket Railing (open 1F west entry bay!)
-        if has_outer_cor:
-            gal_y0 = y0 - 1.32
-            if f >= 1:
-                mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0, y0, zf - 0.14, zf + 0.16, mats["stone_light"], 3.5)
-                z_deck = zf + 0.16
-            else:
-                mb_solid.add_box_bounds(usable_x0 - 0.4, usable_x1 + 0.4, gal_y0, y0, cz, cz + 0.14 if open_1f_hall else cz + 0.24, mats["stone_light"], 3.5)
-                z_deck = cz + 0.14 if open_1f_hall else cz + 0.24
-            # Open top & bottom dark metallic railing bars (skip 1F bay i==0 so west portal corridor opens freely!)
-            rail_x0 = usable_x0 + bay_span if (open_1f_hall and f == 0) else usable_x0 - 0.4
-            mb_solid.add_box_bounds(rail_x0, usable_x1 + 0.4, gal_y0 + 0.04, gal_y0 + 0.13, z_deck + 0.86, z_deck + 0.96, mats["metal_dark"], 2.0)
-            mb_solid.add_box_bounds(rail_x0, usable_x1 + 0.4, gal_y0 + 0.05, gal_y0 + 0.11, z_deck, z_deck + 0.08, mats["metal_dark"], 2.0)
-            for i in range(bays):
-                if open_1f_hall and f == 0 and i == 0:
-                    continue  # Walk-in open south-west corner connecting straight to courtyard!
-                bx_c = usable_x0 + (i + 0.5) * bay_span
-                n_bars = 6
-                for kb in range(n_bars):
-                    xp_b = bx_c - bay_span * 0.40 + kb * (bay_span * 0.80 / (n_bars - 1))
-                    mb_solid.add_box_bounds(xp_b - 0.025, xp_b + 0.025, gal_y0 + 0.06, gal_y0 + 0.10, z_deck + 0.08, z_deck + 0.86, mats["metal_dark"], 1.0)
-                if (i + f) % 2 == 0:
-                    mb_solid.add_box((bx_c - 0.65, gal_y0 + 0.22, z_deck + 0.14), (0.34, 0.24, 0.24), mats["brick_dark"], 1.0)
-                    mb_solid.add_icosphere((bx_c - 0.65, gal_y0 + 0.22, z_deck + 0.32), (0.22, 0.18, 0.16), 1, mats["foliage_b"], smooth=False)
-                    mb_solid.add_box((bx_c + 0.55, gal_y0 + 0.22, z_deck + 0.14), (0.34, 0.24, 0.24), mats["brick_dark"], 1.0)
-                    mb_solid.add_icosphere((bx_c + 0.55, gal_y0 + 0.22, z_deck + 0.32), (0.22, 0.18, 0.16), 1, mats["foliage_a"], smooth=False)
-
-    # Full-height brick structural bay columns projecting along South open gallery & pilasters on North
-    for i in range(0, bays + 1):
-        xp = usable_x0 + i * bay_span
-        if has_outer_cor:
-            mb_solid.add_box_bounds(xp - 0.22, xp + 0.22, y0 - 1.38, y0, cz + 0.24, cz + total_h, wall_mat, 4.0)
-        elif i % 2 == 0:
-            mb_solid.add_box_bounds(xp - 0.16, xp + 0.16, y0 - 0.18, y0, cz + 0.24, cz + total_h, wall_mat, 4.0)
-        if i % 2 == 0:
-            mb_solid.add_box_bounds(xp - 0.16, xp + 0.16, y1, y1 + 0.18, cz + 0.24, cz + total_h, wall_mat, 4.0)
-            mb_solid.add_cylinder((xp + 0.24, y1 + 0.12, cz + total_h * 0.5), 0.055, 0.055, total_h - 0.4, 6, mats["brick_dark"], tile_size=2.0)
-            if i in (0, bays - 1):
-                for f in range(1, floors):
-                    zf = floor_z(f)
-                    mb_solid.add_box((xp + 0.85, y1 + 0.26, zf + 0.92), (0.95, 0.42, 0.68), mats["stone_light"], 1.5)
-                    mb_solid.add_box((xp + 0.85, y1 + 0.48, zf + 0.92), (0.78, 0.04, 0.52), mats["metal_dark"], 1.0)
-
-    # East gable stair windows
+    # ---- North windows (instanced)
     for f in range(floors):
-        zf = floor_z(f)
-        cur_win_h = win_h + (0.65 if (f == 0 and gfh > fh + 0.4) else 0.0)
-        _add_recessed_window_x(mb_solid, x1, cy - 2.4, zf + sill_off, 2.1, cur_win_h, +1, mats)
-        _add_recessed_window_x(mb_solid, x1, cy + 2.4, zf + sill_off, 2.1, cur_win_h, +1, mats)
+        zs = floor_z(f) + sill_off
+        key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
+        for i in range(bays):
+            place(key, None, (xc_of(i), y1, zs), math.pi)
 
-    # Iconic West Giant Red-Brick Portal Frame (warm golden-ochre inner lining + open-air 1F walk-in corridor matching supp_17.png & supp_14.png!)
-    if cfg.get("portalFrameWest"):
-        gc_cfg = cfg.get("glassCubeWest")
-        has_cube = bool(gc_cfg and gc_cfg.get("enabled"))
-        pf_t = 1.05
-        pf_h = total_h + parapet_h + 1.35
+    # ---- East gable wall
+    east_ops = []
+    for f in range(floors):
+        zs = floor_z(f) + sill_off
+        wh = win_h + (f0_extra if f == 0 else 0.0)
+        for dy in (-2.4, 2.4):
+            east_ops.append((cy + dy - 1.05, cy + dy + 1.05, zs, zs + wh))
+    _wall_along_y(shell, x1 - 0.30, x1, y0, y1, cz, roof_z, brick, east_ops)
+    for f in range(floors):
+        zs = floor_z(f) + sill_off
+        key = "WIN_GABLE_TALL_X" if (f == 0 and gfh > fh + 0.4) else "WIN_GABLE_X"
+        for dy in (-2.4, 2.4):
+            place(key, None, (x1, cy + dy, zs), math.pi * 0.5)
+
+    # ---- West wall (upper floors + gables)
+    if open_1f_hall:
+        # 2F-5F west wall (cream return wall inside the giant U-portal).
+        west_ops_up = []
+        for f in range(1, floors):
+            yc = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
+            zs = floor_z(f) + sill_off
+            west_ops_up.append((yc - 1.40, yc + 1.40, zs, zs + win_h + 0.10))
+        _wall_along_y(shell, x0, x0 + 0.30, y0, y1, z_f1 - 0.22, roof_z, stone_warm, west_ops_up)
+        for f in range(1, floors):
+            yc = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
+            zs = floor_z(f) + sill_off
+            place("WIN_WEST_WIDE_X", None, (x0, yc, zs), -math.pi * 0.5)
+        # 1F west wall north of the open corridor mouth.
+        yc_1f = y1 - 3.40
+        _wall_along_y(shell, x0, x0 + 0.30, y_cor_n_fin, y1, cz + 0.14, z_f1, white,
+                      [(yc_1f - 1.10, yc_1f + 1.10, cz + 0.95, cz + 0.95 + win_h)])
+        place("WIN_WEST_WHITE_X", None, (x0, yc_1f, cz + 0.95), -math.pi * 0.5)
+    elif has_cube:
+        # B6 west wall with 4 portal-bay windows (f=1..4); leave 1F open inside the transparent lobby!
+        pf_y0_b6 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
+        pf_y1_b6 = y1 + 0.25
+        y_win_w = 0.5 * (pf_y0_b6 + pf_y1_b6)
+        west_ops_b6 = [(y0, pf_y0_b6, cz, cz + gfh)]
+        for f in range(1, floors):
+            zs = floor_z(f) + 0.75
+            west_ops_b6.append((y_win_w - 1.10, y_win_w + 1.10, zs, zs + win_h))
+        _wall_along_y(shell, x0, x0 + 0.30, y0, y1, cz, roof_z, brick, west_ops_b6)
+        for f in range(1, floors):
+            place("WIN_WEST_X", None, (x0, y_win_w, floor_z(f) + 0.75), -math.pi * 0.5)
+    else:
+        _wall_along_y(shell, x0, x0 + 0.30, y0, y1, cz, roof_z, brick, [])
+
+    # ---- South facade
+    if open_1f_hall:
+        # 2F-5F corridor back wall (white plaster, punched gallery windows) spanning the gallery zone.
+        bx_a, bx_b = usable_x0 - 0.44, usable_x1 + 0.44
+        back_ops = []
+        for f in range(1, floors):
+            zf = floor_z(f)
+            for i in range(bays):
+                xc = xc_of(i)
+                if i % 2 == 0:
+                    back_ops.append((xc - 1.10, xc + 1.10, zf + 1.21, zf + 1.21 + 1.35))
+                else:
+                    xw = xc - 0.302
+                    back_ops.append((xw - 1.05, xw + 1.05, zf + 1.21, zf + 1.21 + 1.35))
+        _wall_along_x(shell, bx_a, bx_b, y_cor_back, y_cor_back + 0.30, z_f1 - 0.22, roof_z, white, back_ops)
+        # Brick stair-core end blocks flanking the gallery (2F-5F; sit on the 2F slab,
+        # inset from exterior walls to avoid coplanar faces).
+        shell.extrude_x(x0 + 0.30, bx_a, [(y0, z_f1 + 0.16), (y1 - 0.30, z_f1 + 0.16), (y1 - 0.30, roof_z), (y0, roof_z)], brick, caps=True)
+        shell.extrude_x(bx_b, x1 - 0.30, [(y0, z_f1 + 0.16), (y1 - 0.30, z_f1 + 0.16), (y1 - 0.30, roof_z), (y0, roof_z)], brick, caps=True)
+        # 1F corridor north wall (interior finish, real punched door/window/hydrant openings).
+        door_xs = (x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)
+        win_xs = tuple(dx + 2.80 for dx in door_xs[:3])
+        cor_ops = []
+        for dx in door_xs:
+            cor_ops.append((dx - 0.57, dx + 0.57, cz + 0.14, cz + 0.14 + 2.42))
+        for wx in win_xs:
+            cor_ops.append((wx - 1.30, wx + 1.30, cz + 1.00, cz + 1.00 + 1.38))
+        hyd_xc, hyd_z0, hyd_z1 = x0 + 1.70, cz + 0.36, cz + 1.48
+        cor_ops.append((hyd_xc - 0.35, hyd_xc + 0.35, hyd_z0, hyd_z1))
+        _wall_along_x(shell, x0 + 0.30, end_x, y_cor_n_fin, y_cor_n_fin + 0.40, cz + 0.14, z_f1 - 0.22, white, cor_ops)
+        # 1F east block south facade (brick, 4 recessed standard windows) + corridor end wall.
+        eb_ops = []
+        for i in range(bays):
+            xc = xc_of(i)
+            if xc > end_x + 2.4:
+                eb_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, cz + sill_off, cz + sill_off + win_h))
+        _wall_along_x(shell, end_x, x1, y0, y0 + 0.30, cz + 0.14, z_f1, brick, eb_ops)
+        for i in range(bays):
+            xc = xc_of(i)
+            if xc > end_x + 2.4:
+                place("WIN_STD_Y", None, (xc, y0, cz + sill_off), 0.0)
+        yc_end = y0 + 2.10
+        _wall_along_y(shell, end_x, end_x + 0.30, y0 + 0.30, y_cor_n_fin, cz + 0.14, z_f1 - 0.22, white,
+                      [(yc_end - 1.05, yc_end + 1.05, cz + 0.14, cz + 0.14 + 2.48)])
+        place("VESTIBULE_DOOR", None, (end_x, yc_end, cz + 0.14), -math.pi * 0.5)
+        # Dark base plinth strips (avoid crossing the flush 1F west entry).
+        shell.extrude_x(x0 - 0.15, x1 + 0.15, [(y1, 0.0), (y1 + 0.15, 0.0), (y1 + 0.15, 0.24), (y1, 0.24)], conc, caps=True)
+        shell.extrude_y(y0 - 0.15, y1 + 0.15, [(x1, 0.0), (x1 + 0.15, 0.0), (x1 + 0.15, 0.24), (x1, 0.24)], conc, caps=True)
+        shell.extrude_y(y_cor_n_fin, y1, [(x0 - 0.15, 0.0), (x0, 0.0), (x0, 0.24), (x0 - 0.15, 0.24)], conc, caps=True)
+        shell.extrude_x(x0 + 22.05, x1 + 0.15, [(y0 - 0.15, 0.0), (y0, 0.0), (y0, 0.24), (y0 - 0.15, 0.24)], conc, caps=True)
+    else:
+        # B6 (and any non-corridor teaching block): full south facade with recessed windows.
+        south_ops = []
         if has_cube:
-            # Keep portal frame north of B6's projecting white/blue glass cube (zero brick poke-through!)
-            pf_y0 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"]) - 0.2
+            gx1_s = x0 + float(gc_cfg["width"]) - float(gc_cfg.get("protrudeX", 3.2))
+            south_ops.append((x0, gx1_s, cz, cz + gfh))  # 1F open inside transparent lobby
+        south_win_placements: list[tuple[str, float, float]] = []
+        for f in range(floors):
+            zf = floor_z(f)
+            zs = zf + sill_off
+            wh = win_h + (f0_extra if f == 0 else 0.0)
+            key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
+            for i in range(bays):
+                xc = xc_of(i)
+                if has_cube and i == 0:
+                    continue  # glassCubeWest attaches here
+                if f == 0 and has_cube and abs(xc - (cx + 10.0)) < 5.2:
+                    continue  # south entrance (x = 70) replaces ground-floor windows i=8,9
+                south_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, zs, zs + wh))
+                south_win_placements.append((key, xc, zs))
+        if has_cube and cfg.get("entranceSouth"):
+            ex = cx + 10.0
+            south_ops.append((ex - 2.4, ex + 2.4, cz + 0.35, cz + 0.35 + 3.6))
+        _wall_along_x(shell, x0, x1, y0, y0 + 0.30, cz, roof_z, brick, south_ops)
+        for key, xc, zs in south_win_placements:
+            place(key, None, (xc, y0, zs), 0.0)
+        # Plinth strips.
+        shell.extrude_x(x0 - 0.15, x1 + 0.15, [(y1, 0.0), (y1 + 0.15, 0.0), (y1 + 0.15, 0.24), (y1, 0.24)], conc, caps=True)
+        shell.extrude_y(y0 - 0.15, y1 + 0.15, [(x1, 0.0), (x1 + 0.15, 0.0), (x1 + 0.15, 0.24), (x1, 0.24)], conc, caps=True)
+        if has_cube:
+            shell.extrude_x(x0 + 7.6, x0 + 41.6, [(y0 - 0.15, 0.0), (y0, 0.0), (y0, 0.24), (y0 - 0.15, 0.24)], conc, caps=True)
+            shell.extrude_x(x0 + 50.4, x1 + 0.15, [(y0 - 0.15, 0.0), (y0, 0.0), (y0, 0.24), (y0 - 0.15, 0.24)], conc, caps=True)
+
+        # ---- B6 south entrance steps + south door master
+        if cfg.get("entranceSouth"):
+            ex = cx + 10.0
+            shell.extrude_x(ex - 4.4, ex + 4.4, [(y0 - 2.4, cz), (y0, cz), (y0, cz + 0.18), (y0 - 2.4, cz + 0.18)], stone, caps=True)
+            shell.extrude_x(ex - 4.0, ex + 4.0, [(y0 - 1.8, cz + 0.18), (y0, cz + 0.18), (y0, cz + 0.35), (y0 - 1.8, cz + 0.35)], stone, caps=True)
+            place("B6_SOUTH_DOOR", None, (ex, y0, cz + 0.35), 0.0)
+
+        # ---- B6 glass cube landing slab + stone crown / west edge frame (visible shell)
+        if has_cube:
+            cw = float(gc_cfg["width"])
+            cd = float(gc_cfg["depth"])
+            ch = float(gc_cfg["height"])
+            px = float(gc_cfg.get("protrudeX", 3.2))
+            oy = float(gc_cfg.get("offsetY", -1.8))
+            gx1 = x0 + cw - px
+            gx0 = gx1 - cw
+            gy0 = y0 + oy
+            gy1 = gy0 + cd
+            lob_h = gfh
+            up_z0 = cz + lob_h + 0.68
+            up_z1 = cz + ch - 0.62
+            # Pale-stone entrance landing with chamfered front edge.
+            shell.extrude_x(gx0 - 1.25, gx1 + 0.25, [(gy0 - 1.45, cz - 0.05), (gy1 + 0.2, cz - 0.05), (gy1 + 0.2, cz + 0.14), (gy0 - 1.45, cz + 0.14)], stone, caps=True)
+            # Wraparound white stone crown + SW corner stone pier above the curtain wall.
+            shell.solid((gx0 - 0.05, gy0 - 0.25, up_z1), (gx1 + 0.25, gy1, cz + ch + 0.42), stone, bevel=0.018)
+            shell.solid((gx0 - 0.05, gy0 - 0.25, up_z0), (gx0 + 0.62, gy0 + 0.40, cz + ch + 0.42), stone, bevel=0.018)
+
+    # =====================================================================
+    # Roof slab, parapets, penthouses, rooftop garden (visible SHELL)
+    # =====================================================================
+    pw = 0.45
+    shell.solid((x0, y0, roof_z), (x1, y0 + pw, top_parapet), wall_mat, bevel=0.014)
+    shell.solid((x0, y1 - pw, roof_z), (x1, y1, top_parapet), wall_mat, bevel=0.014)
+    shell.solid((x0, y0 + pw, roof_z), (x0 + pw, y1 - pw, top_parapet), wall_mat, bevel=0.014)
+    shell.solid((x1 - pw, y0 + pw, roof_z), (x1, y1 - pw, top_parapet), wall_mat, bevel=0.014)
+    shell.extrude_x(x0 + pw, x1 - pw, [(y0 + pw, roof_z - 0.14), (y1 - pw, roof_z - 0.14), (y1 - pw, roof_z + 0.05), (y0 + pw, roof_z + 0.05)], roof_slab, caps=True)
+    if w > 26:
+        rw_x0, rw_x1 = x0 + pw + 0.6, x1 - pw - 0.6
+        rw_y0, rw_y1 = y0 + pw + 0.6, y1 - pw - 0.6
+        shell.extrude_x(rw_x0, rw_x1, [(rw_y0, roof_z + 0.05), (rw_y1, roof_z + 0.05), (rw_y1, roof_z + 0.13), (rw_y0, roof_z + 0.13)], mats["lawn"], caps=True)
+        shell.extrude_x(x0 + 10.6, x1 - 11.6, [(cy - 0.85, roof_z + 0.13), (cy + 0.85, roof_z + 0.13), (cy + 0.85, roof_z + 0.19), (cy - 0.85, roof_z + 0.19)], mats["paving_courtyard"], caps=True)
+        for wx_r in (x0 + 18.0, cx, x1 - 18.0):
+            if x0 + 11.5 < wx_r < x1 - 12.5:
+                shell.extrude_y(rw_y0, rw_y1, [(wx_r - 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.19), (wx_r - 0.65, roof_z + 0.19)], mats["paving_courtyard"], caps=True)
+        # Staircase penthouses with beveled overhanging stone caps.
+        shell.solid((x0 + 4.0, cy - 3.2, roof_z + 0.05), (x0 + 10.5, cy + 3.2, roof_z + 2.60), wall_mat, bevel=0.015)
+        shell.solid((x0 + 3.78, cy - 3.42, roof_z + 2.60), (x0 + 10.72, cy + 3.42, roof_z + 2.86), stone, bevel=0.015)
+        shell.solid((x1 - 11.5, cy - 2.8, roof_z + 0.05), (x1 - 5.5, cy + 2.8, roof_z + 2.30), wall_mat, bevel=0.015)
+        shell.solid((x1 - 11.74, cy - 3.04, roof_z + 2.30), (x1 - 5.26, cy + 3.04, roof_z + 2.56), stone, bevel=0.015)
+        # Rooftop low guardrails (chamfered slim bars).
+        shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y0 + pw + 0.3, top_parapet), (y0 + pw + 0.38, top_parapet), (y0 + pw + 0.38, top_parapet + 0.40), (y0 + pw + 0.3, top_parapet + 0.40)], mats["metal_dark"], caps=True)
+        shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y1 - pw - 0.38, top_parapet), (y1 - pw - 0.3, top_parapet), (y1 - pw - 0.3, top_parapet + 0.40), (y1 - pw - 0.38, top_parapet + 0.40)], mats["metal_dark"], caps=True)
+        for off in (-6.0, 2.0, 9.0):
+            place("AC_LOUVER_UNIT", None, (cx + off, cy + 2.6, roof_z + 0.13), 0.0)
+
+    # =====================================================================
+    # COLLIDE_<bid>_PIERS — brick columns, corridor piers, north pilasters
+    # =====================================================================
+    piers = ArchMesh(f"COLLIDE_{bid}_PIERS", ())
+    if open_1f_hall:
+        # 1F interior brick columns (3) with beveled granite plinths.
+        for sx_p in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
+            piers.solid((sx_p - 0.47, y0 - 0.27, cz + 0.14), (sx_p + 0.47, y0 + 0.90, cz + 0.36), conc, bevel=0.014)
+            piers.solid((sx_p - 0.42, y0 - 0.22, cz + 0.36), (sx_p + 0.42, y0 + 0.85, z_f1 - 0.22), wall_mat, bevel=0.012)
+        # 1F outer colonnade (i=0..9): chamfered brick columns.
+        for i in range(bays + 1):
+            xp = xp_of(i)
+            poly = _oct_rect(xp - 0.22, xp + 0.22, y0 - 1.38, y0, 0.014)
+            piers.extrude_z(cz + 0.14, z_f1 - 0.22, poly, wall_mat, caps=True)
+        # 2F-5F full-height gallery piers (0.44 x 2.23) with chamfered south arrises.
+        for i in range(bays + 1):
+            xp = xp_of(i)
+            poly = _oct_rect(xp - 0.22, xp + 0.22, y0 - 1.38, y_cor_back, 0.014)
+            piers.extrude_z(z_f1 - 0.22, roof_z, poly, wall_mat, caps=True)
+    if has_cube and cfg.get("entranceSouth"):
+        ex = cx + 10.0
+        for sx in (ex - 3.72, ex + 3.72):
+            piers.solid((sx - 0.175, y0 - 2.0, cz + 0.35), (sx + 0.175, y0 - 1.65, cz + 4.95), stone, bevel=0.014)
+    # North brick pilasters (even bays) with chamfered outer arrises.
+    for i in range(0, bays + 1, 2):
+        xp = xp_of(i)
+        poly = [(xp - 0.16, y1), (xp + 0.16, y1), (xp + 0.16, y1 + 0.17), (xp + 0.15, y1 + 0.18), (xp - 0.15, y1 + 0.18), (xp - 0.16, y1 + 0.17)]
+        piers.extrude_z(cz + 0.24, top_parapet - 0.14, poly, wall_mat, caps=True)
+
+    # =====================================================================
+    # COLLIDE_<bid>_PORTAL — giant west brick U-portal, ochre liners, slits
+    # =====================================================================
+    if has_portal:
+        portal = ArchMesh(f"COLLIDE_{bid}_PORTAL", ())
+        if has_cube:
+            pf_y0 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
             pf_y1 = y1 + 0.25
-            mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y0, pf_y0 + pf_t, cz, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y1 - pf_t, pf_y1, cz, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d, x0, pf_y0, pf_y1, cz + pf_h - 1.15, cz + pf_h, wall_mat, 4.0)
-            # Authentic warm golden-ochre inner ceramic portal lining (supp_14.png!)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y0 + pf_t + 0.14, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y1 - pf_t - 0.14, pf_y1 - pf_t, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, pf_y0 + pf_t, pf_y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            for f in range(1, floors):
-                zf = floor_z(f)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.62, x0, pf_y0 + pf_t + 0.15, pf_y1 - pf_t - 0.15, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.58, x0 - pf_d * 0.48, pf_y0 + pf_t + 0.25, pf_y1 - pf_t - 0.25, zf + 0.12, zf + 1.02, mats["metal_dark"], 2.0)
-                _add_recessed_window_x(mb_solid, x0, 0.5 * (pf_y0 + pf_y1), zf + 0.75, 2.2, 1.85, -1, mats)
-            # Clean open-air recessed foyer inside B6's north red-brick portal (NO protruding office awning or glass barrier!)
-            mb_solid.add_box_bounds(x0 - pf_d - 0.3, x0 + 0.02, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.0)
-            mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.02, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, cz + 0.14, floor_z(1) - 0.18, mats["int_wall_white"], 3.0)
-            mb_solid.add_box_bounds(x0 - 0.20, x0 - 0.10, 0.5 * (pf_y0 + pf_y1) - 1.1, 0.5 * (pf_y0 + pf_y1) + 1.1, cz + 0.14, cz + 2.85, mats["corridor_door_wood"], 2.0)
-            mb_solid.add_box_bounds(x0 - 0.24, x0 - 0.18, 0.5 * (pf_y0 + pf_y1) - 0.04, 0.5 * (pf_y0 + pf_y1) + 0.04, cz + 0.14, cz + 2.85, mats["metal_dark"], 1.0)
-            mb_solid.add_box_bounds(x0 - pf_d * 0.7, x0, pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14, floor_z(1) - 0.24, floor_z(1) - 0.16, mats["metal_dark"], 2.0)
-            mb_solid.add_box_bounds(x0 - pf_d * 0.45, x0 - pf_d * 0.25, pf_y0 + pf_t + 0.5, pf_y1 - pf_t - 0.5, floor_z(1) - 0.29, floor_z(1) - 0.24, mats["int_led_panel"], 1.0)
-            for k in range(5):
-                xk = x0 - pf_d + 0.45 + k * 0.62
-                mb_solid.add_box_bounds(xk, xk + 0.18, pf_y0 + pf_t + 0.12, pf_y1 - pf_t - 0.12, cz + pf_h - 1.0, cz + pf_h - 0.72, mats["metal_white"], 2.0)
-            if cfg.get("verticalSign") == "lushan_lou":
-                mb_solid.add_textured_panel_y(x0 - pf_d + 0.25, x0 - pf_d + 1.55, pf_y0 - 0.04, cz + pf_h - 4.9, cz + pf_h - 1.15, mats["lushan_lou"], facing="-Y")
-                mb_solid.add_textured_panel_x(x0 - pf_d - 0.04, pf_y0 + 0.08, pf_y0 + pf_t - 0.08, cz + pf_h - 4.9, cz + pf_h - 1.15, mats["lushan_lou"], facing="-X")
+            portal.solid((x0 - pf_d, pf_y0, cz), (x0, pf_y0 + pf_t, cz + pf_h), brick, bevel=0.018)
+            portal.solid((x0 - pf_d, pf_y1 - pf_t, cz), (x0, pf_y1, cz + pf_h), brick, bevel=0.018)
+            portal.solid((x0 - pf_d, pf_y0, cz + pf_h - 1.15), (x0, pf_y1, cz + pf_h), brick, bevel=0.018)
+            cheek_h = pf_h - 1.29 - 0.14
+            span_y = (pf_y1 - pf_t - 0.14) - (pf_y0 + pf_t + 0.14)
+            place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, pf_y0 + pf_t, cz + 0.14), 0.0)
+            place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, pf_y1 - pf_t - 0.14, cz + 0.14), 0.0)
+            place("PORTAL_LINER", f"3.50x{span_y:.2f}x0.14", (x0 - pf_d + 0.10, pf_y0 + pf_t + 0.14, cz + pf_h - 1.29), 0.0)
+            # Open-air 1F foyer: terrazzo floor, white back wall, wooden double door.
+            inner_y0, inner_y1 = pf_y0 + pf_t, pf_y1 - pf_t
+            portal.extrude_x(x0 - pf_d + 0.10, x0, [(inner_y0, cz), (inner_y1, cz), (inner_y1, cz + 0.14), (inner_y0, cz + 0.14)], mats["int_tile_floor"], caps=True)
+            portal.extrude_y(inner_y0, inner_y1, [(x0 - 0.02, cz + 0.14), (x0 + 0.01, cz + 0.14), (x0 + 0.01, cz + gfh - 0.2), (x0 - 0.02, cz + gfh - 0.2)], white, caps=True)
+            yc_f = 0.5 * (inner_y0 + inner_y1)
+            portal.solid((x0 - 0.075, yc_f - 1.10, cz + 0.14), (x0 + 0.005, yc_f + 1.10, cz + 0.14 + 2.85), mats["corridor_door_wood"], bevel=0.010)
+            portal.solid((x0 - 0.095, yc_f - 0.05, cz + 0.14), (x0 - 0.06, yc_f + 0.05, cz + 0.14 + 2.90), mats["metal_dark"], bevel=0.008)
         else:
-            mb_solid.add_box_bounds(x0 - pf_d, x0, y0 - 0.25, y0 + pf_t, cz, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d, x0, y1 - pf_t, y1 + 0.25, cz, cz + pf_h, wall_mat, 4.0)
-            mb_solid.add_box_bounds(x0 - pf_d, x0, y0 - 0.25, y1 + 0.25, cz + pf_h - 1.15, cz + pf_h, wall_mat, 4.0)
-            # Authentic warm golden-ochre ceramic inner portal lining (teaching_wings_pond_dusk.jpg & supp_04.gif!)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y0 + pf_t + 0.14, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y1 - pf_t - 0.14, y1 - pf_t, cz + 0.14, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            mb_solid.add_box_bounds(x0 - pf_d + 0.08, x0, y0 + pf_t, y1 - pf_t, cz + pf_h - 1.29, cz + pf_h - 1.15, mats["portal_ochre"], 3.5)
-            # Warm cream recessed back wall on UPPER floors (2F-5F) & 1F north classroom wall ONLY (1F south bay is 100% OPEN walk-in hallway!)
-            mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y0 + pf_t + 0.14, y1 - pf_t - 0.14, floor_z(1) - 0.16, cz + total_h - 0.10, mats["stone_warm"], 4.0)
-            if open_1f_hall:
-                mb_solid.add_box_bounds(x0 - 0.12, x0 + 0.01, y_cor_n, y1 - pf_t - 0.14, cz + 0.14, floor_z(1) - 0.16, mats["int_wall_white"], 3.5)
-                # Subtle dark baseboard trim + framed campus floor directory board grounding the white entry wall!
-                mb_solid.add_box_bounds(x0 - 0.15, x0 - 0.11, y_cor_n, y1 - pf_t - 0.14, cz + 0.14, cz + 0.30, mats["concrete_dark"], 2.0)
-                dir_yc = y_cor_n + 1.35
-                mb_solid.add_box_bounds(x0 - 0.17, x0 - 0.11, dir_yc - 0.72, dir_yc + 0.72, cz + 0.92, cz + 2.86, mats["metal_dark"], 1.5)
-                mb_solid.add_textured_panel_x(x0 - 0.18, dir_yc - 0.66, dir_yc + 0.66, cz + 0.98, cz + 2.80, mats["corridor_directory"], facing="-X")
-                _add_recessed_window_x(mb_solid, x0 - 0.12, y1 - pf_t - 2.35, cz + 0.95, 2.2, 1.85, -1, mats)
-                # Flush terrazzo apron pad right under the portal frame (zero door, zero steps, zero glass guardrail!)
-                mb_solid.add_box_bounds(x0 - pf_d - 0.4, x0 + 0.04, y0 + pf_t + 0.14, y1 - pf_t - 0.14, cz - 0.04, cz + 0.14, mats["int_tile_floor"], 3.2)
-            # Staggered asymmetric cantilevered white balcony slabs + glass/thin-metal railings on UPPER FLOORS ONLY (f >= 1)!
-            inner_y0 = y0 + pf_t + 0.15
-            inner_y1 = y1 - pf_t - 0.15
-            inner_mid = 0.5 * (inner_y0 + inner_y1)
+            # B2-B5 portal: south leg punched for 4 recessed flank slits.
+            slit_x0, slit_x1 = x0 - pf_d + pf_d * 0.28, x0 - pf_d + pf_d * 0.82  # 21.408 .. 23.352
+            slit_xc = 0.5 * (slit_x0 + slit_x1)
+            portal.solid((x0 - pf_d, y0 - 0.25, cz), (slit_x0, y0 + 0.80, cz + pf_h), brick, bevel=0.018)
+            portal.solid((slit_x1, y0 - 0.25, cz), (x0, y0 + 0.80, cz + pf_h), brick, bevel=0.018)
+            cur = cz
             for f in range(1, floors):
-                zf = floor_z(f)
-                sl_a, sl_b = (inner_y0, inner_mid + 2.8) if (f % 2 == 1) else (inner_mid - 2.8, inner_y1)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0, sl_a, sl_b, zf - 0.18, zf + 0.12, mats["stone_light"], 3.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.68, x0 - pf_d * 0.62, sl_a + 0.1, sl_b - 0.1, zf + 0.12, zf + 0.98, mats["glass_rail"], 2.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.69, x0 - pf_d * 0.61, sl_a + 0.08, sl_b - 0.08, zf + 0.98, zf + 1.06, mats["metal_dark"], 1.5)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.36, x0, inner_y0, inner_y1, zf - 0.14, zf + 0.06, mats["stone_light"], 3.0)
-                mb_solid.add_box_bounds(x0 - pf_d * 0.34, x0 - pf_d * 0.22, cy - 2.6, cy + 2.6, zf - 0.20, zf - 0.14, mats["lamp_glow"], 1.5)
-            # Horizontal slender accent window slits on red-brick portal south flank wall (teaching_wings_pond_dusk.jpg!)
+                zs = floor_z(f) + 1.25
+                if zs > cur + 0.02:
+                    portal.extrude_x(slit_x0, slit_x1, [(y0 - 0.25, cur), (y0 + 0.80, cur), (y0 + 0.80, zs), (y0 - 0.25, zs)], brick, caps=True)
+                cur = zs + 0.56
+            if cur < cz + pf_h:
+                portal.extrude_x(slit_x0, slit_x1, [(y0 - 0.25, cur), (y0 + 0.80, cur), (y0 + 0.80, cz + pf_h), (y0 - 0.25, cz + pf_h)], brick, caps=True)
+            portal.solid((x0 - pf_d, y1 - 0.80, cz), (x0, y1 + 0.25, cz + pf_h), brick, bevel=0.018)
+            portal.solid((x0 - pf_d, y0 - 0.25, cz + pf_h - 1.15), (x0, y1 + 0.25, cz + pf_h), brick, bevel=0.018)
+            cheek_h = pf_h - 1.29 - 0.14
+            span_y = (y1 - 0.94) - (y0 + 0.94)
+            place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, y0 + 0.80, cz + 0.14), 0.0)
+            place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, y1 - 0.94, cz + 0.14), 0.0)
+            place("PORTAL_LINER", f"3.50x{span_y:.2f}x0.14", (x0 - pf_d + 0.10, y0 + 0.94, cz + pf_h - 1.29), 0.0)
             for f in range(1, floors):
-                zf = floor_z(f) + 1.25
-                mb_solid.add_box_bounds(x0 - pf_d * 0.72, x0 - pf_d * 0.18, y0 - 0.29, y0 - 0.20, zf, zf + 0.56, mats["glass_blue"], 1.5)
-            # Upper floors (f >= 1) west wall glazing strips; 1F stays wide open!
-            for f in range(1, floors):
-                zf = floor_z(f)
-                win_y = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
-                _add_recessed_window_x(mb_solid, x0 - 0.12, win_y, zf + sill_off, 2.8, win_h + 0.1, -1, mats)
-            # Crisp 5 white pergola louver rafters spanning upper portal opening
+                place("PORTAL_SLIT", None, (slit_xc, y0 - 0.25, floor_z(f) + 1.25), 0.0)
+        finish_obj(portal, f"COLLIDE_{bid}_PORTAL", 20000)
+
+    # =====================================================================
+    # COLLIDE_<bid>_DECK — corridor slabs, 1F ceiling, balcony slabs, half-walls
+    # =====================================================================
+    deck = ArchMesh(f"COLLIDE_{bid}_DECK", ())
+    if open_1f_hall:
+        # 2F floor slab doubles as the 1F corridor ceiling (bottom 3.63, deck top 4.01).
+        z1b, z1t = z_f1 - 0.22, z_f1 + 0.16
+        prof1 = [
+            (y_cor_n_fin, z1t), (gal_y0 + 0.012, z1t), (gal_y0, z1t - 0.012), (gal_y0, z1b + 0.012),
+            (gal_y0 + 0.012, z1b), (gal_y0 + 0.028, z1b), (gal_y0 + 0.028, z1b + 0.012),
+            (gal_y0 + 0.044, z1b + 0.012), (gal_y0 + 0.044, z1b), (y_cor_n_fin, z1b),
+        ]
+        # Span x0+0.30 .. x1-0.30 (hidden between the gable walls), 2 mm shy of the north wall face.
+        prof1s = [(y_cor_n_fin - 0.002, pz) if i == 0 or i == 9 else (py, pz) for i, (py, pz) in enumerate(prof1)]
+        deck.extrude_x(x0 + 0.30, x1 - 0.30, prof1s, stone, caps=True)
+        # 3F-5F gallery slabs with underside drip groove near the south nose.
+        for f in range(2, floors):
+            zf = floor_z(f)
+            prof = [
+                (y_cor_back, zf + 0.16), (gal_y0 + 0.012, zf + 0.16), (gal_y0, zf + 0.148), (gal_y0, zf - 0.128),
+                (gal_y0 + 0.012, zf - 0.14), (gal_y0 + 0.028, zf - 0.14), (gal_y0 + 0.028, zf - 0.128),
+                (gal_y0 + 0.044, zf - 0.128), (gal_y0 + 0.044, zf - 0.14), (y_cor_back, zf - 0.14),
+            ]
+            deck.extrude_x(usable_x0 - 0.44, usable_x1 + 0.44, prof, stone, caps=True)
+        # Dark matte soffit backing behind the 1F ceiling louvers.
+        deck.extrude_x(x0, end_x, [(y0 + 0.02, z_f1 - 0.238), (y_cor_n_fin, z_f1 - 0.238), (y_cor_n_fin, z_f1 - 0.225), (y0 + 0.02, z_f1 - 0.225)], conc, caps=True)
+        # White perimeter coffer bulkheads + transverse structural beams.
+        deck.extrude_x(x0, end_x, [(y_cor_n_fin - 0.32, z_f1 - 0.32), (y_cor_n_fin, z_f1 - 0.32), (y_cor_n_fin, z_f1 - 0.20), (y_cor_n_fin - 0.32, z_f1 - 0.20)], white, caps=True)
+        deck.extrude_x(x0, end_x, [(y0, z_f1 - 0.32), (y0 + 0.28, z_f1 - 0.32), (y0 + 0.28, z_f1 - 0.20), (y0, z_f1 - 0.20)], white, caps=True)
+        for bx in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
+            deck.extrude_y(y0 + 0.28, y_cor_n_fin - 0.32, [(bx - 0.19, z_f1 - 0.32), (bx + 0.19, z_f1 - 0.32), (bx + 0.19, z_f1 - 0.20), (bx - 0.19, z_f1 - 0.20)], white, caps=True)
+        # 1F white courtyard half-wall spandrels between outer columns (i=1 bay, i=0 west entry left open).
+        col_xs = [xp_of(i) for i in range(bays + 1)]
+        for i in range(1, 4):
+            xa, xb = col_xs[i] + 0.22, col_xs[i + 1] - 0.22
+            if xb - xa < 0.3:
+                continue
+            deck.extrude_x(xa, xb, [(y0 - 0.04, cz + 0.14), (y0 + 0.12, cz + 0.14), (y0 + 0.12, cz + 1.25), (y0 - 0.04, cz + 1.25)], white, caps=True)
+            deck.extrude_x(xa - 0.02, xb + 0.02, [(y0 - 0.08, cz + 1.25), (y0 + 0.16, cz + 1.25), (y0 + 0.16, cz + 1.29), (y0 - 0.08, cz + 1.29)], stone, caps=True)
+
+        # ---- Staggered cantilevered balconies inside the west U-portal (f=1..4)
+        proxy_prof = [
+            (24.0, 0.12), (21.420, 0.12), (21.408, 0.108), (21.408, -0.168), (21.420, -0.18),
+            (21.436, -0.18), (21.436, -0.168), (21.452, -0.168), (21.452, -0.18),
+            (22.56, -0.18), (22.56, -0.156), (22.72, -0.156), (22.72, -0.18), (24.0, -0.18),
+        ]
+        for f in range(1, floors):
+            zf = floor_z(f)
+            sl_a, sl_b = (y0 + 1.20, cy + 2.80) if (f % 2 == 1) else (cy - 2.80, y1 - 1.20)
+            deck.extrude_y(sl_a, sl_b, [(px, zf + pz) for (px, pz) in proxy_prof], stone, caps=True)
+            deck.extrude_y(y0 + 1.20, y1 - 1.20, [(24.0, zf - 0.14), (22.70, zf - 0.14), (22.70, zf + 0.06), (24.0, zf + 0.06)], stone, caps=True)
+            mid = 0.5 * (sl_a + sl_b)
+            glass_L = (sl_b - 0.15) - (sl_a + 0.15)
+            w_panel = (glass_L - 5 * 0.012) / 6.0
+            w_var = f"{w_panel:.4f}"
+            for k in range(6):
+                yk = sl_a + 0.15 + w_panel * 0.5 + k * (w_panel + 0.012)
+                place("BALCONY_GLASS", w_var, (21.508, yk, zf + 0.12), 0.0)
+            for k in range(7):
+                yj = sl_a + 0.15 + k * (w_panel + 0.012) - 0.006
+                place("BALCONY_POST", None, (21.508, yj, zf + 0.12), 0.0)
+                if 0 < k < 6:
+                    for dz_c in (0.24, 0.72):
+                        place("BALCONY_GLASS_CLAMP", None, (21.508, yj, zf + 0.12 + dz_c), 0.0)
+            place("BALCONY_CAP", f"{glass_L:.4f}", (21.508, mid, zf + 0.12), 0.0)
+            place("BALCONY_SHOE", f"{glass_L:.4f}", (21.508, mid, zf + 0.12), 0.0)
+            place("BALCONY_SLAB_TRIM", "5.2000", (22.64, mid, zf - 0.18), 0.0)
+    elif has_cube:
+        # B6 portal bay balconies (full-width slabs inside the north U-portal).
+        pf_y0_b6 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
+        pf_y1_b6 = y1 + 0.25
+        inner_y0_b6, inner_y1_b6 = pf_y0_b6 + pf_t, pf_y1_b6 - pf_t
+        proxy_prof = [
+            (24.0, 0.12), (21.420, 0.12), (21.408, 0.108), (21.408, -0.168), (21.420, -0.18),
+            (21.436, -0.18), (21.436, -0.168), (21.452, -0.168), (21.452, -0.18),
+            (22.56, -0.18), (22.56, -0.156), (22.72, -0.156), (22.72, -0.18), (24.0, -0.18),
+        ]
+        for f in range(1, floors):
+            zf = floor_z(f)
+            deck.extrude_y(inner_y0_b6, inner_y1_b6, [(px, zf + pz) for (px, pz) in proxy_prof], stone, caps=True)
+            mid = 0.5 * (inner_y0_b6 + inner_y1_b6)
+            glass_L = (inner_y1_b6 - 0.15) - (inner_y0_b6 + 0.15)
+            w_panel = (glass_L - 3 * 0.012) / 4.0
+            w_var = f"{w_panel:.4f}"
+            for k in range(4):
+                yk = inner_y0_b6 + 0.15 + w_panel * 0.5 + k * (w_panel + 0.012)
+                place("BALCONY_GLASS", w_var, (21.508, yk, zf + 0.12), 0.0)
+            for k in range(5):
+                yj = inner_y0_b6 + 0.15 + k * (w_panel + 0.012) - 0.006
+                place("BALCONY_POST", None, (21.508, yj, zf + 0.12), 0.0)
+                if 0 < k < 4:
+                    for dz_c in (0.24, 0.72):
+                        place("BALCONY_GLASS_CLAMP", None, (21.508, yj, zf + 0.12 + dz_c), 0.0)
+            place("BALCONY_CAP", f"{glass_L:.4f}", (21.508, mid, zf + 0.12), 0.0)
+            place("BALCONY_SHOE", f"{glass_L:.4f}", (21.508, mid, zf + 0.12), 0.0)
+            place("BALCONY_SLAB_TRIM", "4.0000", (22.64, mid, zf - 0.18), 0.0)
+
+    # =====================================================================
+    # Ground floor hall floor GROUND_<bid>_HALL + 1F open-air corridor details
+    # =====================================================================
+    if open_1f_hall:
+        g_am = ArchMesh(f"GROUND_{bid}_HALL", ())
+        g_am.extrude_x(x0 - pf_d - 0.6, x0 + 22.05, [(y0 - 1.32, cz - 0.08), (y0 + 4.17, cz - 0.08), (y0 + 4.17, cz + 0.14), (y0 - 1.32, cz + 0.14)], mats["int_tile_floor"], caps=True, tile=3.2)
+        finish_obj(g_am, f"GROUND_{bid}_HALL", 2000)
+
+        # Wainscot (stone) + dark baseboard strips on the 1F north wall around openings.
+        door_xs = (x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)
+        win_xs = tuple(dx + 2.80 for dx in door_xs[:3])
+        hyd_xc = x0 + 1.70
+        openings_x = [(hyd_xc - 0.35, hyd_xc + 0.35, cz + 0.36), ]
+        for dx in door_xs:
+            openings_x.append((dx - 0.57, dx + 0.57, cz + 0.14))
+        for wx in win_xs:
+            openings_x.append((wx - 1.30, wx + 1.30, cz + 1.00))
+        openings_x.sort()
+        yw = y_cor_n_fin
+        def _wainscot_strip(xa: float, xb: float, ztop: float) -> None:
+            if xb - xa < 0.05 or ztop <= cz + 0.16:
+                return
+            shell.extrude_x(xa, xb, [(yw, cz + 0.14), (yw - 0.028, cz + 0.14), (yw - 0.028, cz + 0.26), (yw - 0.015, cz + 0.26), (yw - 0.015, ztop - 0.012), (yw, ztop)], mats["concrete_dark"], caps=False)
+            shell.extrude_x(xa, xb, [(yw - 0.027, cz + 0.26), (yw - 0.015, cz + 0.261), (yw - 0.015, ztop), (yw - 0.027, ztop)], stone, caps=False)
+        cur_x = x0 + 0.30
+        for (ox0, ox1, ozb) in openings_x:
+            ox0 = max(ox0, x0 + 0.30)
+            ox1 = max(ox1, x0 + 0.30)
+            _wainscot_strip(cur_x, ox0, cz + 1.25)
+            if ozb > cz + 0.30:
+                _wainscot_strip(ox0, ox1, min(cz + 1.25, ozb - 0.03))
+            cur_x = ox1
+        _wainscot_strip(cur_x, end_x, cz + 1.25)
+
+        # 1F classroom doors / windows / hydrant / soffit louvers / LEDs / directory / furniture.
+        for dx in door_xs:
+            place("CORRIDOR_DOOR_1F", None, (dx, y_cor_n_fin, cz + 0.14), 0.0)
+        for wx in win_xs:
+            place("CLASS_WIN_1F", None, (wx, y_cor_n_fin, cz + 1.00), 0.0)
+        place("HYDRANT_BOX", None, (hyd_xc, y_cor_n_fin, hyd_z0), 0.0)
+        for k in range(26):
+            xs = x0 + 0.35 + k * 0.84
+            place("SOFFIT_SLAT", None, (xs, y0 + 0.28, z_f1 - 0.30), 0.0)
+        for k in range(7):
+            xl = x0 + 1.6 + k * 3.05
+            place("SOFFIT_LED", None, (xl, y0 + 2.055, z_f1 - 0.295), 0.0)
+        place("DIRECTORY_BOARD", None, (x0, y_cor_n_fin + 1.35, cz + 0.92), -math.pi * 0.5)
+        for sx_p in (x0 + 5.8, x0 + 11.4, x0 + 17.0):
+            place("CORRIDOR_DESK", None, (sx_p + 1.15, y0 + 0.56, cz + 0.14), math.pi)
+            place("CORRIDOR_PLANTER", None, (sx_p - 0.78, y0 + 0.38, cz + 0.14), 0.0)
+
+    # =====================================================================
+    # 2F-5F open-air corridor gallery modules (B2-B5)
+    # =====================================================================
+    if has_outer_cor:
+        for f in range(1, floors):
+            zf = floor_z(f)
+            for i in range(bays):
+                xc = xc_of(i)
+                door_bay = (i % 2 == 1)
+                place("CORRIDOR_BAY_DOOR" if door_bay else "CORRIDOR_BAY_PLAIN", None, (xc, y0, zf), 0.0)
+                if door_bay:
+                    place("WIN_GALLERY_NARROW", None, (xc - 0.302, y_cor_back, zf + 1.21), 0.0)
+                    place("CORRIDOR_DOOR_UPPER", None, (xc + 1.363, y_cor_back, zf + 0.16), 0.0)
+                else:
+                    place("WIN_GALLERY_PLAIN", None, (xc, y_cor_back, zf + 1.21), 0.0)
+                place("CORRIDOR_RAIL", None, (xc, gal_y0 + 0.08, zf + 0.16), 0.0)
+                if (i + f) % 2 == 1:
+                    place("CORRIDOR_PLANTER", None, (xc - 0.65, gal_y0 + 0.26, zf + 0.16), 0.0)
+                    place("CORRIDOR_PLANTER", None, (xc + 0.65, gal_y0 + 0.26, zf + 0.16), 0.0)
+                if i in (0, 4, 8):
+                    place("CORRIDOR_DESK", None, (xc, y_cor_back - 0.30, zf + 0.16), math.pi)
+            for i in range(bays + 1):
+                xp = xp_of(i)
+                place("CORRIDOR_PIER_TRIM", None, (xp, y0 - 1.405, zf + 0.16), 0.0)
+
+    # =====================================================================
+    # Roof coping segments, downspouts, wall AC units, portal rafters, B6 pieces
+    # =====================================================================
+    def _lay_coping(face: str, a0: float, a1: float, fixed: float, ztop: float) -> None:
+        L = a1 - a0
+        n = max(1, int(round(L / 3.0)))
+        seg = (L - (n - 1) * 0.01) / n
+        var = f"{seg:.4f}"
+        for k in range(n):
+            c = a0 + seg * 0.5 + k * (seg + 0.01)
+            if face == "S":
+                place("PARAPET_COPING_SEG", var, (c, fixed, ztop), 0.0)
+            elif face == "N":
+                place("PARAPET_COPING_SEG", var, (c, fixed, ztop), math.pi)
+            elif face == "W":
+                place("PARAPET_COPING_SEG", var, (fixed, c, ztop), -math.pi * 0.5)
+            else:
+                place("PARAPET_COPING_SEG", var, (fixed, c, ztop), math.pi * 0.5)
+
+    _lay_coping("S", x0, x1, y0, top_parapet)
+    _lay_coping("N", x0, x1, y1, top_parapet)
+    _lay_coping("W", y0 + 0.53, y1 - 0.53, x0, top_parapet)
+    _lay_coping("E", y0 + 0.53, y1 - 0.53, x1, top_parapet)
+
+    # Downspouts next to even-bay north pilasters.
+    pipe_L = f"{(roof_z + 0.10) - 0.55:.2f}"
+    for i in range(0, bays + 1, 2):
+        xp = xp_of(i)
+        place("DOWNSPOUT", pipe_L, (xp + 0.24, y1 + 0.0825, cz + 0.55), 0.0)
+    # Wall-mounted beveled AC condensers on north ends.
+    for f in range(1, floors):
+        zf = floor_z(f)
+        for i in (0, bays - 1):
+            xp = xp_of(i)
+            place("AC_WALL_UNIT", None, (xp + 0.85, y1 + 0.23, zf + 0.58), math.pi)
+
+    # West portal rafters + end caps (hanging under the ochre-lined header soffit).
+    if has_portal:
+        if has_cube:
+            pf_y0 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
+            pf_y1 = y1 + 0.25
+            r_y0, r_y1 = pf_y0 + pf_t + 0.14, pf_y1 - pf_t - 0.14
+            r_L = r_y1 - r_y0
+            r_zc = cz + pf_h - 1.29 - 0.16
             for k in range(5):
                 xk = x0 - pf_d + 0.38 + k * 0.64
-                mb_solid.add_box_bounds(xk, xk + 0.20, y0 + pf_t + 0.15, y1 - pf_t - 0.15, cz + pf_h - 1.0, cz + pf_h - 0.68, mats["metal_white"], 2.0)
-            vsign = cfg.get("verticalSign")
-            if vsign and vsign in mats:
-                mb_solid.add_textured_panel_y(x0 - pf_d + 0.25, x0 - pf_d + 1.55, y0 - 0.28, cz + pf_h - 4.9, cz + pf_h - 1.15, mats[vsign], facing="-Y")
-                mb_solid.add_textured_panel_x(x0 - pf_d - 0.04, y0 - 0.12, y0 + pf_t - 0.12, cz + pf_h - 4.9, cz + pf_h - 1.15, mats[vsign], facing="-X")
+                place("PORTAL_RAFTER", f"{r_L:.2f}", (xk, r_y0, r_zc), 0.0)
+                for yc_cap in (r_y0 - 0.012, r_y1 + 0.012):
+                    place("PORTAL_RAFTER_CAP", None, (xk, yc_cap, r_zc), 0.0)
+        else:
+            r_y0, r_y1 = y0 + 0.94, y1 - 0.94
+            r_L = r_y1 - r_y0
+            r_zc = cz + pf_h - 1.29 - 0.16
+            for k in range(5):
+                xk = x0 - pf_d + 0.38 + k * 0.64
+                place("PORTAL_RAFTER", f"{r_L:.2f}", (xk, r_y0, r_zc), 0.0)
+                for yc_cap in (r_y0 - 0.012, r_y1 + 0.012):
+                    place("PORTAL_RAFTER_CAP", None, (xk, yc_cap, r_zc), 0.0)
 
-    # Iconic B6 South-West projecting white stone frame + tall open ground-floor lobby + deep blue curtain wall (supp_14.png!)
-    gc = cfg.get("glassCubeWest")
-    if gc and gc.get("enabled"):
-        cw = float(gc["width"])
-        cd = float(gc["depth"])
-        ch = float(gc["height"])
-        px = float(gc.get("protrudeX", 3.2))
-        oy = float(gc.get("offsetY", -1.8))
+    # =====================================================================
+    # B6 麓山楼: fluted cheek, curtain grid, lobby columns/handles/downlights, canopy AC
+    # =====================================================================
+    if has_cube:
+        cw = float(gc_cfg["width"])
+        cd = float(gc_cfg["depth"])
+        ch = float(gc_cfg["height"])
+        px = float(gc_cfg.get("protrudeX", 3.2))
+        oy = float(gc_cfg.get("offsetY", -1.8))
         gx1 = x0 + cw - px
         gx0 = gx1 - cw
         gy0 = y0 + oy
         gy1 = gy0 + cd
-        lob_h = gfh  # Tall 5.3m ground-floor lobby matching real 麓山楼 (supp_14.png)!
-
-        # Ground-floor flush pale-stone entrance landing (NO dark basement plinth!)
-        mb_solid.add_box_bounds(gx0 - 1.25, gx1 + 0.25, gy0 - 1.45, gy1 + 0.2, cz - 0.05, cz + 0.16, mats["stone_light"], 3.5)
-        # Tall recessed glazed lobby volume underneath the high cantilevered white canopy (clean glass_blue, no mini-floor lines!)
-        mb_solid.add_box_bounds(gx0 + 0.55, gx1 - 0.2, gy0 + 0.45, gy1 - 0.15, cz + 0.16, cz + lob_h, mats["glass_blue"], 4.5)
-        # Slender pale-stone lobby structural corner columns framing the wide West & South glass entrance
-        mb_solid.add_box_bounds(gx0 + 0.18, gx0 + 0.62, gy0 + 0.18, gy0 + 0.62, cz + 0.16, cz + lob_h, mats["stone_light"], 2.5)
-        mb_solid.add_box_bounds(gx0 + 0.18, gx0 + 0.62, gy1 - 0.62, gy1 - 0.18, cz + 0.16, cz + lob_h, mats["stone_light"], 2.5)
-        mb_solid.add_box_bounds(gx0 + 0.18, gx0 + 0.62, gy0 + cd * 0.44, gy0 + cd * 0.44 + 0.42, cz + 0.16, cz + lob_h, mats["stone_light"], 2.5)
-        # Wide West main lobby triple-bay glass entrance doors + stainless handles facing main gate plaza (-X)!
-        dl_y0, dl_y1 = gy0 + 0.72, gy1 - 0.72
-        for iy in range(7):
-            ym = dl_y0 + iy * ((dl_y1 - dl_y0) / 6.0)
-            mb_solid.add_box_bounds(gx0 + 0.44, gx0 + 0.58, ym - 0.045, ym + 0.045, cz + 0.16, cz + lob_h, mats["metal_dark"], 1.5)
-        mb_solid.add_box_bounds(gx0 + 0.44, gx0 + 0.58, dl_y0, dl_y1, cz + 3.10, cz + 3.22, mats["metal_dark"], 1.5)
-        # Double main entrance door pull handles (West center bays)
-        for hy_off in (-0.20, 0.20):
-            my_d = gy0 + cd * 0.25 + hy_off
-            mb_solid.add_box_bounds(gx0 + 0.34, gx0 + 0.43, my_d - 0.03, my_d + 0.03, cz + 1.05, cz + 1.95, mats["metal_white"], 1.0)
-            my_d2 = gy0 + cd * 0.72 + hy_off
-            mb_solid.add_box_bounds(gx0 + 0.34, gx0 + 0.43, my_d2 - 0.03, my_d2 + 0.03, cz + 1.05, cz + 1.95, mats["metal_white"], 1.0)
-        # South lobby glazing mullions (matching West lobby height, seamless wrap!)
-        for ix in range(6):
-            xm = gx0 + 0.65 + ix * ((gx1 - gx0 - 0.95) / 5.0)
-            mb_solid.add_box_bounds(xm - 0.05, xm + 0.05, gy0 + 0.36, gy0 + 0.50, cz + 0.16, cz + lob_h, mats["metal_dark"], 1.5)
-        mb_solid.add_box_bounds(gx0 + 0.62, gx1 - 0.2, gy0 + 0.36, gy0 + 0.50, cz + 3.10, cz + 3.22, mats["metal_dark"], 1.5)
-
-        # High cantilevered white entrance canopy wrapping BOTH West & South faces at z = lob_h..lob_h+0.68 (supp_14.png!)
-        mb_solid.add_box_bounds(gx0 - 1.15, gx1 + 0.25, gy0 - 1.55, gy1 + 0.25, cz + lob_h, cz + lob_h + 0.68, mats["stone_light"], 3.0)
-        # Warm recessed LED soffit downlights under the high West & South canopy overhang
-        for ly_c in (gy0 + 1.6, gy0 + cd * 0.42, gy0 + cd * 0.72):
-            mb_solid.add_box_bounds(gx0 - 0.72, gx0 - 0.18, ly_c - 0.25, ly_c + 0.25, cz + lob_h - 0.04, cz + lob_h + 0.01, mats["lamp_glow"], 1.0)
-        for lx_c in (gx0 + 2.2, gx0 + 5.2, gx0 + 8.2):
-            mb_solid.add_box_bounds(lx_c - 0.28, lx_c + 0.28, gy0 - 1.10, gy0 - 0.52, cz + lob_h - 0.04, cz + lob_h + 0.01, mats["lamp_glow"], 1.0)
-
-        # Upper 3-floor dark blue reflective glass curtain box above canopy (cz + lob_h + 0.68 .. cz + ch - 0.6)
+        lob_h = gfh
         up_z0 = cz + lob_h + 0.68
-        up_z1 = cz + ch - 0.62
-        mb_solid.add_box_bounds(gx0 + 0.45, gx1 - 0.25, gy0 + 0.35, gy1 - 0.25, up_z0, up_z1, mats["curtain_b6"], 11.2)
-        # White stone wraparound upper frame (top crown + thin west edge frame + fluted north-west wall ABOVE canopy ONLY!)
-        mb_solid.add_box_bounds(gx0 - 0.05, gx1 + 0.25, gy0 - 0.25, gy1 + 0.25, up_z1, cz + ch + 0.42, mats["stone_light"], 3.5)
-        mb_solid.add_box_bounds(gx0 - 0.05, gx0 + 0.62, gy0 - 0.25, gy0 + cd * 0.40, up_z0, cz + ch + 0.42, mats["stone_light"], 3.5)
-        mb_solid.add_box_bounds(gx0 - 0.16, gx0 + 0.72, gy0 + cd * 0.40, gy1 + 0.25, up_z0, cz + ch + 0.42, mats["stone_fluted"], 4.0)
-        # Two realistic AC outdoor condenser units perched cleanly ON TOP of the high West canopy ledge (supp_14.png!)
-        for ay_ac in (gy0 + cd * 0.49, gy0 + cd * 0.67):
-            mb_solid.add_box((gx0 - 0.56, ay_ac, up_z0 + 0.05), (0.50, 0.84, 0.10), mats["concrete_dark"], 1.5)
-            mb_solid.add_box((gx0 - 0.58, ay_ac, up_z0 + 0.42), (0.44, 0.78, 0.64), mats["roof_slab"], 1.5)
-            mb_solid.add_box((gx0 - 0.58, ay_ac, up_z0 + 0.76), (0.48, 0.82, 0.06), mats["metal_white"], 1.5)
-            mb_solid.add_box((gx0 - 0.81, ay_ac - 0.12, up_z0 + 0.42), (0.04, 0.38, 0.42), mats["metal_dark"], 1.0)
-
-        # Curtain wall vertical & horizontal dark aluminum mullions on upper South & West exposed faces
-        for ix in range(6):
-            xm = gx0 + 0.8 + ix * ((gx1 - gx0 - 1.1) / 5.0)
-            mb_solid.add_box_bounds(xm - 0.055, xm + 0.055, gy0 + 0.24, gy0 + 0.40, up_z0, up_z1, mats["metal_dark"], 1.5)
-        for iz in range(1, 3):
-            zm = up_z0 + iz * ((up_z1 - up_z0) / 3.0)
-            mb_solid.add_box_bounds(gx0 + 0.62, gx1 - 0.15, gy0 + 0.24, gy0 + 0.40, zm - 0.06, zm + 0.06, mats["metal_dark"], 1.5)
-            mb_solid.add_box_bounds(gx0 + 0.36, gx0 + 0.52, gy0 + 0.28, gy0 + cd * 0.40, zm - 0.06, zm + 0.06, mats["metal_dark"], 1.5)
-        for iy in range(4):
-            ym = gy0 + 0.5 + iy * ((cd * 0.40 - 0.6) / 3.0)
-            mb_solid.add_box_bounds(gx0 + 0.36, gx0 + 0.52, ym - 0.055, ym + 0.055, up_z0, up_z1, mats["metal_dark"], 1.5)
-        if gc.get("louverRoof"):
+        place("B6_CURTAIN_GRID", None, (gx0, gy0, 0.0), 0.0)
+        place("B6_LOBBY_INTERIOR", None, (gx0, gy0, 0.0), 0.0)
+        place("B6_FLUTED_CHEEK", None, (gx0 - 0.06, gy0 + cd * 0.40, up_z0), 0.0)
+        col_h = f"{lob_h - 0.16:.2f}"
+        for (cx_c, cy_c) in (
+            (gx0 + 0.40, gy0 + 0.40),
+            (gx0 + 0.40, gy1 - 0.40),
+            (gx0 + 0.40, gy0 + cd * 0.44 + 0.21),
+        ):
+            place("LOBBY_COLUMN", col_h, (cx_c, cy_c, cz + 0.16), 0.0)
+        for y_entry in (gy0 + cd * 0.25, gy0 + cd * 0.72):
+            for dy_h in (-0.20, 0.20):
+                place("LOBBY_PULL_HANDLE", None, (gx0 + 0.43, y_entry + dy_h, cz + 1.00), -math.pi * 0.5)
+        # 6 + 4 recessed circular soffit downlights under the high canopy.
+        for k in range(6):
+            y_l = gy0 + 1.2 + k * ((cd - 2.4) / 5.0)
+            place("CANOPY_DOWNLIGHT", None, (gx0 - 0.62, y_l, cz + lob_h), 0.0)
+        for k in range(4):
+            x_l = gx0 + 1.5 + k * ((cw - 3.0) / 3.0)
+            place("CANOPY_DOWNLIGHT", None, (x_l, gy0 - 0.80, cz + lob_h), 0.0)
+        # 3 beveled AC condenser units on the canopy top ledge (facing west).
+        for y_ac in (gy0 + cd * 0.43, gy0 + cd * 0.515, gy1 - 1.10):
+            place("AC_CANOPY_UNIT", None, (gx0 - 0.56, y_ac, cz + lob_h + 0.68), -math.pi * 0.5)
+        if gc_cfg.get("louverRoof"):
             for k in range(5):
                 xk = gx1 + 0.5 + k * 0.85
-                mb_solid.add_box_bounds(xk, xk + 0.18, gy0 + 2.8, gy1 - 0.6, cz + total_h - 0.15, cz + total_h + 0.35, mats["metal_white"], 2.0)
+                place("ROOF_LOUVER_BLADE", f"{cd - 3.4:.2f}", (xk, gy0 + 2.8, roof_z - 0.15), 0.0)
 
-    # Entrance canopies on South ground floor with concrete steps & tall double glass doors
-    if cfg.get("entranceSouth"):
-        ex = cx + (10.0 if cfg.get("glassCubeWest") else 0.0)
-        can_z = cz + (gfh - 0.35 if gfh > fh + 0.4 else 3.4)
-        mb_solid.add_box_bounds(ex - 4.4, ex + 4.4, y0 - 2.4, y0, cz, cz + 0.18, mats["stone_light"], 3.0)
-        mb_solid.add_box_bounds(ex - 4.0, ex + 4.0, y0 - 1.8, y0, cz + 0.18, cz + 0.35, mats["stone_light"], 3.0)
-        mb_solid.add_box_bounds(ex - 4.2, ex + 4.2, y0 - 2.2, y0, can_z, can_z + 0.38, mats["stone_light"], 3.0)
-        mb_solid.add_box_bounds(ex - 3.9, ex - 3.55, y0 - 2.0, y0 - 1.65, cz + 0.35, can_z, mats["metal_dark"], 2.0)
-        mb_solid.add_box_bounds(ex + 3.55, ex + 3.9, y0 - 2.0, y0 - 1.65, cz + 0.35, can_z, mats["metal_dark"], 2.0)
-        mb_solid.add_box_bounds(ex - 2.4, ex + 2.4, y0 - 0.08, y0 + 0.02, cz + 0.35, can_z - 0.1, mats["glass_blue"], 2.5)
-        mb_solid.add_box_bounds(ex - 0.05, ex + 0.05, y0 - 0.10, y0 + 0.03, cz + 0.35, can_z - 0.1, mats["metal_dark"], 1.0)
-        mb_solid.add_box_bounds(ex - 1.6, ex + 1.6, y0 - 1.4, y0 - 0.8, can_z - 0.06, can_z, mats["lamp_glow"], 1.0)
+        # DECOR_B6_SOUTH_MAIN_CANOPY: high cantilevered chamfered white canopy + south entrance canopy.
+        canopy = ArchMesh(f"DECOR_{bid}_CANOPY", ())
+        c_lo = (gx0 - 1.15, gy0 - 1.55, cz + lob_h)
+        c_hi = (gx1 + 0.25, gy1 + 0.25, cz + lob_h + 0.68)
+        canopy.solid(c_lo, c_hi, stone, bevel=0.022)
+        # Fascia panel joint shadow reveals (6 mm wide dark quads slightly proud of the fascia).
+        c_top = c_hi[2]
+        y_face_c = c_lo[1]
+        x_face_c = c_lo[0]
+        y_len = c_hi[1] - c_lo[1]
+        x_len = c_hi[0] - c_lo[0]
+        for j in range(1, int(x_len / 1.2) + 1):
+            xj = c_lo[0] + j * 1.2
+            if xj > c_hi[0] - 0.2:
+                break
+            canopy.quad((xj - 0.004, y_face_c - 0.001, c_lo[2] + 0.02), (xj + 0.004, y_face_c - 0.001, c_lo[2] + 0.02), (xj + 0.004, y_face_c - 0.001, c_top - 0.02), (xj - 0.004, y_face_c - 0.001, c_top - 0.02), conc)
+        for j in range(1, int(y_len / 1.2) + 1):
+            yj = c_lo[1] + j * 1.2
+            if yj > c_hi[1] - 0.2:
+                break
+            canopy.quad((x_face_c - 0.001, yj - 0.004, c_lo[2] + 0.02), (x_face_c - 0.001, yj + 0.004, c_lo[2] + 0.02), (x_face_c - 0.001, yj + 0.004, c_top - 0.02), (x_face_c - 0.001, yj - 0.004, c_top - 0.02), conc)
+        # 45 mm inward-sloped metal flashing cap along the top fascia edge.
+        canopy.extrude_y(c_lo[1], c_hi[1], [(c_lo[0] - 0.004, c_top - 0.004), (c_lo[0] + 0.046, c_top - 0.004), (c_lo[0] + 0.046, c_top + 0.036), (c_lo[0] - 0.004, c_top + 0.012)], mats["metal_white"], caps=True)
+        canopy.extrude_x(c_lo[0], c_hi[0], [(c_lo[1] - 0.004, c_top - 0.004), (c_lo[1] + 0.046, c_top - 0.004), (c_lo[1] + 0.046, c_top + 0.036), (c_lo[1] - 0.004, c_top + 0.012)], mats["metal_white"], caps=True)
+        # Underside soffit lip (80 wide x 35 deep) forming a continuous perimeter drip edge.
+        z_lip0, z_lip1 = cz + lob_h - 0.035, cz + lob_h
+        canopy.extrude_y(c_lo[1], c_hi[1], [(c_lo[0], z_lip0), (c_lo[0] + 0.08, z_lip0), (c_lo[0] + 0.08, z_lip1), (c_lo[0], z_lip1)], stone, caps=True)
+        canopy.extrude_x(c_lo[0], c_hi[0], [(c_lo[1], z_lip0), (c_lo[1] + 0.08, z_lip0), (c_lo[1] + 0.08, z_lip1), (c_lo[1], z_lip1)], stone, caps=True)
+        canopy.extrude_y(c_lo[1], c_hi[1], [(c_hi[0], z_lip0), (c_hi[0] - 0.08, z_lip0), (c_hi[0] - 0.08, z_lip1), (c_hi[0], z_lip1)], stone, caps=True)
+        canopy.extrude_x(c_lo[0], c_hi[0], [(c_hi[1], z_lip0), (c_hi[1] - 0.08, z_lip0), (c_hi[1] - 0.08, z_lip1), (c_hi[1], z_lip1)], stone, caps=True)
+        # South entrance canopy at x = 70 (z = 4.95..5.33, 0.38 thick, chamfered).
+        if cfg.get("entranceSouth"):
+            ex = cx + 10.0
+            can_z = cz + gfh - 0.35
+            canopy.solid((ex - 4.2, y0 - 2.2, can_z), (ex + 4.2, y0, can_z + 0.38), stone, bevel=0.03)
+            canopy.extrude_x(ex - 1.6, ex + 1.6, [(y0 - 1.4, can_z - 0.03), (y0 - 0.8, can_z - 0.03), (y0 - 0.8, can_z + 0.01), (y0 - 1.4, can_z + 0.01)], mats["lamp_glow"], caps=True)
+        finish_obj(canopy, f"DECOR_{bid}_CANOPY", 4000)
 
-    # Roof parapets & mechanical boxes
-    _add_rooftop_details(mb_solid, x0, x1, y0, y1, cz + total_h, parapet_h, wall_mat, mats)
+    # =====================================================================
+    # DECOR_<bid>_SIGN — standoff-mounted 3D framed building name plaque
+    # =====================================================================
+    vsign = cfg.get("verticalSign")
+    if has_portal and vsign and vsign in mats:
+        sign_am = ArchMesh(f"DECOR_{bid}_SIGN", ())
+        if has_cube:
+            pf_y0_s = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
+            z0_s, z1_s = cz + pf_h - 4.9, cz + pf_h - 1.15
+            _add_sign_panel(sign_am, "-Y", 0.0, pf_y0_s, x0 - pf_d + 0.90, z0_s, z1_s, 1.28, mats[vsign], mats["metal_dark"], mats["navy_accent"])
+            _add_sign_panel(sign_am, "-X", x0 - pf_d, 0.0, pf_y0_s + pf_t * 0.5, z0_s, z1_s, 0.94, mats[vsign], mats["metal_dark"], mats["navy_accent"])
+        else:
+            z0_s, z1_s = cz + pf_h - 4.9, cz + pf_h - 1.15
+            _add_sign_panel(sign_am, "-Y", 0.0, y0 - 0.25, x0 - pf_d + 0.90, z0_s, z1_s, 1.28, mats[vsign], mats["metal_dark"], mats["navy_accent"])
+            _add_sign_panel(sign_am, "-X", x0 - pf_d, 0.0, y0 - 0.25 + pf_t * 0.5, z0_s, z1_s, 0.94, mats[vsign], mats["metal_dark"], mats["navy_accent"])
+        finish_obj(sign_am, f"DECOR_{bid}_SIGN", 1200)
 
-    return [mb_solid.build()]
+    # =====================================================================
+    # COLLIDE_PROXY_<bid>_INFILL / _LOBBY — hidden single-material collision seals
+    # =====================================================================
+    infill = ArchMesh(f"COLLIDE_PROXY_{bid}_INFILL", ())
+    ci = mats["concrete_dark"]
+    infill.proxy_box((x0, y1 - 0.45, cz), (x1, y1 - 0.30, roof_z), ci)
+    infill.proxy_box((x1 - 0.45, y0, cz), (x1 - 0.30, y1, roof_z), ci)
+    if open_1f_hall:
+        infill.proxy_box((x0, y_cor_back + 0.30, z_f1 - 0.22), (x1, y_cor_back + 0.45, roof_z), ci)
+        infill.proxy_box((x0 + 0.30, y0, z_f1 - 0.22), (x0 + 0.45, y1, roof_z), ci)
+        infill.proxy_box((x0 + 0.30, y_cor_n_fin, cz + 0.14), (x0 + 0.45, y1, z_f1), ci)
+        infill.proxy_box((x0 + 0.30, y_cor_n_fin + 0.40, cz + 0.14), (end_x, y_cor_n_fin + 0.55, z_f1), ci)
+        infill.proxy_box((end_x, y0 + 0.30, cz + 0.14), (x1, y0 + 0.45, z_f1), ci)
+        infill.proxy_box((end_x + 0.30, y0 + 0.30, cz + 0.14), (end_x + 0.45, y_cor_n_fin, z_f1), ci)
+    elif has_cube:
+        gx1_in = x0 + float(gc_cfg["width"]) - float(gc_cfg.get("protrudeX", 3.2))
+        gy1_in = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
+        infill.proxy_box((gx1_in, y0 + 0.30, cz), (x1, y0 + 0.45, cz + gfh), ci)
+        infill.proxy_box((x0, y0 + 0.30, cz + gfh), (x1, y0 + 0.45, roof_z), ci)
+        infill.proxy_box((x0 + 0.30, gy1_in, cz), (x0 + 0.45, y1, cz + gfh), ci)
+        infill.proxy_box((x0 + 0.30, y0, cz + gfh), (x0 + 0.45, y1, roof_z), ci)
+    else:
+        infill.proxy_box((x0, y0 + 0.30, cz), (x1, y0 + 0.45, roof_z), ci)
+        infill.proxy_box((x0 + 0.30, y0, cz), (x0 + 0.45, y1, roof_z), ci)
+    finish_obj(infill, f"COLLIDE_PROXY_{bid}_INFILL", 2000)
+
+    if has_cube:
+        lobby = ArchMesh(f"COLLIDE_PROXY_{bid}_LOBBY", ())
+        # Seal west + south lobby glazing front (player cannot enter through glass).
+        lobby.proxy_box((gx0 + 0.44, gy0 + 0.40, cz + 0.16), (gx0 + 0.60, gy1 - 0.10, cz + lob_h), ci)
+        lobby.proxy_box((gx0 + 0.44, gy0 + 0.32, cz + 0.16), (gx1 - 0.15, gy0 + 0.48, cz + lob_h), ci)
+        finish_obj(lobby, f"COLLIDE_PROXY_{bid}_LOBBY", 1000)
+
+    # =====================================================================
+    # Finish visible COLLIDE meshes
+    # =====================================================================
+    finish_obj(shell, f"COLLIDE_{bid}_SHELL", 40000)
+    finish_obj(piers, f"COLLIDE_{bid}_PIERS", 20000)
+    finish_obj(deck, f"COLLIDE_{bid}_DECK", 20000)
+    return objects
 
 
 def build_dorm_building(
