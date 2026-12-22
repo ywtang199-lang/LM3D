@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": [
+    "assets/models/campus_exterior.glb",
+    "assets/models/interiors/auditorium.glb",
+    "assets/models/interiors/gym.glb",
+    "assets/models/interiors/classroom.glb",
+    "assets/models/interiors/canteen.glb",
+    "data/campus-layout.json",
+    "data/interiors.json",
+    "blender/generators/sports.py",
+    "blender/generators/interiors.py",
+    "blender/generators/pavilion_rostrum_modules.py"
+  ],
+  "coordinateSystem": "Blender right-handed meters (X=East, Y=North, Z=Up); runtime converts via src/world/coords.ts blenderToBabylon()",
+  "exterior": {
+    "basketballStrip": {
+      "terraceZ": 0.9,
+      "surfaceZ": 0.944,
+      "centerX": -15.2,
+      "courtWidth": 13.4,
+      "courtLength": 26.0,
+      "courts": [
+        {
+          "id": "bb_north_0",
+          "centerB": [-15.2, 12.0, 0.944],
+          "boundsB": { "minX": -21.9, "maxX": -8.5, "minY": -1.0, "maxY": 25.0 },
+          "hoops": [
+            {
+              "id": "bb_north_0_south",
+              "rimCenterB": [-15.2, 0.94, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": 0.68,
+              "backboardNormalB": [0, 1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            },
+            {
+              "id": "bb_north_0_north",
+              "rimCenterB": [-15.2, 23.06, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": 23.32,
+              "backboardNormalB": [0, -1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            }
+          ]
+        },
+        {
+          "id": "bb_north_1",
+          "centerB": [-15.2, 40.0, 0.944],
+          "boundsB": { "minX": -21.9, "maxX": -8.5, "minY": 27.0, "maxY": 53.0 },
+          "hoops": [
+            {
+              "id": "bb_north_1_south",
+              "rimCenterB": [-15.2, 28.94, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": 28.68,
+              "backboardNormalB": [0, 1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            },
+            {
+              "id": "bb_north_1_north",
+              "rimCenterB": [-15.2, 51.06, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": 51.32,
+              "backboardNormalB": [0, -1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            }
+          ]
+        },
+        {
+          "id": "bb_south_0",
+          "centerB": [-15.2, -62.0, 0.944],
+          "boundsB": { "minX": -21.9, "maxX": -8.5, "minY": -75.0, "maxY": -49.0 },
+          "hoops": [
+            {
+              "id": "bb_south_0_south",
+              "rimCenterB": [-15.2, -73.06, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": -73.32,
+              "backboardNormalB": [0, 1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            },
+            {
+              "id": "bb_south_0_north",
+              "rimCenterB": [-15.2, -50.94, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": -50.68,
+              "backboardNormalB": [0, -1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            }
+          ]
+        },
+        {
+          "id": "bb_south_1",
+          "centerB": [-15.2, -34.0, 0.944],
+          "boundsB": { "minX": -21.9, "maxX": -8.5, "minY": -47.0, "maxY": -21.0 },
+          "hoops": [
+            {
+              "id": "bb_south_1_south",
+              "rimCenterB": [-15.2, -45.06, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": -45.32,
+              "backboardNormalB": [0, 1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            },
+            {
+              "id": "bb_south_1_north",
+              "rimCenterB": [-15.2, -22.94, 3.95],
+              "rimRadius": 0.24,
+              "backboardPlaneY": -22.68,
+              "backboardNormalB": [0, -1, 0],
+              "backboardXRange": [-16.12, -14.28],
+              "backboardZRange": [3.76, 4.84]
+            }
+          ]
+        }
+      ]
+    },
+    "rostrumBroadcast": {
+      "deckZ": 4.34,
+      "lecternPosB": [-94.88, -17.8, 4.34],
+      "deskCenterB": [-95.34, -12.0, 4.34],
+      "ledMaterialName": "mat_rostrum_led",
+      "ledQuadB": { "x": -92.988, "yRange": [-19.8, -4.2], "zRange": [3.22, 4.1], "facing": "+X" },
+      "paTowersB": [
+        [-93.2, -23.35, 5.5],
+        [-93.2, -0.65, 5.5]
+      ]
+    },
+    "deerGarden": {
+      "pavilionCenterB": [91.2, -28.0, 0.16],
+      "steppingStone8B": [92.0, -32.8, 0.055],
+      "deer": [
+        { "id": "deer_grazing", "posB": [87.6, -36.0, 0.0], "yawRad": 0.22 },
+        { "id": "deer_buck", "posB": [89.8, -34.8, 0.0], "yawRad": 0.65 },
+        { "id": "deer_lying", "posB": [91.6, -37.2, 0.0], "yawRad": -0.52 },
+        { "id": "deer_young", "posB": [93.8, -34.6, 0.0], "yawRad": 2.38 }
+      ]
+    },
+    "southGate": {
+      "spawnB": [13.5, -83.0, 0.0],
+      "turnstileCenterB": [-10.2, -86.2, 0.0],
+      "guardBoothB": [-15.8, -86.2, 0.0],
+      "mottoStoneB": [1.5, -51.8, 0.0],
+      "storyNoteAnchorB": [3.8, -53.2, 0.0],
+      "pondCenterB": [1.5, -64.0, 0.09]
+    },
+    "eastArtGallery": {
+      "easelCentersB": [
+        [77.96, 11.4, 0.855],
+        [77.96, 14.2, 0.855],
+        [77.96, 16.4, 0.855],
+        [77.96, 22.3, 0.855]
+      ],
+      "paintingMaterialNames": ["mat_art_painting_a", "mat_art_painting_b"]
+    },
+    "auditoriumExteriorWallB": [78.5, 19.0, 2.5]
+  },
+  "interiors": {
+    "auditorium": {
+      "originB": [310.0, 260.0, 0.0],
+      "stageZ": 0.92,
+      "pianoNodeName": "DECOR_PIANO_STAGE",
+      "pianoMinB": [304.03, 267.677, 0.92],
+      "pianoMaxB": [305.57, 268.323, 2.24],
+      "pianoCenterB": [304.8, 268.0, 1.58],
+      "pianoBenchPosB": [304.8, 267.2, 0.92],
+      "keyboardAxis": "+X",
+      "keyboardFacing": "-Y",
+      "keyboardSpanX": [304.19, 305.41],
+      "keyboardFrontY": 267.69,
+      "keyboardTopZ": 1.69,
+      "ledMaterialName": "mat_int_aud_led",
+      "ledQuadB": { "xRange": [303.4, 316.6], "y": 272.35, "zRange": [1.3, 7.37], "facing": "-Y" },
+      "audienceRows": {
+        "count": 9,
+        "row0Y": 261.4,
+        "rowStepY": -1.32,
+        "rowStepZ": 0.34,
+        "recommendedSeatRow5B": [311.15, 256.12, 1.36]
+      }
+    },
+    "gym": {
+      "originB": [425.0, 260.0, 0.0],
+      "roomSize": [28.0, 24.0, 10.5],
+      "floorZ": 0.0,
+      "boundsB": { "minX": 411.4, "maxX": 438.6, "minY": 248.4, "maxY": 271.6 },
+      "hoops": [
+        {
+          "id": "gym_west",
+          "rimCenterB": [412.78, 260.0, 3.05],
+          "rimRadius": 0.24,
+          "backboardPlaneX": 412.5,
+          "backboardNormalB": [1, 0, 0],
+          "backboardYRange": [259.08, 260.92],
+          "backboardZRange": [2.91, 3.99]
+        },
+        {
+          "id": "gym_east",
+          "rimCenterB": [437.22, 260.0, 3.05],
+          "rimRadius": 0.24,
+          "backboardPlaneX": 437.5,
+          "backboardNormalB": [-1, 0, 0],
+          "backboardYRange": [259.08, 260.92],
+          "backboardZRange": [2.91, 3.99]
+        }
+      ],
+      "scoreboardOverlayB": {
+        "centerB": [433.6, 271.71, 7.95],
+        "width": 3.4,
+        "height": 1.45,
+        "facing": "-Y"
+      }
+    },
+    "classroom": {
+      "originB": [560.0, 260.0, 0.0],
+      "smartboardMaterialName": "mat_classroom_smartboard",
+      "wallClockNodeName": "DECOR_wall_clock_1",
+      "wallClockCenterB": [563.45, 265.34, 2.55]
+    },
+    "canteen": {
+      "originB": [365.0, 260.0, 0.0],
+      "menuMaterialName": "mat_int_canteen_menu"
+    }
+  }
+}

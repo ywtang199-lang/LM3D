@@ -1,9 +1,21 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V2 阶段二全部四模块圆满收官！** 模块 ④（鹿苑凉亭与四鹿、M 形双跨桁架海鸥翼主席台、18 级可步行侧梯与三色看台、三级升旗台 + Playwright **`--gpu` 硬件加速 315/315 全量验收 `2m25s`**）完成
+- **当前阶段**：**V3.0 A/B 双组底座已就绪！** 瘦身版 Shared Core（`src/kernel/` 6 模块 + A/B 懒加载入口桩）、GLB 实景锚点测绘（`docs/V3_ANCHOR_SURVEY.json`）与双组规范（`docs/V3_AB_ARCHITECTURE.md`）已落盘并通过 RTX 5060 `--gpu` 零回归验收；V2 阶段二四模块基线已于 `650e5ce` 收官（`315/315 PASS`）。
 - **更新时间**：2026-12-22
 
-## V2 阶段二 · 模块 ④：鹿苑凉亭、海鸥翼主席台、三色看台与升旗台（多模型协同）
+## V3.0 底座：瘦身 Shared Core、实景锚点测绘与 A/B 双组架构冻结
+
+- **头脑风暴与技术审阅定案**（[V3_AB_ARCHITECTURE.md](file:///D:/lsmxh/docs/V3_AB_ARCHITECTURE.md)、[DECISIONS.md](file:///D:/lsmxh/docs/DECISIONS.md)）：
+  - 确立 **B 组（默认自由校园世界 `src/sandbox/`）** × **A 组（具体模式《再来一次就走》 `src/modes/`）** 双线并行，严禁跨组直接 `import`；
+  - 明确裁剪：砍掉单机 AI 随行搭子与二楼体育馆醒狮舞步演出；B 组 Phase 1 聚焦 **报告厅黑钢琴双模式（自动+手弹+隔墙低通余韵）/ 体育馆 2F 与室外篮球投篮及计分牌 / 主席台 PA 广播点歌**；A 组 Phase 1 聚焦 **《再来一次就走》3 节点闭环（足球分身传球、鹿苑定时自拍让半步、报告厅乱弹钢琴 → 22:17 静默归途南门八音盒收尾）**。
+- **GLB 二进制实景锚点测绘**（[V3_ANCHOR_SURVEY.json](file:///D:/lsmxh/docs/V3_ANCHOR_SURVEY.json)）：
+  - 直接从八包 GLB 与生成器精确锁定报告厅 `DECOR_PIANO_STAGE` 键盘范围与 `mat_int_aud_led`、体育馆东西双篮筐与北夹层计分牌位置、室外 4 片篮球场 8 篮筐 `z=3.95 m`、主席台 `mat_rostrum_led` 与双 PA 塔、鹿苑四鹿与第 8 汀步、露天画展 4 画架及教室 `mat_classroom_smartboard` / `DECOR_wall_clock_1`。
+- **Shared Core 落地与零回归验收**（`src/kernel/{contracts,modeHost,ballPhysics,screenBus,audioBus,memoryBridge}.ts` + `src/sandbox/index.ts` + `src/modes/catalog.ts`）：
+  - `npm run typecheck && npm run build && npm run verify:dist` **PASS**（`dist/` **27.12 MiB**，`sandbox` `1.38 kB`、`catalog` `0.39 kB`、`loadInterior` `4.04 kB` 独立动态懒加载）；
+  - RTX 5060 `--gpu` 回归（`tests/verify_v2.py --gpu --only a2,a3,gameplay,a4`）**100% PASS**（`1m02s`，`leakFree=true`，0 控制台/页面/调试/请求错误）；
+  - Chromium 实机验证 `window.__campusDebug.extensions.runtime.switchTo("scenario/one_more_try") -> switchTo("free")` 双向原子热切换成功（`epoch 2 -> 3`，0 报错，0 残留屏幕/球体/键盘栈）。
+
+## V2 阶段二 · 模块 ④：鹿苑凉亭、海鸥翼主席台、三色看台与升旗台（提交 `650e5ce`）
 
 - **架构构思与实景读图锚定**：
   - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE4_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE4_PLAN.md)，确立 `pavilion_rostrum_modules.py` 倒角/扫掠/双曲面张拉膜架构、`livingWorld.ts` 三旗挂点高度（`14.73 / 16.43 / 14.73 m`）与鹿苑萤火虫盒、`deer` 四鹿自定义覆盖槽、`flag_terrace` / `deer_garden` 打卡契约及 `--cycles-closeup pavilion_rostrum` 四机位审片方案；

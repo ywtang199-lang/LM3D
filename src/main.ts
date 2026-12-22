@@ -21,6 +21,12 @@ import { InteriorManager } from "./systems/interiors";
 import { getActiveAvatarSource } from "./player/loadAvatar";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
+import { AudioBus } from "./kernel/audioBus";
+import { BallPhysicsKernel } from "./kernel/ballPhysics";
+import { MemoryBridge } from "./kernel/memoryBridge";
+import { ModeHost } from "./kernel/modeHost";
+import { ScreenBus } from "./kernel/screenBus";
+import type { WorldFrame } from "./kernel/contracts";
 import {
   EYE_HEIGHT,
   getDefaultSpawn,
@@ -110,7 +116,7 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     const detail = message.length > 120 ? `${message.slice(0, 117)}…` : message;
     hud?.showStatusToast("室内加载失败", `${def.label} 加载失败，可按 E 或点击菜单重试`, detail);
   },
-  onEnterCommitted: (def) => {
+  onEnterCommitted: (def, handle) => {
     currentZone = def.building;
     ambientFx.setInInterior(true);
     livingWorld.setInInterior(true);
@@ -124,8 +130,10 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     hud?.setPortalPrompt(interiors.getPromptText());
     setActiveViewpoint(null);
     hud?.showStatusToast("室内漫游", `${def.label} · ${def.building}`, "按 E 或“返回室外”回到校园 · WASD 自由探索");
+    modeHost.notifyInteriorEntered(def, handle);
   },
-  onExitCommitted: () => {
+  onExitCommitted: (def) => {
+    modeHost.notifyInteriorExited(def);
     ambientFx.setInInterior(false);
     livingWorld.setInInterior(false);
     football.setInInterior(false);
@@ -147,6 +155,11 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
 const ambientFx = new AmbientCampusFx(scene);
 const livingWorld = new LivingWorldFx(scene);
 const soundscape = new CampusSoundscape();
+const audioBus = new AudioBus(soundscape);
+const screenBus = new ScreenBus(scene);
+const ballPhysics = new BallPhysicsKernel();
+const memoryBridge = new MemoryBridge();
+const modeHost = new ModeHost();
 
 const football = new FootballGame(scene, {
   onKick: (intensity) => {
@@ -185,6 +198,7 @@ function getMinimapDots(): Array<{ x: number; y: number; visited: boolean }> {
 
 function toggleAudio(): boolean {
   const on = soundscape.toggle();
+  audioBus.syncMuteState();
   hud?.setAudioEnabled(on);
   return on;
 }
@@ -345,6 +359,7 @@ async function startLoad(): Promise<void> {
 
     hud?.setProgress(1, "校园已就绪，点击进入漫游");
     hud?.setLoaded();
+    void modeHost.switchTo("free");
   } catch (err) {
     loaded = false;
     loadError = formatLoadError(err);
@@ -399,6 +414,37 @@ hudInstance.setQuality(quality.getLevel());
 hudInstance.setMood(atmosphere.getMood());
 hudInstance.setZone(currentZone);
 
+modeHost.bindServices({
+  scene,
+  camera,
+  controller,
+  interiors,
+  atmosphere,
+  football,
+  hud: hudInstance,
+  audioBus,
+  screenBus,
+  ballPhysics,
+  memory: memoryBridge,
+  modeHost,
+  setMood: (mode, instant = false) => setMoodMode(mode, instant),
+});
+
+function buildWorldFrame(dt: number): WorldFrame {
+  return {
+    dt,
+    nowMs: performance.now(),
+    playerBlender: controller.getPlayerBlenderPos(),
+    yawBabylon: controller.getYaw(),
+    pitchBabylon: controller.getPitch(),
+    activeInterior: interiors.getActive(),
+    mood: atmosphere.getMood(),
+    introVisible,
+    pointerLocked: controller.isPointerLocked(),
+    shiftHeld,
+  };
+}
+
 let frames = 0;
 let frameTimeAcc = 0;
 let smoothedFps = 0;
@@ -438,15 +484,20 @@ engine.runRenderLoop(() => {
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
+  const frame = buildWorldFrame(dt);
+  if (loaded) {
+    modeHost.update(frame);
+  }
   soundscape.update(dt, pos, Boolean(activeInt), atmosphere.getMood());
   checkins.update(dt, pos, !introVisible && loaded && !activeInt);
 
+  const modePrompt = !introVisible && loaded ? modeHost.getPromptText(frame) : null;
   if (activeInt) {
     if (currentZone !== activeInt.building) {
       currentZone = activeInt.building;
       hudInstance.setZone(activeInt.building);
     }
-    hudInstance.setPortalPrompt(interiors.getPromptText());
+    hudInstance.setPortalPrompt(modePrompt ?? interiors.getPromptText());
     if (!introVisible) {
       hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false, false, getMinimapDots(), null);
     }
@@ -457,7 +508,7 @@ engine.runRenderLoop(() => {
       hudInstance.setZone(zone);
     }
     interiors.updateProximity(pos);
-    const promptText = interiors.getPromptText() ?? football.getPromptText(pos);
+    const promptText = modePrompt ?? interiors.getPromptText() ?? football.getPromptText(pos);
     hudInstance.setPortalPrompt(introVisible ? null : promptText);
     if (!introVisible) {
       const ballP = football.getBallBlenderPos();
@@ -505,6 +556,7 @@ window.addEventListener("resize", () => {
 
 window.addEventListener("keyup", (e) => {
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") shiftHeld = false;
+  modeHost.handleKeyUp(e);
 });
 window.addEventListener("blur", () => {
   shiftHeld = false;
@@ -516,6 +568,9 @@ window.addEventListener("keydown", (e) => {
   if (e.target instanceof HTMLElement) {
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  }
+  if (!introVisible && loaded && modeHost.handleKeyDown(e, buildWorldFrame(0))) {
+    return;
   }
   switch (e.code) {
     case "KeyG":
@@ -644,6 +699,7 @@ exposeDebugApi({
   kickBall: (vel, intensity) => football.launchBall(vel, intensity),
   placeBallBlender: (pos) => football.placeBallBlender(pos),
   resetBall: () => football.resetToCenter(false),
+  extensions: modeHost.getDebugExtensions(),
 });
 
 void startLoad();

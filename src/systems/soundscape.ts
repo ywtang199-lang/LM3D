@@ -11,10 +11,22 @@ export class CampusSoundscape {
   private windGain: GainNode | null = null;
   private waterGain: GainNode | null = null;
   private enabled = false;
+  private userMuted = false;
   private chirpTimer = 3.5;
 
   isEnabled(): boolean {
     return this.enabled;
+  }
+
+  /** True only when the user explicitly muted audio off after enabling it. */
+  isUserMuted(): boolean {
+    return this.userMuted;
+  }
+
+  /** Expose the shared AudioContext for V3 AudioBus without altering V2 toggle() semantics. */
+  ensureSharedAudioContext(): AudioContext | null {
+    if (!this.ensureContext()) return null;
+    return this.ctx;
   }
 
   private ensureContext(): boolean {
@@ -87,11 +99,13 @@ export class CampusSoundscape {
       void this.ctx.resume?.();
       this.masterGain.gain.setTargetAtTime(0.45, this.ctx.currentTime, 0.25);
       this.enabled = true;
+      this.userMuted = false;
     } else {
       if (this.ctx && this.masterGain) {
         this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.2);
       }
       this.enabled = false;
+      this.userMuted = true;
     }
     return this.enabled;
   }

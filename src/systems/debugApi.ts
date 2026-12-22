@@ -104,6 +104,7 @@ export interface DebugApiDeps {
   kickBall?: (velBlender: [number, number, number], intensity?: number) => void;
   placeBallBlender?: (pos: [number, number, number]) => void;
   resetBall?: () => void;
+  extensions?: Record<string, Record<string, unknown>>;
 }
 
 export interface CampusDebugApi {
@@ -144,6 +145,7 @@ export interface CampusDebugApi {
   setHudVisible(visible: boolean): void;
   dismissIntro(): void;
   getMeshSampleBounds(): Record<string, unknown>;
+  readonly extensions: Record<string, Record<string, unknown>>;
 }
 
 declare global {
@@ -170,6 +172,8 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
   const { controller, quality, hud, scene, engine, errors } = deps;
 
   const api: CampusDebugApi = {
+    extensions: deps.extensions ?? {},
+
     isLoaded(): boolean {
       return deps.isLoaded();
     },
