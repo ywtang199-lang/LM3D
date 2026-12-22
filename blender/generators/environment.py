@@ -16,6 +16,12 @@ from .backgate_corridor_modules import (
     build_east_spine,
     build_exhibition,
 )
+from .pavilion_rostrum_modules import (
+    FLAG_BOLLARD_COORDS,
+    PavilionRostrumKit,
+    build_deer_garden_pavilion,
+    ensure_module4_materials,
+)
 
 
 def _add_sika_deer(
@@ -469,23 +475,25 @@ def build_environment(
     if dg:
         dcx, dcy = dg["center"]
         rng_dg = random.Random(707)
-        # Gentle 3D rolling grassy berms / terrain mounds flanking borders (kept clear of curved stone walkway!)
+        ensure_module4_materials(mats)
+        pr_kit = PavilionRostrumKit(mats)
+        # Gentle 3D rolling grassy berms / terrain mounds flanking borders (lowered & clear of curved walkway!)
         for (bx_m, by_m, rx_m, ry_m, rz_m) in [
-            (dcx - 4.8, dcy + 4.2, 4.6, 3.6, 0.62),
+            (dcx - 5.2, dcy + 4.8, 4.2, 3.2, 0.34),
             (dcx + 6.2, dcy + 3.2, 4.4, 4.2, 0.68),
             (dcx + 5.6, dcy - 7.8, 4.8, 3.2, 0.56),
             (dcx - 1.8, dcy - 9.2, 4.2, 2.4, 0.44),
         ]:
             mb_decor.add_icosphere((bx_m, by_m, -0.10), (rx_m, ry_m, rz_m), 2, mats["lawn"], smooth=True)
-        # Embedded moorland boulders nesting on berm slopes: instanced CC0 rock_moss_set_01 (moss_grey).
+        # Embedded moorland boulders nesting on berm slopes (damp dark slate-grey, clear of curved walkway!)
         deer_rock_variants = ("rock02", "rock06", "rock04", "rock01", "rock05", "rock03")
         for idx_g, (rx_b, ry_b, rz_b, s_b, rkey) in enumerate([
-            (dcx - 3.6, dcy + 1.2, 0.28, (0.85, 0.68, 0.45), "rock_grey"),
-            (dcx - 2.9, dcy + 0.6, 0.20, (0.55, 0.48, 0.32), "rock_grey"),
-            (dcx + 4.8, dcy - 0.8, 0.32, (0.95, 0.72, 0.52), "rock_grey"),
-            (dcx + 5.6, dcy - 1.4, 0.22, (0.62, 0.52, 0.36), "rock_moss"),
-            (dcx - 4.6, dcy - 4.8, 0.28, (0.88, 0.62, 0.46), "rock_grey"),
-            (dcx + 2.4, dcy - 6.6, 0.24, (0.72, 0.56, 0.40), "rock_grey"),
+            (dcx - 4.4, dcy + 2.2, 0.28, (0.85, 0.68, 0.45), "deer_rock_slate"),
+            (dcx - 3.6, dcy + 1.6, 0.20, (0.55, 0.48, 0.32), "deer_rock_slate"),
+            (dcx + 4.8, dcy - 0.8, 0.32, (0.95, 0.72, 0.52), "deer_rock_slate"),
+            (dcx + 5.6, dcy - 1.4, 0.22, (0.62, 0.52, 0.36), "deer_rock_slate"),
+            (dcx - 4.6, dcy - 4.8, 0.28, (0.88, 0.62, 0.46), "deer_rock_slate"),
+            (dcx + 2.4, dcy - 6.6, 0.24, (0.72, 0.56, 0.40), "deer_rock_slate"),
         ]):
             rot_g = rng_dg.uniform(0, math.pi)
             placed = asset_lib.place_cc0(
@@ -497,106 +505,17 @@ def build_environment(
                 scale=max(0.6, (s_b[2] * 1.5) / 0.65),
                 tag="DECOR",
             )
-            if placed is None:
+            if placed is not None:
+                # Dedicated damp moorland slate material (moss_grey@rockXX is used ONLY by Deer Garden rocks).
+                if placed.data is not None:
+                    placed.data.materials.clear()
+                    placed.data.materials.append(mats["deer_rock_slate"])
+            else:
                 mb_decor.add_sculpted_rock((rx_b, ry_b, rz_b), s_b, 2, mats[rkey], seed=500 + idx_g * 19, rot_z=rot_g, tile_size=2.0, smooth=True)
 
-        # Continuous smooth curved pale-stone garden walkway with stone edging curbs!
-        n_path = 18
-        for k in range(n_path):
-            t = k / (n_path - 1)
-            px = dcx - 9.2 + t * 19.2
-            py = dcy - 9.2 + math.sin(t * math.pi * 1.1) * 5.6 + t * 11.2
-            t_next = min(1.0, t + 0.05)
-            nx_p = dcx - 9.2 + t_next * 19.2
-            ny_p = dcy - 9.2 + math.sin(t_next * math.pi * 1.1) * 5.6 + t_next * 11.2
-            ang = math.atan2(ny_p - py, nx_p - px)
-            mb_decor.add_box((px, py, 0.08), (1.75, 1.55, 0.14), mats["paving_courtyard"], 2.2, rot_z=ang)
-            # Crisp flanking pale granite curbs
-            nx_n, ny_n = -math.sin(ang) * 0.84, math.cos(ang) * 0.84
-            mb_decor.add_box((px + nx_n, py + ny_n, 0.105), (1.78, 0.14, 0.17), mats["stone_light"], 1.8, rot_z=ang)
-            mb_decor.add_box((px - nx_n, py - ny_n, 0.105), (1.78, 0.14, 0.17), mats["stone_light"], 1.8, rot_z=ang)
-        # Organic circular river-stone stepping stones curving into the deer lawn
-        for sx, sy, sr in [
-            (dcx - 2.6, dcy - 6.4, 0.36), (dcx - 1.3, dcy - 5.6, 0.32), (dcx + 0.0, dcy - 5.0, 0.38),
-            (dcx + 1.4, dcy - 4.5, 0.34), (dcx + 2.7, dcy - 3.8, 0.36), (dcx + 3.9, dcy - 2.8, 0.32),
-        ]:
-            mb_decor.add_cylinder((sx, sy, 0.05), sr + 0.03, sr, 0.09, 10, mats["rock_grey"])
-
-        # Upgraded multi-tiered slatted-wood Pavilion "鹿苑凉亭" (supp_01.webp & supp_03.gif!)
+        # Module 4 Deer Garden Pavilion, curved walkway, stepping stones, lanterns, sika deer & park bench
         pvx, pvy = dcx + 1.2, dcy + 4.0
-        # Two-tier stone base plinth + decorative south approach stairs
-        mb_props_col.add_box((pvx, pvy, 0.10), (5.3, 5.3, 0.20), mats["concrete_dark"], 2.8)
-        mb_props_col.add_box((pvx, pvy, 0.24), (4.6, 4.6, 0.24), mats["stone_light"], 2.5)
-        mb_props_col.add_box((pvx, pvy - 2.55, 0.12), (2.4, 0.72, 0.22), mats["stone_light"], 2.0)
-        # Four banded pale-stone pillars with base plinths, capitals & black-gold couplets (楹联!)
-        for ox, oy in [(-1.75, -1.75), (1.75, -1.75), (-1.75, 1.75), (1.75, 1.75)]:
-            mb_props_col.add_box((pvx + ox, pvy + oy, 0.45), (0.62, 0.62, 0.22), mats["stone_warm"], 1.5)
-            mb_props_col.add_box((pvx + ox, pvy + oy, 1.66), (0.44, 0.44, 2.38), mats["stone_light"], 2.0)
-            mb_decor.add_box((pvx + ox, pvy + oy, 1.66), (0.48, 0.48, 0.08), mats["stone_warm"], 1.5)
-            mb_decor.add_box((pvx + ox, pvy + oy, 2.78), (0.58, 0.58, 0.16), mats["stone_warm"], 1.5)
-            if oy < 0:
-                mb_decor.add_box((pvx + ox, pvy + oy - 0.24, 1.68), (0.20, 0.04, 1.32), mats["couplet_black"], 1.0)
-                mb_decor.add_box((pvx + ox, pvy + oy - 0.26, 1.68), (0.14, 0.02, 1.18), mats["blossom_gold"], 1.0)
-        # Built-in stone & slatted wood benches inside pavilion
-        mb_props_col.add_box((pvx, pvy + 1.65, 0.62), (3.1, 0.52, 0.40), mats["stone_light"], 2.0)
-        mb_decor.add_box((pvx, pvy + 1.65, 0.84), (3.15, 0.56, 0.07), mats["wood_trim"], 1.8)
-        mb_props_col.add_box((pvx - 1.65, pvy, 0.62), (0.52, 2.8, 0.40), mats["stone_light"], 2.0)
-        mb_decor.add_box((pvx - 1.65, pvy, 0.84), (0.56, 2.85, 0.07), mats["wood_trim"], 1.8)
-        # Horizontal front pavilion signboard lintel ("鹿苑") + rich eaves beam frame
-        mb_decor.add_box((pvx, pvy, 2.98), (4.45, 4.45, 0.28), mats["pavilion_roof"], 2.5)
-        mb_decor.add_box((pvx, pvy - 2.02, 2.84), (1.35, 0.10, 0.46), mats["couplet_black"], 1.2)
-        mb_decor.add_box((pvx, pvy - 2.06, 2.84), (1.18, 0.04, 0.34), mats["blossom_gold"], 1.0)
-        # Wide low-pitched 8-step slatted dark-wood hipped roof (~24 deg pitch matching supp_03.gif top-right!) + finial
-        for tier in range(8):
-            t = tier / 7.0
-            span_r = 6.15 * (1.0 - t * 0.88)
-            zt = 3.10 + tier * 0.135
-            mb_decor.add_box((pvx, pvy, zt), (span_r, span_r, 0.11), mats["pavilion_roof"], 2.5)
-            mb_decor.add_box((pvx, pvy, zt + 0.06), (span_r - 0.14, span_r - 0.14, 0.04), mats["wood_trim"], 2.5)
-        # Diagonal corner hip ridges + sculpted bronze/stone roof finial synced to low wide roof peak
-        for ang_h in (math.pi * 0.25, math.pi * 0.75, -math.pi * 0.25, -math.pi * 0.75):
-            mb_decor.add_box((pvx + math.cos(ang_h) * 2.05, pvy + math.sin(ang_h) * 2.05, 3.60), (4.15, 0.12, 0.12), mats["couplet_black"], 2.0, rot_z=ang_h, rot_y=0.25)
-        mb_decor.add_cylinder((pvx, pvy, 4.22), 0.24, 0.10, 0.28, 8, mats["blossom_gold"])
-        mb_decor.add_icosphere((pvx, pvy, 4.44), (0.13, 0.13, 0.14), 1, mats["blossom_gold"], smooth=True)
-
-        # Two traditional stone garden lanterns (石灯笼) flanking meadow & pavilion (clear of grazing deer!)
-        for (slx, sly) in [(dcx - 3.4, dcy - 2.8), (dcx + 4.4, dcy + 1.2)]:
-            mb_decor.add_cylinder((slx, sly, 0.14), 0.34, 0.28, 0.28, 6, mats["rock_grey"])
-            mb_decor.add_cylinder((slx, sly, 0.56), 0.14, 0.12, 0.58, 6, mats["stone_light"])
-            mb_decor.add_box((slx, sly, 0.96), (0.34, 0.34, 0.26), mats["lamp_glow"], 1.0)
-            mb_decor.add_cylinder((slx, sly, 1.18), 0.42, 0.08, 0.24, 6, mats["rock_grey"])
-
-        # 4 sika deer matching supp_03.gif (grazing, antlered buck, resting, young doe).
-        # Custom override slot `deer` (front mapped from -Y to +X convention via +90° site yaw);
-        # falls back to legacy sculpted deer when no valid custom GLB is present.
-        deer_specs = [
-            (dcx - 2.2, dcy - 4.0, 0.0, 0.22, 1.02, False, False, True),
-            (dcx - 0.2, dcy - 3.4, 0.0, 0.65, 1.08, False, True, False),
-            (dcx + 1.7, dcy - 4.9, 0.0, -0.52, 0.98, True, False, False),
-            (dcx + 3.5, dcy - 3.0, 0.0, 2.38, 0.82, False, False, False),
-        ]
-        deer_placed = False
-        if asset_lib.has_valid_custom_slot("deer"):
-            ok_all = True
-            for (dx_d, dy_d, dz_d, yaw_l, sc_l, _lying, _ant, _graz) in deer_specs:
-                ob = asset_lib.place_custom_slot("deer", (dx_d, dy_d, dz_d), yaw_l + math.pi * 0.5, sc_l, col)
-                if ob is None:
-                    ok_all = False
-                    break
-            deer_placed = ok_all
-        if not deer_placed:
-            for (dx_d, dy_d, dz_d, yaw_l, sc_l, lying, antlers, grazing) in deer_specs:
-                _add_sika_deer(mb_decor, dx_d, dy_d, dz_d, yaw_l, lying=lying, mats=mats, scale=sc_l, antlers=antlers, grazing=grazing)
-        # Black garden park bench behind stepping stones → instanced CC0 modular_street_seating
-        deer_bench = asset_lib.place_cc0(
-            "modular_street_seating", (dcx - 0.2, dcy - 0.8, 0.02), col,
-            variant="charcoal_teak", yaw=0.0, scale=1.0, tag="DECOR",
-        )
-        if deer_bench is None:
-            mb_decor.add_box((dcx - 0.2, dcy - 0.8, 0.44), (1.75, 0.50, 0.08), mats["wood_trim"], 1.5)
-            mb_decor.add_box((dcx - 0.2, dcy - 0.58, 0.76), (1.75, 0.07, 0.40), mats["metal_dark"], 1.5)
-            mb_decor.add_box((dcx - 0.85, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
-            mb_decor.add_box((dcx + 0.45, dcy - 0.8, 0.22), (0.08, 0.46, 0.44), mats["metal_dark"], 1.0)
+        objs.extend(build_deer_garden_pavilion(layout, mats, col, asset_lib, pr_kit))
 
         # Rich layered loropetalum, emerald/chartreuse bush drifts, pink & gold blossoms (instanced shrubs)
         for (sx_b, sy_b, sl_b) in [
@@ -607,8 +526,8 @@ def build_environment(
         ]:
             _place_shrub_bed(asset_lib, col, sx_b, sy_b, sl_b, rng_dg, mats, mb_fallback=mb_decor, rich=True)
 
-        # Japanese red maples (红枫) flanking the pavilion: instanced tree_small_02 `red_maple` variant (3.2 m).
-        for (mx_r, my_r, sc_m) in [(pvx + 3.8, pvy - 0.6, 1.08), (pvx - 3.9, pvy - 2.2, 0.96), (pvx + 4.8, pvy + 2.4, 0.85)]:
+        # Japanese red maples (红枫) pulled clear of pavilion roof eaves (preserves rng_dg consumption!)
+        for (mx_r, my_r, sc_m) in [(96.0, -28.2, 1.08), (86.5, -29.6, 0.96), (pvx + 5.4, pvy + 2.8, 0.85)]:
             maple_rng = random.Random(int(abs(mx_r * 131.0 + my_r * 977.0)) & 0x7FFFFFFF)
             # Preserve legacy rng_dg consumption for the 14-card maple crown.
             for _k_m in range(14):
@@ -679,19 +598,45 @@ def build_environment(
             seg = dist / steps
             mb_gate.add_box((mx, my, 0.42), (seg, 0.34, 0.84), mats["brick_warm"], 3.0, rot_z=ang)
             if white_diag:
-                # Crisp white diagonal-louver steel fence matching supp_01.webp background!
-                mb_decor.add_box((mx, my, 1.48), (seg, 0.06, 0.08), mats["metal_white"], 2.0, rot_z=ang)
+                # Crisp white 45-deg diagonal-louver steel fence clipped cleanly inside the clear bay between brick piers
                 mb_decor.add_box((mx, my, 2.05), (seg, 0.06, 0.08), mats["metal_white"], 2.0, rot_z=ang)
                 mb_decor.add_box((mx, my, 0.92), (seg, 0.06, 0.08), mats["metal_white"], 2.0, rot_z=ang)
-                for kd in range(6):
-                    off_l = -seg * 0.4 + kd * (seg * 0.8 / 5.0)
-                    mb_decor.add_box((mx + off_l * math.cos(ang), my + off_l * math.sin(ang), 1.48), (0.06, 0.05, 1.25), mats["metal_white"], 1.0, rot_z=ang, rot_x=0.52)
+                slat_len = (2.05 - 0.92) / math.cos(math.pi * 0.25)  # exact 1.598 m rail-to-rail
+                ca_f, sa_f = math.cos(ang), math.sin(ang)
+                slat_foot = 0.055 * math.cos(math.pi * 0.25) + slat_len * math.sin(math.pi * 0.25)  # 1.169 m along fence
+                clear_half = seg * 0.5 - 0.24  # brick pier half-width 0.24
+                off_max = max(0.12, clear_half - slat_foot * 0.5 - 0.06)
+                n_slats = 10
+                for kd in range(n_slats):
+                    off_l = -off_max + kd * (2.0 * off_max / (n_slats - 1))
+                    mb_decor.add_box(
+                        (mx + off_l * ca_f, my + off_l * sa_f, 1.485),
+                        (0.055, 0.045, slat_len),
+                        mats["metal_white"],
+                        1.0,
+                        rot_z=ang,
+                        rot_y=math.pi * 0.25,
+                    )
+                # Slim white vertical stiles framing the louver panel beside each brick pier
+                for st_side in (-1.0, 1.0):
+                    st_off = st_side * (clear_half - 0.045)
+                    mb_decor.add_box(
+                        (mx + st_off * ca_f, my + st_off * sa_f, 1.485),
+                        (0.06, 0.06, 1.21),
+                        mats["metal_white"],
+                        1.0,
+                        rot_z=ang,
+                    )
             else:
                 mb_gate.add_box((mx, my, 1.45), (seg, 0.10, 1.25), mats["metal_dark"], 3.0, rot_z=ang)
             px = x_a + i * dx
             py = y_a + i * dy
             mb_gate.add_box((px, py, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.5)
+            if white_diag:
+                mb_gate.add_box((px, py, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
         mb_gate.add_box((x_b, y_b, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.5)
+        if white_diag:
+            mb_gate.add_box((x_b, y_b, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
 
     fx0, fx1, fy0, fy1 = fence["minX"], fence["maxX"], fence["minY"], fence["maxY"]
     add_fence_run(fx0, fy0, gx0 - 7.8, fy0)  # South-West
@@ -1104,13 +1049,12 @@ def build_environment(
         ("potted_plant_02", None, 71.85, 32.0, 0.05, 0.2, 1.0),
         ("potted_plant_04", None, 71.85, 53.5, 0.05, 1.8, 1.0),
     ]
-    # Flagpole podium corner pedestals (4 pots atop the stone corner bollard planters, Z = 2.07 m)
+    # Flagpole podium corner pedestals (4 pots synced exactly to FLAG_BOLLARD_COORDS, Z = 2.07 m)
     fp_cfg = layout.get("sports", {}).get("flagpoles")
     if fp_cfg:
-        ffx, ffy = fp_cfg["center"]
-        ffw, ffd, ffh = fp_cfg["platformSize"]
-        for (bx_f, by_f) in [(-ffw * 0.44, -ffd * 0.40), (ffw * 0.44, -ffd * 0.40), (-ffw * 0.44, ffd * 0.40), (ffw * 0.44, ffd * 0.40)]:
-            potted_planter_specs.append(("potted_plant_01", "terracotta", ffx + bx_f, ffy + by_f, terrace_z + ffh + 0.72, 0.0, 0.95))
+        ffh = float(fp_cfg["platformSize"][2])
+        for (bx_f, by_f) in FLAG_BOLLARD_COORDS:
+            potted_planter_specs.append(("potted_plant_01", "terracotta", bx_f, by_f, terrace_z + ffh + 0.72, 0.0, 0.95))
     for (aid_p, var_p, px_p, py_p, pz_p, yaw_p, sc_p) in potted_planter_specs:
         asset_lib.place_cc0(aid_p, (px_p, py_p, pz_p), col, variant=var_p, yaw=yaw_p, scale=sc_p, tag="INST")
     # Extra exterior aircon units (B6 south facade x2, B1 north wall x1, E_HALL west wall x1)

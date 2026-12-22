@@ -87,6 +87,25 @@ MODULE3_MAX_DELTA_EXPANDED_TRIS = 65_000
 MODULE3_MAX_EXTERIOR_EXPANDED_TRIS = 787_235
 MODULE3_MAX_EXTERIOR_BYTES = int(16.5 * 1024 * 1024)  # 17,301,504 B
 MODULE3_MAX_TOTAL_EXPANDED_TRIS = 844_028
+
+# Stage 2 Module 4 (deer garden pavilion, gull-wing rostrum canopy, bleachers & flagpole dais) budgets.
+MODULE4_BASELINE_EXTERIOR_EXPANDED_TRIS = 739_611
+MODULE4_MAX_DELTA_EXPANDED_TRIS = 70_000
+MODULE4_MAX_EXTERIOR_EXPANDED_TRIS = 809_611
+MODULE4_MAX_EXTERIOR_BYTES = 18 * 1024 * 1024         # 18,874,368 B
+MODULE4_MAX_TOTAL_EXPANDED_TRIS = 866_404
+MODULE4_MAX_IMAGES = 111
+MODULE4_PREFIXES = (
+    "GROUND_DEER_", "COLLIDE_PAVILION_", "COLLIDE_PROXY_PAVILION_",
+    "DECOR_PAVILION_", "DECOR_DEER_", "INST_ARCH_PAVILION_",
+    "COLLIDE_ROSTRUM_", "COLLIDE_PROXY_ROSTRUM_", "GROUND_ROSTRUM_",
+    "DECOR_ROSTRUM_", "INST_ARCH_ROSTRUM_",
+    "GROUND_FLAG_", "DECOR_FLAG_", "COLLIDE_PROXY_FLAG_",
+)
+
+
+def is_module4_arch(name: str) -> bool:
+    return name.startswith("INST_ARCH_PAVILION_") or name.startswith("INST_ARCH_ROSTRUM_")
 MODULE3_PREFIXES = (
     "COLLIDE_BGATE_", "COLLIDE_BACK_", "COLLIDE_PROXY_BGATE_",
     "COLLIDE_PERGOLA_", "COLLIDE_PROXY_CORRIDOR_",
@@ -251,7 +270,7 @@ def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded
     mats = doc.get("materials") or []
     images = doc.get("images") or []
 
-    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_") and not is_module2_arch(r["name"]) and not is_module3_arch(r["name"])]
+    inst_arch = [r for r in records if r["name"].startswith("INST_ARCH_") and not is_module2_arch(r["name"]) and not is_module3_arch(r["name"]) and not is_module4_arch(r["name"])]
     collide_vis = [r for r in records if re.match(r"^COLLIDE_B[2-6]_", r["name"]) and not r["name"].startswith("COLLIDE_PROXY_")]
     collide_proxy = [r for r in records if r["name"].startswith("COLLIDE_PROXY_B")]
     ground_hall = [r for r in records if re.match(r"^GROUND_B[2-6]_[A-Z_]+_HALL$", r["name"])]
@@ -1288,14 +1307,12 @@ def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     if bay_intruders:
         errs.append(f"guard booth east bay obstructed by: {sorted(set(bay_intruders))}")
 
-    # ---- 14) Budgets
+    # ---- 14) Budgets (historical Module 2 snapshot; enforced under Module 4 ceiling when active)
     delta = expanded_tris - MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if expanded_tris > MODULE2_MAX_EXTERIOR_EXPANDED_TRIS:
-        errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed cap {MODULE2_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if delta > MODULE2_MAX_DELTA_EXPANDED_TRIS:
-        errs.append(f"module2 exterior delta {delta:+,} exceeds budget +{MODULE2_MAX_DELTA_EXPANDED_TRIS:,}")
-    if nbytes > MODULE2_MAX_EXTERIOR_BYTES:
-        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 2 16 MiB budget")
+    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18 MiB budget")
 
     report["budget"] = {
         "baseline_exterior_expanded_tris": MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS,
@@ -1396,14 +1413,12 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     for k in range(4):
         req_node(f"COLLIDE_PROXY_CORRIDOR_EASEL_{k}", expect_ext=False)
 
-    # Budgets
+    # Budgets (historical Module 3 snapshot; enforced under Module 4 ceiling when active)
     delta = expanded_tris - MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if delta > MODULE3_MAX_DELTA_EXPANDED_TRIS:
-        errs.append(f"module3 exterior delta {delta:+,} exceeds cap +{MODULE3_MAX_DELTA_EXPANDED_TRIS:,}")
-    if expanded_tris > MODULE3_MAX_EXTERIOR_EXPANDED_TRIS:
-        errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed cap {MODULE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes > MODULE3_MAX_EXTERIOR_BYTES:
-        errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds 16.5 MiB cap")
+    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+        errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18.0 MiB cap")
 
     m3_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE3_PREFIXES)]
     report = {
@@ -1425,6 +1440,154 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
             "exterior_mib": round(nbytes / (1024 * 1024), 3),
             "exterior_limit_bytes": MODULE3_MAX_EXTERIOR_BYTES,
             "total_cap_expanded_tris": MODULE3_MAX_TOTAL_EXPANDED_TRIS,
+        },
+    }
+    return report, errs
+
+
+def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data: bytes, layout: dict | None) -> tuple[dict, list[str]]:
+    """Stage 2 Module 4 audit: Deer Garden pavilion, gull-wing rostrum, bleachers & flagpole dais."""
+    errs: list[str] = []
+    nodes = doc.get("nodes") or []
+    meshes = doc.get("meshes") or []
+    mats = doc.get("materials") or []
+    images = doc.get("images") or []
+    worlds = _scene_world_matrices(doc)
+
+    infos_by_name: dict[str, list[dict]] = {}
+    all_infos: list[dict] = []
+    for ni, world in worlds.items():
+        node = nodes[ni]
+        name = str(node.get("name") or "")
+        mi = node.get("mesh")
+        info = {"idx": ni, "name": name, "mesh": mi, "ext": False, "count": 0, "tris": 0, "world": world}
+        if mi is not None and 0 <= mi < len(meshes):
+            info["tris"] = mesh_triangle_count(doc, meshes[mi])
+            gpu = (node.get("extensions") or {}).get("EXT_mesh_gpu_instancing")
+            if isinstance(gpu, dict):
+                info["ext"] = True
+                tr = _read_accessor(doc, bin_data, (gpu.get("attributes") or {})["TRANSLATION"])
+                info["count"] = len(tr)
+            else:
+                info["count"] = 1
+        all_infos.append(info)
+        if name:
+            infos_by_name.setdefault(name, []).append(info)
+
+    def req_node(name: str, expect_ext: bool | None = None, expect_count: int | None = None) -> dict | None:
+        lst = infos_by_name.get(name, [])
+        if len(lst) != 1:
+            errs.append(f"module4 expected exactly 1 node {name!r}, found {len(lst)}")
+            return None
+        info = lst[0]
+        if info["mesh"] is None:
+            errs.append(f"module4 node {name!r} has no mesh")
+            return None
+        if expect_ext is True and not info["ext"]:
+            errs.append(f"module4 node {name!r} must use EXT_mesh_gpu_instancing")
+        if expect_ext is False and info["ext"]:
+            errs.append(f"module4 node {name!r} must NOT use EXT_mesh_gpu_instancing")
+        if expect_count is not None and info["count"] != expect_count:
+            errs.append(f"module4 node {name!r} expected count={expect_count}, got {info['count']}")
+        return info
+
+    # Colliders / ground probes must never be GPU-instanced
+    for i in all_infos:
+        if i["ext"] and (i["name"].startswith("COLLIDE_") or i["name"].startswith("GROUND_")):
+            errs.append(f"module4 collision/probe mesh must not be GPU-instanced: {i['name']}")
+
+    # Required Deer Garden Pavilion nodes
+    for nm in (
+        "GROUND_DEER_PAVILION", "GROUND_DEER_PATH",
+        "COLLIDE_PAVILION_COLUMNS", "COLLIDE_PROXY_PAVILION_BENCH_W", "COLLIDE_PROXY_PAVILION_BENCH_E",
+        "DECOR_PAVILION_BENCHES", "DECOR_PAVILION_SIGNAGE", "DECOR_DEER_PAVILION_CANOPY",
+        "DECOR_DEER_STEPPING_STONES",
+    ):
+        req_node(nm, expect_ext=False)
+    rafters = req_node("INST_ARCH_PAVILION_RAFTER", expect_ext=True, expect_count=40)
+    lanterns = req_node("INST_ARCH_PAVILION_LANTERN", expect_ext=True, expect_count=2)
+
+    # Required Rostrum / Stairs / Bleachers nodes
+    for nm in (
+        "COLLIDE_ROSTRUM_PODIUM", "COLLIDE_PROXY_ROSTRUM_BASE", "GROUND_ROSTRUM_DECK",
+        "DECOR_ROSTRUM_DETAILS", "DECOR_ROSTRUM_CANOPY_ROOF", "COLLIDE_ROSTRUM_COLUMNS",
+        "GROUND_ROSTRUM_STAIRS", "GROUND_ROSTRUM_TIERS",
+        "COLLIDE_PROXY_ROSTRUM_GLASS_E", "COLLIDE_PROXY_ROSTRUM_GLASS_N",
+        "COLLIDE_PROXY_ROSTRUM_GLASS_S", "COLLIDE_PROXY_ROSTRUM_GLASS_W",
+        "COLLIDE_PROXY_ROSTRUM_DESK",
+        "COLLIDE_PROXY_ROSTRUM_PA_N", "COLLIDE_PROXY_ROSTRUM_PA_S",
+        "COLLIDE_PROXY_ROSTRUM_RAIL_N", "COLLIDE_PROXY_ROSTRUM_RAIL_S",
+    ):
+        req_node(nm, expect_ext=False)
+    posts = req_node("INST_ARCH_ROSTRUM_POST", expect_ext=True, expect_count=26)
+    chairs = req_node("INST_ARCH_ROSTRUM_CHAIR", expect_ext=True, expect_count=6)
+    rails = req_node("INST_ARCH_ROSTRUM_RAIL", expect_ext=True, expect_count=20)
+
+    # Required Flagpole Dais nodes (locked to livingWorld.ts!)
+    for nm in (
+        "GROUND_FLAG_PLATFORM", "DECOR_FLAG_PLATFORM",
+        "DECOR_FLAG_SHAFT_BLUE", "DECOR_FLAG_SHAFT_CHINA", "DECOR_FLAG_SHAFT_WHITE",
+        "COLLIDE_PROXY_FLAG_PARAPET",
+        "COLLIDE_PROXY_FLAG_POLE_BLUE", "COLLIDE_PROXY_FLAG_POLE_CHINA", "COLLIDE_PROXY_FLAG_POLE_WHITE",
+    ):
+        req_node(nm, expect_ext=False)
+    for bi in range(4):
+        req_node(f"COLLIDE_PROXY_FLAG_BOLLARD_{bi}", expect_ext=False)
+
+    # Material name lock for atmosphere.ts
+    mat_names = {str(m.get("name") or "") for m in mats}
+    for req_mat in ("mat_rostrum_led", "mat_lamp_glow"):
+        if req_mat not in mat_names:
+            errs.append(f"module4 required material missing: {req_mat!r}")
+
+    # Zero new image files
+    if len(images) > MODULE4_MAX_IMAGES:
+        errs.append(f"module4 exterior image count {len(images)} exceeds cap {MODULE4_MAX_IMAGES}")
+
+    # Verify flagpole shaft tops match livingWorld.ts lock (blue/china/white -> 14.85 / 16.55 / 14.85 + orb top 15.10 / 16.80 / 15.10)
+    for pname, exp_orb_top in (("BLUE", 15.10), ("CHINA", 16.80), ("WHITE", 15.10)):
+        info = infos_by_name.get(f"DECOR_FLAG_SHAFT_{pname}", [None])[0]
+        if info and info["mesh"] is not None:
+            pts = []
+            for prim in meshes[info["mesh"]].get("primitives") or []:
+                pos_idx = (prim.get("attributes") or {}).get("POSITION")
+                if pos_idx is not None:
+                    for p in _read_accessor(doc, bin_data, pos_idx):
+                        pts.append(_gltf_to_blender(info["world"], p))
+            if pts:
+                max_z = max(p[2] for p in pts)
+                if abs(max_z - exp_orb_top) > 0.02:
+                    errs.append(f"module4 flagpole {pname} max_z {max_z:.3f} != expected {exp_orb_top:.3f}")
+
+    # Budgets
+    delta = expanded_tris - MODULE4_BASELINE_EXTERIOR_EXPANDED_TRIS
+    if delta > MODULE4_MAX_DELTA_EXPANDED_TRIS:
+        errs.append(f"module4 exterior delta {delta:+,} exceeds cap +{MODULE4_MAX_DELTA_EXPANDED_TRIS:,}")
+    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module4 exterior expanded tris {expanded_tris:,} exceed cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+        errs.append(f"module4 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds 18.0 MiB cap")
+
+    m4_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE4_PREFIXES)]
+    report = {
+        "node_count": len(m4_infos),
+        "module4_nodes_expanded_tris": sum(i["tris"] * i["count"] for i in m4_infos),
+        "images": len(images),
+        "pavilion_rafters": rafters["count"] if rafters else 0,
+        "pavilion_lanterns": lanterns["count"] if lanterns else 0,
+        "rostrum_posts": posts["count"] if posts else 0,
+        "rostrum_chairs": chairs["count"] if chairs else 0,
+        "rostrum_rails": rails["count"] if rails else 0,
+        "budget": {
+            "baseline_exterior_expanded_tris": MODULE4_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_expanded_tris": expanded_tris,
+            "delta_expanded_tris": delta,
+            "delta_cap_expanded_tris": MODULE4_MAX_DELTA_EXPANDED_TRIS,
+            "exterior_limit_expanded_tris": MODULE4_MAX_EXTERIOR_EXPANDED_TRIS,
+            "exterior_bytes": nbytes,
+            "exterior_mib": round(nbytes / (1024 * 1024), 3),
+            "exterior_limit_bytes": MODULE4_MAX_EXTERIOR_BYTES,
+            "total_cap_expanded_tris": MODULE4_MAX_TOTAL_EXPANDED_TRIS,
         },
     }
     return report, errs
@@ -1619,6 +1782,9 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         m3, m3_errs = audit_module3_exterior(doc, nbytes, expanded_tris, bin_data, layout)
         result["module3"] = m3
         errors.extend(m3_errs)
+        m4, m4_errs = audit_module4_exterior(doc, nbytes, expanded_tris, bin_data, layout)
+        result["module4"] = m4
+        errors.extend(m4_errs)
     return result
 
 
@@ -1677,13 +1843,9 @@ def main(argv: list[str] | None = None) -> int:
         global_errors.append(
             f"total expanded tris {total_expanded:,} exceed hard ceiling {MAX_TOTAL_EXPANDED_TRIS:,}"
         )
-    if total_expanded > MODULE2_MAX_TOTAL_EXPANDED_TRIS:
+    if total_expanded > MODULE4_MAX_TOTAL_EXPANDED_TRIS:
         global_errors.append(
-            f"8-pack total expanded tris {total_expanded:,} exceed Module 2 cap {MODULE2_MAX_TOTAL_EXPANDED_TRIS:,}"
-        )
-    if total_expanded > MODULE3_MAX_TOTAL_EXPANDED_TRIS:
-        global_errors.append(
-            f"8-pack total expanded tris {total_expanded:,} exceed Module 3 cap {MODULE3_MAX_TOTAL_EXPANDED_TRIS:,}"
+            f"8-pack total expanded tris {total_expanded:,} exceed Module 4 cap {MODULE4_MAX_TOTAL_EXPANDED_TRIS:,}"
         )
 
     header = (
@@ -1780,6 +1942,20 @@ def main(argv: list[str] | None = None) -> int:
             f"turnstiles={m3.get('bgate_turnstiles')} bays={m3.get('bgate_bays')} balls={m3.get('bgate_balls')} "
             f"rafters={m3.get('pergola_rafters')} ties={m3.get('pergola_ties')} easels={m3.get('easels')}"
         )
+    if ext_res and "module4" in ext_res:
+        m4 = ext_res["module4"]
+        bd4 = m4["budget"]
+        print(
+            f"MODULE4 budget: exterior={bd4['exterior_mib']:.2f} MiB/{bd4['exterior_limit_bytes'] / (1024 * 1024):.1f} MiB "
+            f"expandedTris={bd4['exterior_expanded_tris']:,} delta={bd4['delta_expanded_tris']:+,} "
+            f"cap=+{bd4['delta_cap_expanded_tris']:,} limit={bd4['exterior_limit_expanded_tris']:,} "
+            f"8packCap={bd4['total_cap_expanded_tris']:,} images={m4['images']}"
+        )
+        print(
+            f"MODULE4 nodes={m4.get('node_count')} nodesExpandedTris={m4.get('module4_nodes_expanded_tris', 0):,} "
+            f"rafters={m4.get('pavilion_rafters')} lanterns={m4.get('pavilion_lanterns')} "
+            f"posts={m4.get('rostrum_posts')} chairs={m4.get('rostrum_chairs')} rails={m4.get('rostrum_rails')}"
+        )
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -1803,6 +1979,7 @@ def main(argv: list[str] | None = None) -> int:
                     "module1": ext_res.get("module1") if ext_res else None,
                     "module2": ext_res.get("module2") if ext_res else None,
                     "module3": ext_res.get("module3") if ext_res else None,
+                    "module4": ext_res.get("module4") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

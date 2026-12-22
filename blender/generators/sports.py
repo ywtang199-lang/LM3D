@@ -5,6 +5,11 @@ import math
 from typing import Any
 import bpy
 from .common import MeshBuilder
+from .pavilion_rostrum_modules import (
+    PavilionRostrumKit,
+    build_flagpole_plaza,
+    build_gullwing_rostrum,
+)
 
 
 def _oval_loop(cx: float, cy: float, straight_len: float, radius: float, segs_arc: int = 24) -> list[tuple[float, float]]:
@@ -67,7 +72,7 @@ def build_sports_zone(
     mb_hoops = MeshBuilder("COLLIDE_HOOPS_AND_LIGHTS", col, mat_list)
     mb_nets = MeshBuilder("DECOR_SPORTS_DETAILS", col, mat_list)
 
-    # Football pitch corner flags + white team dugout benches (west touchline) + long-jump sandpit!
+    # Football pitch corner flags + long-jump sandpit (blocking dugout_1/2 removed per Module 4 real photos!)
     for (fx_c, fy_c) in [
         (cx - pw * 0.45, cy - s_len * 0.46),
         (cx + pw * 0.45, cy - s_len * 0.46),
@@ -76,12 +81,6 @@ def build_sports_zone(
     ]:
         mb_nets.add_cylinder((fx_c, fy_c, 0.72), 0.025, 0.02, 1.45, 6, mats["metal_white"])
         mb_nets.add_box((fx_c + 0.22, fy_c, 1.28), (0.42, 0.02, 0.28), mats["rim_orange"], 1.0)
-    # Two team dugout shelters along West straight outside touchline
-    for dy_d in (-18.0, 12.0):
-        dx_d = cx - r_in - tw - 1.0
-        mb_nets.add_box((dx_d, cy + dy_d, 0.42), (1.3, 4.4, 0.14), mats["bleacher_blue"], 1.5)
-        mb_nets.add_box((dx_d - 0.6, cy + dy_d, 1.15), (0.10, 4.4, 2.2), mats["glass_rail"], 2.0)
-        mb_nets.add_box((dx_d - 0.1, cy + dy_d, 2.26), (1.35, 4.6, 0.12), mats["metal_white"], 1.5)
     # Dual long-jump sandpits & twin white takeoff lanes near SE track straight (v2_011926_08.jpg!)
     for l_off in (0.0, 2.8):
         mb_ground.add_box((cx + r_in - 3.6 - l_off, cy - 28.0, 0.046), (2.2, 8.6, 0.02), mats["sandpit"], 3.0)
@@ -212,141 +211,14 @@ def build_sports_zone(
             for dz_l in (-0.38, 0.38):
                 mb_nets.add_box((lx + face_x, ly + dy_l, 19.1 + dz_l), (0.14, 0.54, 0.56), mats["lamp_glow"], 1.0)
 
-    # 2. Grandstand & Dual-Bay White Tensile Canopy Rostrum (West side facing East!)
-    gs = layout["sports"]["grandstand"]
-    gx, gy = gs["center"]
-    pd, pl, ph = gs["podiumSize"]  # depth(X), length(Y), height(Z)
-    bleach_len = float(gs["bleacherSideLength"])
-    canopy_h = float(gs["canopyHeight"])
+    # 2. Module 4 Gull-Wing / Twin-Bay Fan-Truss Rostrum Canopy, Stairs, Bleachers & Flagpole Dais
+    pr_kit = PavilionRostrumKit(mats)
+    objs.extend(build_gullwing_rostrum(layout, mats, col, pr_kit, terrace_z=tz))
+    objs.extend(build_flagpole_plaza(layout, mats, col, pr_kit, terrace_z=tz))
 
-    mb_gs = MeshBuilder("COLLIDE_GRANDSTAND", col, mat_list)
-    mb_canopy = MeshBuilder("DECOR_GRANDSTAND_CANOPY", col, mat_list)
-
-    # Central red-brick rostrum podium
-    mb_gs.add_box((gx, gy, ph * 0.5), (pd, pl, ph), mats["brick_warm"], 3.8)
-    # Stone cornice top cap & viewing terrace slab
-    mb_gs.add_box((gx + 0.15, gy, ph + 0.12), (pd + 0.5, pl + 0.4, 0.24), mats["stone_light"], 3.0)
-    # Horizontal blue podium awning windows on east face (4 crisp bays matching rostrum_canopy_front.webp!)
-    for wy_off in (-5.7, -1.9, 1.9, 5.7):
-        mb_gs.add_box((gx + pd * 0.5 + 0.04, gy + wy_off, ph - 1.38), (0.08, 3.05, 0.72), mats["glass_blue"], 2.0)
-        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.04), (0.10, 3.12, 0.07), mats["metal_dark"], 1.5)
-        mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off, ph - 1.72), (0.10, 3.12, 0.07), mats["metal_dark"], 1.5)
-        for dm_y in (-1.52, -0.5, 0.5, 1.52):
-            mb_gs.add_box((gx + pd * 0.5 + 0.06, gy + wy_off + dm_y, ph - 1.38), (0.10, 0.06, 0.74), mats["metal_dark"], 1.0)
-    # Glowing LED text banner above windows facing East (+X) toward the football field!
-    mb_canopy.add_textured_panel_x(gx + pd * 0.5 + 0.10, gy - 7.8, gy + 7.8, ph - 0.85, ph + 0.05, mats["rostrum_led"], facing="+X")
-    # Glass front railing on terrace with slim vertical steel stanchions (rostrum_canopy_front.webp!)
-    mb_canopy.add_box((gx + pd * 0.5 + 0.15, gy, ph + 0.75), (0.06, pl - 0.6, 1.05), mats["glass_rail"], 2.0)
-    mb_canopy.add_box((gx + pd * 0.5 + 0.15, gy, ph + 1.3), (0.12, pl - 0.4, 0.08), mats["metal_white"], 2.0)
-    for k_st in range(11):
-        sy_st = gy - (pl * 0.48) + k_st * (pl * 0.96 / 10.0)
-        mb_canopy.add_box((gx + pd * 0.5 + 0.15, sy_st, ph + 0.78), (0.08, 0.06, 1.12), mats["metal_white"], 1.0)
-    # Red-velvet leadership table, white lectern & 4 subtle seating chairs on viewing terrace (rostrum_canopy_wide.webp!)
-    mb_canopy.add_box((gx + pd * 0.18, gy, ph + 0.64), (1.05, 8.8, 0.80), mats["int_velvet_red"], 2.5)
-    mb_canopy.add_box((gx + pd * 0.18, gy, ph + 1.06), (1.12, 8.9, 0.06), mats["int_pine_wood"], 2.0)
-    mb_canopy.add_box((gx + pd * 0.25, gy - 5.8, ph + 0.76), (0.58, 0.64, 1.04), mats["int_pine_wood"], 1.5)
-    mb_canopy.add_box((gx + pd * 0.25, gy - 5.8, ph + 1.30), (0.64, 0.72, 0.07), mats["stone_light"], 1.0)
-    for cy_ch in (-3.2, -1.1, 1.1, 3.2):
-        mb_canopy.add_box((gx - pd * 0.08, gy + cy_ch, ph + 0.48), (0.48, 0.46, 0.48), mats["metal_dark"], 1.2)
-        mb_canopy.add_box((gx - pd * 0.18, gy + cy_ch, ph + 0.86), (0.08, 0.46, 0.44), mats["metal_dark"], 1.2)
-
-    # Flanking tiered blue plastic bleachers on North & South sides
-    steps = 6
-    for side in (-1, 1):
-        by_c = gy + side * (pl * 0.5 + 1.8 + bleach_len * 0.5)
-        for s in range(steps):
-            sx = gx + pd * 0.5 - 0.6 - s * 0.95
-            sz = (s + 1) * 0.48
-            mb_gs.add_box((sx, by_c, sz * 0.5), (0.98, bleach_len, sz), mats["concrete_dark"], 3.0)
-            mb_gs.add_box((sx + 0.05, by_c, sz + 0.08), (0.76, bleach_len - 0.4, 0.16), mats["bleacher_blue"], 3.0)
-        # Sloped side concrete stair stringer & crisp open stainless handrails next to rostrum
-        mb_gs.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.9), ph * 0.42), (pd - 0.4, 1.8, ph * 0.84), mats["concrete_dark"], 3.0)
-        mb_canopy.add_box((gx + 0.4, gy + side * (pl * 0.5 + 0.12), ph + 0.42), (pd - 0.2, 0.07, 0.07), mats["metal_white"], 1.5)
-        mb_canopy.add_box((gx + 0.4, gy + side * (pl * 0.5 + 1.72), ph * 0.82 + 0.15), (pd + 0.4, 0.06, 0.06), mats["metal_white"], 1.5, rot_y=0.36)
-        for px_sr in (-1.6, 0.0, 1.6):
-            mb_canopy.add_box((gx + 0.4 + px_sr, gy + side * (pl * 0.5 + 0.12), ph * 0.85 + 0.44), (0.06, 0.06, 0.92), mats["metal_white"], 1.0)
-        # Open vertical-picket safety railing behind bleachers (replaces flat thick wall!)
-        rx_bl = gx - pd * 0.5 - 1.8
-        rz_bl = steps * 0.48
-        mb_canopy.add_box((rx_bl, by_c, rz_bl + 1.08), (0.07, bleach_len, 0.06), mats["metal_dark"], 2.0)
-        mb_canopy.add_box((rx_bl, by_c, rz_bl + 0.58), (0.05, bleach_len, 0.04), mats["metal_dark"], 2.0)
-        for kp in range(9):
-            yp_bl = by_c - bleach_len * 0.48 + kp * (bleach_len * 0.96 / 8.0)
-            mb_canopy.add_box((rx_bl, yp_bl, rz_bl + 0.56), (0.06, 0.06, 1.08), mats["metal_dark"], 1.2)
-        # Red-and-gold motto banner mounted on rear safety railing ("做有理想 有本领 有担当", v2_011926_06.jpg!)
-        mb_canopy.add_textured_panel_x(rx_bl + 0.09, by_c - bleach_len * 0.44, by_c + bleach_len * 0.44, rz_bl + 0.16, rz_bl + 1.02, mats["bleacher_banner"], facing="+X")
-    # Two white portable 5-a-side mini-goals parked cleanly on west apron in front of north bleachers (v2_011926_06.jpg!)
-    for mg_y in (gy + 14.5, gy + 18.8):
-        mg_x = gx + pd * 0.5 + 1.85
-        mb_nets.add_cylinder((mg_x, mg_y - 1.5, 0.92), 0.045, 0.045, 1.84, 6, mats["metal_white"])
-        mb_nets.add_cylinder((mg_x, mg_y + 1.5, 0.92), 0.045, 0.045, 1.84, 6, mats["metal_white"])
-        mb_nets.add_cylinder((mg_x, mg_y, 1.84), 0.045, 0.045, 3.04, 6, mats["metal_white"], rot_x=math.pi * 0.5)
-        mb_nets.add_box((mg_x - 0.85, mg_y, 0.92), (0.04, 3.0, 1.82), mats["goal_net"], 1.0)
-        mb_nets.add_box((mg_x - 0.42, mg_y - 1.5, 1.82), (0.85, 0.04, 0.04), mats["metal_white"], 1.0)
-        mb_nets.add_box((mg_x - 0.42, mg_y + 1.5, 1.82), (0.85, 0.04, 0.04), mats["metal_white"], 1.0)
-    # Flanking twin-pole PA line-array speaker towers on North & South corners (rostrum_canopy_front.webp!)
-    for side in (-1, 1):
-        sy_sp = gy + side * (pl * 0.5 + 1.05)
-        sx_sp = gx + pd * 0.5 + 0.58
-        mb_hoops.add_cylinder((sx_sp, sy_sp - 0.24, ph + 1.35), 0.06, 0.055, 2.9, 6, mats["metal_white"])
-        mb_hoops.add_cylinder((sx_sp, sy_sp + 0.24, ph + 1.35), 0.06, 0.055, 2.9, 6, mats["metal_white"])
-        mb_nets.add_box((sx_sp, sy_sp, ph + 2.75), (0.12, 0.62, 0.08), mats["metal_white"], 1.0)
-        mb_nets.add_box((sx_sp + 0.14, sy_sp, ph + 2.02), (0.42, 0.54, 1.38), mats["metal_dark"], 1.5)
-
-    # Iconic Gull-Wing Dual-Bay White Tensile Fabric Canopy flaring UP outward from center spine (rostrum_canopy_front.webp!)
-    for bay_side in (-1, 1):
-        by_c = gy + bay_side * (pl * 0.26)
-        segs_y = 10
-        bay_w = pl * 0.54
-        for i in range(segs_y):
-            t0 = i / segs_y
-            t1 = (i + 1) / segs_y
-            y_a = by_c - bay_w * 0.5 + t0 * bay_w
-            y_b = by_c - bay_w * 0.5 + t1 * bay_w
-            # Graceful concave gull-wing curve: high outer eaves + gentle crown arch!
-            wing0 = abs(y_a - gy) / (pl * 0.52)
-            wing1 = abs(y_b - gy) / (pl * 0.52)
-            z_a = canopy_h - 0.85 + math.sin(t0 * math.pi) * 0.72 + wing0 * 0.58
-            z_b = canopy_h - 0.85 + math.sin(t1 * math.pi) * 0.72 + wing1 * 0.58
-            ym = 0.5 * (y_a + y_b)
-            zm = 0.5 * (z_a + z_b)
-            tilt = math.atan2(z_b - z_a, y_b - y_a)
-            seg_len = math.hypot(y_b - y_a, z_b - z_a) + 0.05
-            mb_canopy.add_box((gx + 0.5, ym, zm), (pd + 3.4, seg_len, 0.12), mats["canopy_white"], 4.0, rot_x=tilt)
-        # Center spine & slender outward-canting steel support columns
-        for px in (gx - pd * 0.34, gx + pd * 0.38):
-            mb_canopy.add_cylinder((px, gy, ph + (canopy_h - ph) * 0.48), 0.13, 0.12, canopy_h - ph - 0.2, 8, mats["metal_white"])
-            mb_canopy.add_cylinder((px, by_c + bay_side * (bay_w * 0.44), ph + (canopy_h - ph) * 0.52), 0.11, 0.10, canopy_h - ph + 0.1, 8, mats["metal_white"], rot_x=bay_side * -0.10)
-        # Horizontal tie-purlin beams + curved truss arch ribs + hanging PA speaker boxes under canopy eaves
-        for rx_off in (-2.0, 0.5, 3.0):
-            mb_canopy.add_box((gx + rx_off, by_c, canopy_h - 0.42), (0.12, bay_w + 0.5, 0.16), mats["metal_white"], 2.0, rot_x=bay_side * 0.08)
-        for py_tr in (-bay_w * 0.36, 0.0, bay_w * 0.36):
-            mb_canopy.add_box((gx + 0.5, by_c + py_tr, canopy_h - 0.34), (pd + 2.8, 0.08, 0.10), mats["metal_white"], 2.0)
-        mb_canopy.add_box((gx + pd * 0.46, by_c + bay_side * (bay_w * 0.40), canopy_h - 0.92), (0.38, 0.42, 0.68), mats["metal_dark"], 1.5)
-
-    # 3. Three-flagpole raised ceremonial white podium wall (field_flagpoles_sunset.webp!)
-    fp = layout["sports"]["flagpoles"]
-    fx, fy = fp["center"]
-    fw, fd, fh = fp["platformSize"]
-    mb_gs.add_box((fx, fy, fh * 0.5), (fw + 1.4, fd + 0.6, fh), mats["stone_light"], 3.0)
-    mb_gs.add_box((fx, fy, fh + 0.14), (fw * 0.84, fd * 0.72, 0.28), mats["stone_light"], 3.0)
-    # Winged low white ceremonial backdrop parapet behind poles
-    mb_gs.add_box((fx, fy - fd * 0.36, fh + 0.68), (fw + 0.6, 0.34, 1.05), mats["stone_light"], 2.5)
-    for jx in (-3.6, -1.8, 0.0, 1.8, 3.6):
-        mb_gs.add_box((fx + jx, fy - fd * 0.36 + 0.18, fh + 0.68), (0.06, 0.05, 1.02), mats["concrete_dark"], 1.0)
-    for idx, (ox, h) in enumerate(zip((-2.8, 0.0, 2.8), fp["heights"])):
-        mb_hoops.add_cylinder((fx + ox, fy, fh + h * 0.5), 0.10, 0.055, h, 8, mats["metal_white"])
-        mb_nets.add_icosphere((fx + ox, fy, fh + h + 0.12), (0.13, 0.13, 0.13), 1, mats["stone_warm"])
-        # Static flag cloth intentionally omitted: replaced by real-time vertex-animated waving flags in Babylon livingWorld.ts!
-    # Stone corner bollard planters on flagpole platform
-    for (bx_f, by_f) in [(-fw * 0.44, -fd * 0.40), (fw * 0.44, -fd * 0.40), (-fw * 0.44, fd * 0.40), (fw * 0.44, fd * 0.40)]:
-        mb_gs.add_box((fx + bx_f, fy + by_f, fh + 0.36), (0.48, 0.48, 0.72), mats["stone_light"], 2.0)
-
-    for mb_elev in (mb_gs, mb_hoops, mb_canopy, mb_nets):
+    for mb_elev in (mb_hoops, mb_nets):
         mb_elev.translate_z(tz)
 
-    objs.append(mb_gs.build())
     objs.append(mb_hoops.build())
-    objs.append(mb_canopy.build())
     objs.append(mb_nets.build())
     return objs

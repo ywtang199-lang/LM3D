@@ -1,9 +1,27 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：V2 阶段二 · 模块 ③（北门实景敞空重构 + 东侧五段红砖连廊 + 室外画展与艺体馆绿篱护栏 + 曲面碰撞撤离物理修复）全链路 **285/285** 验收完成
+- **当前阶段**：**V2 阶段二全部四模块圆满收官！** 模块 ④（鹿苑凉亭与四鹿、M 形双跨桁架海鸥翼主席台、18 级可步行侧梯与三色看台、三级升旗台 + Playwright **`--gpu` 硬件加速 315/315 全量验收 `2m25s`**）完成
 - **更新时间**：2026-12-22
 
-## V2 阶段二 · 模块 ③：北门实景重构、东侧红砖连廊与室外画展（多模型协同）
+## V2 阶段二 · 模块 ④：鹿苑凉亭、海鸥翼主席台、三色看台与升旗台（多模型协同）
+
+- **架构构思与实景读图锚定**：
+  - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE4_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE4_PLAN.md)，确立 `pavilion_rostrum_modules.py` 倒角/扫掠/双曲面张拉膜架构、`livingWorld.ts` 三旗挂点高度（`14.73 / 16.43 / 14.73 m`）与鹿苑萤火虫盒、`deer` 四鹿自定义覆盖槽、`flag_terrace` / `deer_garden` 打卡契约及 `--cycles-closeup pavilion_rostrum` 四机位审片方案；
+  - **实景读图锚定（`he xhigh`）**：输出 [V2_STAGE2_MODULE4_GROUNDING.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE4_GROUNDING.md)，对照实景纠正 17 处重大误差（鹿苑凉亭 24.5° 22 层重叠木瓦攒尖顶且无宝顶/无粗黑脊条、四柱花岗岩分缝与内凹木短柱、主席台实为 M 形双跨扇形钢桁架张拉膜棚、移除穿插北楼梯的 `dugout_1/2`、修复悬空 `3.1 m` 功放杆与断开扶手、楼梯/看台/升旗台全量降至 `<= 0.42 m` 可步行踢面、三色北看台分区与东白斜百叶围墙零缝隙）。
+- **Blender 精雕实现与 100% Cycles 审片精修闭环（`he medium` + `minimax ds max`）**：
+  - 新增 [pavilion_rostrum_modules.py](file:///D:/lsmxh/blender/generators/pavilion_rostrum_modules.py)，更新 [environment.py](file:///D:/lsmxh/blender/generators/environment.py)、[sports.py](file:///D:/lsmxh/blender/generators/sports.py)、[build_campus.py](file:///D:/lsmxh/blender/scripts/build_campus.py)、[verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py)：
+    - **鹿苑凉亭与花园**：单级倒角花岗岩基台（`0.16 m`）+ 4 根四层分缝花岗岩方柱与内凹深色木短柱 + 东西双侧石长凳（保留南北贯通视线）+ 梁下内凹 `鹿苑` 匾额与黑金书法楹联（`树深时见鹿 / 溪午不闻钟`）+ `40` 根精确收口零穿顶明椽 + 22 层重叠深杉木瓦四坡顶（`DECOR_DEER_PAVILION_CANOPY` 恢复投影）+ 连续曲径石板与 8 块青石汀步 + 暗青岩景石 + 零缝隙白斜百叶东围墙；保留 `deer` 覆盖槽并将回退四鹿重塑为有机体态/关节四肢/蹄足/白腹斑点/鹿角（俯首、迈步带角、卧姿、警觉幼鹿）；
+    - **海鸥翼主席台与看台**：连续双曲面 cream-white PVDF 张拉膜棚（`DECOR_ROSTRUM_CANOPY_ROOF`）+ 三组铰接柱销头与防穿膜东挑三角空间钢桁架 + 扇形斜撑拱架 + 4 组 20° 外开真凹铝框蓝玻百叶窗 + 保留 `mat_rostrum_led` 框装 LED 横屏 + 深绯红真竖褶丝绒主席桌（独立 `mat_rostrum_velvet_red`）与 6 把实例椅 + 低雾度四面玻璃护栏（`mat_rostrum_glass_rail` / 螺栓立柱 / 爪件）+ U 形吊挂 +20° 俯角双低音功放箱与地面双杆线阵塔 + 双侧 18 级可步行混凝土楼梯（`0.191 m` 踢面 + 砖侧墙 + 连续扶手）+ 双侧 6 阶可步行三色看台（`0.34 m` 踢面、蓝→橄榄→枣红、齐后平台与 `bleacher_banner` 横幅）；
+    - **升旗台**：三级倒角浅花岗岩台基（`0.225 / 0.225 / 0.28 m`）+ 凹槽背墙与翼墙 + 4 尊不穿插角墩与陶盆 + 螺栓法兰与锥形饰座不锈钢旗杆（杆顶锁死 **`[14.85, 16.55, 14.85]`**，严格对齐 `livingWorld.ts` 动态飘旗挂点 `[14.73, 16.43, 14.73]`）。
+  - **Cycles 独立近景自审**（`--cycles-closeup pavilion_rostrum`，OPTIX GPU 1280×720 48 spp + OIDN，严格校验 8 包 GLB SHA-256 零变动）：5 张近景（`v2_s2m4_cycles_{pavilion_detail,rostrum_canopy,rostrum_truss,flagpole_dais,rostrum_bleachers}.png`）复核 **12/12 PASS**。
+- **全链路构建与 RTX 5060 硬件加速 Playwright 全量验收**：
+  - **Blender 八包审计**（[v2_s2m4_exports.json](file:///D:/lsmxh/screenshots/v2_s2m4_exports.json) **PASS**）：`campus_exterior.glb` **17.38 MiB**（`18,219,616 B`），展开面 **799,597**（模块 ④ 净增 **`+59,986` / `+70,000`**）；八包合计 **20.21 MiB**、总展开面 **856,390 / 1,500,000**（`57.1%`）；7 个室内 GLB 散列全部零变动，`images = 111` 零新增贴图。
+  - **标准分包构建**（`npm run typecheck && npm run build && npm run verify:dist` **PASS**）：`dist/` 总计 **27.10 MiB**，入口 `148.9 KiB`，动态室内分块 `loadInterior` `3.9 KiB`。
+  - **Playwright 提速与全量回归**（为 [verify_v2.py](file:///D:/lsmxh/tests/verify_v2.py) 新增 `--only` 分模块与 `--gpu` ANGLE D3D11 硬件加速选项，实测走 **`NVIDIA GeForce RTX 5060 Laptop GPU (Direct3D11)`**，耗时从 ~20 min 骤降至 **`2m24s` (`143.6 s`)**！）：
+    - **[verify_v2_report.json](file:///D:/lsmxh/screenshots/verify_v2_report.json)：`315 / 315` 全部通过，0 失败**（Chromium `149.0.7827.55`，正常路径 `consoleErrors=[]`、`pageErrors=[]`、`debugErrorCount=0`、`failedRequests=[]`、`badResponses=[]`）；
+    - 模块 ④ 专项全通：5 张 WebGL 近景（`v2_s2m4_web_{pavilion_detail,rostrum_canopy,rostrum_truss,flagpole_dais,rostrum_bleachers}.png`）、鹿苑南入基台/北出穿行/柱与长凳阻挡/`deer_garden` 打卡、主席台北南 18 级楼梯无跳直上 `4.34 m`、台面钢柱/东侧玻璃护栏阻挡、北南三色 6 阶看台无跳直上后平台 `2.94 m` 与后护栏阻挡、三级升旗台无跳直上 `1.63 m`/中杆阻挡/背墙阻挡/`flag_terrace` 打卡，以及黄昏时段无报错存活复原。
+
+## V2 阶段二 · 模块 ③：北门实景重构、东侧红砖连廊与室外画展（提交 `ec2f389`）
 
 - **架构构思与实景读图锚定**：
   - **CA Astra 6.3 medium**：输出 [V2_STAGE2_MODULE3_PLAN.md](file:///D:/lsmxh/docs/V2_STAGE2_MODULE3_PLAN.md)，确立 `backgate_corridor_modules.py` 共享母件、`CORRIDOR_EAST_SPINE` 加宽双柱轴（净宽 `3.28 m`）与五段避让方案、越界独立代理校验及 `--cycles-closeup back_gate_corridor` 审片方案；
