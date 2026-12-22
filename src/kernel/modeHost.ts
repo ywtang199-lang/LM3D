@@ -5,283 +5,196 @@ import type {
   CampusModeLifecycle,
   CampusServices,
   Disposable,
-  KeyContextHandler,
-  ModeHostPort,
-  ModeSwitchResult,
+  KeyCapture,
   ResourceScope,
   WorldFrame,
 } from "./contracts";
 
-export class ResourceScopeImpl implements ResourceScope {
-  private readonly controller = new AbortController();
-  private readonly cleanups: Array<() => void> = [];
-  private readonly children = new Set<ResourceScopeImpl>();
-  private disposed = false;
+export function createScope(id: string): ResourceScope {
+  const cleanups: Array<() => void> = [];
+  let disposed = false;
 
-  constructor(public readonly id: string) {}
-
-  get signal(): AbortSignal {
-    return this.controller.signal;
-  }
-
-  get active(): boolean {
-    return !this.disposed;
-  }
-
-  child(name: string): ResourceScope {
-    const sub = new ResourceScopeImpl(`${this.id}/${name}`);
-    if (this.disposed) {
-      sub.dispose();
-      return sub;
-    }
-    this.children.add(sub);
-    return sub;
-  }
-
-  own<T extends Disposable>(resource: T): T {
-    if (this.disposed) {
-      try {
-        resource.dispose();
-      } catch {
-        // ignore
+  const scope: ResourceScope = {
+    id,
+    get active() {
+      return !disposed;
+    },
+    own<T extends Disposable>(resource: T): T {
+      if (disposed) {
+        try {
+          resource.dispose();
+        } catch {
+          // ignore
+        }
+        return resource;
       }
+      cleanups.push(() => resource.dispose());
       return resource;
-    }
-    this.cleanups.push(() => resource.dispose());
-    return resource;
-  }
-
-  defer(cleanup: () => void): void {
-    if (this.disposed) {
-      try {
-        cleanup();
-      } catch {
-        // ignore
+    },
+    defer(cleanup: () => void): void {
+      if (disposed) {
+        try {
+          cleanup();
+        } catch {
+          // ignore
+        }
+        return;
       }
-      return;
-    }
-    this.cleanups.push(cleanup);
-  }
-
-  addWindowListener<K extends keyof WindowEventMap>(
-    type: K,
-    listener: (ev: WindowEventMap[K]) => void,
-    options?: boolean | AddEventListenerOptions,
-  ): Disposable {
-    if (this.disposed) return { dispose() {} };
-    window.addEventListener(type, listener, options);
-    let removed = false;
-    const handle: Disposable = {
-      dispose: () => {
-        if (removed) return;
-        removed = true;
-        window.removeEventListener(type, listener, options);
-      },
-    };
-    this.cleanups.push(() => handle.dispose());
-    return handle;
-  }
-
-  timeout(callback: () => void, delayMs: number): Disposable {
-    if (this.disposed) return { dispose() {} };
-    let cleared = false;
-    const tid = window.setTimeout(() => {
-      if (cleared || this.disposed) return;
-      cleared = true;
-      callback();
-    }, delayMs);
-    const handle: Disposable = {
-      dispose: () => {
-        if (cleared) return;
+      cleanups.push(cleanup);
+    },
+    addWindowListener(type, listener, options) {
+      if (disposed) return { dispose() {} };
+      window.addEventListener(type, listener, options);
+      let removed = false;
+      const d: Disposable = {
+        dispose() {
+          if (removed) return;
+          removed = true;
+          window.removeEventListener(type, listener, options);
+        },
+      };
+      cleanups.push(() => d.dispose());
+      return d;
+    },
+    timeout(callback: () => void, delayMs: number): Disposable {
+      if (disposed) return { dispose() {} };
+      let cleared = false;
+      const tid = window.setTimeout(() => {
+        if (cleared || disposed) return;
         cleared = true;
-        window.clearTimeout(tid);
-      },
-    };
-    this.cleanups.push(() => handle.dispose());
-    return handle;
-  }
-
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    try {
-      this.controller.abort();
-    } catch {
-      // ignore
-    }
-    for (const child of [...this.children]) {
-      this.children.delete(child);
-      child.dispose();
-    }
-    for (let i = this.cleanups.length - 1; i >= 0; i--) {
-      try {
-        this.cleanups[i]();
-      } catch (err) {
-        console.warn(
-          `[ResourceScope:${this.id}] cleanup error:`,
-          err instanceof Error ? err.message : String(err),
-        );
+        callback();
+      }, delayMs);
+      const d: Disposable = {
+        dispose() {
+          if (cleared) return;
+          cleared = true;
+          window.clearTimeout(tid);
+        },
+      };
+      cleanups.push(() => d.dispose());
+      return d;
+    },
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      for (let i = cleanups.length - 1; i >= 0; i--) {
+        try {
+          cleanups[i]();
+        } catch (err) {
+          console.warn(`[scope:${id}] cleanup error:`, err);
+        }
       }
-    }
-    this.cleanups.length = 0;
-  }
+      cleanups.length = 0;
+    },
+  };
+  return scope;
 }
 
-export type ModeLoader = (id: CampusModeId) => Promise<CampusModeLifecycle | null>;
-
 /**
- * Slim single-active-mode runtime host.
- * Dynamically loads Group B (src/sandbox/index.ts) and Group A (src/modes/catalog.ts)
- * so neither group ever edits main.ts and mode switches are atomic & leak-free.
+ * Minimal single-active-mode host.
+ * Keeps A (src/modes/catalog.ts) and B (src/sandbox/index.ts) dynamically split,
+ * guards async mode switches with a monotonic epoch, and guarantees clean teardown.
  */
-export class ModeHost implements ModeHostPort {
+export class ModeHost {
   private activeMode: CampusModeLifecycle | null = null;
-  private activeScope: ResourceScopeImpl | null = null;
-  private _activeModeId: CampusModeId = "free";
-  private _pendingModeId: CampusModeId | null = null;
+  private activeScope: ResourceScope | null = null;
+  private activeId: CampusModeId = "free";
+  private pendingId: CampusModeId | null = null;
   private epoch = 0;
   private services: CampusServices | null = null;
-  private readonly keyStack: KeyContextHandler[] = [];
-  private readonly debugExtensions: Record<string, Record<string, unknown>> = {};
-  private readonly knownModes: CampusModeId[] = ["free", "scenario/one_more_try"];
+  private keyCapture: KeyCapture | null = null;
 
-  constructor(private readonly loader: ModeLoader = defaultModeLoader) {}
-
-  get activeModeId(): CampusModeId {
-    return this._activeModeId;
-  }
-
-  get pendingModeId(): CampusModeId | null {
-    return this._pendingModeId;
-  }
-
-  getDebugExtensions(): Record<string, Record<string, unknown>> {
-    return this.debugExtensions;
+  getActiveModeId(): CampusModeId {
+    return this.activeId;
   }
 
   bindServices(services: CampusServices): void {
     this.services = services;
-    this.registerDebugExtension("runtime", {
-      getActiveMode: () => this._activeModeId,
-      getPendingMode: () => this._pendingModeId,
-      listModes: () => this.listModeIds(),
+  }
+
+  captureKeys(handler: KeyCapture): Disposable {
+    this.keyCapture = handler;
+    return {
+      dispose: () => {
+        if (this.keyCapture === handler) this.keyCapture = null;
+      },
+    };
+  }
+
+  getDebugExtension(): Record<string, unknown> {
+    return {
+      getActiveMode: () => this.activeId,
+      getPendingMode: () => this.pendingId,
+      listModes: (): CampusModeId[] => ["free", "scenario/one_more_try"],
       switchTo: (id: CampusModeId) => this.switchTo(id),
-      getDiagnostics: () => this.getDiagnostics(),
-    });
-  }
-
-  listModeIds(): readonly CampusModeId[] {
-    return [...this.knownModes];
-  }
-
-  pushKeyContext(handler: KeyContextHandler): Disposable {
-    this.keyStack.push(handler);
-    let removed = false;
-    return {
-      dispose: () => {
-        if (removed) return;
-        removed = true;
-        const idx = this.keyStack.lastIndexOf(handler);
-        if (idx >= 0) this.keyStack.splice(idx, 1);
-      },
+      getDiagnostics: () => ({
+        activeModeId: this.activeId,
+        pendingModeId: this.pendingId,
+        epoch: this.epoch,
+        activeScreenOverrides: this.services?.screenBus.activeCount() ?? 0,
+        keyCapture: this.keyCapture?.id ?? null,
+      }),
     };
   }
 
-  registerDebugExtension(namespace: string, handlers: Record<string, unknown>): Disposable {
-    this.debugExtensions[namespace] = handlers;
-    return {
-      dispose: () => {
-        if (this.debugExtensions[namespace] === handlers) {
-          delete this.debugExtensions[namespace];
-        }
-      },
-    };
-  }
-
-  getDiagnostics() {
-    return {
-      activeModeId: this._activeModeId,
-      pendingModeId: this._pendingModeId,
-      epoch: this.epoch,
-      activeScreenOverrides: this.services?.screenBus.activeCount() ?? 0,
-      activeBallBodies: this.services?.ballPhysics.count() ?? 0,
-      keyContextStack: this.keyStack.map((k) => k.id),
-    };
-  }
-
-  async switchTo(id: CampusModeId): Promise<ModeSwitchResult> {
-    if (!this.services) {
-      return { status: "failed", modeId: id, epoch: this.epoch, error: "services not bound" };
-    }
-    if (this.activeMode && this._activeModeId === id && this._pendingModeId === null) {
-      return { status: "unchanged", modeId: id, epoch: this.epoch };
-    }
+  async switchTo(id: CampusModeId): Promise<boolean> {
+    if (!this.services) return false;
+    if (this.activeMode && this.activeId === id && this.pendingId === null) return true;
 
     const myEpoch = ++this.epoch;
-    this._pendingModeId = id;
-    const candidateScope = new ResourceScopeImpl(`mode:${id}#${myEpoch}`);
+    this.pendingId = id;
+    const nextScope = createScope(`mode:${id}#${myEpoch}`);
 
     try {
-      const nextMode = await this.loader(id);
-      if (myEpoch !== this.epoch) {
-        candidateScope.dispose();
-        return { status: "superseded", modeId: id, epoch: myEpoch };
-      }
-      if (!nextMode) {
-        candidateScope.dispose();
-        this._pendingModeId = null;
-        return { status: "failed", modeId: id, epoch: myEpoch, error: `Unknown mode: ${id}` };
+      const nextMode = await loadMode(id);
+      if (!nextMode || myEpoch !== this.epoch) {
+        nextScope.dispose();
+        if (myEpoch === this.epoch) this.pendingId = null;
+        return false;
       }
 
-      // Tear down previous mode cleanly before mounting the new mode into the shared scene
       const prevMode = this.activeMode;
       const prevScope = this.activeScope;
       this.activeMode = null;
       this.activeScope = null;
-      this.keyStack.length = 0;
+      this.keyCapture = null;
 
       if (prevMode) {
         try {
-          await prevMode.unmount("switch");
+          await prevMode.unmount();
         } catch (err) {
-          console.warn("[ModeHost] previous mode unmount failed:", err);
+          console.warn("[ModeHost] unmount failed:", err);
         }
       }
       prevScope?.dispose();
       this.services.screenBus.releaseAll();
 
       if (myEpoch !== this.epoch) {
-        candidateScope.dispose();
-        return { status: "superseded", modeId: id, epoch: myEpoch };
+        nextScope.dispose();
+        return false;
       }
 
-      await nextMode.mount({
-        modeId: id,
-        epoch: myEpoch,
-        scope: candidateScope,
-        services: this.services,
-      });
-
+      await nextMode.mount(nextScope, this.services);
       if (myEpoch !== this.epoch) {
         try {
-          await nextMode.unmount("superseded");
+          await nextMode.unmount();
         } catch {
           // ignore
         }
-        candidateScope.dispose();
-        return { status: "superseded", modeId: id, epoch: myEpoch };
+        nextScope.dispose();
+        return false;
       }
 
       this.activeMode = nextMode;
-      this.activeScope = candidateScope;
-      this._activeModeId = id;
-      this._pendingModeId = null;
-      return { status: "committed", modeId: id, epoch: myEpoch };
+      this.activeScope = nextScope;
+      this.activeId = id;
+      this.pendingId = null;
+      return true;
     } catch (err) {
-      candidateScope.dispose();
-      if (myEpoch === this.epoch) this._pendingModeId = null;
-      const message = err instanceof Error ? err.message : String(err);
-      return { status: "failed", modeId: id, epoch: myEpoch, error: message };
+      nextScope.dispose();
+      if (myEpoch === this.epoch) this.pendingId = null;
+      console.warn("[ModeHost] switch failed:", err);
+      return false;
     }
   }
 
@@ -294,23 +207,18 @@ export class ModeHost implements ModeHostPort {
   }
 
   handleKeyDown(event: KeyboardEvent, frame: WorldFrame): boolean {
-    if (this.keyStack.length > 0) {
-      const top = this.keyStack[this.keyStack.length - 1];
+    if (this.keyCapture) {
       if (event.code === "Escape") {
-        top.onEscape?.();
+        this.keyCapture.onEscape?.();
         return true;
       }
-      if (top.onKeyDown(event)) return true;
+      if (this.keyCapture.onKeyDown(event)) return true;
     }
     return this.activeMode?.onKeyDown?.(event, frame) ?? false;
   }
 
   handleKeyUp(event: KeyboardEvent): boolean {
-    if (this.keyStack.length > 0) {
-      const top = this.keyStack[this.keyStack.length - 1];
-      if (top.onKeyUp?.(event)) return true;
-    }
-    return false;
+    return this.keyCapture?.onKeyUp?.(event) ?? false;
   }
 
   notifyInteriorEntered(def: InteriorDef, handle: RoomHandle): void {
@@ -318,13 +226,13 @@ export class ModeHost implements ModeHostPort {
   }
 
   notifyInteriorExited(def: InteriorDef): void {
-    this.services?.screenBus.releaseByPrefix(`mat_int_`);
+    this.services?.screenBus.releaseByPrefix("mat_int_");
     this.services?.screenBus.releaseByPrefix(`${def.id}_`);
     this.activeMode?.onInteriorExited?.(def);
   }
 }
 
-async function defaultModeLoader(id: CampusModeId): Promise<CampusModeLifecycle | null> {
+async function loadMode(id: CampusModeId): Promise<CampusModeLifecycle | null> {
   if (id === "free") {
     const mod = await import("../sandbox/index");
     return mod.createFreeCampusMode();

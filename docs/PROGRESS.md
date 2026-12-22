@@ -1,7 +1,7 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 A/B 双组底座已就绪！** 瘦身版 Shared Core（`src/kernel/` 6 模块 + A/B 懒加载入口桩）、GLB 实景锚点测绘（`docs/V3_ANCHOR_SURVEY.json`）与双组规范（`docs/V3_AB_ARCHITECTURE.md`）已落盘并通过 RTX 5060 `--gpu` 零回归验收；V2 阶段二四模块基线已于 `650e5ce` 收官（`315/315 PASS`）。
-- **更新时间**：2026-12-22
+- **当前阶段**：**V3.0 瘦身底座 + 最终技术选型冻结完成！** `src/kernel/` 已防过度工程化瘦身 `-61%`（`1,511 → 590` 行，4 文件）、修复 `ScreenBus` 对静态冻结材质的 `unfreeze()` 冲突、仅接入 `preact` 一个依赖并支持 `assets/audio/` 按需懒加载白名单（`dist/` **14.20 MiB**，RTX 5060 实机切模与报告厅进出 0 报错）。
+- **更新时间**：2026-12-23
 
 ## V3.0 底座：瘦身 Shared Core、实景锚点测绘与 A/B 双组架构冻结
 

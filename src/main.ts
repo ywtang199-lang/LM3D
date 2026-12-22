@@ -21,8 +21,6 @@ import { InteriorManager } from "./systems/interiors";
 import { getActiveAvatarSource } from "./player/loadAvatar";
 import { Hud } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
-import { AudioBus } from "./kernel/audioBus";
-import { BallPhysicsKernel } from "./kernel/ballPhysics";
 import { MemoryBridge } from "./kernel/memoryBridge";
 import { ModeHost } from "./kernel/modeHost";
 import { ScreenBus } from "./kernel/screenBus";
@@ -45,6 +43,7 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 }
 
 const hudRoot = document.getElementById("hud-root") ?? document.body;
+const v3UiRoot = document.getElementById("v3-ui-root") ?? document.body;
 
 let envReadyCallback: (() => void) | null = null;
 const {
@@ -161,9 +160,7 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
 const ambientFx = new AmbientCampusFx(scene);
 const livingWorld = new LivingWorldFx(scene);
 const soundscape = new CampusSoundscape();
-const audioBus = new AudioBus(soundscape);
 const screenBus = new ScreenBus(scene);
-const ballPhysics = new BallPhysicsKernel();
 const memoryBridge = new MemoryBridge();
 const modeHost = new ModeHost();
 
@@ -204,7 +201,6 @@ function getMinimapDots(): Array<{ x: number; y: number; visited: boolean }> {
 
 function toggleAudio(): boolean {
   const on = soundscape.toggle();
-  audioBus.syncMuteState();
   hud?.setAudioEnabled(on);
   return on;
 }
@@ -429,12 +425,15 @@ modeHost.bindServices({
   atmosphere,
   football,
   hud: hudInstance,
-  audioBus,
+  uiRoot: v3UiRoot,
   screenBus,
-  ballPhysics,
   memory: memoryBridge,
-  modeHost,
+  getAudioContext: () => soundscape.ensureSharedAudioContext(),
+  isAudioMuted: () => soundscape.isUserMuted(),
   setMood: (mode, instant = false) => setMoodMode(mode, instant),
+  switchMode: (id) => modeHost.switchTo(id),
+  getActiveModeId: () => modeHost.getActiveModeId(),
+  captureKeys: (handler) => modeHost.captureKeys(handler),
 });
 
 function buildWorldFrame(dt: number): WorldFrame {
@@ -706,7 +705,9 @@ exposeDebugApi({
   kickBall: (vel, intensity) => football.launchBall(vel, intensity),
   placeBallBlender: (pos) => football.placeBallBlender(pos),
   resetBall: () => football.resetToCenter(false),
-  extensions: modeHost.getDebugExtensions(),
+  extensions: {
+    runtime: modeHost.getDebugExtension(),
+  },
 });
 
 void startLoad();

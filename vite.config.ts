@@ -174,6 +174,19 @@ function copyV2PublicAssetsPlugin(rootDir: string, allowMissing: boolean): Plugi
         copyOne("assets/custom_models/student_avatar.glb", "custom_models/student_avatar.glb");
       }
 
+      // Optional lazy-loaded audio samples (e.g. auditorium piano samples, never loaded on cold start).
+      const audioRoot = path.resolve(rootDir, "assets/audio");
+      const copyAudioDir = (dirAbs: string, relPrefix: string): void => {
+        if (!fs.existsSync(dirAbs)) return;
+        for (const entry of fs.readdirSync(dirAbs, { withFileTypes: true })) {
+          const nextAbs = path.join(dirAbs, entry.name);
+          const nextRel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) copyAudioDir(nextAbs, nextRel);
+          else if (entry.isFile()) copyOne(`assets/audio/${nextRel}`, `audio/${nextRel}`);
+        }
+      };
+      copyAudioDir(audioRoot, "");
+
       console.log("[campus-v2-copy-public] whitelist deployed to dist/.");
     },
   };
@@ -193,6 +206,10 @@ export default defineConfig(({ command }) => {
   return {
     publicDir: isServe ? "assets" : false,
     base: "./",
+    esbuild: {
+      jsx: "automatic",
+      jsxImportSource: "preact",
+    },
     plugins,
     server: {
       host: true,

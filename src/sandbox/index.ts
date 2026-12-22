@@ -1,17 +1,17 @@
 import type {
-  CampusModeContext,
   CampusModeLifecycle,
+  CampusServices,
   FreeActivityPlugin,
-  ModeUnmountReason,
   ResourceScope,
   WorldFrame,
 } from "../kernel/contracts";
+import { createScope } from "../kernel/modeHost";
 import type { InteriorDef } from "../systems/interiors";
 import type { RoomHandle } from "../world/loadInterior";
 
 /**
  * Group B exclusive entrypoint (src/sandbox/).
- * Hosts decoupled free-roam campus activity plugins (piano, basketball, rostrum broadcast...).
+ * Hosts decoupled free-roam campus activity plugins (piano, basketball, rostrum broadcast).
  */
 export class FreeCampusMode implements CampusModeLifecycle {
   readonly id = "free" as const;
@@ -24,11 +24,11 @@ export class FreeCampusMode implements CampusModeLifecycle {
     this.plugins = plugins;
   }
 
-  async mount(ctx: CampusModeContext): Promise<void> {
+  async mount(_scope: ResourceScope, services: CampusServices): Promise<void> {
     for (const plugin of this.plugins) {
-      const subScope = ctx.scope.child(plugin.id);
-      await plugin.mount({ scope: subScope, services: ctx.services });
-      this.mounted.set(plugin.id, { plugin, scope: subScope });
+      const sub = createScope(plugin.id);
+      await plugin.mount(sub, services);
+      this.mounted.set(plugin.id, { plugin, scope: sub });
     }
   }
 
@@ -72,7 +72,7 @@ export class FreeCampusMode implements CampusModeLifecycle {
     }
   }
 
-  unmount(_reason: ModeUnmountReason): void {
+  unmount(): void {
     for (const { scope } of this.mounted.values()) {
       scope.dispose();
     }
@@ -81,6 +81,5 @@ export class FreeCampusMode implements CampusModeLifecycle {
 }
 
 export function createFreeCampusMode(): CampusModeLifecycle {
-  // Phase 1 B-group plugins (piano, basketball, rostrum broadcast) register here.
   return new FreeCampusMode([]);
 }

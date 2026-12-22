@@ -1,8 +1,8 @@
 import type {
-  CampusModeContext,
   CampusModeId,
   CampusModeLifecycle,
-  ModeUnmountReason,
+  CampusServices,
+  ResourceScope,
   WorldFrame,
 } from "../kernel/contracts";
 
@@ -14,13 +14,9 @@ class OneMoreTryPlaceholderMode implements CampusModeLifecycle {
   readonly id = "scenario/one_more_try" as const;
   readonly label = "再来一次就走";
 
-  mount(_ctx: CampusModeContext): void {
-    // Group A Phase 1 implementation mounts inside src/modes/oneMoreTry/.
-  }
-
+  mount(_scope: ResourceScope, _services: CampusServices): void {}
   update(_frame: WorldFrame): void {}
-
-  unmount(_reason: ModeUnmountReason): void {}
+  unmount(): void {}
 }
 
 export async function createScenarioMode(id: CampusModeId): Promise<CampusModeLifecycle | null> {

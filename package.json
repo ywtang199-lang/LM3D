@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.3",
-    "@babylonjs/loaders": "^7.54.3"
+    "@babylonjs/loaders": "^7.54.3",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
