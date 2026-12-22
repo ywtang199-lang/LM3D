@@ -54,6 +54,7 @@ export interface CampusLoadResult {
   probeMeshes: AbstractMesh[];
   water: WaterHandle | null;
   textures: Texture[];
+  staticMaterials: Material[];
   instanceCount: number;
   packageName: typeof EXTERIOR_PACKAGE_NAME;
 }
@@ -698,6 +699,20 @@ export async function loadCampus(
 
   onProgress?.(0.99, "正在点亮校园光影…");
 
+  const staticMaterials: Material[] = [];
+  const glowRe = /(mat_lamp_glow|mat_rostrum_led|mat_curtain_b6|mat_glass_blue)/i;
+  for (const mat of container.materials ?? []) {
+    if (!mat || mat === waterHandle.material) continue;
+    const name = mat.name || "";
+    if (glowRe.test(name)) continue;
+    // Skip dynamic/custom-shader or transparent alpha-blend materials whose state changes on mood.
+    if (mat instanceof PBRMaterial) {
+      if (mat.needAlphaBlending()) continue;
+      mat.freeze();
+      staticMaterials.push(mat);
+    }
+  }
+
   return {
     loaded: true,
     counts,
@@ -710,6 +725,7 @@ export async function loadCampus(
     probeMeshes: buckets.probeMeshes,
     water: activeWater,
     textures,
+    staticMaterials,
     instanceCount,
     packageName: EXTERIOR_PACKAGE_NAME,
   };

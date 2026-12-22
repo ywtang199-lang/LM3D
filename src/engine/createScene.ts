@@ -215,7 +215,10 @@ function createProceduralEnvironment(scene: Scene): RawCubeTexture | null {
   }
 }
 
-export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
+export function createEngineAndScene(
+  canvas: HTMLCanvasElement,
+  options?: { onEnvironmentReady?: () => void },
+): SceneBundle {
   const engine = new Engine(canvas, true, {
     antialias: true,
     stencil: true,
@@ -264,6 +267,7 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
         hdrTex.rotationY = Math.PI * 0.35;
         scene.environmentTexture = hdrTex;
         envTex?.dispose();
+        options?.onEnvironmentReady?.();
       },
       () => {
         hdrTex.dispose();

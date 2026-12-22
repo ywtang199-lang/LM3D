@@ -46,6 +46,7 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 const hudRoot = document.getElementById("hud-root") ?? document.body;
 
+let envReadyCallback: (() => void) | null = null;
 const {
   engine,
   scene,
@@ -57,10 +58,15 @@ const {
   skyMesh,
   ssaoPipeline,
   defaultPipeline,
-} = createEngineAndScene(canvas);
+} = createEngineAndScene(canvas, {
+  onEnvironmentReady: () => {
+    envReadyCallback?.();
+  },
+});
 const bounds = getMovementBoundsBabylon();
 const spawnDef = getDefaultSpawn();
 const atmosphere = new AtmosphereController(scene, hemi, sun, shadowGenerator, skyMat);
+envReadyCallback = () => atmosphere.refresh();
 
 let loaded = false;
 let loadError: string | null = null;
@@ -335,6 +341,7 @@ async function startLoad(): Promise<void> {
     interiors.setExteriorProbes(result.probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
     atmosphere.bindWater(result.water);
+    atmosphere.bindStaticMaterials(result.staticMaterials);
     atmosphere.refresh();
     applyTextureAnisotropy(result, quality.getLevel());
     renderedTotalTris = result.meshes.reduce(

@@ -341,6 +341,8 @@ export class AtmosphereController {
   private transitioning = false;
   private elapsed = 0;
   private water: WaterHandle | null = null;
+  private staticMaterials: Material[] = [];
+  private refreezePending = 0;
   private readonly skySunDir = new Vector3(0, 1, 0);
 
   constructor(
@@ -372,9 +374,13 @@ export class AtmosphereController {
       this.transitionTo = null;
       this.transitionT = 0;
       this.current = cloneState(target);
+      this.setStaticMaterialsFrozen(false);
       this.applyState(this.current);
+      this.refreezePending = 2;
       return this.mood;
     }
+    this.setStaticMaterialsFrozen(false);
+    this.refreezePending = 0;
     this.transitionFrom = cloneState(this.current);
     this.transitionTo = target;
     this.transitionT = 0;
@@ -387,8 +393,29 @@ export class AtmosphereController {
     this.applyWater(this.current.water);
   }
 
+  bindStaticMaterials(materials: Material[]): void {
+    this.staticMaterials = materials;
+  }
+
+  private setStaticMaterialsFrozen(frozen: boolean): void {
+    for (const mat of this.staticMaterials) {
+      if (!mat) continue;
+      try {
+        if (frozen) {
+          mat.freeze();
+        } else {
+          mat.unfreeze();
+        }
+      } catch {
+        // Material may be disposed; ignore.
+      }
+    }
+  }
+
   refresh(): void {
+    this.setStaticMaterialsFrozen(false);
     this.applyState(this.current);
+    this.refreezePending = 2;
   }
 
   update(rawDt: number): void {
@@ -408,6 +435,12 @@ export class AtmosphereController {
         this.transitionTo = null;
         this.current = cloneState(this.presets[this.mood]);
         this.applyState(this.current);
+        this.refreezePending = 2;
+      }
+    } else if (this.refreezePending > 0) {
+      this.refreezePending--;
+      if (this.refreezePending === 0) {
+        this.setStaticMaterialsFrozen(true);
       }
     }
 

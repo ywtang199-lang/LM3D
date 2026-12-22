@@ -6,7 +6,8 @@
   "description": "长沙市麓山梅溪湖实验中学 V2 高细节 3D 校园探索 — Vite + TypeScript + Babylon.js（拆包部署 + 按需室内 GLB）",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/compress_dist_models.mjs",
+    "build:uncompressed": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && node scripts/build_single_html.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -17,6 +18,11 @@
     "@babylonjs/loaders": "^7.54.3"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "meshoptimizer": "^1.3.0",
     "typescript": "^5.7.3",
     "vite": "^6.0.7"
   }
