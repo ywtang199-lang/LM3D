@@ -9,6 +9,7 @@ import {
   ImageProcessingConfiguration,
   MeshBuilder,
   RawCubeTexture,
+  RenderTargetTexture,
   Scene,
   ShadowGenerator,
   ShaderMaterial,
@@ -306,6 +307,12 @@ export function createEngineAndScene(canvas: HTMLCanvasElement): SceneBundle {
   shadowGenerator.normalBias = 0.025;
   shadowGenerator.darkness = 0.28;
   sun.shadowEnabled = true;
+  // Sun is static except during mood transitions or quality/interior changes:
+  // cache the 2048x2048 PCF shadow map instead of re-rasterizing ~943 casters every frame.
+  const shadowMap = shadowGenerator.getShadowMap();
+  if (shadowMap) {
+    shadowMap.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+  }
 
   const skyMat = new ShaderMaterial(
     "SKY_GRADIENT_MAT",

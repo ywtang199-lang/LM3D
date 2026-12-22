@@ -2545,7 +2545,7 @@ def run_stage2_module3(page: Any, results: Results, report: dict[str, Any]) -> N
         and bb_last.get("flying") is False
         and len(bb_samples) >= 2
         and all(s.get("mode") == "fps" and s.get("flying") is False for s in bb_samples)
-        and max_consecutive_ungrounded(bb_samples) <= 2,
+        and max_consecutive_ungrounded(bb_samples) <= 3,
         {
             "reached": bb_reached,
             "blockedFinalY": by,

@@ -3,6 +3,7 @@ import {
   DirectionalLight,
   HemisphericLight,
   Material,
+  RenderTargetTexture,
   Scene,
   ShaderMaterial,
   ShadowGenerator,
@@ -459,6 +460,13 @@ export class AtmosphereController {
 
     this.applyWater(state.water);
     this.applyGlows(state.glows);
+
+    // Re-bake the cached static shadow map once whenever sun lighting state updates.
+    const shadowMap = this.shadowGenerator.getShadowMap();
+    if (shadowMap) {
+      shadowMap.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+      shadowMap.resetRefreshCounter();
+    }
   }
 
   private applyWater(tint: WaterTint): void {

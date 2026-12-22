@@ -639,6 +639,16 @@ export async function loadCampus(
         break;
       }
     }
+
+    // All exterior GLB meshes are static after load (water only scrolls UVs,
+    // actors/flags/football/particles are created separately). Freeze world matrices
+    // to skip redundant per-frame transform & bounding recomputation across 800+ nodes.
+    if (tag !== "INTERIOR") {
+      mesh.freezeWorldMatrix();
+    }
+    if (tag === "COLLIDE" && isCollideProxyShell(mesh)) {
+      mesh.doNotSyncBoundingInfo = true;
+    }
   }
 
   let instanceCount = 0;

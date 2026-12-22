@@ -1,12 +1,13 @@
-import type {
-  AbstractMesh,
-  Camera,
-  DefaultRenderingPipeline,
-  DirectionalLight,
-  Engine,
-  Scene,
-  ShadowGenerator,
-  SSAO2RenderingPipeline,
+import {
+  RenderTargetTexture,
+  type AbstractMesh,
+  type Camera,
+  type DefaultRenderingPipeline,
+  type DirectionalLight,
+  type Engine,
+  type Scene,
+  type ShadowGenerator,
+  type SSAO2RenderingPipeline,
 } from "@babylonjs/core";
 
 export type QualityLevel = "high" | "low";
@@ -120,6 +121,14 @@ export class QualityManager {
       if (mesh.isDisposed()) continue;
       list.push(mesh);
     }
+    this.invalidateShadows();
+  }
+
+  invalidateShadows(): void {
+    const map = this.shadowGenerator.getShadowMap();
+    if (!map) return;
+    map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+    map.resetRefreshCounter();
   }
 
   getShadowCasterCount(): number {

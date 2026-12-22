@@ -797,13 +797,14 @@ export class FpsController {
     const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT];
     this.escapeRay.direction.set(dirX, 0, dirZ);
     this.escapeRay.length = distance;
+    // Query only the pre-baked world-space AABB-indexed collider proxies instead of all scene meshes.
     for (const h of heights) {
       this.escapeRay.origin.set(x, h, z);
-      for (const m of this.scene.meshes) {
+      for (const item of this.probeItems) {
+        const m = item.mesh;
         if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
         if ((m.collisionGroup & 1) === 0) continue;
-        const bb = m.getBoundingInfo().boundingBox;
-        if (bb.maximumWorld.y < h - 0.1 || bb.minimumWorld.y > h + 0.1) continue;
+        if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
         const info = m.intersects(this.escapeRay, false);
         if (info.hit && info.distance <= distance) {
           return false;
