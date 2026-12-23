@@ -15,6 +15,7 @@ import {
   VertexData,
   type AbstractMesh,
   type AssetContainer,
+  type Geometry,
   type ISceneLoaderProgressEvent,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
@@ -518,6 +519,74 @@ export function configureGltfLoaderPolicy(): void {
   });
 }
 
+/**
+ * Workaround for @babylonjs/loaders@7.54.3 KHR_draco_mesh_compression + EXT_mesh_gpu_instancing:
+ * Draco caches decoded Geometry per bufferView (`_dracoBabylonGeometry`), so multiple spatial
+ * chunk meshes sharing one Draco-compressed master receive the SAME Geometry instance.
+ * EXT_mesh_gpu_instancing then writes `world0..world3` onto that shared Geometry for each chunk,
+ * disposing earlier chunks' matrix buffers and collapsing ~2,032 campus instances onto the last chunk.
+ * Unsharing geometries per thin-instanced mesh and re-binding each mesh's intact CPU matrixData
+ * restores every chunk with 0 extra triangles and 0 extra GLB bytes.
+ */
+function unshareThinInstanceGeometries(container: AssetContainer): void {
+  const byGeom = new Map<Geometry, Mesh[]>();
+  for (const m of container.meshes) {
+    if (!(m instanceof Mesh) || !m.geometry) continue;
+    let list = byGeom.get(m.geometry);
+    if (!list) {
+      list = [];
+      byGeom.set(m.geometry, list);
+    }
+    list.push(m);
+  }
+  const worldKinds = ["world0", "world1", "world2", "world3"] as const;
+  for (const [geom, group] of byGeom) {
+    if (group.length <= 1) continue;
+    const hasThin = group.some((m) => (m.thinInstanceCount ?? 0) > 0);
+    if (!hasThin) continue;
+    const entries = group.map((mesh) => {
+      const storage = (
+        mesh as unknown as {
+          _thinInstanceDataStorage?: {
+            matrixData?: Float32Array | null;
+            matrixBuffer?: { dispose?: () => void } | null;
+          };
+        }
+      )._thinInstanceDataStorage;
+      const matrices =
+        (mesh.thinInstanceCount ?? 0) > 0 && storage?.matrixData
+          ? new Float32Array(storage.matrixData)
+          : null;
+      return { mesh, storage, matrices };
+    });
+    for (const k of worldKinds) {
+      geom.removeVerticesData(k);
+    }
+    for (const e of entries) {
+      if (e.matrices && e.storage) {
+        e.storage.matrixBuffer = null;
+      }
+    }
+    const nonThinIdx = entries.findIndex((e) => e.matrices === null);
+    const keepIdx = nonThinIdx >= 0 ? nonThinIdx : 0;
+    for (let i = 0; i < entries.length; i++) {
+      if (i !== keepIdx) {
+        entries[i].mesh.makeGeometryUnique();
+        const clonedGeom = entries[i].mesh.geometry;
+        if (clonedGeom && container.geometries && !container.geometries.includes(clonedGeom)) {
+          container.geometries.push(clonedGeom);
+        }
+      }
+    }
+    for (const e of entries) {
+      if (e.matrices) {
+        e.mesh.thinInstanceSetBuffer("matrix", e.matrices, 16, true);
+        e.mesh.thinInstanceRefreshBoundingInfo(true);
+      }
+    }
+  }
+}
+
 export async function loadGlbContainer(
   scene: Scene,
   relativePath: string,
@@ -533,6 +602,7 @@ export async function loadGlbContainer(
     onProgress ? (event: ISceneLoaderProgressEvent) => onProgress(event, target.isInline) : undefined,
     ".glb",
   );
+  unshareThinInstanceGeometries(container);
   return { container, isInline: target.isInline, url: target.url };
 }
 

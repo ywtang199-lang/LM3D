@@ -8,6 +8,7 @@ import {
   PBRMaterial,
   Scene,
   StandardMaterial,
+  Texture,
   TransformNode,
   Vector3,
   VertexBuffer,
@@ -56,6 +57,80 @@ interface WalkingStudent {
   phase: number;
   strideFreq: number;
   runBlend: number;
+}
+
+function createLilyPadTexture(scene: Scene): DynamicTexture {
+  const S = 256;
+  const cx = S * 0.5;
+  const cy = S * 0.5;
+  const tex = new DynamicTexture("TEX_LILY_PAD_PBR", { width: S, height: S }, scene, true);
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+
+  // Center-to-edge fresh natural lotus-leaf emerald radial gradient with moist rim
+  const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, cx);
+  grad.addColorStop(0.0, "#639246");
+  grad.addColorStop(0.20, "#477c3e");
+  grad.addColorStop(0.65, "#366835");
+  grad.addColorStop(0.90, "#28522a");
+  grad.addColorStop(1.0, "#1e3f21");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, S, S);
+
+  // Subtle organic mottling so the leaf surface never reads as a flat vector disc
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.39996;
+    const dist = 20 + ((i * 38) % 84);
+    const px = cx + Math.cos(a) * dist;
+    const py = cy + Math.sin(a) * dist;
+    const r = 20 + (i % 4) * 10;
+    const blob = ctx.createRadialGradient(px, py, 2, px, py, r);
+    blob.addColorStop(0, i % 2 === 0 ? "rgba(128,176,92,0.11)" : "rgba(22,48,24,0.12)");
+    blob.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = blob;
+    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+
+  // Soft curved radial veins with subtle outer bifurcation (natural, anti-aliased, zero harsh spokes)
+  ctx.lineCap = "round";
+  const veinCount = 15;
+  for (let i = 0; i < veinCount; i++) {
+    const baseAngle = (i / veinCount) * Math.PI * 2 + Math.sin(i * 3.1) * 0.08;
+    const bend = Math.sin(i * 1.9) * 0.14;
+    const midR = cx * 0.50;
+    const endR = cx * 0.90;
+    const mx = cx + Math.cos(baseAngle + bend) * midR;
+    const my = cy + Math.sin(baseAngle + bend) * midR;
+    const ex = cx + Math.cos(baseAngle + bend * 0.45) * endR;
+    const ey = cy + Math.sin(baseAngle + bend * 0.45) * endR;
+
+    ctx.strokeStyle = i % 3 === 0 ? "rgba(148,192,108,0.34)" : "rgba(136,180,98,0.24)";
+    ctx.lineWidth = i % 3 === 0 ? 2.6 : 1.9;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.quadraticCurveTo(mx, my, ex, ey);
+    ctx.stroke();
+
+    // Gentle Y-fork near outer margin
+    const branchAngle = baseAngle + bend * 0.5 + (i % 2 === 0 ? 0.18 : -0.18);
+    ctx.strokeStyle = "rgba(130,174,94,0.20)";
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.moveTo(mx * 0.65 + ex * 0.35, my * 0.65 + ey * 0.35);
+    ctx.lineTo(cx + Math.cos(branchAngle) * (cx * 0.93), cy + Math.sin(branchAngle) * (cx * 0.93));
+    ctx.stroke();
+  }
+
+  // Tiny warm-sage petiole dimple at center
+  const navel = ctx.createRadialGradient(cx, cy, 1, cx, cy, 11);
+  navel.addColorStop(0, "rgba(162,198,112,0.44)");
+  navel.addColorStop(1, "rgba(70,114,58,0)");
+  ctx.fillStyle = navel;
+  ctx.fillRect(cx - 12, cy - 12, 24, 24);
+
+  tex.update(true);
+  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
+  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return tex;
 }
 
 function createSoftShadowTex(scene: Scene): DynamicTexture {
@@ -170,6 +245,10 @@ export class LivingWorldFx {
   private readonly lilyGroup: TransformNode;
   private readonly crowdGroup: TransformNode;
   private readonly vehicleGroup: TransformNode;
+  private readonly lilyPadTex: DynamicTexture;
+  private readonly lilyPadMat: PBRMaterial;
+  private readonly lotusBlossomMat: PBRMaterial;
+  private disposed = false;
   private particlesEnabled = true;
   private inInterior = false;
   private isDusk = false;
@@ -229,14 +308,26 @@ export class LivingWorldFx {
     }
 
     // 2. Delicate floating lotus lily pads & pale-pink blossoms on Reflecting Pool & Morning Pond edges
-    const padMat = new StandardMaterial("MAT_LILY_PAD", scene);
-    padMat.diffuseColor = new Color3(0.18, 0.42, 0.20);
-    padMat.specularColor = new Color3(0.15, 0.20, 0.15);
-    padMat.backFaceCulling = false;
+    // PBR + shared veined DynamicTexture + restrained emissive floor keeps pads rich emerald at dusk
+    // without black silhouettes or daytime flat-green washes.
+    this.lilyPadTex = createLilyPadTexture(scene);
+    const padMat = new PBRMaterial("MAT_LILY_PAD", scene);
+    padMat.albedoTexture = this.lilyPadTex;
+    padMat.albedoColor = Color3.White();
+    padMat.metallic = 0.0;
+    padMat.roughness = 0.38;
+    padMat.environmentIntensity = 0.82;
+    padMat.emissiveColor = new Color3(0.012, 0.026, 0.014);
+    padMat.backFaceCulling = true;
+    this.lilyPadMat = padMat;
 
-    const blossomMat = new StandardMaterial("MAT_LOTUS_BLOSSOM", scene);
-    blossomMat.diffuseColor = new Color3(0.95, 0.72, 0.78);
-    blossomMat.emissiveColor = new Color3(0.18, 0.12, 0.14);
+    const blossomMat = new PBRMaterial("MAT_LOTUS_BLOSSOM", scene);
+    blossomMat.albedoColor = new Color3(0.92, 0.72, 0.78);
+    blossomMat.metallic = 0.0;
+    blossomMat.roughness = 0.52;
+    blossomMat.environmentIntensity = 0.78;
+    blossomMat.emissiveColor = new Color3(0.020, 0.014, 0.016);
+    this.lotusBlossomMat = blossomMat;
 
     const lilyCoords: Array<[number, number, number, number, boolean]> = [
       // Reflecting pool quiet corner & edge clusters (z=0.098, clear of fountain nozzles!)
@@ -654,8 +745,17 @@ export class LivingWorldFx {
     else this.fireflies.stop();
   }
 
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.lilyGroup.dispose(false, false);
+    this.lilyPadMat.dispose(false, false);
+    this.lotusBlossomMat.dispose(false, false);
+    this.lilyPadTex.dispose();
+  }
+
   update(dt: number): void {
-    if (this.inInterior) return;
+    if (this.disposed || this.inInterior) return;
     this.elapsed += Math.min(Math.max(dt, 0), 0.1);
 
     // Animate waving cloth vertices smoothly (hoist edge pinned at u = 0!)

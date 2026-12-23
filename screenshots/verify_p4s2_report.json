@@ -1,0 +1,166 @@
+{
+  "gitHead": "0dd6faf5e12f7c6823df5b46c72aeb0749e809ab",
+  "distExteriorSha256": "8d8e223546865584dcadcdb4e9bf8b837770d8dc54d5351d28d761a693d69503",
+  "distExteriorBytes": 8098376,
+  "screenshots": {
+    "p4s2_pond_basalt_and_lilies_morning.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_pond_basalt_and_lilies_morning.png",
+      "mood": "morning",
+      "pos": [
+        -4.55,
+        -58.6,
+        1.38
+      ],
+      "target": [
+        -2.35,
+        -56.2,
+        0.08
+      ]
+    },
+    "p4s2_pond_lilies_dusk.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_pond_lilies_dusk.png",
+      "mood": "dusk",
+      "pos": [
+        -4.55,
+        -58.6,
+        1.38
+      ],
+      "target": [
+        -2.35,
+        -56.2,
+        0.08
+      ]
+    },
+    "p4s2_b5_corridor_stucco_door_extinguisher.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_b5_corridor_stucco_door_extinguisher.png",
+      "mood": "morning",
+      "pos": [
+        32.45,
+        -37.1,
+        1.34
+      ],
+      "target": [
+        32.45,
+        -33.7,
+        0.88
+      ]
+    },
+    "p4s2_plaza_bench_recycling_bins_planter.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_plaza_bench_recycling_bins_planter.png",
+      "mood": "morning",
+      "pos": [
+        12.8,
+        -64.6,
+        1.34
+      ],
+      "target": [
+        9.1,
+        -59.4,
+        0.48
+      ]
+    },
+    "p4s2_track_turf_court_micro_pbr.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_track_turf_court_micro_pbr.png",
+      "mood": "morning",
+      "pos": [
+        -31.5,
+        -26.0,
+        1.85
+      ],
+      "target": [
+        -44.0,
+        -14.0,
+        0.92
+      ]
+    },
+    "p4s2_deer_garden_study_nook_ferns.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_deer_garden_study_nook_ferns.png",
+      "mood": "morning",
+      "pos": [
+        80.4,
+        -36.2,
+        1.46
+      ],
+      "target": [
+        88.4,
+        -31.8,
+        1.0
+      ]
+    },
+    "p4s2_morning_pond_danxia_ferns.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_morning_pond_danxia_ferns.png",
+      "mood": "morning",
+      "pos": [
+        4.0,
+        42.0,
+        1.56
+      ],
+      "target": [
+        5.8,
+        49.4,
+        0.72
+      ]
+    },
+    "p4s2_gallery_chalkboard_and_roof_slate.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_gallery_chalkboard_and_roof_slate.png",
+      "mood": "morning",
+      "pos": [
+        74.9,
+        11.95,
+        1.38
+      ],
+      "target": [
+        78.2,
+        14.2,
+        1.15
+      ]
+    },
+    "p4s2_confucius_crimson_pedestal.png": {
+      "path": "D:\\lsmxh\\screenshots\\p4s2_confucius_crimson_pedestal.png",
+      "mood": "morning",
+      "pos": [
+        2.0,
+        3.6,
+        1.52
+      ],
+      "target": [
+        7.5,
+        6.4,
+        1.25
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "glWarnings": [],
+  "pageErrors": [],
+  "debugErrorCount": 0,
+  "debugErrors": [],
+  "qualityToggleSequence": [
+    {
+      "requested": "high",
+      "returned": "high",
+      "quality": "high",
+      "drawCalls": 1113,
+      "triangles": 364602,
+      "activeTextureCount": 250
+    },
+    {
+      "requested": "low",
+      "returned": "low",
+      "quality": "low",
+      "drawCalls": 1084,
+      "triangles": 320726,
+      "activeTextureCount": 250
+    },
+    {
+      "requested": "high",
+      "returned": "high",
+      "quality": "high",
+      "drawCalls": 1117,
+      "triangles": 364602,
+      "activeTextureCount": 250
+    }
+  ],
+  "browserVersion": "149.0.7827.55",
+  "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

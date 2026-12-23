@@ -37,6 +37,7 @@ MASTER_HEIGHTS = {
     "street_lamp_double": 4.9,
     "street_lamp_bollard": 0.72,
     "street_lamp_pathway": 3.6,
+    "recycling_bin_pair": 0.94,
 }
 
 
@@ -460,6 +461,81 @@ def _build_street_lamp_bollard(name: str, mats, storage_col) -> bpy.types.Object
     return mb.finish(storage_col, target_height=MASTER_HEIGHTS["street_lamp_bollard"])
 
 
+def _build_recycling_bin_pair(name: str, mats, storage_col) -> bpy.types.Object:
+    """Modern Chinese campus dual-stream recycling bin (<=460 tris, curved rain hood, 0.94m tall)."""
+    materials = [
+        mats["bin_frame"],       # Lifted satin charcoal steel outer frame & canopy (shares metal_coated nor/rough)
+        mats["bin_blue"],        # Recyclable liner
+        mats["bin_green"],       # Other/organic liner
+        mats["int_steel"],       # Brushed stainless throw-in rim trim
+        mats["couplet_black"],   # Dark recessed throw-in aperture
+        mats["metal_white"],     # Twin silver-white front classification plaques
+    ]
+    mb = _MasterBM(name, materials)
+    frame, blue, green, steel, slot, plaque = ("bin_frame", "bin_blue", "bin_green", "int_steel", "couplet_black", "metal_white")
+    mb.tile = 1.2
+
+    # Chamfered plinth base
+    mb.box((0.0, 0.0, 0.03), (0.90, 0.38, 0.06), frame, bevel=0.008)
+    # Dual inner liner bodies (beveled corners)
+    mb.box((-0.215, 0.0, 0.35), (0.36, 0.32, 0.58), blue, bevel=0.008)
+    mb.box((0.215, 0.0, 0.35), (0.36, 0.32, 0.58), green, bevel=0.008)
+    # Outer charcoal coated-steel frame uprights, center divider & back panel
+    mb.box((-0.425, 0.0, 0.46), (0.045, 0.36, 0.80), frame)
+    mb.box((0.425, 0.0, 0.46), (0.045, 0.36, 0.80), frame)
+    mb.box((0.0, 0.0, 0.46), (0.036, 0.36, 0.80), frame)
+    mb.box((0.0, 0.165, 0.46), (0.86, 0.03, 0.80), frame)
+    # Brushed stainless throw-in slot trims, dark recessed apertures, color bands & silver-white classification plaques (front = -Y)
+    for sx, liner_mat in ((-0.215, blue), (0.215, green)):
+        mb.box((sx, -0.168, 0.655), (0.34, 0.026, 0.055), steel)
+        mb.box((sx, -0.155, 0.595), (0.26, 0.030, 0.085), slot)
+        mb.box((sx, -0.172, 0.728), (0.31, 0.018, 0.045), liner_mat)
+        mb.box((sx, -0.168, 0.50), (0.13, 0.014, 0.10), plaque)
+
+    # Curved arched rain-hood canopy (extruded profile along X: -0.47 .. +0.47)
+    n_seg = 6
+    x0, x1 = -0.47, 0.47
+    y_half = 0.215
+    thick = 0.024
+    z_edge, z_peak = 0.835, 0.916
+    prof_top: list[tuple[float, float]] = []
+    prof_bot: list[tuple[float, float]] = []
+    for i in range(n_seg + 1):
+        t = i / n_seg
+        ang = (t - 0.5) * math.pi  # -pi/2 .. +pi/2
+        yy = math.sin(ang) * y_half
+        zz = z_edge + math.cos(ang) * (z_peak - z_edge)
+        prof_top.append((yy, zz + thick))
+        prof_bot.append((yy, zz))
+
+    f_idx = mb._mi(frame)
+    left_t = [mb.bm.verts.new((x0, yy, zz)) for yy, zz in prof_top]
+    right_t = [mb.bm.verts.new((x1, yy, zz)) for yy, zz in prof_top]
+    left_b = [mb.bm.verts.new((x0, yy, zz)) for yy, zz in prof_bot]
+    right_b = [mb.bm.verts.new((x1, yy, zz)) for yy, zz in prof_bot]
+    for i in range(n_seg):
+        ft = mb.bm.faces.new((left_t[i], right_t[i], right_t[i + 1], left_t[i + 1]))
+        fb = mb.bm.faces.new((left_b[i + 1], right_b[i + 1], right_b[i], left_b[i]))
+        ft.material_index = fb.material_index = f_idx
+        ft.smooth = fb.smooth = True
+    # Canopy front/back rims + end skirts
+    for v_a, v_b, v_c, v_d in (
+        (left_b[0], right_b[0], right_t[0], left_t[0]),
+        (right_b[-1], left_b[-1], left_t[-1], right_t[-1]),
+    ):
+        fe = mb.bm.faces.new((v_a, v_b, v_c, v_d))
+        fe.material_index = f_idx
+        fe.smooth = False
+    for i in range(n_seg):
+        fl = mb.bm.faces.new((left_t[i], left_t[i + 1], left_b[i + 1], left_b[i]))
+        fr = mb.bm.faces.new((right_t[i + 1], right_t[i], right_b[i], right_b[i + 1]))
+        fl.material_index = fr.material_index = f_idx
+        fl.smooth = fr.smooth = False
+    mb.bm.normal_update()
+
+    return mb.finish(storage_col, target_height=MASTER_HEIGHTS["recycling_bin_pair"])
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -491,7 +567,8 @@ def build_prop_masters(mats: dict[str, bpy.types.Material], storage_col: bpy.typ
     masters["street_lamp_double"] = _build_street_lamp_double("MASTER_street_lamp_double", mats, storage_col)
     masters["street_lamp_bollard"] = _build_street_lamp_bollard("MASTER_street_lamp_bollard", mats, storage_col)
     masters["street_lamp_pathway"] = _build_street_lamp_pathway("MASTER_street_lamp_pathway", mats, storage_col)
-    for key in ("piano", "street_lamp_double", "street_lamp_bollard", "street_lamp_pathway"):
+    masters["recycling_bin_pair"] = _build_recycling_bin_pair("MASTER_recycling_bin_pair", mats, storage_col)
+    for key in ("piano", "street_lamp_double", "street_lamp_bollard", "street_lamp_pathway", "recycling_bin_pair"):
         masters["stats"][key] = mesh_triangle_count(masters[key].data)
     print("[prop_masters] built:", ", ".join(f"{k}={v}" for k, v in masters["stats"].items()))
     return masters

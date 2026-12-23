@@ -102,7 +102,26 @@ PHASE3_MAX_DELTA_EXPANDED_TRIS = 300_403
 PHASE3_MAX_EXTERIOR_EXPANDED_TRIS = 1_100_000
 PHASE3_MAX_EXTERIOR_BYTES = 23 * 1024 * 1024       # raw pre-lightmap cap (+ lightmap_payload <= 24.5 MiB)
 PHASE3_MAX_TOTAL_EXPANDED_TRIS = 1_200_000         # well below V2 hard ceiling 1,500,000
-PHASE3_MAX_IMAGES = 120                            # baseline 111 + new curtain/sunlit textures <= 120
+PHASE3_MAX_IMAGES = 120                            # historical Phase 3 baseline cap
+
+# Route A Phase 4 Stage 2 (8 CC0 PBR sets, 5 CC0 models, recycling_bin_pair, KHR_texture_transform) budgets.
+PHASE4_STAGE2_BASELINE_EXTERIOR_EXPANDED_TRIS = 846_934
+PHASE4_STAGE2_MAX_EXTERIOR_EXPANDED_TRIS = 1_050_000
+PHASE4_STAGE2_MAX_TOTAL_EXPANDED_TRIS = 1_200_000
+PHASE4_STAGE2_MAX_EXTERIOR_BYTES = 25 * 1024 * 1024
+PHASE4_STAGE2_MAX_IMAGES = 162
+PHASE4_STAGE2_NEW_CC0_ASSETS = (
+    "fern_02",
+    "calathea_orbifolia_01",
+    "korean_fire_extinguisher_01",
+    "outdoor_table_chair_set_01",
+    "standing_chalkboard_01",
+)
+PHASE4_STAGE2_DETAIL_UV_SCALES = {
+    "mat_track_red": (64.0, 64.0),
+    "mat_court_blue": (32.0, 56.0),
+    "mat_turf_pitch": (56.0, 84.0),
+}
 
 
 def is_phase3_stair(name: str) -> bool:
@@ -1576,9 +1595,9 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
         if req_mat not in mat_names:
             errs.append(f"module4 required material missing: {req_mat!r}")
 
-    # Image count cap rolled up to Phase 3
-    if len(images) - lightmap_payload(doc)[1] > PHASE3_MAX_IMAGES:
-        errs.append(f"exterior image count {len(images)} exceeds Phase 3 cap {PHASE3_MAX_IMAGES}")
+    # Image count cap rolled up to Phase 4 Stage 2 ceiling
+    if len(images) - lightmap_payload(doc)[1] > PHASE4_STAGE2_MAX_IMAGES:
+        errs.append(f"exterior image count {len(images)} exceeds Phase 4 Stage 2 cap {PHASE4_STAGE2_MAX_IMAGES}")
 
     # Verify flagpole shaft tops match livingWorld.ts lock (blue/china/white -> 14.85 / 16.55 / 14.85 + orb top 15.10 / 16.80 / 15.10)
     for pname, exp_orb_top in (("BLUE", 15.10), ("CHINA", 16.80), ("WHITE", 15.10)):
@@ -1823,6 +1842,9 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         p3, p3_errs = audit_phase3_exterior(doc, node_records, nbytes, expanded_tris)
         result["phase3"] = p3
         errors.extend(p3_errs)
+        p4s2, p4s2_errs = audit_phase4_stage2_exterior(doc, node_records, nbytes, expanded_tris)
+        result["phase4_stage2"] = p4s2
+        errors.extend(p4s2_errs)
     return result
 
 
@@ -1905,8 +1927,8 @@ def audit_phase3_exterior(doc: dict, records: list[dict], nbytes: int, expanded_
         errs.append(f"phase3 exterior expanded tris {expanded_tris:,} exceed cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
     if raw_bytes > PHASE3_MAX_EXTERIOR_BYTES:
         errs.append(f"phase3 raw exterior bytes {raw_bytes / (1024 * 1024):.2f} MiB exceed cap 23.0 MiB")
-    if len(images) - lightmap_payload(doc)[1] > PHASE3_MAX_IMAGES:
-        errs.append(f"phase3 image count {len(images)} exceeds cap {PHASE3_MAX_IMAGES}")
+    if len(images) - lightmap_payload(doc)[1] > PHASE4_STAGE2_MAX_IMAGES:
+        errs.append(f"phase3 image count {len(images)} exceeds Stage 2 rolled-up cap {PHASE4_STAGE2_MAX_IMAGES}")
 
     report = {
         "stair_nodes": len(stair_nodes),
@@ -1935,6 +1957,105 @@ def audit_phase3_exterior(doc: dict, records: list[dict], nbytes: int, expanded_
         },
     }
     return report, errs
+
+
+def audit_phase4_stage2_exterior(doc: dict, records: list[dict], nbytes: int, expanded_tris: int) -> tuple[dict, list[str]]:
+    """Route A Phase 4 Stage 2 audit: KHR_texture_transform sports detail, dual-sided MASK foliage, 5 CC0 props & recycling bins."""
+    errs: list[str] = []
+    mats = doc.get("materials") or []
+    images = doc.get("images") or []
+    mat_by_name = {str(m.get("name") or ""): m for m in mats}
+
+    # 1) Verify baseColorTexture stays 1x1 untouched while normalTexture has expected KHR_texture_transform.scale
+    detail_report: dict[str, dict] = {}
+    for mname, (eu, ev) in PHASE4_STAGE2_DETAIL_UV_SCALES.items():
+        mat = mat_by_name.get(mname)
+        if mat is None:
+            errs.append(f"phase4_stage2 missing material {mname!r}")
+            continue
+        pbr = mat.get("pbrMetallicRoughness") or {}
+        base_tex = pbr.get("baseColorTexture") or {}
+        base_tf = (base_tex.get("extensions") or {}).get("KHR_texture_transform")
+        if base_tf and base_tf.get("scale") not in (None, [1, 1], [1.0, 1.0]):
+            errs.append(f"phase4_stage2 {mname} baseColorTexture must remain 1x1, got scale={base_tf.get('scale')}")
+        nor_tex = mat.get("normalTexture") or {}
+        if "index" not in nor_tex:
+            errs.append(f"phase4_stage2 {mname} missing normalTexture")
+            nor_scale = None
+        else:
+            nor_tf = (nor_tex.get("extensions") or {}).get("KHR_texture_transform") or {}
+            nor_scale = nor_tf.get("scale")
+            if not (isinstance(nor_scale, list) and len(nor_scale) == 2
+                    and abs(float(nor_scale[0]) - eu) < 0.05 and abs(float(nor_scale[1]) - ev) < 0.05):
+                errs.append(f"phase4_stage2 {mname} normalTexture scale {nor_scale!r} != expected {[eu, ev]}")
+        detail_report[mname] = {"base_transform": base_tf, "normal_scale": nor_scale}
+
+    # 2) Verify 5 new CC0 assets and recycling_bin_pair are present & instanced
+    asset_counts: dict[str, int] = {}
+    for aid in PHASE4_STAGE2_NEW_CC0_ASSETS:
+        hits = [r for r in records if aid in r["name"]]
+        cnt = sum(r["count"] for r in hits)
+        asset_counts[aid] = cnt
+        if cnt <= 0:
+            errs.append(f"phase4_stage2 missing CC0 asset instances for {aid!r}")
+    bin_hits = [r for r in records if "recycling_bin_pair" in r["name"]]
+    bin_cnt = sum(r["count"] for r in bin_hits)
+    asset_counts["recycling_bin_pair"] = bin_cnt
+    if bin_cnt < 6:
+        errs.append(f"phase4_stage2 recycling_bin_pair instances {bin_cnt} < 6")
+
+    # 3) Verify fern_02 and calathea_orbifolia_01 export as double-sided MASK foliage
+    foliage_check: dict[str, dict] = {}
+    for aid in ("fern_02", "calathea_orbifolia_01"):
+        hits = [r for r in records if aid in r["name"]]
+        mat_names = sorted({m for r in hits for m in r["materials"]})
+        if not mat_names:
+            errs.append(f"phase4_stage2 {aid} has no materials on exported nodes")
+            continue
+        good = []
+        for mn in mat_names:
+            mobj = mat_by_name.get(mn)
+            if mobj and str(mobj.get("alphaMode", "OPAQUE")).upper() == "MASK" and bool(mobj.get("doubleSided")):
+                good.append(mn)
+        if not good:
+            errs.append(f"phase4_stage2 {aid} missing double-sided MASK material (mats={mat_names})")
+        foliage_check[aid] = {"materials": mat_names, "mask_double_sided": good}
+
+    # 4) Verify Stage 2 budgets (including lightmap-adjusted image count)
+    lm_bytes, lm_imgs = lightmap_payload(doc)
+    non_lm_images = len(images) - lm_imgs
+    raw_bytes = nbytes - lm_bytes
+    if expanded_tris > PHASE4_STAGE2_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(
+            f"phase4_stage2 exterior expanded tris {expanded_tris:,} exceed cap {PHASE4_STAGE2_MAX_EXTERIOR_EXPANDED_TRIS:,}"
+        )
+    if nbytes > PHASE4_STAGE2_MAX_EXTERIOR_BYTES:
+        errs.append(
+            f"phase4_stage2 exterior bytes {nbytes / (1024 * 1024):.2f} MiB exceed cap 25.0 MiB"
+        )
+    if non_lm_images > PHASE4_STAGE2_MAX_IMAGES:
+        errs.append(
+            f"phase4_stage2 non-lightmap image count {non_lm_images} (total {len(images)}) exceeds cap {PHASE4_STAGE2_MAX_IMAGES}"
+        )
+
+    return {
+        "detail_materials": detail_report,
+        "asset_counts": asset_counts,
+        "foliage_mask_check": foliage_check,
+        "images_total": len(images),
+        "images_non_lightmap": non_lm_images,
+        "budget": {
+            "baseline_exterior_expanded_tris": PHASE4_STAGE2_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_expanded_tris": expanded_tris,
+            "delta_expanded_tris": expanded_tris - PHASE4_STAGE2_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_limit_expanded_tris": PHASE4_STAGE2_MAX_EXTERIOR_EXPANDED_TRIS,
+            "exterior_bytes": nbytes,
+            "raw_exterior_bytes": raw_bytes,
+            "exterior_mib": round(nbytes / (1024 * 1024), 3),
+            "exterior_limit_bytes": PHASE4_STAGE2_MAX_EXTERIOR_BYTES,
+            "total_cap_expanded_tris": PHASE4_STAGE2_MAX_TOTAL_EXPANDED_TRIS,
+        },
+    }, errs
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2120,6 +2241,15 @@ def main(argv: list[str] | None = None) -> int:
             f"penthouses={p3['stair_penthouse_instances']} stairTris={p3['stair_expanded_tris']:,} "
             f"skylineTris={p3['skyline_tris']:,} heroCamphors={p3['hero_camphor_instances']}"
         )
+    if ext_res and "phase4_stage2" in ext_res:
+        s2 = ext_res["phase4_stage2"]
+        bds = s2["budget"]
+        print(
+            f"PHASE4_S2 budget: exterior={bds['exterior_mib']:.2f}/25.0 MiB (raw {bds['raw_exterior_bytes'] / (1024 * 1024):.2f} MiB) "
+            f"expandedTris={bds['exterior_expanded_tris']:,}/{bds['exterior_limit_expanded_tris']:,} "
+            f"delta={bds['delta_expanded_tris']:+,} images={s2['images_total']} (nonLM={s2['images_non_lightmap']}/{PHASE4_STAGE2_MAX_IMAGES})"
+        )
+        print(f"PHASE4_S2 assets: {s2['asset_counts']}")
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -2145,6 +2275,7 @@ def main(argv: list[str] | None = None) -> int:
                     "module3": ext_res.get("module3") if ext_res else None,
                     "module4": ext_res.get("module4") if ext_res else None,
                     "phase3": ext_res.get("phase3") if ext_res else None,
+                    "phase4_stage2": ext_res.get("phase4_stage2") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

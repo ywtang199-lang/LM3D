@@ -102,3 +102,11 @@ python -u tests/verify_v2.py --gpu
 3. **纯电介质水体零 `DepthRenderer` 方案**：`PondWaterPlugin` 通过独立 `uPondMirrorSampler` 解耦平面反射与 `material.reflectionTexture`，保持 `campus_sky.hdr` IBL 常驻零重编译；采用物理电介质 `IOR = 1.333 (F0 = 0.02)` Schlick Fresnel 与南北双池解析世界坐标边缘距离场，同时将法线图调整为非整数双频（`uScale = 3.6, vScale = 4.9, slope = 0.022`）消除斜向棋盘格波纹。
 4. **高低画质色调统一与无 GL 告警切换**：保持 `CAMPUS_POSTFX`（ACES + `33³` 日光 LUT + FXAA）永久挂载在主相机上，高低画质仅切换 `SSAO2 + PrePass MRT`、Bloom、Sharpen、实时阴影与平面镜刷新；切换阴影时同步 `scene.shadowsEnabled` 并重置材质/SubMesh 缓存与延迟热替换，根除 WebGL2 `GL_INVALID_OPERATION` 阴影采样器错配告警；核显高档自动收敛 DPR 至 `1.35`、关闭 SSAO2 并放宽反射节流至 `42 ms`，且不调用 `freezeActiveMeshes()` 以保护动态交互网格。
 
+## 2026-12-23 Route A Phase 4 Stage 2 — 室外增量 CC0 PBR、`KHR_texture_transform` 运动场微法线与 Draco+ThinInstance 共享几何修复决策
+
+1. **室外优先与 7 室 SHA-256 锁定**：Stage 2 严格以 `--only-exterior` 升级室外主包，保持 7 个已烘焙 Cycles RGB GI 的室内 GLB 字节与 `MODULE2_INTERIOR_SHA256` 100% 不变；全部新增 CC0 贴图约束为标准 $2^n$ 尺寸（仅 `stone_warm_diff` 为 `1024`，其余全为 `512`），为 Stage 3 KTX2 压缩保留零重采样对齐基础。
+2. **标线保真微法线方案**：运动场（`mat_track_red` / `mat_court_blue` / `mat_turf_pitch`）保留原有 `1×1` Base Color 标线贴图，仅在 Normal/Roughness 分支接入平铺 `ShaderNodeMapping` 生成独立 `KHR_texture_transform`（`64×64 / 32×56 / 56×84`），校名/楼名/宣传栏文字材质禁止叠加凹凸。
+3. **CC0 文化本土化与台账防覆写契约**：对 CC0 模型中含外文文字或暗黑板面的局部贴图（`korean_fire_extinguisher_01`、`standing_chalkboard_01`），仅在 `.cache/campus/_masters_tex/` 512px 烘焙副本执行确定性像素清理，严禁篡改 `.cache/campus/<asset>/1k/<sha>/` 锁定原件；`fetch_cc0.py --lock` 必须完整保留 `docs/V2_ASSET_LICENSES.md` 既有第 5 节 V3 音频台账并动态渲染第 4 节 19 套 CC0 PBR 贴图 SHA-256。
+4. **Babylon `7.54.3` `KHR_draco_mesh_compression` + `EXT_mesh_gpu_instancing` 共享几何修复**：`KHR_draco_mesh_compression` 按 `bufferView._dracoBabylonGeometry` 在多个空间分块网格间共享同一 `Geometry`，导致 `EXT_mesh_gpu_instancing` 写 `world0..world3` 时释放前分块缓冲并塌缩全校 58 个网格 / 2,032 个实例。在 `loadCampus.ts` 的 `loadGlbContainer` 返回前执行 `unshareThinInstanceGeometries(container)`（快照 CPU `matrixData` → 剥离共享几何 `world0..world3` → `makeGeometryUnique()` 并登记至 `container.geometries` → 独立回绑 `thinInstanceSetBuffer`），以 0 额外三角面、0 额外体积和 0 纹理泄漏彻底修复室外与室内全部实例化网格。
+
+

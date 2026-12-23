@@ -1067,11 +1067,18 @@ def build_environment(
             mb_decor.add_box((bx, by - (0.24 if rot == 0.0 else 0.0), 0.80), (1.8, 0.08, 0.45), mats["wood_trim"], 1.5, rot_z=rot)
             mb_decor.add_box((bx, by, 0.22), (1.5, 0.46, 0.44), mats["metal_dark"], 1.5, rot_z=rot)
         if bx < 70.0:
-            for dbx, bmat in ((1.45, mats["bin_blue"]), (1.92, mats["bin_green"])):
-                mb_decor.add_box((bx + dbx, by, 0.04), (0.42, 0.42, 0.08), mats["concrete_dark"], 1.0)
-                mb_decor.add_box((bx + dbx, by, 0.47), (0.36, 0.36, 0.78), bmat, 1.0)
-                mb_decor.add_box((bx + dbx, by, 0.89), (0.39, 0.39, 0.08), mats["metal_dark"], 1.0)
-                mb_decor.add_box((bx + dbx, by - 0.16, 0.74), (0.24, 0.06, 0.12), mats["couplet_black"], 1.0)
+            # Tangential offset so longitudinal benches (rot=pi/2) get their recycling bin neatly beside their end.
+            off_x, off_y = (1.68, 0.0) if abs(math.sin(rot)) < 0.5 else (0.0, 1.58)
+            bx_bin, by_bin = bx + off_x, by + off_y
+            bin_placed = asset_lib.place_prop(
+                "recycling_bin_pair", (bx_bin, by_bin, ground_z_at(bx_bin, by_bin)), col, yaw=rot, tag="INST"
+            )
+            if bin_placed is None:
+                for dbx, bmat in ((-0.24, mats["bin_blue"]), (0.24, mats["bin_green"])):
+                    mb_decor.add_box((bx_bin + dbx, by_bin, 0.04), (0.42, 0.42, 0.08), mats["concrete_dark"], 1.0)
+                    mb_decor.add_box((bx_bin + dbx, by_bin, 0.47), (0.36, 0.36, 0.78), bmat, 1.0)
+                    mb_decor.add_box((bx_bin + dbx, by_bin, 0.89), (0.39, 0.39, 0.08), mats["bin_frame"], 1.0)
+                    mb_decor.add_box((bx_bin + dbx, by_bin - 0.16, 0.74), (0.24, 0.06, 0.12), mats["couplet_black"], 1.0)
 
     # V2 CC0 planters, potted plants, aircon units, CCTV cameras & municipal fire hydrants
     # (anchors and heights follow docs/V2_VISUAL_GROUNDING.md §3.3–3.4)
@@ -1122,6 +1129,103 @@ def build_environment(
     # Municipal crimson fire hydrants along service roads
     for (hx_p, hy_p) in [(104.3, -48.0), (104.3, 35.0), (28.0, 81.4)]:
         asset_lib.place_cc0("fire_hydrant", (hx_p, hy_p, ground_z_at(hx_p, hy_p)), col, variant="municipal_red", yaw=0.0, tag="INST")
+
+    # Route A Phase 4 Stage 2: 5 curated pure CC0 groundcover & modern campus props
+    # 1) 22 fern_02 shade clumps (dual-sided MASK, zero collision, >=0.35m inside soil/lawn)
+    # Optional 4th tuple element specifies explicit Z (for perched Danxia rock crevices above 0.12m water).
+    fern_specs: list[tuple[float, ...]] = [
+        # Morning Pond Danxia rock crevices (2 perched on south rock ledges above water + 2 on dry east/west shores + 4 south shore)
+        (4.65, 49.15, 1.18, 0.26), (8.65, 48.95, 1.14, 0.24),
+        (1.35, 49.45, 1.12, 0.04), (9.85, 48.55, 1.12, 0.04),
+        (0.6, 40.4, 0.98), (2.0, 38.8, 1.12), (7.4, 38.6, 0.94), (9.6, 42.2, 1.04),
+        # Deer Garden boulders & pavilion steps (8)
+        (85.1, -30.5, 1.05), (85.8, -28.9, 0.92), (94.4, -32.1, 1.08), (96.0, -34.0, 0.96),
+        (84.9, -36.1, 1.02), (93.1, -38.1, 0.98), (88.8, -29.6, 0.90), (93.6, -29.6, 0.94),
+        # Courtyard hero camphor shade beds (6)
+        (33.9, -75.0, 1.02), (41.2, -49.2, 0.96), (43.2, -22.2, 1.04),
+        (55.2, -14.8, 0.98), (43.0, 10.2, 1.00), (55.4, 27.2, 1.06),
+    ]
+    for fi, fspec in enumerate(fern_specs):
+        fx_f, fy_f, fsc = fspec[0], fspec[1], fspec[2]
+        fz_f = fspec[3] if len(fspec) > 3 else ground_z_at(fx_f, fy_f) - 0.02
+        asset_lib.place_cc0(
+            "fern_02", (fx_f, fy_f, fz_f), col,
+            yaw=(fi * 1.73) % (math.pi * 2.0), scale=fsc, tag="INST",
+        )
+
+    # 2) 18 calathea_orbifolia_01 broad-leaf groundcovers (dual-sided MASK, zero collision)
+    calathea_specs = [
+        # Main gate sign wall planter front edge (4)
+        (11.2, -86.8, 0.05, 1.04), (16.8, -86.8, 0.05, 0.96), (24.2, -86.8, 0.05, 1.02), (29.8, -86.8, 0.05, 0.98),
+        # Confucius plaza rear bed flanking pedestal north & south edges (4)
+        (8.6, 3.3, 0.02, 1.24), (9.4, 4.5, 0.02, 1.18), (9.4, 8.6, 0.02, 1.22), (8.5, 9.7, 0.02, 1.20),
+        # West plaza tree pit soil corners (2) + B6 south lawn (4) + courtyard corners (4)
+        (8.4, -63.6, 0.14, 0.92), (9.2, -62.8, 0.14, 0.90),
+        (35.6, -75.4, 0.0, 1.08), (40.8, -75.2, 0.0, 0.98), (53.2, -76.0, 0.0, 1.04), (67.4, -75.8, 0.0, 1.00),
+        (39.2, -49.5, 0.0, 1.02), (56.6, -49.5, 0.0, 0.96), (41.2, -22.5, 0.0, 1.05), (41.2, 10.5, 0.0, 0.98),
+    ]
+    for ci, (cx_c, cy_c, cz_c, csc) in enumerate(calathea_specs):
+        asset_lib.place_cc0(
+            "calathea_orbifolia_01", (cx_c, cy_c, cz_c - 0.02), col,
+            yaw=(ci * 2.17) % (math.pi * 2.0), scale=csc, tag="INST",
+        )
+
+    # 3) 14 korean_fire_extinguisher_01 (flush <=0.18m to walls, >1.1m clear of walk axis)
+    ext_specs = [
+        # B2-B5 1F open corridors paired compactly (0.32m spacing) on solid pier left of classroom door x=33.0 (8)
+        (31.70, -33.83, 0.14, 0.0), (32.02, -33.83, 0.14, 0.0),   # B5 (y_cor_n_fin = -33.66)
+        (31.70, -8.83, 0.14, 0.0),  (32.02, -8.83, 0.14, 0.0),    # B4 (y_cor_n_fin = -8.66)
+        (31.70, 16.17, 0.14, 0.0),  (32.02, 16.17, 0.14, 0.0),    # B3 (y_cor_n_fin = 16.34)
+        (31.70, 41.17, 0.14, 0.0),  (32.02, 41.17, 0.14, 0.0),    # B2 (y_cor_n_fin = 41.34)
+        # B6 south wall flanking x=70.0 main doorway (2)
+        (67.60, -70.18, 0.02, 0.0), (72.40, -70.18, 0.02, 0.0),
+        # Main & back guard booths inside doorway corners (2)
+        (-15.14, -84.54, 0.105, math.pi),
+        (13.94, 91.68, 0.18, math.pi),
+        # Inner bike shed & garbage station (2)
+        (40.10, -83.40, 0.0, 0.0),
+        (-96.95, 50.20, terrace_z, 0.0),
+    ]
+    for ex_p, ey_p, ez_p, eyaw in ext_specs:
+        asset_lib.place_cc0(
+            "korean_fire_extinguisher_01", (ex_p, ey_p, ez_p), col, yaw=eyaw, scale=1.0, tag="INST",
+        )
+
+    # 4) 5 outdoor_table_chair_set_01 + individual tight hidden COLLIDE_PROXY_* boxes
+    table_specs = [
+        (83.2, -33.4, -0.55),  # Deer Garden NW level open lawn (>=2.7m clear of curved path, berms, shrubs, lamp, rocks & deer)
+        (94.6, -23.8, -0.35),  # Deer Garden NE flat lawn (clear of NE berm toe)
+        (64.5, -22.5, 0.0),
+        (64.5, 2.5, math.pi * 0.5),
+        (71.8, 22.2, 0.0),
+    ]
+    for ti, (tx_t, ty_t, tyaw) in enumerate(table_specs):
+        tz_t = ground_z_at(tx_t, ty_t)
+        placed_t = asset_lib.place_cc0(
+            "outdoor_table_chair_set_01", (tx_t, ty_t, tz_t), col,
+            variant="campus_teak_charcoal", yaw=tyaw, scale=1.0, tag="INST",
+        )
+        if placed_t is not None:
+            mb_tp = MeshBuilder(f"COLLIDE_PROXY_TABLE_SET_{ti}", col, mat_list)
+            mb_tp.add_box((tx_t, ty_t, tz_t + 0.38), (1.42, 0.88, 0.76), mats["concrete_dark"], rot_z=tyaw)
+            objs.append(mb_tp.build())
+
+    # 5) 3 standing_chalkboard_01 + individual tight hidden COLLIDE_PROXY_* boxes
+    board_specs = [
+        (77.38, 12.65, math.radians(-58.0)), # Outdoor art gallery guide (clear of S3 pillar x=76.55 & easels x=77.82)
+        (-15.4, 56.5, math.radians(-30.0)),  # Canteen approach menu board
+        (32.0, -73.8, math.radians(20.0)),   # B6 foyer SE promo board
+    ]
+    for bi, (bx_b, by_b, byaw) in enumerate(board_specs):
+        bz_b = ground_z_at(bx_b, by_b)
+        placed_b = asset_lib.place_cc0(
+            "standing_chalkboard_01", (bx_b, by_b, bz_b), col,
+            variant="campus_walnut_board", yaw=byaw, scale=1.0, tag="INST",
+        )
+        if placed_b is not None:
+            mb_bp = MeshBuilder(f"COLLIDE_PROXY_CHALKBOARD_{bi}", col, mat_list)
+            mb_bp.add_box((bx_b, by_b, bz_b + 0.58), (0.62, 0.48, 1.16), mats["concrete_dark"], rot_z=byaw)
+            objs.append(mb_bp.build())
 
     objs.append(mb_decor.build())
 

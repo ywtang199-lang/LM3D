@@ -119,12 +119,14 @@ def make_cc0_pbr_mat(
     normal_strength: float = 0.85,
     roughness_fallback: float = 0.78,
     metallic: float = 0.0,
+    diff_override: str | None = None,
+    base_color_override: tuple[float, float, float] | None = None,
 ) -> bpy.types.Material:
     """Load real CC0 Poly Haven 1K PBR set (Diffuse + Normal + Roughness), falling back gracefully."""
-    diff_path = CC0_DIR / f"{cc0_key}_diff.jpg"
+    diff_path = CC0_DIR / (diff_override if diff_override else f"{cc0_key}_diff.jpg")
     nor_path = CC0_DIR / f"{cc0_key}_nor.jpg"
     rough_path = CC0_DIR / f"{cc0_key}_rough.jpg"
-    if not diff_path.exists():
+    if base_color_override is None and not diff_path.exists():
         return make_textured_mat(name, fallback_tex, roughness=roughness_fallback, metallic=metallic, normal_file=fallback_normal, normal_strength=normal_strength * 0.65)
 
     if name in bpy.data.materials:
@@ -134,14 +136,17 @@ def make_cc0_pbr_mat(
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
 
-    dimg = bpy.data.images.load(str(diff_path), check_existing=True)
-    try:
-        dimg.pack()
-    except Exception:
-        pass
-    dtex = nodes.new("ShaderNodeTexImage")
-    dtex.image = dimg
-    links.new(dtex.outputs["Color"], bsdf.inputs["Base Color"])
+    if base_color_override is not None:
+        _set_input(bsdf, "Base Color", (base_color_override[0], base_color_override[1], base_color_override[2], 1.0))
+    else:
+        dimg = bpy.data.images.load(str(diff_path), check_existing=True)
+        try:
+            dimg.pack()
+        except Exception:
+            pass
+        dtex = nodes.new("ShaderNodeTexImage")
+        dtex.image = dimg
+        links.new(dtex.outputs["Color"], bsdf.inputs["Base Color"])
 
     if nor_path.exists():
         nimg = bpy.data.images.load(str(nor_path), check_existing=True)
@@ -167,6 +172,80 @@ def make_cc0_pbr_mat(
         rtex = nodes.new("ShaderNodeTexImage")
         rtex.image = rimg
         links.new(rtex.outputs["Color"], bsdf.inputs["Roughness"])
+    else:
+        _set_input(bsdf, "Roughness", roughness_fallback)
+
+    _set_input(bsdf, "Metallic", metallic)
+    return mat
+
+
+def make_textured_detail_pbr_mat(
+    name: str,
+    base_tex_file: str,
+    detail_cc0_key: str,
+    uv_scale: tuple[float, float] = (24.0, 24.0),
+    normal_strength: float = 0.45,
+    roughness_fallback: float = 0.72,
+    metallic: float = 0.0,
+) -> bpy.types.Material:
+    """Keep a 1x1 original Base Color map untouched while tiling CC0 micro normal/roughness via KHR_texture_transform."""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    mat = bpy.data.materials.new(name=name)
+    bsdf = _get_principled(mat)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+
+    bpath = TEX_DIR / base_tex_file
+    if bpath.exists():
+        bimg = bpy.data.images.load(str(bpath), check_existing=True)
+        try:
+            bimg.pack()
+        except Exception:
+            pass
+        btex = nodes.new("ShaderNodeTexImage")
+        btex.image = bimg
+        # Intentionally NO Mapping node on Base Color so markings stay 1x1 un-resampled!
+        links.new(btex.outputs["Color"], bsdf.inputs["Base Color"])
+
+    nor_path = CC0_DIR / f"{detail_cc0_key}_nor.jpg"
+    rough_path = CC0_DIR / f"{detail_cc0_key}_rough.jpg"
+    if nor_path.exists() or rough_path.exists():
+        tc = nodes.new("ShaderNodeTexCoord")
+        mp = nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (float(uv_scale[0]), float(uv_scale[1]), 1.0)
+        links.new(tc.outputs["UV"], mp.inputs["Vector"])
+
+        if nor_path.exists():
+            nimg = bpy.data.images.load(str(nor_path), check_existing=True)
+            nimg.colorspace_settings.name = "Non-Color"
+            try:
+                nimg.pack()
+            except Exception:
+                pass
+            ntex = nodes.new("ShaderNodeTexImage")
+            ntex.image = nimg
+            ntex.extension = "REPEAT"
+            links.new(mp.outputs["Vector"], ntex.inputs["Vector"])
+            nmap = nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = normal_strength
+            links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+            links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+        if rough_path.exists():
+            rimg = bpy.data.images.load(str(rough_path), check_existing=True)
+            rimg.colorspace_settings.name = "Non-Color"
+            try:
+                rimg.pack()
+            except Exception:
+                pass
+            rtex = nodes.new("ShaderNodeTexImage")
+            rtex.image = rimg
+            rtex.extension = "REPEAT"
+            links.new(mp.outputs["Vector"], rtex.inputs["Vector"])
+            links.new(rtex.outputs["Color"], bsdf.inputs["Roughness"])
+        else:
+            _set_input(bsdf, "Roughness", roughness_fallback)
     else:
         _set_input(bsdf, "Roughness", roughness_fallback)
 
@@ -446,18 +525,21 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "brick_warm": make_cc0_pbr_mat("mat_brick_warm", "brick_warm", "brick_warm.png", "brick_warm_n.png", normal_strength=0.92),
         "brick_dark": make_cc0_pbr_mat("mat_brick_dark", "brick_dark", "brick_dark.png", "brick_dark_n.png", normal_strength=0.90),
         "stone_light": make_cc0_pbr_mat("mat_stone_light", "stone_light", "stone_light.png", "stone_light_n.png", normal_strength=0.55, roughness_fallback=0.68),
-        "stone_warm": make_textured_mat("mat_stone_warm", "stone_warm.png", roughness=0.72),
-        "concrete_dark": make_solid_mat("mat_concrete_dark", (0.34, 0.35, 0.37), roughness=0.88),
+        "stone_warm": make_cc0_pbr_mat("mat_stone_warm", "stone_warm", "stone_warm.png", None, normal_strength=0.58, roughness_fallback=0.72),
+        "concrete_dark": make_cc0_pbr_mat("mat_concrete_dark", "concrete_clean", "stone_light.png", None, normal_strength=0.50, roughness_fallback=0.88),
         "wood_trim": make_cc0_pbr_mat("mat_wood_trim", "pavilion_roof", "stone_warm.png", None, normal_strength=0.70, roughness_fallback=0.72),
         "navy_accent": make_solid_mat("mat_navy_accent", (0.09, 0.22, 0.36), roughness=0.38, metallic=0.25),
         # Glass & frames — crisp low roughness so real sunny-sky HDRI reflects clouds & blue sky!
         "glass_blue": make_textured_mat("mat_glass_blue", "window_glass.png", roughness=0.06, metallic=0.55),
         "curtain_b6": make_textured_mat("mat_curtain_b6", "curtain_b6.png", roughness=0.06, metallic=0.50),
         "glass_rail": make_solid_mat("mat_glass_rail", (0.62, 0.78, 0.86), roughness=0.08, metallic=0.14, alpha=0.24),
-        "metal_dark": make_solid_mat("mat_metal_dark", (0.14, 0.16, 0.18), roughness=0.34, metallic=0.78),
+        "metal_dark": make_cc0_pbr_mat("mat_metal_dark", "metal_coated", "stone_light.png", None, normal_strength=0.22, roughness_fallback=0.34, metallic=0.74),
+        "bin_frame": make_cc0_pbr_mat("mat_bin_frame", "metal_coated", "stone_light.png", None, normal_strength=0.22, roughness_fallback=0.42, metallic=0.45, base_color_override=(0.14, 0.16, 0.19)),
         "metal_white": make_solid_mat("mat_metal_white", (0.87, 0.88, 0.89), roughness=0.30, metallic=0.45),
-        "roof_dark": make_solid_mat("mat_roof_dark", (0.19, 0.21, 0.24), roughness=0.42, metallic=0.58),
-        "roof_slab": make_solid_mat("mat_roof_slab", (0.58, 0.58, 0.56), roughness=0.86),
+        "roof_dark": make_cc0_pbr_mat("mat_roof_dark", "roof_slate", "stone_light.png", None, normal_strength=0.65, roughness_fallback=0.42, metallic=0.35),
+        "roof_slab": make_cc0_pbr_mat("mat_roof_slab", "concrete_clean", "stone_light.png", None, normal_strength=0.36, roughness_fallback=0.86, diff_override="roof_slab_diff.jpg"),
+        "gate_basalt_wet": make_cc0_pbr_mat("mat_gate_basalt_wet", "basalt_slate", "stone_light.png", None, normal_strength=0.48, roughness_fallback=0.34, metallic=0.02),
+        "gate_slate": make_cc0_pbr_mat("mat_gate_slate", "basalt_slate", "stone_light.png", None, normal_strength=0.48, roughness_fallback=0.34, metallic=0.03),
         "solar_panel": make_textured_mat("mat_solar_panel", "solar_panel.png", roughness=0.14, metallic=0.65),
         # Ground, roads & landscape — real CC0 Poly Haven 1K PBR sets!
         "paving_courtyard": make_cc0_pbr_mat("mat_paving_courtyard", "paving_courtyard", "paving_courtyard.png", "paving_courtyard_n.png", normal_strength=0.72),
@@ -467,11 +549,11 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "lawn": make_cc0_pbr_mat("mat_lawn", "lawn", "lawn_green.png", None, normal_strength=0.85, roughness_fallback=0.92),
         "sandpit": make_solid_mat("mat_sandpit", (0.80, 0.72, 0.56), roughness=0.94),
         "outer_ground": make_solid_mat("mat_outer_ground", (0.36, 0.43, 0.34), roughness=0.95),
-        # Sports
-        "turf_pitch": make_textured_mat("mat_turf_pitch", "turf_pitch.png", roughness=0.88),
-        "track_red": make_textured_mat("mat_track_red", "track_red.png", roughness=0.72),
-        "apron_blue": make_solid_mat("mat_apron_blue", (0.22, 0.60, 0.74), roughness=0.68),
-        "court_blue": make_textured_mat("mat_court_blue", "basketball_court.png", roughness=0.66),
+        # Sports — original 1x1 markings untouched + KHR_texture_transform micro normal/roughness
+        "turf_pitch": make_textured_detail_pbr_mat("mat_turf_pitch", "turf_pitch.png", "lawn", uv_scale=(56.0, 84.0), normal_strength=0.68, roughness_fallback=0.88),
+        "track_red": make_textured_detail_pbr_mat("mat_track_red", "track_red.png", "track_epdm", uv_scale=(64.0, 64.0), normal_strength=0.78, roughness_fallback=0.72),
+        "apron_blue": make_cc0_pbr_mat("mat_apron_blue", "track_epdm", "stone_light.png", None, normal_strength=0.42, roughness_fallback=0.68),
+        "court_blue": make_textured_detail_pbr_mat("mat_court_blue", "basketball_court.png", "track_epdm", uv_scale=(32.0, 56.0), normal_strength=0.55, roughness_fallback=0.66),
         "bleacher_blue": make_solid_mat("mat_bleacher_blue", (0.12, 0.36, 0.72), roughness=0.42),
         "canopy_white": make_solid_mat("mat_canopy_white", (0.94, 0.92, 0.87), roughness=0.55),
         "hoop_green": make_solid_mat("mat_hoop_green", (0.14, 0.42, 0.24), roughness=0.36, metallic=0.45),
@@ -561,7 +643,7 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "int_daylight_win": make_solid_mat("mat_int_daylight_win", (0.58, 0.78, 0.96), roughness=0.14, emission=(0.50, 0.72, 0.94), emission_strength=0.62),
         "int_brass": make_solid_mat("mat_int_brass", (0.84, 0.66, 0.28), roughness=0.22, metallic=0.88),
         "portal_ochre": make_solid_mat("mat_portal_ochre", (0.76, 0.59, 0.34), roughness=0.78),
-        "corridor_door_wood": make_solid_mat("mat_corridor_door_wood", (0.46, 0.21, 0.14), roughness=0.52),
+        "corridor_door_wood": make_cc0_pbr_mat("mat_corridor_door_wood", "walnut_door", "stone_warm.png", None, normal_strength=0.38, roughness_fallback=0.52),
         "hydrant_red": make_solid_mat("mat_hydrant_red", (0.76, 0.14, 0.12), roughness=0.40, metallic=0.25),
         "sign_canteen_ext": make_textured_mat("mat_sign_canteen_ext", "interiors/sign_canteen_ext.png", roughness=0.35),
         "sign_gym_ext": make_textured_mat("mat_sign_gym_ext", "interiors/sign_gym_ext.png", roughness=0.35),
@@ -574,8 +656,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "art_painting_b": make_textured_mat("mat_art_painting_b", "interiors/art_painting_b.png", roughness=0.58),
         "classroom_smartboard": make_textured_mat("mat_classroom_smartboard", "interiors/classroom_smartboard.png", roughness=0.30, emission_strength=0.32),
         "classroom_motto_banner": make_textured_mat("mat_classroom_motto_banner", "interiors/classroom_motto_banner.png", roughness=0.68),
-        "statue_bronze": make_solid_mat("mat_statue_bronze", (0.20, 0.16, 0.12), roughness=0.36, metallic=0.72),
-        "crimson_pedestal": make_solid_mat("mat_crimson_pedestal", (0.48, 0.10, 0.09), roughness=0.34, metallic=0.06),
+        "statue_bronze": make_cc0_pbr_mat("mat_statue_bronze", "metal_coated", "stone_light.png", None, normal_strength=0.18, roughness_fallback=0.36, metallic=0.72, base_color_override=(0.20, 0.16, 0.12)),
+        "crimson_pedestal": make_cc0_pbr_mat("mat_crimson_pedestal", "crimson_granite", "stone_light.png", None, normal_strength=0.32, roughness_fallback=0.30, metallic=0.06),
         "showcase_blue": make_solid_mat("mat_showcase_blue", (0.09, 0.30, 0.66), roughness=0.42),
         "showcase_red": make_solid_mat("mat_showcase_red", (0.72, 0.14, 0.14), roughness=0.46),
         "desk_blue": make_solid_mat("mat_desk_blue", (0.24, 0.46, 0.66), roughness=0.48),

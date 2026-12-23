@@ -79,6 +79,11 @@ PROCESS_NOTES: dict[str, str] = {
     "book_encyclopedia_set_01": "教室课本/百科书堆（课桌桌面）；底心归一 0.13m；≤600 面",
     "boulder_01": "晨池滨岸/假山石块；丹霞赭黄砂岩校色 [0.76,0.52,0.28]；底心归一 0.62m；≤500 面",
     "rock_moss_set_01": "鹿苑/岸线苔石；冷银灰花岗岩 + 苔藓顶；底心归一 0.65m；≤500 面",
+    "fern_02": "晨池/鹿苑/树池背阴蕨类（精选节点 `fern_02_a`）；512px 烘焙贴图，双面 α 镂空 `MASK`（cutoff 0.42）；底心归一 0.46m；≤600 面",
+    "calathea_orbifolia_01": "主门花坛/孔子像背侧/南草坪阔叶地被（精选节点 `calathea_orbifolia_01_d`）；512px 烘焙贴图，双面 α 镂空 `MASK`（cutoff 0.42）；底心归一 0.48m；≤650 面",
+    "korean_fire_extinguisher_01": "B2–B6 走廊/门卫室/车棚与垃圾站灭火器；512px 烘焙红罐贴图；底心归一 0.54m；≤550 面",
+    "outdoor_table_chair_set_01": "鹿苑读书角/院落/艺术馆草坪户外折叠桌椅（全 3 节点合并）；变体 `campus_teak_charcoal`（暖柚木条 + 深炭灰钢架）；512px 贴图；底心归一 0.76m；≤1400 面",
+    "standing_chalkboard_01": "户外美术展廊/食堂外侧/B6 宣传角立式黑板导览牌；变体 `campus_walnut_board`（暖胡桃木框 + 深石板黑板）；512px 贴图；底心归一 1.16m；≤600 面",
 }
 
 LICENSE_HEADER = """# V2 资源来源与许可台账（V2_ASSET_LICENSES.md）
@@ -102,6 +107,7 @@ STATIC_SECTIONS = """
 | 立式钢琴 `piano` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 1.54×0.62×1.32m 倒角箱体、52 白键+36 黑键、斜置谱架与乐谱、3 黄铜踏板、黄铜合页；≤5,000 面 |
 | 双臂现代路灯 `street_lamp_double` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（照片校准：现代深炭灰 #24282C 市政路灯） | 项目自有 | 4.9m 锥形灯杆、双臂弧臂、斜置 LED 灯头与自发光灯罩；≤700 面 |
 | 庭院矮柱灯 `street_lamp_bollard` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 0.72m 深炭灰圆柱矮柱灯 + 暖光百叶环；≤250 面 |
+| 现代双分类垃圾桶 `recycling_bin_pair` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（替换主广场与庭院旧纯色方块） | 项目自有 | 0.94m 深炭灰喷涂钢外框 + 弧形防雨顶盖 + 蓝/绿双内胆与不锈钢投口；复用 `metal_coated` PBR；≤460 面 |
 
 > 照片校准结论：Poly Haven `street_lamp_01`/`02` 为维多利亚铸铁灯笼，与本校园现代路灯不符，故灯杆类全部采用上述程序化母版，未启用 `street_lamp_01`/`02`。
 
@@ -407,7 +413,52 @@ def save_ledger(ledger: dict) -> None:
     LEDGER_PATH.write_text(json.dumps(ledger, indent=2, ensure_ascii=False, sort_keys=True), encoding="utf-8")
 
 
+def _render_texture_section() -> str:
+    tex_manifest_path = ROOT / "assets" / "textures" / "cc0" / "manifest.json"
+    header = [
+        "## 4. Poly Haven CC0 PBR 贴图（`assets/textures/cc0/`，共 19 套）",
+        "",
+        "> 既有 V1 晴空 HDRI 与程序化贴图/植物透贴来源另见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。",
+        "",
+        "| Local Key | Poly Haven Slug | 许可证 | 通道与分辨率 | 文件 SHA-256（diff / nor / rough） | 调色 / 派生说明 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    if not tex_manifest_path.is_file():
+        header.append("| _待生成_ | — | CC0 1.0 | — | 请先运行 `python blender/scripts/fetch_cc0_assets.py` | — |")
+        return "\n".join(header)
+    data = json.loads(tex_manifest_path.read_text(encoding="utf-8"))
+    for key, entry in data.items():
+        slug = entry.get("slug", key)
+        src = entry.get("source") or f"{PATH_PAGE}{slug}"
+        meta = entry.get("files") or {}
+        dims = []
+        shas = []
+        for tag in ("diff", "nor", "rough"):
+            fm = meta.get(tag)
+            if isinstance(fm, dict):
+                dims.append(f"{tag}:{fm.get('dim', '?')}")
+                shas.append(f"{tag}:`{str(fm.get('sha256', ''))[:16]}…`")
+        for dkey, fm in (entry.get("derived") or {}).items():
+            if isinstance(fm, dict):
+                dims.append(f"{dkey}:{fm.get('dim', '?')}")
+                shas.append(f"{dkey}:`{str(fm.get('sha256', ''))[:16]}…`")
+        note = str(entry.get("grading") or "—").replace("|", "\\|")
+        header.append(
+            f"| `{key}` | [{slug}]({src}) | CC0 1.0 | {' / '.join(dims)} | {'<br>'.join(shas)} | {note} |"
+        )
+    return "\n".join(header)
+
+
 def render_licenses(manifest: dict, ledger: dict) -> str:
+    # Preserve Section 5 (V3 lazy audio ledger) verbatim so --lock never deletes it.
+    preserved_tail = ""
+    if LICENSES_PATH.is_file():
+        existing = LICENSES_PATH.read_text(encoding="utf-8")
+        marker = "\n## 5. V3 按需懒加载音频资源"
+        idx = existing.find(marker)
+        if idx != -1:
+            preserved_tail = existing[idx:].rstrip("\n")
+
     lines = [LICENSE_HEADER.rstrip("\n")]
     for asset_id, entry in manifest["assets"].items():
         meta = ledger.get(asset_id, {})
@@ -426,7 +477,14 @@ def render_licenses(manifest: dict, ledger: dict) -> str:
             status = "待锁定（运行 --lock）"
         note = PROCESS_NOTES.get(asset_id, meta.get("note") or "")
         lines.append(f"| `{asset_id}` | {author} | {source} | {res} | {date} | {sha_cell} | {status} | {note} |")
-    lines.append(STATIC_SECTIONS.rstrip("\n"))
+
+    # Split STATIC_SECTIONS before legacy Section 4 so we emit the live 19-set table instead.
+    sec23 = STATIC_SECTIONS.split("## 4. 现有 V1 资源", 1)[0].rstrip("\n")
+    lines.append(sec23)
+    lines.append("")
+    lines.append(_render_texture_section())
+    if preserved_tail:
+        lines.append(preserved_tail)
     return "\n".join(lines) + "\n"
 
 

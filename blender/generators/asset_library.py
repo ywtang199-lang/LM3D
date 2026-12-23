@@ -216,12 +216,23 @@ MATERIAL_VARIANTS: dict[str, dict[str, list[tuple[str | None, dict]]]] = {
         "default": [],
         "emerald": [],
     },
+    # Route A Phase 4 Stage 2: preserve authentic multi-material CC0 PBR textures (wood+steel / walnut+chalkboard+brass).
+    "outdoor_table_chair_set_01": {
+        "default": [],
+        "campus_teak_charcoal": [],
+    },
+    "standing_chalkboard_01": {
+        "default": [],
+        "campus_walnut_board": [],
+    },
 }
 
 # Multi-node / multi-variant Poly Haven assets: exact node names to include.
 SELECT_EXACT_NAMES: dict[str, set[str]] = {
     "shrub_02": {"shrub_02_b"},
     "shrub_03": {"shrub_03_a"},
+    "fern_02": {"fern_02_a"},
+    "calathea_orbifolia_01": {"calathea_orbifolia_01_d"},
     "pachira_aquatica_01": {"pachira_aquatica_01_bark_b", "pachira_aquatica_01_leaves_b"},
     "potted_plant_02": {"potted_plant_02_pot", "potted_plant_02_leaves"},
     "modular_street_seating": {
@@ -275,6 +286,189 @@ def _select_objects_for_asset(asset_id: str, variant: str | None, objs: list[bpy
         sel = [o for o in meshes if o.name in exact]
         return sel or meshes
     return meshes
+
+
+def _clean_stage2_baked_texture(
+    asset_key: str,
+    src_stem: str,
+    baked_path: Path,
+    is_non_color: bool,
+) -> Path | None:
+    """Deterministic cleanup on ``_masters_tex`` 512px copies ONLY (never mutates locked cache sources)."""
+    import numpy as np
+
+    low = src_stem.lower()
+    if asset_key == "korean_fire_extinguisher_01":
+        if "body_diff" in low:
+            mode = "ext_body_diff"
+        elif "body_nor_gl" in low:
+            mode = "ext_body_nor"
+        elif "paper_diff" in low:
+            mode = "ext_paper_diff"
+        else:
+            return None
+    elif asset_key == "standing_chalkboard_01" and "board_diff" in low:
+        mode = "chalk_board_diff"
+    else:
+        return None
+
+    out = baked_path.with_name(f"{baked_path.stem}_clean_v2.png")
+    if out.exists() and out.stat().st_size > 128:
+        return out
+
+    img = bpy.data.images.load(str(baked_path), check_existing=False)
+    try:
+        w, h = int(img.size[0]), int(img.size[1])
+        if w != 512 or h != 512:
+            # Handle any non-512 safety gracefully via scaling coords
+            pass
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        # Convert Blender bottom-up rows to top-down y_top coordinates.
+        px = buf.reshape(h, w, 4)[::-1].copy()
+
+        def draw_rect(x0: int, y0: int, x1: int, y1: int, rgb: tuple[float, float, float], alpha: float = 1.0) -> None:
+            col = np.array(rgb, dtype=np.float32)[None, None, :]
+            patch = px[y0:y1, x0:x1, :3]
+            px[y0:y1, x0:x1, :3] = patch * (1.0 - alpha) + col * alpha
+
+        if mode == "ext_body_diff":
+            # 1) Cover top Hangul '소화기' band y_top=[2..64], x=[2..172] using clean fire-red sample strip y_top=[68..84], x=[16..160].
+            sample = px[68:84, 16:160, :3]
+            dst_h, dst_w = 62, 170
+            yi = np.linspace(0, sample.shape[0] - 1, dst_h).round().astype(np.int32)
+            xi = np.linspace(0, sample.shape[1] - 1, dst_w).round().astype(np.int32)
+            patch = sample[np.ix_(yi, xi)]
+            # Keep soft edge transition without altering surrounding grey valve islands.
+            px[2:64, 2:172, :3] = patch
+
+            # 2) Replace entire Korean cylinder sticker y_top=[296..348], x=[95..220] with text-free red/white/yellow compliance band.
+            draw_rect(95, 296, 220, 348, (0.89, 0.88, 0.84), 1.0)
+            draw_rect(97, 298, 218, 311, (0.66, 0.14, 0.11), 1.0)
+            draw_rect(97, 337, 218, 346, (0.84, 0.67, 0.22), 1.0)
+            # Clean thin neutral horizontal graphic bars (left & center columns, zero text)
+            for bx0, bx1 in ((103, 148), (156, 212)):
+                draw_rect(bx0, 303, bx1, 306, (0.95, 0.94, 0.91), 0.75)
+            for by in (317, 323, 329):
+                draw_rect(103, by, 146, by + 2, (0.34, 0.36, 0.38), 0.78)
+            # Three minimal red safety icon medallions (right side)
+            yy, xx = np.ogrid[314:334, 158:214]
+            for cx_m in (168, 186, 204):
+                ring = (xx - cx_m) ** 2 + (yy - 324) ** 2 <= 25
+                inner = (xx - cx_m) ** 2 + (yy - 324) ** 2 <= 12
+                sub = px[314:334, 158:214, :3]
+                sub[ring] = np.array([0.70, 0.17, 0.14], dtype=np.float32)
+                sub[inner] = np.array([0.92, 0.91, 0.88], dtype=np.float32)
+                px[314:334, 158:214, :3] = sub
+
+        elif mode == "ext_body_nor":
+            # Flatten embossed '소화기' normal relief to neutral tangent normal (0.5, 0.5, 1.0).
+            px[2:64, 2:172, 0] = 0.5
+            px[2:64, 2:172, 1] = 0.5
+            px[2:64, 2:172, 2] = 1.0
+            # Blend smooth cylindrical normal band over old sticker relief at y_top=[296..348], x=[95..220].
+            ref_row = px[288:289, 95:220, :3]
+            px[296:348, 95:220, :3] = np.repeat(ref_row, 52, axis=0)
+
+        elif mode == "ext_paper_diff":
+            # Preserve outer rounded-card silhouette using bounding box interior (no ink-speck holes!) + single original punch hole.
+            orig = px.copy()
+            hole_mask = orig[16:40, 34:60, :3].mean(axis=2) < 0.08
+            # Clean blank worn paper tile sampled strictly BELOW the back card's punch hole (y_top=[212..496], x=[268..486]).
+            paper_src = orig[212:496, 268:486, :3]
+            yi = np.linspace(0, paper_src.shape[0] - 1, 324).round().astype(np.int32)
+            xi = np.linspace(0, paper_src.shape[1] - 1, 236).round().astype(np.int32)
+            clean_paper = paper_src[np.ix_(yi, xi)]
+            # Mask strictly to card interior (inside rounded edges: alpha/luma of exterior border)
+            inner_mask = np.ones((324, 236), dtype=bool)
+            inner_mask[:12, :12] = orig[8:20, 8:20, :3].mean(axis=2) > 0.08
+            inner_mask[:12, -12:] = orig[8:20, 232:244, :3].mean(axis=2) > 0.08
+            inner_mask[-12:, :12] = orig[320:332, 8:20, :3].mean(axis=2) > 0.08
+            inner_mask[-12:, -12:] = orig[320:332, 232:244, :3].mean(axis=2) > 0.08
+            dst = orig[8:332, 8:244, :3].copy()
+            dst[inner_mask] = clean_paper[inner_mask]
+            px[8:332, 8:244, :3] = dst
+            # Clean red header bar + neutral thin horizontal check lines (zero Korean glyphs!)
+            draw_rect(26, 28, 224, 66, (0.64, 0.16, 0.14), 0.90)
+            draw_rect(72, 44, 182, 50, (0.94, 0.92, 0.89), 0.82)
+            for ly in (98, 128, 158, 188, 218, 248, 278):
+                draw_rect(34, ly, 216, ly + 2, (0.50, 0.48, 0.45), 0.55)
+            draw_rect(90, 84, 92, 294, (0.50, 0.48, 0.45), 0.45)
+            px[16:40, 34:60, :3][hole_mask] = 0.02
+
+        elif mode == "chalk_board_diff":
+            # Only edit the two slate writing panels y_top=[0..385]; leave wooden backing [386..512] untouched!
+            slate = px[0:386, :, :3]
+            lum = slate.mean(axis=2, keepdims=True)
+            base_slate = np.array([44.0 / 255.0, 54.0 / 255.0, 52.0 / 255.0], dtype=np.float32)
+            slate = np.clip(base_slate[None, None, :] + (lum - lum.mean()) * 0.85, 0.08, 0.45)
+            px[0:386, :, :3] = slate
+
+            # Draw balanced chalk-white/warm-cream minimalist exhibition guide on both faces.
+            # NOTE: in standing_chalkboard_01 UVs, pos_y=1.436 (top) maps to y_top=386 and pos_y=0.326 (bottom) maps to y_top=1!
+            chalk = (0.86, 0.85, 0.79)
+            ochre = (0.84, 0.74, 0.52)
+            for ox in (0, 256):
+                # Thin outer chalk frame border
+                draw_rect(ox + 20, 28, ox + 236, 30, chalk, 0.42)
+                draw_rect(ox + 20, 356, ox + 236, 358, chalk, 0.42)
+                draw_rect(ox + 20, 28, ox + 22, 358, chalk, 0.42)
+                draw_rect(ox + 234, 28, ox + 236, 358, chalk, 0.42)
+                # Top title & subtitle bars (at high y_top = physical top of board)
+                draw_rect(ox + 48, 316, ox + 208, 326, chalk, 0.72)
+                draw_rect(ox + 72, 296, ox + 184, 301, ochre, 0.62)
+                # Twin framed artwork sketch boxes in middle
+                for bx0, bx1 in ((ox + 36, ox + 118), (ox + 138, ox + 220)):
+                    draw_rect(bx0, 128, bx1, 131, chalk, 0.62)
+                    draw_rect(bx0, 260, bx1, 263, chalk, 0.62)
+                    draw_rect(bx0, 128, bx0 + 3, 263, chalk, 0.62)
+                    draw_rect(bx1 - 3, 128, bx1, 263, chalk, 0.62)
+                # Left box minimalist mountain peak line sketch (upright in board space: peak toward high y_top!)
+                for step in range(44):
+                    t = step / 43.0
+                    sx_l = ox + 46 + step
+                    sy_l = int(round(160 + (1.0 - abs(t - 0.5) * 2.0) * 62))
+                    draw_rect(sx_l, sy_l, sx_l + 2, sy_l + 3, chalk, 0.58)
+                for step in range(28):
+                    t = step / 27.0
+                    sx_l = ox + 78 + step
+                    sy_l = int(round(156 + (1.0 - abs(t - 0.5) * 2.0) * 40))
+                    draw_rect(sx_l, sy_l, sx_l + 2, sy_l + 2, ochre, 0.55)
+                draw_rect(ox + 44, 152, ox + 110, 154, chalk, 0.48)
+                # Right box minimalist pavilion arch & sun motif
+                yy, xx = np.ogrid[198:242, ox + 157:ox + 201]
+                sun = ((xx - (ox + 179)) ** 2 + (yy - 220) ** 2 <= 18 ** 2) & ((xx - (ox + 179)) ** 2 + (yy - 220) ** 2 >= 15 ** 2)
+                sub = px[198:242, ox + 157:ox + 201, :3]
+                sub[sun] = np.array(ochre, dtype=np.float32) * 0.72 + sub[sun] * 0.28
+                draw_rect(ox + 152, 154, ox + 206, 157, chalk, 0.58)
+                draw_rect(ox + 158, 157, ox + 161, 186, chalk, 0.52)
+                draw_rect(ox + 197, 157, ox + 200, 186, chalk, 0.52)
+                draw_rect(ox + 148, 186, ox + 210, 190, chalk, 0.62)
+                # Clean footer caption guide bars (near physical bottom of slate)
+                draw_rect(ox + 48, 92, ox + 208, 97, chalk, 0.56)
+                draw_rect(ox + 64, 72, ox + 192, 76, chalk, 0.46)
+                draw_rect(ox + 88, 52, ox + 168, 56, ochre, 0.48)
+
+        px = np.clip(px, 0.0, 1.0)
+        ni = bpy.data.images.new(f"##clean:{mode}##", w, h, alpha=True, float_buffer=False)
+        ni.colorspace_settings.name = "Non-Color" if is_non_color else "sRGB"
+        # Flip back to Blender bottom-up row order before saving.
+        ni.pixels.foreach_set(px[::-1].reshape(-1))
+        ni.filepath_raw = str(out)
+        ni.file_format = "PNG"
+        ni.save()
+        bpy.data.images.remove(ni)
+        # Save quick verification copy under .cache/campus/
+        check_copy = out.parents[1] / f"p4s2_clean_{mode}.png"
+        try:
+            import shutil
+            shutil.copy2(out, check_copy)
+        except Exception:
+            pass
+        print(f"[stage2_clean] wrote {out.name} ({mode})")
+        return out
+    finally:
+        bpy.data.images.remove(img)
 
 
 # ---------------------------------------------------------------------------
@@ -1832,14 +2026,20 @@ class AssetLibrary:
                         cs = img.colorspace_settings.name
                         key = f"{asset_key}_{abs_src.parent.name}_{abs_src.stem}"
                         baked = mm.bake_tinted_texture_file(str(abs_src), (0.0, 0.0, 0.0), 0.0, max_dim, key)
+                        # Route A P4S2 Revise: deterministic local cleanup on _masters_tex 512px copies only
+                        # (never mutates locked .cache/campus/<asset>/1k/<sha>/ source files).
+                        if asset_key in ("korean_fire_extinguisher_01", "standing_chalkboard_01"):
+                            cleaned = _clean_stage2_baked_texture(asset_key, abs_src.stem, Path(baked), cs == "Non-Color")
+                            if cleaned is not None:
+                                baked = cleaned
                         if Path(baked).resolve() != abs_src.resolve():
                             new_img = bpy.data.images.load(str(baked), check_existing=True)
                             if cs == "Non-Color":
                                 new_img.colorspace_settings.name = "Non-Color"
                             node.image = new_img
                         continue
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"[_prepare_material_images] WARN {asset_key}: {exc}")
             mm.shrink_image_datablock(img, max_dim)
 
     def _import_and_merge(

@@ -3,6 +3,27 @@
     "slug": "red_brick",
     "source": "https://polyhaven.com/a/red_brick",
     "license": "CC0",
+    "grading": "R×1.18, G×0.96, B×0.88",
+    "files": {
+      "diff": {
+        "file": "brick_warm_diff.jpg",
+        "sha256": "4ac9a0d9a56a3bdd3282eca34c10f791db65e4866fb0c9d8ca9ef8749b2ba27e",
+        "bytes": 195909,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "brick_warm_nor.jpg",
+        "sha256": "f77d318f189340358cdc9450d70f3a2cf2b2b48fd185faaea55462f78d432ae8",
+        "bytes": 64608,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "brick_warm_rough.jpg",
+        "sha256": "5e49bb6ca7ea9abb16eb1d0d3316e8247c0873e879c2fae53f8e0399bd65cd26",
+        "bytes": 10556,
+        "dim": "512x512"
+      }
+    },
     "diff": "brick_warm_diff.jpg",
     "nor": "brick_warm_nor.jpg",
     "rough": "brick_warm_rough.jpg"
@@ -11,6 +32,27 @@
     "slug": "red_bricks_04",
     "source": "https://polyhaven.com/a/red_bricks_04",
     "license": "CC0",
+    "grading": "R×1.08, G×0.92, B×0.86",
+    "files": {
+      "diff": {
+        "file": "brick_dark_diff.jpg",
+        "sha256": "59bc9ca8cf6ae1dcdf92c1c3567644020d89faedf4fc0e1e7447af89615992d9",
+        "bytes": 281966,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "brick_dark_nor.jpg",
+        "sha256": "2f399bd5806cb68383cb1734256a1aada3769978f58dff3db95ad4533f803ba5",
+        "bytes": 80593,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "brick_dark_rough.jpg",
+        "sha256": "c4382f7f8d611021cde98b5e608475e4825fed06b1c5becee3ddd4e321b6a127",
+        "bytes": 57949,
+        "dim": "512x512"
+      }
+    },
     "diff": "brick_dark_diff.jpg",
     "nor": "brick_dark_nor.jpg",
     "rough": "brick_dark_rough.jpg"
@@ -19,6 +61,27 @@
     "slug": "concrete_tiles_02",
     "source": "https://polyhaven.com/a/concrete_tiles_02",
     "license": "CC0",
+    "grading": "lum×1.14 + [2,2,0]",
+    "files": {
+      "diff": {
+        "file": "paving_courtyard_diff.jpg",
+        "sha256": "9b203d1a3da19dd8d6671294f486bc9622d46d89d24abb11f892ed5fa017d087",
+        "bytes": 147372,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "paving_courtyard_nor.jpg",
+        "sha256": "2d41fe49d7fe6f9c0ecf790ca681fc45f33d3d38642fe5cd37e601461a95ec29",
+        "bytes": 23636,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "paving_courtyard_rough.jpg",
+        "sha256": "cac669599cacc15d85909b7085171913ecb9f33f8fb07a88600f86199f5875a5",
+        "bytes": 2256,
+        "dim": "512x512"
+      }
+    },
     "diff": "paving_courtyard_diff.jpg",
     "nor": "paving_courtyard_nor.jpg",
     "rough": "paving_courtyard_rough.jpg"
@@ -27,6 +90,27 @@
     "slug": "red_brick_pavers",
     "source": "https://polyhaven.com/a/red_brick_pavers",
     "license": "CC0",
+    "grading": "原色直用",
+    "files": {
+      "diff": {
+        "file": "paving_red_brick_diff.jpg",
+        "sha256": "2da2a6f425f0caa5d78dabf3beec5283e54bf44c1f3757eadb51e3f2a9db832b",
+        "bytes": 77908,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "paving_red_brick_nor.jpg",
+        "sha256": "199e7005f6a0949a9e1a978645e27d933e341eee54ba66299553824051c9d4ce",
+        "bytes": 41626,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "paving_red_brick_rough.jpg",
+        "sha256": "fe653fe65a0669a10d0e465a0cefa1f95204cdba220dc7064b88ae76e4841a1f",
+        "bytes": 15778,
+        "dim": "512x512"
+      }
+    },
     "diff": "paving_red_brick_diff.jpg",
     "nor": "paving_red_brick_nor.jpg",
     "rough": "paving_red_brick_rough.jpg"
@@ -35,6 +119,27 @@
     "slug": "brushed_concrete",
     "source": "https://polyhaven.com/a/brushed_concrete",
     "license": "CC0",
+    "grading": "212 + (lum-mean)×0.38 + [4,2,-2]",
+    "files": {
+      "diff": {
+        "file": "stone_light_diff.jpg",
+        "sha256": "6e0e6fda3f9c4a824804ea6432a9d21e7e1e696783e2ffe84457dfa3c6d89362",
+        "bytes": 120370,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "stone_light_nor.jpg",
+        "sha256": "99d1a04ac1efdfc181f728f6279b2e2db910c1fec05f068637fceae924f332b4",
+        "bytes": 34267,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "stone_light_rough.jpg",
+        "sha256": "f39aa82a48b0af5a817f395b2b4c8d0c90cbb0c4550da055b4560cfbf726e6e8",
+        "bytes": 34120,
+        "dim": "512x512"
+      }
+    },
     "diff": "stone_light_diff.jpg",
     "nor": "stone_light_nor.jpg",
     "rough": "stone_light_rough.jpg"
@@ -43,6 +148,27 @@
     "slug": "clean_asphalt",
     "source": "https://polyhaven.com/a/clean_asphalt",
     "license": "CC0",
+    "grading": "原色直用",
+    "files": {
+      "diff": {
+        "file": "asphalt_diff.jpg",
+        "sha256": "68493616172a713be9c1a9c77631e0dd2e53bbcfb290293c23c8478f63396e4b",
+        "bytes": 190159,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "asphalt_nor.jpg",
+        "sha256": "7fa1764716f410851db103433796d3e12c790f6f48694e7fd8a685a46247f55a",
+        "bytes": 13194,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "asphalt_rough.jpg",
+        "sha256": "2322b27c3a43da29e4e2659cb66a1171713b6d57623f5145ceeb7811efaf2896",
+        "bytes": 21923,
+        "dim": "512x512"
+      }
+    },
     "diff": "asphalt_diff.jpg",
     "nor": "asphalt_nor.jpg",
     "rough": "asphalt_rough.jpg"
@@ -51,6 +177,27 @@
     "slug": "grass_ground",
     "source": "https://polyhaven.com/a/grass_ground",
     "license": "CC0",
+    "grading": "R×0.82, G×1.14+8, B×0.72",
+    "files": {
+      "diff": {
+        "file": "lawn_diff.jpg",
+        "sha256": "d70bd7d47dd60578c2ef0be8fb088089244df5a93a124eb2ef581ac8cf0c72e8",
+        "bytes": 250606,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "lawn_nor.jpg",
+        "sha256": "06bc9b9cac24f6f32439609ab0b10b730e90f73039157fb7d3a43d5d9a140ad1",
+        "bytes": 67799,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "lawn_rough.jpg",
+        "sha256": "146e489f00a80b38e3bf5bc601bcee37eb25d392a96e48ee74abad073427d3bd",
+        "bytes": 5532,
+        "dim": "512x512"
+      }
+    },
     "diff": "lawn_diff.jpg",
     "nor": "lawn_nor.jpg",
     "rough": "lawn_rough.jpg"
@@ -59,6 +206,27 @@
     "slug": "bark_brown_02",
     "source": "https://polyhaven.com/a/bark_brown_02",
     "license": "CC0",
+    "grading": "原色直用",
+    "files": {
+      "diff": {
+        "file": "bark_diff.jpg",
+        "sha256": "b53c61daf120bbc01a7286db46342c38d51adfed0b87b6a3a23e443a878a5899",
+        "bytes": 326924,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "bark_nor.jpg",
+        "sha256": "9f713dc555714fa0f42942ba78ceca7c1da247a6cd4f06bbb3e673d953ab1471",
+        "bytes": 99267,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "bark_rough.jpg",
+        "sha256": "95c29dcc6c4a78a61921f1dc1e9f9f93608eb294b72b8bb725f5bcc4bcc8d733",
+        "bytes": 42669,
+        "dim": "512x512"
+      }
+    },
     "diff": "bark_diff.jpg",
     "nor": "bark_nor.jpg",
     "rough": "bark_rough.jpg"
@@ -67,6 +235,27 @@
     "slug": "rock_face_03",
     "source": "https://polyhaven.com/a/rock_face_03",
     "license": "CC0",
+    "grading": "162 + (lum-mean)×1.18 + [-3,0,5]",
+    "files": {
+      "diff": {
+        "file": "rock_grey_diff.jpg",
+        "sha256": "dc8cc8bea185dcfab82cd879345d4b9e81dae6ffe016792b940543b1bac469b5",
+        "bytes": 266740,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "rock_grey_nor.jpg",
+        "sha256": "b3b58f93cc8a8ccf8cdab908366353fa399e4df29df028d2d5a169356dc8070a",
+        "bytes": 82541,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "rock_grey_rough.jpg",
+        "sha256": "bd4818a3eebaa9f8ead3dd5b1f37e535d0590655382e8f55b2b837e033266c63",
+        "bytes": 40185,
+        "dim": "512x512"
+      }
+    },
     "diff": "rock_grey_diff.jpg",
     "nor": "rock_grey_nor.jpg",
     "rough": "rock_grey_rough.jpg"
@@ -75,6 +264,27 @@
     "slug": "rock_boulder_dry",
     "source": "https://polyhaven.com/a/rock_boulder_dry",
     "license": "CC0",
+    "grading": "R×1.24+14, G×0.95+4, B×0.68",
+    "files": {
+      "diff": {
+        "file": "danxia_rock_diff.jpg",
+        "sha256": "fc7aafd5f0e05e09eb3e029915426db00b832b01f4b2cb64d05a5ccb01563855",
+        "bytes": 278790,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "danxia_rock_nor.jpg",
+        "sha256": "28658f420a868184332dbf162f37d7a2fc9c6c0e1af2f1ff8598c17d17c3944f",
+        "bytes": 45837,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "danxia_rock_rough.jpg",
+        "sha256": "b839edb44fca461f9502e8a188f993a9800666ba46aec00c318b971e2748265d",
+        "bytes": 49047,
+        "dim": "512x512"
+      }
+    },
     "diff": "danxia_rock_diff.jpg",
     "nor": "danxia_rock_nor.jpg",
     "rough": "danxia_rock_rough.jpg"
@@ -83,8 +293,269 @@
     "slug": "dark_wooden_planks",
     "source": "https://polyhaven.com/a/dark_wooden_planks",
     "license": "CC0",
+    "grading": "原色直用",
+    "files": {
+      "diff": {
+        "file": "pavilion_roof_diff.jpg",
+        "sha256": "1c082a5f7d94d52d37a6fe15ef4e9b18e42cfac7c9a2811ec04001452623e519",
+        "bytes": 189813,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "pavilion_roof_nor.jpg",
+        "sha256": "bb35dac78377d61afc55f2c711de2bd274abdbfa451cf05d25f1a120eb161cc7",
+        "bytes": 28692,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "pavilion_roof_rough.jpg",
+        "sha256": "19fae0bccb317882422585b400f40770371c625cce99eb7d2fdb87511fcf6bc0",
+        "bytes": 44858,
+        "dim": "512x512"
+      }
+    },
     "diff": "pavilion_roof_diff.jpg",
     "nor": "pavilion_roof_nor.jpg",
     "rough": "pavilion_roof_rough.jpg"
+  },
+  "stone_warm": {
+    "slug": "beige_wall_001",
+    "source": "https://polyhaven.com/a/beige_wall_001",
+    "license": "CC0",
+    "grading": "210 + (lum-mean)×0.62 + [12,5,-14]",
+    "files": {
+      "diff": {
+        "file": "stone_warm_diff.jpg",
+        "sha256": "7f79556920bb96458695b394feadc0dc5e1a2b70fe9a6298ae33023eda01daa6",
+        "bytes": 18800,
+        "dim": "1024x1024"
+      },
+      "nor": {
+        "file": "stone_warm_nor.jpg",
+        "sha256": "02701b3fb140ad1c30d98a226bb3795e5cbbc82817225507c529273ab9ce5d06",
+        "bytes": 16286,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "stone_warm_rough.jpg",
+        "sha256": "a1db00989425fddb8380f98952142d49814d03f1b9d0ef998bad7f3f0675910d",
+        "bytes": 24598,
+        "dim": "512x512"
+      }
+    },
+    "diff": "stone_warm_diff.jpg",
+    "nor": "stone_warm_nor.jpg",
+    "rough": "stone_warm_rough.jpg"
+  },
+  "concrete_clean": {
+    "slug": "concrete_wall_008",
+    "source": "https://polyhaven.com/a/concrete_wall_008",
+    "license": "CC0",
+    "grading": "98 + (lum-mean)×0.40 + [-2,0,4]；派生 roof_slab_diff: 154 + (lum-mean)×0.36 + [1,1,-2]",
+    "files": {
+      "diff": {
+        "file": "concrete_clean_diff.jpg",
+        "sha256": "339b84f006f8916755d8fc4a3e9b34c741e4f18c7ab2d3c2b24a33bcca5c68b2",
+        "bytes": 13525,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "concrete_clean_nor.jpg",
+        "sha256": "1a62e8262f3e0c7b4d5b6e6f447fcd6d35d7f1743c10ed2690c0e01657406d5a",
+        "bytes": 7009,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "concrete_clean_rough.jpg",
+        "sha256": "28d24e61fd3d6322a59ffe6a33736c4871226c6b32963249b4882bd09e8910e0",
+        "bytes": 4638,
+        "dim": "512x512"
+      }
+    },
+    "diff": "concrete_clean_diff.jpg",
+    "nor": "concrete_clean_nor.jpg",
+    "rough": "concrete_clean_rough.jpg",
+    "derived": {
+      "roof_slab_diff": {
+        "file": "roof_slab_diff.jpg",
+        "sha256": "0c0df822a87e5cf49bfb6a95dacce92612dbe2a8f05ce53f53637fb096ebda33",
+        "bytes": 12632,
+        "dim": "512x512"
+      }
+    }
+  },
+  "basalt_slate": {
+    "slug": "slate_floor_03",
+    "source": "https://polyhaven.com/a/slate_floor_03",
+    "license": "CC0",
+    "grading": "48 + (lum-mean)×0.42 + [-4,2,10]；rough 压至 [72,118]",
+    "files": {
+      "diff": {
+        "file": "basalt_slate_diff.jpg",
+        "sha256": "bf35eee2fadbcc53f6a61779620c177d41e90e5aa09dd104873575f5e2505241",
+        "bytes": 21798,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "basalt_slate_nor.jpg",
+        "sha256": "15163f73c39345e7754306461b9939d43102d152f2edf2ea9d7cec301cdc0854",
+        "bytes": 36798,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "basalt_slate_rough.jpg",
+        "sha256": "ad49778fce95d9a83618627ed54e68c89e379c57ef4737875797ab74fce314b4",
+        "bytes": 21171,
+        "dim": "512x512"
+      }
+    },
+    "diff": "basalt_slate_diff.jpg",
+    "nor": "basalt_slate_nor.jpg",
+    "rough": "basalt_slate_rough.jpg"
+  },
+  "walnut_door": {
+    "slug": "walnut_veneer",
+    "source": "https://polyhaven.com/a/walnut_veneer",
+    "license": "CC0",
+    "grading": "R×0.95+28, G×0.62, B×0.50",
+    "files": {
+      "diff": {
+        "file": "walnut_door_diff.jpg",
+        "sha256": "064fe32c8a3fe5d82dbe2e48bf51a2dbc83227dd3a13ea43165ee0ac9bc7ce50",
+        "bytes": 26215,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "walnut_door_nor.jpg",
+        "sha256": "3fafb81b91cdcec9ca3b054374b7d7784246434eca31ad850e0c7bcbe1df941d",
+        "bytes": 11502,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "walnut_door_rough.jpg",
+        "sha256": "2661c96251ae4fd5448ebbcd686b0a5e0f44a5978499b151a29d2ec26ea60bdf",
+        "bytes": 31962,
+        "dim": "512x512"
+      }
+    },
+    "diff": "walnut_door_diff.jpg",
+    "nor": "walnut_door_nor.jpg",
+    "rough": "walnut_door_rough.jpg"
+  },
+  "metal_coated": {
+    "slug": "metal_plate_02",
+    "source": "https://polyhaven.com/a/metal_plate_02",
+    "license": "CC0",
+    "grading": "50 + (lum-mean)×0.18 + [-4,1,7]；rough 压至 [82,112]",
+    "files": {
+      "diff": {
+        "file": "metal_coated_diff.jpg",
+        "sha256": "52185ab6758d1b6b58af9da4c080d2e7adb168b2ce15c9080d58cc7061863b0a",
+        "bytes": 11037,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "metal_coated_nor.jpg",
+        "sha256": "bd47c6c7aaa31269c75330e616faa651cfd96db8b50b60379b8578d23133cbeb",
+        "bytes": 11359,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "metal_coated_rough.jpg",
+        "sha256": "462df04ca319de658cb57e4140bd716815fdce117645082e62fd7d3fc04310cc",
+        "bytes": 21269,
+        "dim": "512x512"
+      }
+    },
+    "diff": "metal_coated_diff.jpg",
+    "nor": "metal_coated_nor.jpg",
+    "rough": "metal_coated_rough.jpg"
+  },
+  "roof_slate": {
+    "slug": "roof_slates_03",
+    "source": "https://polyhaven.com/a/roof_slates_03",
+    "license": "CC0",
+    "grading": "68 + (lum-mean)×0.45 + [-4,2,10]；rough 重建自 diff 亮度至 [96,128]",
+    "files": {
+      "diff": {
+        "file": "roof_slate_diff.jpg",
+        "sha256": "905f3db9c6706cd29c6e12969858dddaf8c1772f7b372b926d1d499c01104115",
+        "bytes": 35003,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "roof_slate_nor.jpg",
+        "sha256": "c13afc5749f62bef9af933af03714e6762caac9a1999d6743cff0b8776e9c798",
+        "bytes": 50251,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "roof_slate_rough.jpg",
+        "sha256": "6fdc6ccfa9fb47283e9dbd6a32bdfce455f9bf6f01ecf2db7eab555dcbb627f3",
+        "bytes": 15322,
+        "dim": "512x512"
+      }
+    },
+    "diff": "roof_slate_diff.jpg",
+    "nor": "roof_slate_nor.jpg",
+    "rough": "roof_slate_rough.jpg"
+  },
+  "track_epdm": {
+    "slug": "running_track",
+    "source": "https://polyhaven.com/a/running_track",
+    "license": "CC0",
+    "grading": "132 + (lum-mean)×0.30 + [-68,26,60]（nor/rough 复用于红跑道与篮球场）",
+    "files": {
+      "diff": {
+        "file": "track_epdm_diff.jpg",
+        "sha256": "1914793bdd64628bfd37a95e38d45d9509e92b689e1539b2923d770c82b1cfbd",
+        "bytes": 5960,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "track_epdm_nor.jpg",
+        "sha256": "d757dbba58c1ddbfde2a24022ae40adf6c7a6a0d4392312276fc25cafd707250",
+        "bytes": 32733,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "track_epdm_rough.jpg",
+        "sha256": "32f7c2a37c0ef66236968341b086765fc4cdf1e614933bdca5c5d489cdd041fa",
+        "bytes": 7009,
+        "dim": "512x512"
+      }
+    },
+    "diff": "track_epdm_diff.jpg",
+    "nor": "track_epdm_nor.jpg",
+    "rough": "track_epdm_rough.jpg"
+  },
+  "crimson_granite": {
+    "slug": "granite_tile_02",
+    "source": "https://polyhaven.com/a/granite_tile_02",
+    "license": "CC0",
+    "grading": "78 + (lum-mean)×0.72 + [78,-22,-22]；rough 压至 [42,82]",
+    "files": {
+      "diff": {
+        "file": "crimson_granite_diff.jpg",
+        "sha256": "e5ad8650d1cc92a0a192ee7e0027e9b1ffa346d16d0682e427ba3692ce6c87cd",
+        "bytes": 31114,
+        "dim": "512x512"
+      },
+      "nor": {
+        "file": "crimson_granite_nor.jpg",
+        "sha256": "7d8c931a026e974a39fda3b7568369dba5b068db236b7dd5f75c6388de187349",
+        "bytes": 35971,
+        "dim": "512x512"
+      },
+      "rough": {
+        "file": "crimson_granite_rough.jpg",
+        "sha256": "46a0b8942d6265ef7a58a3b00dc2a36202e977b2ee4f5cce7c1c29fc333a1fa4",
+        "bytes": 6410,
+        "dim": "512x512"
+      }
+    },
+    "diff": "crimson_granite_diff.jpg",
+    "nor": "crimson_granite_nor.jpg",
+    "rough": "crimson_granite_rough.jpg"
   }
 }

@@ -280,6 +280,56 @@
       "maxTris": 500,
       "alpha": "opaque",
       "sha256": "03c623ff01912253b831321c18f05a37f638bc5017e0e3e389289cb96ae36af9"
+    },
+    "fern_02": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 0.46,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "leaf_mask",
+      "sha256": "e6a9a0020928f5a78a31d3a28211ee3e91faabaac58381553a950c1f5b495ed9"
+    },
+    "calathea_orbifolia_01": {
+      "enabled": true,
+      "family": "shrub",
+      "resolution": "1k",
+      "heightM": 0.48,
+      "yawDeg": 0.0,
+      "maxTris": 650,
+      "alpha": "leaf_mask",
+      "sha256": "f7bd750d820606ba53a0d78975e97d096e83724fae2c5895309c1f4818689af4"
+    },
+    "korean_fire_extinguisher_01": {
+      "enabled": true,
+      "family": "prop",
+      "resolution": "1k",
+      "heightM": 0.54,
+      "yawDeg": 0.0,
+      "maxTris": 550,
+      "alpha": "opaque",
+      "sha256": "03fbc752c6a6fe23cad03a6c6f00768c0b6cdf2fa1300e9c8d1ec1043f011959"
+    },
+    "outdoor_table_chair_set_01": {
+      "enabled": true,
+      "family": "bench",
+      "resolution": "1k",
+      "heightM": 0.76,
+      "yawDeg": 0.0,
+      "maxTris": 1400,
+      "alpha": "opaque",
+      "sha256": "bcd11af2e13f21a612228d384c198c64596e7cb34df9e9a954839d5d056174f0"
+    },
+    "standing_chalkboard_01": {
+      "enabled": true,
+      "family": "prop",
+      "resolution": "1k",
+      "heightM": 1.16,
+      "yawDeg": 0.0,
+      "maxTris": 600,
+      "alpha": "opaque",
+      "sha256": "f233e832b42e52df93863d679e8f2f7418ce4a104009d5cbd3242c984e37a935"
     }
   }
 }

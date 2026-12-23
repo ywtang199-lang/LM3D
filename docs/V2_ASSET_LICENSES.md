@@ -36,6 +36,11 @@
 | `book_encyclopedia_set_01` | John Malcolm | [book_encyclopedia_set_01](https://polyhaven.com/a/book_encyclopedia_set_01) · CC0 1.0 | 1k | 2026-12-20 | `8851e9e846e73c5d1e9ada2fc4f4fa242ca4fcbfabbcd0cd02f877b48f2cb932` | 已锁定 / 启用 | 教室课本/百科书堆（课桌桌面）；底心归一 0.13m；≤600 面 |
 | `boulder_01` | Rico Cilliers | [boulder_01](https://polyhaven.com/a/boulder_01) · CC0 1.0 | 1k | 2026-12-20 | `85c9a16846f4ce9539fb2e283c709d9b28912c6fc5e681c402df4014d4515040` | 已锁定 / 启用 | 晨池滨岸/假山石块；丹霞赭黄砂岩校色 [0.76,0.52,0.28]；底心归一 0.62m；≤500 面 |
 | `rock_moss_set_01` | Kless Gyzen | [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) · CC0 1.0 | 1k | 2026-12-20 | `03c623ff01912253b831321c18f05a37f638bc5017e0e3e389289cb96ae36af9` | 已锁定 / 启用 | 鹿苑/岸线苔石；冷银灰花岗岩 + 苔藓顶；底心归一 0.65m；≤500 面 |
+| `fern_02` | Rob Tuytel, Rico Cilliers | [fern_02](https://polyhaven.com/a/fern_02) · CC0 1.0 | 1k | 2026-12-23 | `e6a9a0020928f5a78a31d3a28211ee3e91faabaac58381553a950c1f5b495ed9` | 已锁定 / 启用 | 晨池/鹿苑/树池背阴蕨类（精选节点 `fern_02_a`）；512px 烘焙贴图，双面 α 镂空 `MASK`（cutoff 0.42）；底心归一 0.46m；≤600 面 |
+| `calathea_orbifolia_01` | Rob Tuytel, Rico Cilliers | [calathea_orbifolia_01](https://polyhaven.com/a/calathea_orbifolia_01) · CC0 1.0 | 1k | 2026-12-23 | `f7bd750d820606ba53a0d78975e97d096e83724fae2c5895309c1f4818689af4` | 已锁定 / 启用 | 主门花坛/孔子像背侧/南草坪阔叶地被（精选节点 `calathea_orbifolia_01_d`）；512px 烘焙贴图，双面 α 镂空 `MASK`（cutoff 0.42）；底心归一 0.48m；≤650 面 |
+| `korean_fire_extinguisher_01` | UM JOORIN | [korean_fire_extinguisher_01](https://polyhaven.com/a/korean_fire_extinguisher_01) · CC0 1.0 | 1k | 2026-12-23 | `03fbc752c6a6fe23cad03a6c6f00768c0b6cdf2fa1300e9c8d1ec1043f011959` | 已锁定 / 启用 | B2–B6 走廊/门卫室/车棚与垃圾站灭火器；512px 烘焙红罐贴图；底心归一 0.54m；≤550 面 |
+| `outdoor_table_chair_set_01` | James Ray Cock | [outdoor_table_chair_set_01](https://polyhaven.com/a/outdoor_table_chair_set_01) · CC0 1.0 | 1k | 2026-12-23 | `bcd11af2e13f21a612228d384c198c64596e7cb34df9e9a954839d5d056174f0` | 已锁定 / 启用 | 鹿苑读书角/院落/艺术馆草坪户外折叠桌椅（全 3 节点合并）；变体 `campus_teak_charcoal`（暖柚木条 + 深炭灰钢架）；512px 贴图；底心归一 0.76m；≤1400 面 |
+| `standing_chalkboard_01` | ParzivalCG | [standing_chalkboard_01](https://polyhaven.com/a/standing_chalkboard_01) · CC0 1.0 | 1k | 2026-12-23 | `f233e832b42e52df93863d679e8f2f7418ce4a104009d5cbd3242c984e37a935` | 已锁定 / 启用 | 户外美术展廊/食堂外侧/B6 宣传角立式黑板导览牌；变体 `campus_walnut_board`（暖胡桃木框 + 深石板黑板）；512px 贴图；底心归一 1.16m；≤600 面 |
 
 ## 2. 程序化倒角母版（项目自有，Blender 5.3 Python 生成）
 
@@ -45,6 +50,7 @@
 | 立式钢琴 `piano` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 1.54×0.62×1.32m 倒角箱体、52 白键+36 黑键、斜置谱架与乐谱、3 黄铜踏板、黄铜合页；≤5,000 面 |
 | 双臂现代路灯 `street_lamp_double` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（照片校准：现代深炭灰 #24282C 市政路灯） | 项目自有 | 4.9m 锥形灯杆、双臂弧臂、斜置 LED 灯头与自发光灯罩；≤700 面 |
 | 庭院矮柱灯 `street_lamp_bollard` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模 | 项目自有 | 0.72m 深炭灰圆柱矮柱灯 + 暖光百叶环；≤250 面 |
+| 现代双分类垃圾桶 `recycling_bin_pair` | `blender/generators/prop_masters.py` | 项目原创程序化倒角建模（替换主广场与庭院旧纯色方块） | 项目自有 | 0.94m 深炭灰喷涂钢外框 + 弧形防雨顶盖 + 蓝/绿双内胆与不锈钢投口；复用 `metal_coated` PBR；≤460 面 |
 
 > 照片校准结论：Poly Haven `street_lamp_01`/`02` 为维多利亚铸铁灯笼，与本校园现代路灯不符，故灯杆类全部采用上述程序化母版，未启用 `street_lamp_01`/`02`。
 
@@ -60,9 +66,31 @@
 | `piano` | `assets/custom_models/piano.glb` | 静态自包含 GLB，高度 1.32m，≤12,000 面 | 同上 |
 | `student_avatar` | `assets/custom_models/student_avatar.glb` | 自包含 GLB（可含骨架/动画 idle/walk/run/jump/sit），高度 1.72m，≤35,000 面，运行时不导入 Blender | 同上 |
 
-## 4. 现有 V1 资源（沿用）
+## 4. Poly Haven CC0 PBR 贴图（`assets/textures/cc0/`，共 19 套）
 
-砖石/铺装/路面/草坪/树皮/岩石 PBR 贴图、晴空 HDRI 与程序化贴图/植物透贴的来源与许可见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。
+> 既有 V1 晴空 HDRI 与程序化贴图/植物透贴来源另见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。
+
+| Local Key | Poly Haven Slug | 许可证 | 通道与分辨率 | 文件 SHA-256（diff / nor / rough） | 调色 / 派生说明 |
+| --- | --- | --- | --- | --- | --- |
+| `brick_warm` | [red_brick](https://polyhaven.com/a/red_brick) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`4ac9a0d9a56a3bdd…`<br>nor:`f77d318f18934035…`<br>rough:`5e49bb6ca7ea9abb…` | R×1.18, G×0.96, B×0.88 |
+| `brick_dark` | [red_bricks_04](https://polyhaven.com/a/red_bricks_04) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`59bc9ca8cf6ae1dc…`<br>nor:`2f399bd5806cb683…`<br>rough:`c4382f7f8d611021…` | R×1.08, G×0.92, B×0.86 |
+| `paving_courtyard` | [concrete_tiles_02](https://polyhaven.com/a/concrete_tiles_02) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`9b203d1a3da19dd8…`<br>nor:`2d41fe49d7fe6f9c…`<br>rough:`cac669599cacc15d…` | lum×1.14 + [2,2,0] |
+| `paving_red_brick` | [red_brick_pavers](https://polyhaven.com/a/red_brick_pavers) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`2da2a6f425f0caa5…`<br>nor:`199e7005f6a0949a…`<br>rough:`fe653fe65a0669a1…` | 原色直用 |
+| `stone_light` | [brushed_concrete](https://polyhaven.com/a/brushed_concrete) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`6e0e6fda3f9c4a82…`<br>nor:`99d1a04ac1efdfc1…`<br>rough:`f39aa82a48b0af5a…` | 212 + (lum-mean)×0.38 + [4,2,-2] |
+| `asphalt` | [clean_asphalt](https://polyhaven.com/a/clean_asphalt) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`68493616172a713b…`<br>nor:`7fa1764716f41085…`<br>rough:`2322b27c3a43da29…` | 原色直用 |
+| `lawn` | [grass_ground](https://polyhaven.com/a/grass_ground) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`d70bd7d47dd60578…`<br>nor:`06bc9b9cac24f6f3…`<br>rough:`146e489f00a80b38…` | R×0.82, G×1.14+8, B×0.72 |
+| `bark` | [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`b53c61daf120bbc0…`<br>nor:`9f713dc555714fa0…`<br>rough:`95c29dcc6c4a78a6…` | 原色直用 |
+| `rock_grey` | [rock_face_03](https://polyhaven.com/a/rock_face_03) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`dc8cc8bea185dcfa…`<br>nor:`b3b58f93cc8a8ccf…`<br>rough:`bd4818a3eebaa9f8…` | 162 + (lum-mean)×1.18 + [-3,0,5] |
+| `danxia_rock` | [rock_boulder_dry](https://polyhaven.com/a/rock_boulder_dry) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`fc7aafd5f0e05e09…`<br>nor:`28658f420a868184…`<br>rough:`b839edb44fca461f…` | R×1.24+14, G×0.95+4, B×0.68 |
+| `pavilion_roof` | [dark_wooden_planks](https://polyhaven.com/a/dark_wooden_planks) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`1c082a5f7d94d52d…`<br>nor:`bb35dac78377d61a…`<br>rough:`19fae0bccb317882…` | 原色直用 |
+| `stone_warm` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | CC0 1.0 | diff:1024x1024 / nor:512x512 / rough:512x512 | diff:`7f79556920bb9645…`<br>nor:`02701b3fb140ad1c…`<br>rough:`a1db00989425fddb…` | 210 + (lum-mean)×0.62 + [12,5,-14] |
+| `concrete_clean` | [concrete_wall_008](https://polyhaven.com/a/concrete_wall_008) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 / roof_slab_diff:512x512 | diff:`339b84f006f89167…`<br>nor:`1a62e8262f3e0c7b…`<br>rough:`28d24e61fd3d6322…`<br>roof_slab_diff:`0c0df822a87e5cf4…` | 98 + (lum-mean)×0.40 + [-2,0,4]；派生 roof_slab_diff: 154 + (lum-mean)×0.36 + [1,1,-2] |
+| `basalt_slate` | [slate_floor_03](https://polyhaven.com/a/slate_floor_03) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`bf35eee2fadbcc53…`<br>nor:`15163f73c39345e7…`<br>rough:`ad49778fce95d9a8…` | 48 + (lum-mean)×0.42 + [-4,2,10]；rough 压至 [72,118] |
+| `walnut_door` | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`064fe32c8a3fe5d8…`<br>nor:`3fafb81b91cdcec9…`<br>rough:`2661c96251ae4fd5…` | R×0.95+28, G×0.62, B×0.50 |
+| `metal_coated` | [metal_plate_02](https://polyhaven.com/a/metal_plate_02) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`52185ab6758d1b6b…`<br>nor:`bd47c6c7aaa31269…`<br>rough:`462df04ca319de65…` | 50 + (lum-mean)×0.18 + [-4,1,7]；rough 压至 [82,112] |
+| `roof_slate` | [roof_slates_03](https://polyhaven.com/a/roof_slates_03) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`905f3db9c6706cd2…`<br>nor:`c13afc5749f62bef…`<br>rough:`6fdc6ccfa9fb4728…` | 68 + (lum-mean)×0.45 + [-4,2,10]；rough 重建自 diff 亮度至 [96,128] |
+| `track_epdm` | [running_track](https://polyhaven.com/a/running_track) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`1914793bdd64628b…`<br>nor:`d757dbba58c1ddbf…`<br>rough:`32f7c2a37c0ef662…` | 132 + (lum-mean)×0.30 + [-68,26,60]（nor/rough 复用于红跑道与篮球场） |
+| `crimson_granite` | [granite_tile_02](https://polyhaven.com/a/granite_tile_02) | CC0 1.0 | diff:512x512 / nor:512x512 / rough:512x512 | diff:`e5ad8650d1cc92a0…`<br>nor:`7d8c931a026e974a…`<br>rough:`46a0b8942d6265ef…` | 78 + (lum-mean)×0.72 + [78,-22,-22]；rough 压至 [42,82] |
 
 ## 5. V3 按需懒加载音频资源（`assets/audio/` → `dist/audio/`，首屏 0 请求）
 
