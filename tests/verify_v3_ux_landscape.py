@@ -123,7 +123,7 @@ def run_verify() -> int:
                 "desktop_interactive_map_destinations",
                 map_d["mapOpen"]
                 and map_d["menuClosed"]
-                and map_d["activities"] == 6
+                and map_d["activities"] == 10
                 and map_d["interiors"] == 7
                 and map_d["viewpoints"] == 7,
                 map_d,

@@ -489,8 +489,9 @@ kbd {
 .lock-prompt {
   position: absolute;
   left: 50%;
-  top: 16px;
-  bottom: auto;
+  top: auto;
+  bottom: 108px;
+  z-index: 4;
   transform: translate(-50%, -6px);
   display: inline-flex;
   align-items: center;
@@ -510,6 +511,10 @@ kbd {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   box-shadow: 0 8px 22px rgba(31, 41, 51, 0.22);
+}
+
+#hud-root:has(~ #v3-ui-root :is(.v3-class-dock, .v3-canteen-dock, .v3-photo-bar, .v3-photo-modal, .v3-piano-dock, .v3-broadcast-dock)) .lock-prompt {
+  display: none;
 }
 
 .lock-prompt.show {

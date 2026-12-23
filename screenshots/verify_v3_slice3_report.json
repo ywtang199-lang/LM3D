@@ -1,0 +1,181 @@
+{
+  "passed": true,
+  "checks": {
+    "boot_slice3_zero_audio_and_fab": {
+      "ok": true,
+      "detail": {
+        "boot": {
+          "tex": 164,
+          "hasPhoto": true,
+          "hasClassroom": true,
+          "hasCanteen": true,
+          "hasCampusLife": true,
+          "fabRect": {
+            "left": 1122,
+            "right": 1162,
+            "top": 14
+          },
+          "mapRect": {
+            "left": 1171,
+            "right": 1266,
+            "top": 14
+          }
+        },
+        "coldAudioReqs": 0
+      }
+    },
+    "photo_postcard_capture_and_preview": {
+      "ok": true,
+      "detail": {
+        "vf": true,
+        "photo": {
+          "albumCount": 1,
+          "filter": "warm_film",
+          "zone": "主校门广场",
+          "isJpeg": true,
+          "imgW": 960,
+          "imgH": 628,
+          "modalVisible": true
+        }
+      }
+    },
+    "classroom_smartboard_pomo_rain": {
+      "ok": true,
+      "detail": {
+        "active": "classroom",
+        "state": {
+          "inClassroom": true,
+          "panelOpen": false,
+          "seatedDesk": true,
+          "nearPodium": false,
+          "pomoRunning": true,
+          "pomoLabel": "25:00",
+          "pomoMinutes": 25,
+          "rainOn": true,
+          "blackboardNote": "麓山梅溪湖 · 专注当下，奔赴山海！",
+          "strokeCount": 2,
+          "boardUpdates": 6
+        },
+        "chipVisible": true
+      }
+    },
+    "classroom_exit_zero_texture_leak": {
+      "ok": true,
+      "detail": {
+        "tex": 164,
+        "base_tex": 164,
+        "overrides": 0
+      }
+    },
+    "canteen_menu_tray_and_minimax_voice": {
+      "ok": true,
+      "detail": {
+        "dishCards": 8,
+        "served": {
+          "inCanteen": true,
+          "panelOpen": false,
+          "nearCounter": false,
+          "selectedIds": [
+            "chili_pork",
+            "tomato_egg",
+            "seaweed_egg_soup"
+          ],
+          "totalPrice": 11.5,
+          "servedCount": 1,
+          "tastedCount": 3,
+          "totalDishes": 8,
+          "lastOrderTitle": "辣椒炒肉 + 番茄炒蛋 + 紫菜蛋花汤",
+          "menuUpdates": 21,
+          "voiceLoaded": true,
+          "hasTrayMesh": true
+        },
+        "audioReqs": [
+          "auntie_serve.mp3"
+        ]
+      }
+    },
+    "canteen_exit_zero_texture_leak": {
+      "ok": true,
+      "detail": {
+        "tex": 164,
+        "base_tex": 164,
+        "overrides": 0
+      }
+    },
+    "exterior_morning_pond_koi_feed": {
+      "ok": true,
+      "detail": {
+        "nearSpot": "koi",
+        "ridingBike": false,
+        "bikeSpeedKmh": 0,
+        "koiFeeds": 1,
+        "deerFeeds": 0,
+        "lastFortune": "",
+        "speedMultiplier": 1
+      }
+    },
+    "exterior_deer_garden_feed": {
+      "ok": true,
+      "detail": {
+        "nearSpot": "deer",
+        "ridingBike": false,
+        "bikeSpeedKmh": 0,
+        "koiFeeds": 1,
+        "deerFeeds": 1,
+        "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
+        "speedMultiplier": 1
+      }
+    },
+    "exterior_bike_cycling_and_dismount": {
+      "ok": true,
+      "detail": {
+        "on": {
+          "hud": true,
+          "state": {
+            "nearSpot": "bike",
+            "ridingBike": true,
+            "bikeSpeedKmh": 0,
+            "koiFeeds": 1,
+            "deerFeeds": 1,
+            "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
+            "speedMultiplier": 1.88
+          }
+        },
+        "off": {
+          "nearSpot": "bike",
+          "ridingBike": false,
+          "bikeSpeedKmh": 0,
+          "koiFeeds": 1,
+          "deerFeeds": 1,
+          "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
+          "speedMultiplier": 1
+        }
+      }
+    },
+    "desktop_zero_errors": {
+      "ok": true,
+      "detail": {
+        "debugErrors": 0,
+        "consoleErrors": [],
+        "failedReqs": []
+      }
+    },
+    "mobile_landscape_slice3_panels": {
+      "ok": true,
+      "detail": {
+        "classroom": {
+          "h": 320,
+          "bottom": 380,
+          "touchHidden": true
+        },
+        "canteen": {
+          "h": 262,
+          "bottom": 380,
+          "touchHidden": true,
+          "classroomClosedOnSwitch": true
+        },
+        "errors": []
+      }
+    }
+  }
+}

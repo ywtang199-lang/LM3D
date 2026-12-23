@@ -1,9 +1,27 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 自由模式（Group B Phase 1 全 3 件套 + 移动端触控）开发与 RTX 5060 真机验收全部完成！** 报告厅黑钢琴双模式（+ 600 Hz 隔墙余韵）、二楼体育馆与室外 4 场篮球投篮（+ 北夹层实时数字计分牌）、海鸥翼主席台 PA 广播点歌与 `1536×96` 巨幅 LED 滚动标语、移动端多点触控全部打通；`dist/` **14.32 MiB**（`sandbox` 动态 chunk `29.97 kB` gzip），Slice 1（12/12）、Slice 2（9/9）与 V2 核心 GPU 回归（`a2, a3, gameplay, a4`）全部 100% PASS，0 报错、零纹理泄漏（`activeTextureCount = 126`）。
+- **当前阶段**：**V3.0 自由模式（Group B 切片 1–3 全 7 大玩法 + 极简 HUD/互动地图/横竖屏 + 懒加载多模态音频）全部落地并通过 RTX 5060 全量 GPU 验收！**
+  - 7 大自由玩法全通：报告厅黑钢琴双模式（Yamaha C5 7 锚点懒加载采样 + 隔墙余韵）、体育馆 2F & 室外 4 场篮球投篮与北夹层计分牌、海鸥翼主席台 MiniMax 真人校园广播 & `1536×96` 巨幅 LED、随时 `P` 键校园明信片相机（4 款胶片滤镜 + 校徽邮戳 + `MemoryBridge` 相册）、麓学楼 2F 教室 `1536×384`（4:1）希沃智慧黑板手绘涂鸦/留言/番茄钟/窗外细雨与结课提醒语音、一楼食堂 `1800×128`（14:1）六联湘味红灯箱点餐 + 3D 不锈钢分格餐盘/热气/阿姨出餐语音、室外晨池喂锦鲤 + 鹿苑投喂鹿饼抽签 + 单车棚 `1.88x` 校园骑行（第一人称车把与黄铜清脆车铃）。
+  - 全量验证：`dist/` **17.01 MiB**（`sandbox` 动态 chunk `47.23 kB` gzip；所有音频首屏 **0 请求**），Slice 1（12/12）、Slice 2（10/10）、UX 横竖屏（10/10）、Slice 3（11/11）与 V2 核心 GPU 回归（`a2, a3, gameplay, a4`）全部 **100% PASS**，0 报错、零纹理泄漏（`activeTextureCount = 164`）。
 - **更新时间**：2026-12-23
 
-## V3.0 B 组自由模式 Phase 1 交付（切片 1 `d238081` + 切片 2）
+## V3.0 B 组自由模式 Slice 3 + 极简 UX/横竖屏 + 懒加载多模态音频（`474b021`、`2ff2ecd`、本轮提交）
+
+- **极简 HUD、互动地图与横竖屏手机适配**（`474b021`）：
+  - 常驻视口仅保留顶部校徽/区域/`菜单`/`地图 M` 与右上角极简相机钮；全部设置与操作指引收纳进 `#menu-overlay`，全部 10 项自由玩法直达、7 间室内入口与 7 处观景点收束进 `#map-overlay` 互动地图弹窗；全面适配手机横屏（`844×390`、`667×375`）与竖屏（`390×844`），[verify_v3_ux_landscape.py](file:///D:/lsmxh/tests/verify_v3_ux_landscape.py) **10/10 PASS**。
+- **按需懒加载多模态音频库**（`2ff2ecd` + Slice 3 新增 2 条，共 `491.6 KiB`，首屏 **0 请求**）：
+  - MiniMax `speech-2.8-hd` 校园播报与情景语音：`assets/audio/broadcast/{welcome,break_time,evening}.mp3`、`assets/audio/canteen/auntie_serve.mp3`、`assets/audio/classroom/bell_done.mp3`；
+  - Salamander Grand Piano V3（CC-BY 3.0）7 锚点采样：`assets/audio/piano/{c2,a2,fs3,ds4,c5,a5,fs6}.mp3`；
+  - 全部来源、许可与 SHA-256 已登记于 [V2_ASSET_LICENSES.md](file:///D:/lsmxh/docs/V2_ASSET_LICENSES.md) 与 [audio-provenance.json](file:///D:/lsmxh/data/audio-provenance.json)。
+- **切片 3：四大校园慢生活交互与视觉精修**（`he medium` + `Astra 6.3 medium` + `neon`）：
+  - **校园明信片相机（`P` / 右上角 FAB）**：[photoActivity.ts](file:///D:/lsmxh/src/sandbox/activities/photo/photoActivity.ts) & [PhotoPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/PhotoPanel.tsx) — `scene.onAfterRenderObservable` 无黑屏抓帧、4 款胶片滤镜、`960×628` 麓山梅溪湖校徽邮戳明信片合成下载与 6 张 `MemoryBridge` 相册持久化。
+  - **麓学楼 2F 教室智慧黑板与自习**：[classroomActivity.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/classroomActivity.ts)、[smartboardRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/smartboardRenderer.ts) & [ClassroomPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/ClassroomPanel.tsx) — 实机 `1536×384`（4:1）三联粉笔绿板 + 希沃正圆番茄钟、实时手绘粉笔涂鸦与黑板留言（持久化）、窗外轻雨白噪声、窗边课桌落座视角与番茄钟结课语音。
+  - **一楼食堂湘味窗口点餐**：[menuData.ts](file:///D:/lsmxh/src/sandbox/activities/canteen/menuData.ts)、[canteenActivity.ts](file:///D:/lsmxh/src/sandbox/activities/canteen/canteenActivity.ts)、[menuBoardRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/canteen/menuBoardRenderer.ts) & [CanteenPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/CanteenPanel.tsx) — 8 道湘味菜品与美食图鉴、`1800×128`（14:1）六联发光红灯箱与 11Hz 滚动出餐字幕、零贴图 3D 金属分格餐盘/竹筷/热气粒子、入座用餐与阿姨出餐语音。
+  - **室外慢生活（晨池/鹿苑/单车棚）**：[campusLifeActivity.ts](file:///D:/lsmxh/src/sandbox/activities/campusLife/campusLifeActivity.ts)、[CampusLifePanel.tsx](file:///D:/lsmxh/src/sandbox/ui/CampusLifePanel.tsx) & [fpsController.ts](file:///D:/lsmxh/src/player/fpsController.ts) — 晨池按 `E` 喂锦鲤扩散涟漪、鹿苑投喂鹿饼绽放金光与诗签、单车棚按 `E` 推出单车（`1.88x` 地面速度倍率 + 第一人称红砖握把与黄铜车铃 + `G` 清脆双响铃）。
+  - **顺手修复**：`FreeCampusMode` 在 A→B 室内直切时先完整卸载原室内插件与面板；桌面 `.lock-prompt` 移至底部 `108px` 避开室内 `返回室外` 按钮并在任意操作面板展开时自动隐藏。
+  - **验收**：[verify_v3_slice3.py](file:///D:/lsmxh/tests/verify_v3_slice3.py) **11/11 PASS**，联跑 Slice 1（12/12）+ Slice 2（10/10）+ UX 横竖屏（10/10）+ V2 GPU 回归（`a2, a3, gameplay, a4`）全绿。
+
+## V3.0 B 组自由模式 Phase 1 交付（切片 1 `d238081` + 切片 2 `1169449`）
 
 - **切片 1：报告厅黑钢琴双模式 + Preact 面板 + 移动端多点触控**（`d238081`）：
   - **音频与钢琴插件**：[pianoSynth.ts](file:///D:/lsmxh/src/sandbox/activities/piano/pianoSynth.ts)（按需懒加载采样接口就绪 + 16 复音暖声学钢琴回退、音乐厅卷积混响、32 段频谱反馈、离厅 600 Hz 隔墙距离衰减余韵）、[songs.ts](file:///D:/lsmxh/src/sandbox/activities/piano/songs.ts)（7 首带左手伴奏乐曲 + 25 键两八度映射 + `MemoryBridge` 录音持久化）、[pianoActivity.ts](file:///D:/lsmxh/src/sandbox/activities/piano/pianoActivity.ts)（88 键毫米对齐薄实例高亮、零额外真实光源舞台聚光、第 5 排聆听席、键位独占防退房）。

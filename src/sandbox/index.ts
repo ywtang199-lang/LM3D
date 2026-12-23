@@ -11,14 +11,19 @@ import type { InteriorDef } from "../systems/interiors";
 import type { RoomHandle } from "../world/loadInterior";
 import { BasketballActivity } from "./activities/basketball/basketballActivity";
 import { BroadcastActivity } from "./activities/broadcast/broadcastActivity";
+import { CampusLifeActivity } from "./activities/campusLife/campusLifeActivity";
+import { CanteenActivity } from "./activities/canteen/canteenActivity";
+import { ClassroomActivity } from "./activities/classroom/classroomActivity";
+import { PhotoActivity } from "./activities/photo/photoActivity";
 import { AuditoriumPianoActivity } from "./activities/piano/pianoActivity";
 import { SandboxRoot } from "./ui/SandboxRoot";
 import "./ui/sandbox.css";
 
 /**
  * Group B exclusive entrypoint (src/sandbox/).
- * Hosts decoupled free-roam campus activity plugins (piano, basketball, rostrum broadcast)
- * and mounts the isolated Preact V3 UI root (#v3-ui-root) without touching V2 src/ui/hud.ts.
+ * Hosts decoupled free-roam campus activity plugins (piano, basketball, rostrum broadcast,
+ * postcard camera, classroom smartboard, canteen window, pond/deer/bike slow life)
+ * and mounts the isolated Preact V3 UI root (#v3-ui-root) without touching V2 core runtime.
  */
 export class FreeCampusMode implements CampusModeLifecycle {
   readonly id = "free" as const;
@@ -27,15 +32,29 @@ export class FreeCampusMode implements CampusModeLifecycle {
   private readonly piano = new AuditoriumPianoActivity();
   private readonly basketball = new BasketballActivity();
   private readonly broadcast = new BroadcastActivity();
+  private readonly photo = new PhotoActivity();
+  private readonly classroom = new ClassroomActivity();
+  private readonly canteen = new CanteenActivity();
+  private readonly campusLife = new CampusLifeActivity();
   private readonly plugins: FreeActivityPlugin[];
   private readonly mounted = new Map<string, { plugin: FreeActivityPlugin; scope: ResourceScope }>();
   private readonly hudCtxListeners = new Set<() => void>();
   private introVisible = true;
   private hasInteractPrompt = false;
+  private activeInteriorDef: InteriorDef | null = null;
   private services: CampusServices | null = null;
 
   constructor(extraPlugins: FreeActivityPlugin[] = []) {
-    this.plugins = [this.piano, this.basketball, this.broadcast, ...extraPlugins];
+    this.plugins = [
+      this.piano,
+      this.basketball,
+      this.broadcast,
+      this.photo,
+      this.classroom,
+      this.canteen,
+      this.campusLife,
+      ...extraPlugins,
+    ];
   }
 
   async mount(scope: ResourceScope, services: CampusServices): Promise<void> {
@@ -67,6 +86,10 @@ export class FreeCampusMode implements CampusModeLifecycle {
         piano: this.piano,
         basketball: this.basketball,
         broadcast: this.broadcast,
+        photo: this.photo,
+        classroom: this.classroom,
+        canteen: this.canteen,
+        campusLife: this.campusLife,
         getHudContext,
         subscribeHudContext,
       }),
@@ -127,12 +150,22 @@ export class FreeCampusMode implements CampusModeLifecycle {
   }
 
   onInteriorEntered(def: InteriorDef, handle: RoomHandle): void {
+    // On direct A -> B interior switches, ensure room A plugins tear down panels, overrides, and audio first.
+    if (this.activeInteriorDef && this.activeInteriorDef.id !== def.id) {
+      const prev = this.activeInteriorDef;
+      this.activeInteriorDef = null;
+      for (const { plugin } of this.mounted.values()) {
+        plugin.onInteriorExited?.(prev);
+      }
+    }
+    this.activeInteriorDef = def;
     for (const { plugin } of this.mounted.values()) {
       plugin.onInteriorEntered?.(def, handle);
     }
   }
 
   onInteriorExited(def: InteriorDef): void {
+    this.activeInteriorDef = null;
     for (const { plugin } of this.mounted.values()) {
       plugin.onInteriorExited?.(def);
     }

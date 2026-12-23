@@ -140,6 +140,7 @@ export class FpsController {
   private virtualForward = 0;
   private virtualRight = 0;
   private virtualSprint = false;
+  private speedMultiplier = 1.0;
   private jumpRequestedAt = -1;
   private dragging = false;
   private lastDragX = 0;
@@ -290,6 +291,15 @@ export class FpsController {
 
   setVirtualSprint(active: boolean): void {
     this.virtualSprint = Boolean(active);
+  }
+
+  /** Temporary movement speed multiplier (e.g. campus bicycle riding = 1.85x; default 1.0). */
+  setSpeedMultiplier(mult: number): void {
+    this.speedMultiplier = Math.max(0.4, Math.min(2.4, Number.isFinite(mult) ? mult : 1.0));
+  }
+
+  getSpeedMultiplier(): number {
+    return this.speedMultiplier;
   }
 
   /** Relative look delta in CSS pixels (shared sensitivity with mouse drag). */
@@ -590,7 +600,7 @@ export class FpsController {
     const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
     if (move.lengthSquared() > 1) move.normalize();
 
-    const speed = this.keys.has("sprint") || this.virtualSprint ? SPRINT_SPEED : WALK_SPEED;
+    const speed = (this.keys.has("sprint") || this.virtualSprint ? SPRINT_SPEED : WALK_SPEED) * this.speedMultiplier;
     const dx = move.x * speed * dt;
     const dz = move.z * speed * dt;
 

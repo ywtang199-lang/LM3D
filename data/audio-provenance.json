@@ -65,5 +65,17 @@
     "midi": 90,
     "size": 20796,
     "sha256": "9aa57fd3e3b34f4784931987ec53d4f2eaec0a5504287add50ca7c1380bd7a02"
+  },
+  {
+    "path": "assets/audio/canteen/auntie_serve.mp3",
+    "source": "MiniMax Multimodal API (speech-2.8-hd, female-yujie)",
+    "size": 52403,
+    "sha256": "cd2e381f5a4405d091f1f6a3ed86bdbff7dde26796863e0c357c0351881ec33c"
+  },
+  {
+    "path": "assets/audio/classroom/bell_done.mp3",
+    "source": "MiniMax Multimodal API (speech-2.8-hd, female-shaonv)",
+    "size": 43763,
+    "sha256": "4a6d250025bcb61faf3bcd09d5a3b413bc9868f3b11e34715ac3b59ac6bea113"
   }
 ]

@@ -40,9 +40,25 @@ export const QUICK_DESTINATIONS: readonly QuickDestination[] = [
   {
     id: "deer_garden",
     tag: "鹿",
-    label: "鹿苑凉亭",
+    label: "鹿苑凉亭喂鹿",
     posB: [91.2, -33.2, 0.06],
     lookAtB: [91.2, -28.0, 1.8],
+  },
+  { id: "classroom_study", tag: "课", label: "教室黑板自习", interiorId: "classroom" },
+  { id: "canteen_food", tag: "食", label: "食堂湘味点餐", interiorId: "canteen" },
+  {
+    id: "morning_koi",
+    tag: "鱼",
+    label: "晨池喂锦鲤",
+    posB: [2.0, 44.0, 0.0],
+    lookAtB: [5.5, 45.5, 0.5],
+  },
+  {
+    id: "bike_shed",
+    tag: "车",
+    label: "单车棚骑行",
+    posB: [52.5, -81.0, 0.0],
+    lookAtB: [52.5, -85.4, 1.2],
   },
 ];
 
@@ -170,6 +186,10 @@ const HUD_TEMPLATE = `
                   <div class="guide-item"><kbd>篮球</kbd><span>体育馆 2F 与室外 4 场：按住 G 蓄力瞄准甜区，篮下暴扣，B 取球</span></div>
                   <div class="guide-item"><kbd>广播</kbd><span>海鸥翼主席台讲台按 E 点歌、播校园钟声、改巨幅 LED 标语</span></div>
                   <div class="guide-item"><kbd>足球</kbd><span>绿茵场靠近带球，G 射门 / Shift+G 抽射 / B 回中圈</span></div>
+                  <div class="guide-item"><kbd>P 拍照</kbd><span>随时打开校园明信片相机，4 款胶片滤镜加盖校徽邮戳并保存相册</span></div>
+                  <div class="guide-item"><kbd>教室</kbd><span>麓学楼 2F 教室可在黑板涂鸦留言、开番茄钟与窗外轻雨白噪声</span></div>
+                  <div class="guide-item"><kbd>食堂</kbd><span>一楼湘味窗口选菜打饭，端上不锈钢餐盘并在热气腾腾的餐桌入座</span></div>
+                  <div class="guide-item"><kbd>慢生活</kbd><span>晨池按 E 喂锦鲤、鹿苑投喂鹿饼抽签、单车棚按 E 推车骑行（G 按铃）</span></div>
                 </div>
               </div>
               <div class="guide-card">
