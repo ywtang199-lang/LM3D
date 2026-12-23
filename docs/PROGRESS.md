@@ -1,7 +1,18 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 瘦身底座 + 最终技术选型冻结完成！** `src/kernel/` 已防过度工程化瘦身 `-61%`（`1,511 → 590` 行，4 文件）、修复 `ScreenBus` 对静态冻结材质的 `unfreeze()` 冲突、仅接入 `preact` 一个依赖并支持 `assets/audio/` 按需懒加载白名单（`dist/` **14.20 MiB**，RTX 5060 实机切模与报告厅进出 0 报错）。
+- **当前阶段**：**V3.0 自由模式（Group B Phase 1 全 3 件套 + 移动端触控）开发与 RTX 5060 真机验收全部完成！** 报告厅黑钢琴双模式（+ 600 Hz 隔墙余韵）、二楼体育馆与室外 4 场篮球投篮（+ 北夹层实时数字计分牌）、海鸥翼主席台 PA 广播点歌与 `1536×96` 巨幅 LED 滚动标语、移动端多点触控全部打通；`dist/` **14.32 MiB**（`sandbox` 动态 chunk `29.97 kB` gzip），Slice 1（12/12）、Slice 2（9/9）与 V2 核心 GPU 回归（`a2, a3, gameplay, a4`）全部 100% PASS，0 报错、零纹理泄漏（`activeTextureCount = 126`）。
 - **更新时间**：2026-12-23
+
+## V3.0 B 组自由模式 Phase 1 交付（切片 1 `d238081` + 切片 2）
+
+- **切片 1：报告厅黑钢琴双模式 + Preact 面板 + 移动端多点触控**（`d238081`）：
+  - **音频与钢琴插件**：[pianoSynth.ts](file:///D:/lsmxh/src/sandbox/activities/piano/pianoSynth.ts)（按需懒加载采样接口就绪 + 16 复音暖声学钢琴回退、音乐厅卷积混响、32 段频谱反馈、离厅 600 Hz 隔墙距离衰减余韵）、[songs.ts](file:///D:/lsmxh/src/sandbox/activities/piano/songs.ts)（7 首带左手伴奏乐曲 + 25 键两八度映射 + `MemoryBridge` 录音持久化）、[pianoActivity.ts](file:///D:/lsmxh/src/sandbox/activities/piano/pianoActivity.ts)（88 键毫米对齐薄实例高亮、零额外真实光源舞台聚光、第 5 排聆听席、键位独占防退房）。
+  - **审美与移动适配（`Astra 6.3 medium` + `neon`）**：[ledRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/piano/ledRenderer.ts)（午夜蓝 + 暖金 32 柱大屏音浪）、[PianoPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/PianoPanel.tsx)、[TouchControls.tsx](file:///D:/lsmxh/src/sandbox/ui/TouchControls.tsx)（独立 `pointerId` 左摇杆 + 右拖拽视角 + 奔跑/互动/跳跃，粗指针自动低画质），并顺手修复了 V2 `.lock-prompt` 在 `<=1080px` 竖屏拉伸贯穿全屏的历史 CSS Bug。
+  - **验收**：[verify_v3_slice1.py](file:///D:/lsmxh/tests/verify_v3_slice1.py) **12/12 PASS**（首屏 0 音频/室内请求、录音写入 `MemoryBridge`、离厅 600 Hz 余韵、390×844 手机端触控与零纹理泄漏）。
+- **切片 2：篮球投篮运动（体育馆 2F + 室外 4 场）+ 海鸥翼主席台 PA 广播点歌**：
+  - **无引擎确定性篮球物理与计分牌**：[ballBody.ts](file:///D:/lsmxh/src/sandbox/activities/basketball/ballBody.ts) & [basketballActivity.ts](file:///D:/lsmxh/src/sandbox/activities/basketball/basketballActivity.ts)（解析最佳抛物线解、28 点薄实例蓄力弧线预览与翡翠金甜区、玻璃篮板与篮筐圆环碰撞、两阶段空心/打板/擦筐/暴扣判定、零贴图程序化篮球与程序化球声、体育馆北夹层 `ScreenBus.upsertOverlay` 计分牌实时跳分；顺手修复 `ScreenBus.upsertOverlay` `invertY` 翻转问题与截屏帧抖动拾球冷却 Bug），[scoreboardRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/basketball/scoreboardRenderer.ts) & [BasketballPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/BasketballPanel.tsx)。
+  - **海鸥翼主席台广播点歌与巨幅 LED**：[broadcastAudio.ts](file:///D:/lsmxh/src/sandbox/activities/broadcast/broadcastAudio.ts)（380–3100 Hz PA 号角带通 + 轻度软削波 + 135ms 操场回声 + 双音响塔距离与入室衰减）、[chimes.ts](file:///D:/lsmxh/src/sandbox/activities/broadcast/chimes.ts)（3 首校园上下课/大课间/放学钟声 + 4 条预设标语，并与报告厅曲库及玩家自录琴声打通！）、[broadcastActivity.ts](file:///D:/lsmxh/src/sandbox/activities/broadcast/broadcastActivity.ts)、[rostrumLedRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/broadcast/rostrumLedRenderer.ts)（`1536×96` 16:1 等比自适应 `ON AIR` 与滚动标语）及 [BroadcastPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/BroadcastPanel.tsx)。
+  - **验收**：[verify_v3_slice2.py](file:///D:/lsmxh/tests/verify_v3_slice2.py) **9/9 PASS**（体育馆空心入网 + 计分牌 `02` 实时更新、室外 2 号场空心入网、主席台点歌台 + 巨幅 LED + 停止零泄漏），叠加 `verify_v2.py --gpu --only a2,a3,gameplay,a4` **100% PASS**。
 
 ## V3.0 底座：瘦身 Shared Core、实景锚点测绘与 A/B 双组架构冻结
 

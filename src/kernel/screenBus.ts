@@ -120,7 +120,7 @@ export class ScreenBus {
     if (prev && !prev.mesh.isDisposed()) {
       const ctx = prev.texture.getContext() as unknown as CanvasRenderingContext2D;
       draw(ctx, prev.width, prev.height);
-      prev.texture.update(false);
+      prev.texture.update(true);
       return { dispose: () => this.releaseOverlay(id) };
     }
     if (prev) this.releaseOverlay(id);
@@ -137,7 +137,7 @@ export class ScreenBus {
     const tex = new DynamicTexture(`V3_OVERLAY_TEX_${id}`, { width: w, height: h }, this.scene, false);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     draw(ctx, w, h);
-    tex.update(false);
+    tex.update(true);
 
     const mat = new StandardMaterial(`V3_OVERLAY_MAT_${id}`, this.scene);
     mat.diffuseTexture = tex;

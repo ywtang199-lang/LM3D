@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "checks": {
+    "boot_plugins_registered_zero_overhead": {
+      "ok": true,
+      "detail": {
+        "tex": 126,
+        "hasBball": true,
+        "hasBroadcast": true,
+        "overrides": 0
+      }
+    },
+    "enter_gym": {
+      "ok": true,
+      "detail": true
+    },
+    "gym_charge_and_scoreboard": {
+      "ok": true,
+      "detail": {
+        "hudVisible": true,
+        "charging": true,
+        "charge01": 0.65,
+        "scoreboardUpdates": 2
+      }
+    },
+    "gym_swish_and_scoreboard_score": {
+      "ok": true,
+      "detail": {
+        "score": 2,
+        "makes": 1,
+        "streak": 1,
+        "lastShot": "空心入网 +2",
+        "scoreboardUpdates": 16
+      }
+    },
+    "gym_exit_zero_texture_leak": {
+      "ok": true,
+      "detail": {
+        "tex": 126,
+        "base_tex": 126,
+        "overrides": 0
+      }
+    },
+    "outdoor_basketball_score": {
+      "ok": true,
+      "detail": {
+        "court": "室外 2 号蓝红球场（中南）",
+        "scoreBefore": 2,
+        "scoreAfter": 4,
+        "lastShot": "空心入网 +2"
+      }
+    },
+    "rostrum_broadcast_console_and_led": {
+      "ok": true,
+      "detail": {
+        "dockVisible": true,
+        "playing": true,
+        "track": "鹿鸣·校园晨曲",
+        "ledUpdates": 12,
+        "overrides": 1
+      }
+    },
+    "rostrum_led_banner_and_pill": {
+      "ok": true,
+      "detail": {
+        "pillVisible": true,
+        "distM": 20.6,
+        "ledUpdates": 27
+      }
+    },
+    "rostrum_stop_zero_leak_and_zero_errors": {
+      "ok": true,
+      "detail": {
+        "tex": 126,
+        "base_tex": 126,
+        "overrides": 0,
+        "console": [],
+        "page": [],
+        "http": [],
+        "debug": []
+      }
+    }
+  }
+}

@@ -9,6 +9,8 @@ import type {
 import { createScope } from "../kernel/modeHost";
 import type { InteriorDef } from "../systems/interiors";
 import type { RoomHandle } from "../world/loadInterior";
+import { BasketballActivity } from "./activities/basketball/basketballActivity";
+import { BroadcastActivity } from "./activities/broadcast/broadcastActivity";
 import { AuditoriumPianoActivity } from "./activities/piano/pianoActivity";
 import { SandboxRoot } from "./ui/SandboxRoot";
 import "./ui/sandbox.css";
@@ -23,6 +25,8 @@ export class FreeCampusMode implements CampusModeLifecycle {
   readonly label = "自由校园";
 
   private readonly piano = new AuditoriumPianoActivity();
+  private readonly basketball = new BasketballActivity();
+  private readonly broadcast = new BroadcastActivity();
   private readonly plugins: FreeActivityPlugin[];
   private readonly mounted = new Map<string, { plugin: FreeActivityPlugin; scope: ResourceScope }>();
   private readonly hudCtxListeners = new Set<() => void>();
@@ -31,7 +35,7 @@ export class FreeCampusMode implements CampusModeLifecycle {
   private services: CampusServices | null = null;
 
   constructor(extraPlugins: FreeActivityPlugin[] = []) {
-    this.plugins = [this.piano, ...extraPlugins];
+    this.plugins = [this.piano, this.basketball, this.broadcast, ...extraPlugins];
   }
 
   async mount(scope: ResourceScope, services: CampusServices): Promise<void> {
@@ -61,6 +65,8 @@ export class FreeCampusMode implements CampusModeLifecycle {
       h(SandboxRoot, {
         services,
         piano: this.piano,
+        basketball: this.basketball,
+        broadcast: this.broadcast,
         getHudContext,
         subscribeHudContext,
       }),
