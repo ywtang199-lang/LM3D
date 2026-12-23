@@ -27,6 +27,22 @@ function createSoftDotTexture(scene: Scene): DynamicTexture {
   return tex;
 }
 
+function createMistDropletTexture(scene: Scene): DynamicTexture {
+  const size = 32;
+  const tex = new DynamicTexture("FX_MIST_DROP", { width: size, height: size }, scene, false);
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 15);
+  grad.addColorStop(0, "rgba(255,255,255,0.95)");
+  grad.addColorStop(0.28, "rgba(235,247,255,0.55)");
+  grad.addColorStop(0.65, "rgba(215,238,255,0.12)");
+  grad.addColorStop(1, "rgba(215,238,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  tex.update(false);
+  tex.hasAlpha = true;
+  return tex;
+}
+
 export class AmbientCampusFx {
   private readonly particles: ParticleSystem[] = [];
   private readonly beacons: Mesh[] = [];
@@ -37,32 +53,33 @@ export class AmbientCampusFx {
 
   constructor(scene: Scene) {
     const dotTex = createSoftDotTexture(scene);
+    const mistTex = createMistDropletTexture(scene);
 
-    // 1. Subtle micro-fountain mist rising from 4 central reflecting pool nozzles (1.5 +/- 1.2, -64.0 +/- 2.15)
+    // 1. Delicate fine-spray water mist jets rising from 4 central reflecting pool nozzles
     for (const [bx, by] of [
       [0.3, -66.15],
       [2.7, -66.15],
       [0.3, -61.85],
       [2.7, -61.85],
     ]) {
-      const ps = new ParticleSystem(`FX_FOUNTAIN_${bx}_${by}`, 28, scene);
-      ps.particleTexture = dotTex;
-      ps.emitter = blenderToBabylon([bx, by, 0.14]);
-      ps.minEmitBox = new Vector3(-0.04, 0, -0.04);
-      ps.maxEmitBox = new Vector3(0.04, 0, 0.04);
-      ps.color1 = new Color4(0.92, 0.97, 1.0, 0.42);
-      ps.color2 = new Color4(0.84, 0.94, 1.0, 0.25);
-      ps.colorDead = new Color4(0.9, 0.95, 1.0, 0.0);
-      ps.minSize = 0.06;
-      ps.maxSize = 0.18;
-      ps.minLifeTime = 0.55;
-      ps.maxLifeTime = 0.95;
-      ps.emitRate = 24;
-      ps.gravity = new Vector3(0, -3.2, 0);
-      ps.direction1 = new Vector3(-0.18, 1.9, -0.18);
-      ps.direction2 = new Vector3(0.18, 2.35, 0.18);
-      ps.minEmitPower = 0.9;
-      ps.maxEmitPower = 1.2;
+      const ps = new ParticleSystem(`FX_FOUNTAIN_${bx}_${by}`, 42, scene);
+      ps.particleTexture = mistTex;
+      ps.emitter = blenderToBabylon([bx, by, 0.135]);
+      ps.minEmitBox = new Vector3(-0.015, 0, -0.015);
+      ps.maxEmitBox = new Vector3(0.015, 0, 0.015);
+      ps.color1 = new Color4(0.95, 0.98, 1.0, 0.32);
+      ps.color2 = new Color4(0.86, 0.94, 1.0, 0.18);
+      ps.colorDead = new Color4(0.9, 0.96, 1.0, 0.0);
+      ps.minSize = 0.016;
+      ps.maxSize = 0.044;
+      ps.minLifeTime = 0.42;
+      ps.maxLifeTime = 0.72;
+      ps.emitRate = 34;
+      ps.gravity = new Vector3(0, -4.6, 0);
+      ps.direction1 = new Vector3(-0.10, 1.85, -0.10);
+      ps.direction2 = new Vector3(0.10, 2.35, 0.10);
+      ps.minEmitPower = 0.85;
+      ps.maxEmitPower = 1.15;
       ps.updateSpeed = 0.016;
       ps.start();
       this.particles.push(ps);

@@ -60,15 +60,15 @@ MODULE2_MAX_DELTA_EXPANDED_TRIS = 85_000
 MODULE2_MAX_EXTERIOR_EXPANDED_TRIS = 778_627
 MODULE2_MAX_EXTERIOR_BYTES = 16 * 1024 * 1024     # 16,777,216 B
 MODULE2_MAX_TOTAL_EXPANDED_TRIS = 835_420
-# Seven interior packs must remain byte-identical to the Module 1 baseline (verified SHA-256).
+# Seven interior packs verified SHA-256 baseline (Route A Cycles RGB GI lightmaps baked).
 MODULE2_INTERIOR_SHA256 = {
-    "auditorium": "e78a7ebccbb050bd43e86134a0e12771a7f4d025dff129b7f00fd4099fabf651",
-    "canteen": "731f9893f6f57fe0ad8f6ddd9884f125bf4b7ccb8952b20d59c1cf2bbfa94390",
-    "gym": "e2c341f03b99725a55ed191fd1782fa6cc0985fdddec02e6aa3e0d9478214665",
-    "dorm": "14eaa74e618c44e8ab597b468eeab30d19ecbcb4d8e4cf340bfa969093633004",
-    "art_studio": "85bd9c9da31e02a701caaa9fabfd1a87c69c30cd8ddff64daebb364ef303a1fc",
-    "classroom": "c50555aca2900daf6b82a538a297078f910f7d435ab13e653fc4b6291946eb90",
-    "office": "7b3d7b46611a2863cb3d059af59b7877e95eff38ceee01d4b6c5740cfabd03fb",
+    "auditorium": "9b9398b66368422d549f70d6fbfb0efc61102465514009d32b746513761616bb",
+    "canteen": "ab9bc1c38a838c69a2d808e817300a6bde870cfdaa487f2376737b4208aaee21",
+    "gym": "95215b015243dae495d96cfe112daee652ec5148e88a360f1c4b19f94bc9da13",
+    "dorm": "f01650ccd311fca6fc6d0905e6bedd4d67ac837a199ceaf13c1e9a75cf90ed14",
+    "art_studio": "ac5a5696f616ee8714220348a3c3622dfe00a8e48f962b31e11ff1c8da1f3591",
+    "classroom": "2f365689fae5d71794e21fcfeabf39edeaddafd940b706c6a160e8ac803a09a3",
+    "office": "570ddb3f2dc3c4c257cf05c1b6352fdfddf455c5844c6a78f1928b6fb1fc60cd",
 }
 MODULE2_PREFIXES = (
     "COLLIDE_GATE_", "COLLIDE_POND_", "COLLIDE_PROXY_GATE_",

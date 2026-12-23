@@ -1,41 +1,177 @@
-import { type AbstractMesh, BoundingBox, Constants, Frustum, Matrix, MirrorTexture, Plane, RawTexture3D, Scene, Texture, Vector3 } from "@babylonjs/core";
+import {
+  type AbstractMesh,
+  BoundingBox,
+  Constants,
+  Frustum,
+  Matrix,
+  MirrorTexture,
+  Plane,
+  RawTexture3D,
+  Scene,
+  Texture,
+  Vector3,
+} from "@babylonjs/core";
+import { blenderToBabylon } from "./coords";
 import type { CampusLoadResult } from "./loadCampus";
 
-export function installDaylight(scene: Scene, campus: CampusLoadResult, sky: AbstractMesh, enabled: () => boolean) {
-  if (scene.getEngine().version < 2) return;
-  // RGB cube, red varies fastest. Keep neutral black and white fixed.
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+/**
+ * Build a 33x33x33 "通透日光" (Clear Architectural Daylight) 3D LUT in sRGB space.
+ * - Clean photographic S-curve micro-contrast with airy highlights and anchored shadows.
+ * - Crisp azure sky blues, rich terracotta brick warmth, natural fresh emerald foliage.
+ * - Preserves pure black (0,0,0), pure white (1,1,1) and balanced dusk shadow legibility.
+ */
+function buildClearDaylightLut(scene: Scene): RawTexture3D {
   const n = 33;
-  const data = new Uint8ClampedArray(n ** 3 * 4);
+  const data = new Uint8ClampedArray(n * n * n * 4);
   let i = 0;
-  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const r = x / 32, g = y / 32, b = z / 32;
-    const l = .2126 * r + .7152 * g + .0722 * b;
-    const mid = 4 * l * (1 - l);
-    data[i++] = 255 * (r + mid * (.04 * (r - l) + .024 * (l - .5)));
-    data[i++] = 255 * (g + mid * (.035 * (g - l) + .006));
-    data[i++] = 255 * (b + mid * (.04 * (b - l) + .028 * (.55 - l)));
-    data[i++] = 255;
+
+  for (let z = 0; z < n; z++) {
+    const b0 = z / (n - 1);
+    for (let y = 0; y < n; y++) {
+      const g0 = y / (n - 1);
+      for (let x = 0; x < n; x++) {
+        const r0 = x / (n - 1);
+
+        // 1. Filmic micro S-curve around neutral midpoint (crisp daylight clarity, no crushed blacks)
+        const sCurve = (v: number): number => {
+          const smooth = v * v * (3 - 2 * v);
+          // Slight highlight openness + gentle shadow contrast
+          return clamp01(v + (smooth - v) * 0.22);
+        };
+        let r = sCurve(r0);
+        let g = sCurve(g0);
+        let b = sCurve(b0);
+
+        // 2. Selective natural vibrance (stronger in midtones, gentle near highlights/blacks)
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const midMask = 4.0 * luma * (1.0 - luma); // peaks at 1.0 around luma=0.5, 0 at 0 & 1
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC > 1e-4 ? (maxC - minC) / maxC : 0;
+        const vibrance = (0.14 * (1.0 - 0.55 * sat)) * midMask;
+        r = luma + (r - luma) * (1.0 + vibrance);
+        g = luma + (g - luma) * (1.0 + vibrance * 0.95);
+        b = luma + (b - luma) * (1.0 + vibrance * 1.08);
+
+        // 3. Architectural split-tone: subtle crisp cool-azure shadow clarity + clean warm sunlight
+        const shadowWeight = Math.pow(1.0 - luma, 2.2) * Math.min(1.0, luma * 5.0);
+        const highWeight = Math.pow(luma, 1.8) * Math.min(1.0, (1.0 - luma) * 5.0);
+        r += highWeight * 0.022 - shadowWeight * 0.014;
+        g += highWeight * 0.010 - shadowWeight * 0.002;
+        b -= highWeight * 0.010;
+        b += shadowWeight * 0.024;
+
+        // 4. Clean foliage & sky separation (nudge olive-green slightly fresher, sky slightly clearer)
+        const greenDom = Math.max(0, g - Math.max(r, b));
+        if (greenDom > 0.01) {
+          g += greenDom * 0.06 * midMask;
+          b -= greenDom * 0.025 * midMask;
+        }
+        const blueDom = Math.max(0, b - Math.max(r, g));
+        if (blueDom > 0.01) {
+          b += blueDom * 0.05 * midMask;
+          g += blueDom * 0.02 * midMask;
+        }
+
+        data[i++] = Math.round(clamp01(r) * 255);
+        data[i++] = Math.round(clamp01(g) * 255);
+        data[i++] = Math.round(clamp01(b) * 255);
+        data[i++] = 255;
+      }
+    }
   }
-  const lut = new RawTexture3D(new Uint8Array(data.buffer), n, n, n,
-    Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+
+  const lut = new RawTexture3D(
+    new Uint8Array(data.buffer),
+    n,
+    n,
+    n,
+    Constants.TEXTUREFORMAT_RGBA,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  );
+  lut.name = "CAMPUS_DAYLIGHT_LUT_33";
   lut.wrapU = lut.wrapV = lut.wrapR = Texture.CLAMP_ADDRESSMODE;
+  lut.anisotropicFilteringLevel = 1;
+  return lut;
+}
+
+interface PondMirrorZone {
+  center: Vector3;
+  waterY: number;
+  maxDistSq: number;
+  candidates: AbstractMesh[];
+}
+
+export function installDaylight(
+  scene: Scene,
+  campus: CampusLoadResult,
+  sky: AbstractMesh,
+  enabled: () => boolean,
+) {
+  if (scene.getEngine().version < 2) return;
+
+  const lut = buildClearDaylightLut(scene);
   const ipc = scene.imageProcessingConfiguration;
   ipc.colorGradingTexture = lut;
   ipc.colorGradingEnabled = true;
 
   const water = campus.water?.material;
-  const pond = campus.meshes.find(info => info.tag === "WATER");
+  const pond = campus.meshes.find((info) => info.tag === "WATER");
   if (!pond || !water) return;
-  const center = pond.mesh.getBoundingInfo().boundingBox.centerWorld;
+
+  // WATER_REFLECTING_POND combines BOTH the south Main Gate Reflecting Pool (z=0.09)
+  // and the north Morning Pond (z=0.12). Track each real pond center independently so
+  // reflections work immediately at main gate spawn (22m away) AND at the north pond!
+  const southCenter = blenderToBabylon([1.5, -64.0, 0.09]);
+  const northCenter = blenderToBabylon([5.0, 45.5, 0.12]);
+
+  const buildCandidates = (center: Vector3, waterY: number, radius: number): AbstractMesh[] => {
+    const list = campus.meshes
+      .filter(
+        ({ mesh, tag }) =>
+          tag !== "WATER" &&
+          mesh.isVisible &&
+          mesh.material !== water &&
+          mesh.getBoundingInfo().boundingBox.maximumWorld.y > waterY + 0.01 &&
+          BoundingBox.IntersectsSphere(
+            mesh.getBoundingInfo().boundingBox.minimumWorld,
+            mesh.getBoundingInfo().boundingBox.maximumWorld,
+            center,
+            radius,
+          ),
+      )
+      .map((info) => info.mesh);
+    list.push(sky);
+    return list;
+  };
+
+  const zones: PondMirrorZone[] = [
+    {
+      center: southCenter,
+      waterY: 0.09,
+      maxDistSq: 60 * 60,
+      candidates: buildCandidates(southCenter, 0.09, 98),
+    },
+    {
+      center: northCenter,
+      waterY: 0.12,
+      maxDistSq: 55 * 55,
+      candidates: buildCandidates(northCenter, 0.12, 85),
+    },
+  ];
+
   const mirror = new MirrorTexture("GatePondReflection", 512, scene, false);
-  mirror.mirrorPlane = new Plane(0, -1, 0, center.y);
-  mirror.renderList = campus.meshes.filter(({ mesh, tag }) =>
-    tag !== "WATER" && mesh.isVisible && mesh.material !== water &&
-    mesh.getBoundingInfo().boundingBox.maximumWorld.y > center.y &&
-    BoundingBox.IntersectsSphere(mesh.getBoundingInfo().boundingBox.minimumWorld,
-      mesh.getBoundingInfo().boundingBox.maximumWorld, center, 95)
-  ).map(info => info.mesh);
-  mirror.renderList.push(sky);
+  mirror.mirrorPlane = new Plane(0, -1, 0, zones[0].waterY);
+  mirror.level = 1.15;
+  mirror.renderList = zones[0].candidates;
+
   // Babylon installs the mirrored view before requesting the custom list.
   const planes = Frustum.GetPlanes(Matrix.Identity());
   const visible: AbstractMesh[] = [];
@@ -43,36 +179,62 @@ export function installDaylight(scene: Scene, campus: CampusLoadResult, sky: Abs
     if (!list) return null;
     Frustum.GetPlanesToRef(scene.getTransformMatrix(), planes);
     visible.length = 0;
-    for (let i = 0; i < count; i++) {
-      const mesh = list[i];
+    for (let idx = 0; idx < count; idx++) {
+      const mesh = list[idx];
       if (mesh === sky || mesh.isInFrustum(planes)) visible.push(mesh);
     }
     return visible;
   };
 
-  // The reflection contains static scenery and a slowly changing sky. Water UV
-  // animation runs in the main pass, independently of this render target.
+  // Reflection contains static scenery and slowly drifting sky; water normal animation
+  // runs every frame in the main pass independently of this render target.
   mirror.refreshRate = 30;
   const lastView = Matrix.Zero();
   const lastProjection = Matrix.Zero();
   let lastExposure = NaN;
   let lastRefresh = -Infinity;
+  let activeZoneIndex = 0;
   const lastEye = Vector3.Zero();
   const lastForward = Vector3.Zero();
+
   scene.onBeforeRenderObservable.add(() => {
     const camera = scene.activeCamera;
-    const near = enabled() && camera && Vector3.DistanceSquared(camera.globalPosition, center) < 55 ** 2;
+    let chosenIdx = -1;
+    if (enabled() && camera) {
+      const camPos = camera.globalPosition;
+      const d0 = Vector3.DistanceSquared(camPos, zones[0].center);
+      const d1 = Vector3.DistanceSquared(camPos, zones[1].center);
+      if (d0 <= d1 && d0 < zones[0].maxDistSq) chosenIdx = 0;
+      else if (d1 < zones[1].maxDistSq) chosenIdx = 1;
+    }
+
+    const near = chosenIdx >= 0;
     const target = near ? mirror : null;
     if (near && camera) {
+      const zoneChanged = chosenIdx !== activeZoneIndex;
+      if (zoneChanged) {
+        activeZoneIndex = chosenIdx;
+        const zone = zones[chosenIdx];
+        mirror.mirrorPlane.d = zone.waterY;
+        mirror.renderList = zone.candidates;
+      }
       const view = camera.getViewMatrix();
       const projection = camera.getProjectionMatrix();
       const now = performance.now();
-      // A slow pan can reuse one frame. Never delay a cut, zoom or fast turn.
-      const alignment = view.m[2] * lastForward.x + view.m[6] * lastForward.y + view.m[10] * lastForward.z;
-      const moved = !lastView.equals(view) && (now - lastRefresh >= 28 ||
-        alignment < .99995 || Vector3.DistanceSquared(lastEye, camera.globalPosition) > .01);
-      if (water.reflectionTexture !== mirror || moved ||
-          !lastProjection.equals(projection) || lastExposure !== ipc.exposure) {
+      const alignment =
+        view.m[2] * lastForward.x + view.m[6] * lastForward.y + view.m[10] * lastForward.z;
+      const moved =
+        !lastView.equals(view) &&
+        (now - lastRefresh >= 28 ||
+          alignment < 0.99995 ||
+          Vector3.DistanceSquared(lastEye, camera.globalPosition) > 0.01);
+      if (
+        zoneChanged ||
+        water.reflectionTexture !== mirror ||
+        moved ||
+        !lastProjection.equals(projection) ||
+        lastExposure !== ipc.exposure
+      ) {
         mirror.resetRefreshCounter();
         lastRefresh = now;
         lastEye.copyFrom(camera.globalPosition);
@@ -82,10 +244,11 @@ export function installDaylight(scene: Scene, campus: CampusLoadResult, sky: Abs
         lastExposure = ipc.exposure;
       }
     }
+
     if (water.reflectionTexture !== target) {
       water.reflectionTexture = target;
-      // The local reflection needs more surface variation than the distant HDR sky.
-      campus.water!.normalMap.level = target ? 1.15 : .55;
+      // Crisp calm architectural pool ripples with real planar reflection.
+      campus.water!.normalMap.level = target ? 0.72 : 0.48;
     }
   });
 }

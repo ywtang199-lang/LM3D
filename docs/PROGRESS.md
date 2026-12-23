@@ -466,3 +466,15 @@
 ## 2026-12-23 彩色 GI 室外管线
 
 已打通 Cycles 到 Babylon RGB 光照贴图，34 个建筑部件和 17 个地面网格。RTX 5060 Laptop OptiX 64 样本烘焙 146.8 秒。源包 18.80 MiB，部署室外 6.80 MiB，整站 15.42 MiB。导出审计、类型检查、构建、verify:dist、verify_rgb_lightmaps.py 和 verify_v2.py --gpu 315/315 通过。实机对照和散列见 DECISIONS.md，运行 npm run preview 查看。七个独立室内包仍沿用原照明，未验证移动端帧时。暂无阻塞。
+
+## 2026-12-23 路线 A 二期：7 室内完整彩色 GI Lightmap + 室外通透日光/水池倒影修复/校园生活感
+
+- **7 个可进入室内全部接入 Cycles OPTIX 彩色 GI Lightmap**（`blender/scripts/bake_interior_lightmaps.py` + `scripts/pack_interior_lightmaps.mjs`）：96–144 采样 + 平滑滤波，RTX 5060 总耗时 68s；`auditorium` 1536²、`canteen/gym/dorm/art_studio/classroom/office` 1024²，均以 `interior-rgb-v1` 嵌入 `occlusionTexture (texCoord=1)`，保留原始材质名兼容 `ScreenBus`；Draco-16 压缩后 7 室内合计 `2.12 MiB`（全站 `dist/` `16.52 MiB`）。
+- **室外通透日光 + 水池倒影定位修复 + 喷泉微雾精修**：修复 `daylight.ts` 中因南北双池合并包围盒导致主校门出生点倒影关闭的 bug，拆分跟踪南镜面水池（`z=0.09`）与北晨池（`z=0.12`）；升级 33³ 通透日光 LUT、晴朗蓝天积云、强阳光/冷天光阴影反差与 `campusIrradiance.ts` 彩色反弹增益；替换 `ambientFx.ts` 喷泉大圆泡为细腻微雾水滴。
+- **硬件实例化校园生活感**（`src/systems/livingWorld.ts`）：新增 15 名圆润造型麓山校服步行/操场慢跑学生及 14 辆校外南大道停靠车辆（均带地面接触阴影、低绘制开销，进室内自动隐藏）。
+- **实测验收**（Chromium 149.0.7827.55、RTX 5060 Laptop D3D11、1280×720）：
+  - `verify_exports.py`: PASS (`8/8`, `expandedTris=856,390/1,500,000`)
+  - `typecheck` + `build` + `verify:dist` + `verify_rgb_lightmaps.py`（室外 + 7 室内源包与部署包）: 全部 PASS
+  - `verify_v2.py --gpu`: 314/315 + `s2m2` 专项复测 **38/38 PASS**（0 控制台/页面/请求错误）
+  - `bench_pond.py`: `pond 60 FPS` (`drawsMean 777`)、`walking 58.5 FPS` (`907`)、`gate 60 FPS` (`974`)、`aerial 60 FPS` (`1033`)
+  - V3 切片 1/2 (`verify_v3_slice1.py`, `verify_v3_slice2.py`): 全部 PASS（零纹理泄漏）

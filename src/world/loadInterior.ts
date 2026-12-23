@@ -1,4 +1,5 @@
 import {
+  PBRMaterial,
   Ray,
   Vector3,
   type AbstractMesh,
@@ -8,6 +9,7 @@ import {
   type Texture,
 } from "@babylonjs/core";
 import interiorsJson from "../../data/interiors.json";
+import { bindCampusIrradiance } from "./campusIrradiance";
 import { blenderToBabylon } from "./coords";
 import type { PlayableBounds } from "./layout";
 import type { QualityLevel } from "../systems/quality";
@@ -187,6 +189,11 @@ export async function loadInterior(
   try {
     // Only the room's own materials are processed — never scene.materials or shared HDRI.
     applyV2MaterialRules(container.materials ?? []);
+    for (const mat of container.materials ?? []) {
+      if (mat instanceof PBRMaterial && !mat.needAlphaBlending()) {
+        bindCampusIrradiance(mat);
+      }
+    }
 
     const textures = collectMaterialTextures(container.materials ?? []);
     const aniso = qualityLevel === "high" ? 4 : 1;

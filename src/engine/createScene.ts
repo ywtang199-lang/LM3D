@@ -119,16 +119,20 @@ void main(void) {
 
   if (h > 0.012 && uCloudAmount > 0.001) {
     float drift = uTime * uCloudSpeed;
-    vec2 p = d.xz / (h + 0.2) * 0.55;
-    vec2 q = p * 1.25 + vec2(drift * 0.006, drift * 0.0025);
-    float warp = fbmClouds(p * 0.6 + vec2(drift * 0.003, -drift * 0.0018));
-    float n = fbmClouds(q + warp * 0.55);
-    float cover = smoothstep(0.5, 0.78, n) * smoothstep(0.012, 0.16, h);
+    vec2 p = d.xz / (h + 0.22) * 0.58;
+    vec2 q = p * 1.20 + vec2(drift * 0.0055, drift * 0.0022);
+    float warp = fbmClouds(p * 0.65 + vec2(drift * 0.0028, -drift * 0.0016));
+    float base = fbmClouds(q + warp * 0.50);
+    float detail = fbmClouds(q * 2.45 - vec2(drift * 0.004, drift * 0.003));
+    float n = base * 0.78 + detail * 0.22;
+    float cover = smoothstep(0.46, 0.72, n) * smoothstep(0.012, 0.14, h);
     cover *= uCloudAmount;
-    float lit = 0.55 + 0.45 * pow(sunCos, 2.0) + 0.22 * (1.0 - smoothstep(0.45, 0.82, n));
-    vec3 cloud = mix(uCloudShadow, uCloudColor, clamp(lit, 0.0, 1.15));
-    cloud += uSunColor * uSunGlow * 0.3 * pow(sunCos, 5.0);
-    col = mix(col, cloud, clamp(cover, 0.0, 0.82));
+    // Directional cumulus self-shading: bright sunlit crowns + cool soft cloud undersides
+    float crown = smoothstep(0.48, 0.78, base + (detail - 0.5) * 0.35);
+    float lit = 0.48 + 0.34 * crown + 0.28 * pow(sunCos, 2.2);
+    vec3 cloud = mix(uCloudShadow, uCloudColor, clamp(lit, 0.0, 1.12));
+    cloud += uSunColor * uSunGlow * 0.24 * pow(sunCos, 6.0) * (1.0 - crown * 0.35);
+    col = mix(col, cloud, clamp(cover, 0.0, 0.88));
   }
 
   if (uStars > 0.001 && h > 0.06) {
@@ -234,15 +238,15 @@ export function createEngineAndScene(
   scene.skipPointerMovePicking = true;
 
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogColor = new Color3(0.85, 0.89, 0.93);
-  scene.fogStart = 235;
-  scene.fogEnd = 520;
+  scene.fogColor = new Color3(0.76, 0.87, 0.96);
+  scene.fogStart = 320;
+  scene.fogEnd = 780;
 
   const ipc = scene.imageProcessingConfiguration;
   ipc.toneMappingEnabled = true;
   ipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  ipc.exposure = 1.02;
-  ipc.contrast = 1.05;
+  ipc.exposure = 1.04;
+  ipc.contrast = 1.08;
 
   const envTex = createProceduralEnvironment(scene);
   if (envTex) {
@@ -380,12 +384,12 @@ export function createEngineAndScene(
         [camera],
         false,
       );
-      ssaoPipeline.radius = 1.65;
-      ssaoPipeline.totalStrength = 0.58;
-      ssaoPipeline.base = 0.12;
+      ssaoPipeline.radius = 1.15;
+      ssaoPipeline.totalStrength = 0.62;
+      ssaoPipeline.base = 0.08;
       ssaoPipeline.samples = 12;
       ssaoPipeline.maxZ = 220;
-      ssaoPipeline.epsilon = 0.02;
+      ssaoPipeline.epsilon = 0.018;
       ssaoPipeline.expensiveBlur = false;
     }
   } catch {

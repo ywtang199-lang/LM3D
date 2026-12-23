@@ -156,13 +156,14 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
   const tau = Math.PI * 2;
 
   const heightAt = (u: number, v: number): number =>
-    Math.sin(tau * (u * 3 + v * 1) + 0.4) * 0.5 +
-    Math.sin(tau * (u * 1 - v * 4) + 1.7) * 0.35 +
-    Math.sin(tau * (u * 5 + v * 3) + 2.6) * 0.22 +
-    Math.sin(tau * (u * 2 - v * 7) + 0.9) * 0.16 +
-    Math.sin(tau * (u * 7 - v * 2) + 4.1) * 0.1;
+    Math.sin(tau * (u * 4 + v * 2) + 0.4) * 0.42 +
+    Math.sin(tau * (u * 2 - v * 5) + 1.7) * 0.32 +
+    Math.sin(tau * (u * 7 + v * 4) + 2.6) * 0.22 +
+    Math.sin(tau * (u * 3 - v * 9) + 0.9) * 0.16 +
+    Math.sin(tau * (u * 10 - v * 3) + 4.1) * 0.11 +
+    Math.sin(tau * (u * 6 + v * 11) + 5.2) * 0.08;
 
-  const eps = 1 / 48;
+  const eps = 1 / 64;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const u = x / size;
@@ -172,8 +173,8 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
       const hV = heightAt(u, v + eps);
       const dhdu = (hU - hC) / eps;
       const dhdv = (hV - hC) / eps;
-      let nx = -dhdu * 0.05;
-      let ny = -dhdv * 0.05;
+      let nx = -dhdu * 0.032;
+      let ny = -dhdv * 0.032;
       let nz = 1;
       const len = Math.hypot(nx, ny, nz) || 1;
       nx /= len;
@@ -192,8 +193,8 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
   texture.wrapU = Texture.WRAP_ADDRESSMODE;
   texture.wrapV = Texture.WRAP_ADDRESSMODE;
   texture.gammaSpace = false;
-  texture.uScale = 2.4;
-  texture.vScale = 3.0;
+  texture.uScale = 4.6;
+  texture.vScale = 5.8;
   texture.anisotropicFilteringLevel = 4;
   return texture;
 }
@@ -201,20 +202,20 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
 function createWaterMaterial(scene: Scene): WaterHandle {
   const normalMap = createWaterNormalTexture(scene);
   const water = new PBRMaterial("WATER_PBR_ENHANCED", scene);
-  water.albedoColor = new Color3(0.04, 0.16, 0.26);
-  water.metallic = 0.25;
-  water.roughness = 0.06;
-  water.alpha = 0.78;
+  water.albedoColor = new Color3(0.03, 0.13, 0.22);
+  water.metallic = 0.22;
+  water.roughness = 0.032;
+  water.alpha = 0.84;
   water.transparencyMode = Material.MATERIAL_ALPHABLEND;
   water.backFaceCulling = false;
-  water.emissiveColor = new Color3(0.015, 0.055, 0.095);
-  water.environmentIntensity = 1.3;
+  water.emissiveColor = new Color3(0.008, 0.032, 0.06);
+  water.environmentIntensity = 1.28;
   water.clearCoat.isEnabled = true;
-  water.clearCoat.intensity = 0.85;
-  water.clearCoat.roughness = 0.04;
+  water.clearCoat.intensity = 0.92;
+  water.clearCoat.roughness = 0.025;
   water.needDepthPrePass = false;
   water.bumpTexture = normalMap;
-  normalMap.level = 0.55;
+  normalMap.level = 0.48;
 
   let offsetU = 0;
   let offsetV = 0;
@@ -224,8 +225,8 @@ function createWaterMaterial(scene: Scene): WaterHandle {
     normalMap,
     update(dt: number): void {
       const step = Math.min(Math.max(dt, 0), 0.1);
-      offsetU -= step * 0.017;
-      offsetV += step * 0.011;
+      offsetU -= step * 0.028;
+      offsetV += step * 0.019;
       if (offsetU < -1) offsetU += 1;
       if (offsetV > 1) offsetV -= 1;
       normalMap.uOffset = offsetU;
@@ -419,8 +420,11 @@ export function applyV2MaterialRules(materials: Material[]): void {
     }
 
     if (lower.includes("mat_glass_blue") || lower.includes("mat_curtain_b6")) {
-      material.environmentIntensity = 1.25;
-      material.roughness = Math.min(material.roughness ?? 0.08, 0.08);
+      material.environmentIntensity = 1.45;
+      material.roughness = Math.min(material.roughness ?? 0.06, 0.06);
+      material.clearCoat.isEnabled = true;
+      material.clearCoat.intensity = 0.78;
+      material.clearCoat.roughness = 0.04;
     } else if (lower.includes("mat_solar_panel")) {
       material.environmentIntensity = 1.1;
     } else if (lower.includes("mat_metal_")) {

@@ -84,3 +84,8 @@ python -u tests/verify_v2.py --gpu
 保留历史图片名和 glTF occlusionTexture 槽以兼容旧资源。仅在材质 extras.campusIrradiance 为 rgb-linear-v1 时，将同一张 UV2 纹理转交 PBR lightmapTexture。插件用 RGB 调制环境漫反射及部分半球补光，保留动态时段、太阳阴影和高光。Babylon 的半球光与太阳光共用 finalDiffuse，故其中 48% 参与调制。禁止再次相加或重复乘以灰度 AO。其他 glTF 查看器可能仅使用红通道作为 AO。
 
 同机位 WebGL 对照采用基线 6cc759e 和本次运行时代码。Chromium 149.0.7827.55，RTX 5060 Laptop D3D11，1280×720。screenshots/gi_b2_before.png、gi_b2_after.png、gi_b3_before.png、gi_b3_after.png 沿用上次 B2/B3 机位。灰度包 SHA-256 为 99ce5f4bcd78a58332e06959433506065f1b38ec63935760d7e81c7b05c617a0，彩色包为 5d675f16cf5a2b409fa679f7c31965e3cf19193eeea190609bc37634d234eda6。浏览器捕获的 RGB 插件着色器源码提交次数分别为 0 和 11。
+
+## 2026-12-23 7 室内彩色 GI Lightmap 与室外镜面双池定位决策
+
+1. **7 室内统一接入 `interior-rgb-v1` 彩色 GI**：每个室内将 `INTERIOR_*_GROUND` 与 `INTERIOR_*_DECOR` 合并打包为无重叠 `UV_LIGHTMAP (TEXCOORD_1)`，CC0 实例化课桌椅、钢琴、床铺、沙发作为 Cycles 光追遮挡与色彩反弹源，使用 `96–144` 采样 + `1.2–1.8 px` 平滑消除白墙降噪斑驳，打包时保留原材质名且跳过 `led_stage/smartboard/glass/window`，确保 `ScreenBus` 动态屏幕覆盖零回归。
+2. **双水池独立中心定位**：`WATER_REFLECTING_POND` 同时承载南镜面水池（`[1.5,-64.0,0.09]`）与北晨池（`[5.0,45.5,0.12]`），`daylight.ts` 按相机距离切换活动水池的 `mirrorPlane.d` 与剔除候选集，解决此前出生点距离合并包围盒中心 `73 m > 55 m` 导致倒影关闭的问题，并以 `512` 反射图 + `SSAO2 12` 采样维持 60 FPS。
