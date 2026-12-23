@@ -131,6 +131,7 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     ambientFx.setInInterior(true);
     livingWorld.setInInterior(true);
     loadResult?.foliageWind?.setEnabled(false);
+    loadResult?.foliageCanopy?.setEnabled(false);
     football.setInInterior(true);
     checkins.setInInterior(true);
     hud?.setMode("fps");
@@ -152,6 +153,7 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     ambientFx.setInInterior(false);
     livingWorld.setInInterior(false);
     loadResult?.foliageWind?.setEnabled(quality.getLevel() === "high");
+    loadResult?.foliageCanopy?.setEnabled(true);
     football.setInInterior(false);
     checkins.setInInterior(false);
     hud?.setMode("fps");
@@ -294,7 +296,12 @@ const quality = new QualityManager(
     loadResult?.foliageWind?.setEnabled(level === "high" && !interiors.getActive());
     football.setEffectsEnabled(level === "high");
   },
-  { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
+  {
+    camera,
+    ssao: ssaoPipeline,
+    postFx: defaultPipeline,
+    onPipelineChange: () => atmosphere.refresh(),
+  },
 );
 if (isCoarseMobile) {
   quality.setLevel("low");
@@ -406,12 +413,20 @@ async function startLoad(): Promise<void> {
 
     interiors.setExteriorProbes(result.probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
-    installDaylight(scene, result, skyMesh, () => quality.getLevel() === "high" && !interiors.getActive());
+    installDaylight(
+      scene,
+      result,
+      skyMesh,
+      () => quality.getLevel() === "high" && !interiors.getActive(),
+      () => quality.getMirrorMinRefreshMs(),
+    );
     atmosphere.bindWater(result.water);
+    atmosphere.bindFoliageCanopy(result.foliageCanopy);
     atmosphere.bindStaticMaterials(result.staticMaterials);
     atmosphere.refresh();
     applyTextureAnisotropy(result, quality.getLevel());
     result.foliageWind?.setEnabled(quality.getLevel() === "high" && !interiors.getActive());
+    result.foliageCanopy?.setEnabled(!interiors.getActive());
     renderedTotalTris = result.meshes.reduce(
       (sum, info) => sum + Math.round((info.mesh.getTotalIndices() || 0) / 3),
       0,
@@ -576,6 +591,9 @@ engine.runRenderLoop(() => {
   ambientFx.update(dt);
   livingWorld.update(dt);
   loadResult?.foliageWind?.update(dt);
+  if (loaded && !introVisible) {
+    quality.updateFrameBudget(rawDt);
+  }
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();

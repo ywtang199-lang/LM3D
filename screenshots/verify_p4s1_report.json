@@ -1,0 +1,128 @@
+{
+  "gitHead": "6617b3baed3159d4aa82be3f8a5b2e504e104f5d",
+  "distExteriorSha256": "bc6f76dde7a25290999c601bd8c267650d125b78edf6c898cd16523a2f9ff4ce",
+  "distExteriorBytes": 7473528,
+  "screenshots": {
+    "p4s1_pond_morning.png": "D:\\lsmxh\\screenshots\\p4s1_pond_morning.png",
+    "p4s1_pond_topdown.png": "D:\\lsmxh\\screenshots\\p4s1_pond_topdown.png",
+    "p4s1_pond_dusk.png": "D:\\lsmxh\\screenshots\\p4s1_pond_dusk.png",
+    "p4s1_canopy_morning_backlit.png": "D:\\lsmxh\\screenshots\\p4s1_canopy_morning_backlit.png",
+    "p4s1_canopy_sunset_backlit.png": "D:\\lsmxh\\screenshots\\p4s1_canopy_sunset_backlit.png",
+    "p4s1_field_distant_trees.png": "D:\\lsmxh\\screenshots\\p4s1_field_distant_trees.png",
+    "p4s1_quality_low_check.png": "D:\\lsmxh\\screenshots\\p4s1_quality_low_check.png"
+  },
+  "consoleErrors": [],
+  "glWarnings": [],
+  "pageErrors": [],
+  "debugErrorCount": 0,
+  "debugErrors": [],
+  "qualityToggleSequence": [
+    {
+      "requested": "high",
+      "returned": "high",
+      "quality": "high",
+      "drawCalls": 1091,
+      "triangles": 352065,
+      "activeTextureCount": 167
+    },
+    {
+      "requested": "low",
+      "returned": "low",
+      "quality": "low",
+      "drawCalls": 1057,
+      "triangles": 308189,
+      "activeTextureCount": 167
+    },
+    {
+      "requested": "high",
+      "returned": "high",
+      "quality": "high",
+      "drawCalls": 1090,
+      "triangles": 352065,
+      "activeTextureCount": 167
+    },
+    {
+      "requested": "low",
+      "returned": "low",
+      "quality": "low",
+      "drawCalls": 1057,
+      "triangles": 308189,
+      "activeTextureCount": 167
+    }
+  ],
+  "windCheck": {
+    "intervalSec": 0.9,
+    "canopyBox": [
+      120,
+      40,
+      540,
+      320
+    ],
+    "canopyDiff": {
+      "meanAbsDiff": 8.245,
+      "p99MaxDiff": 72.0,
+      "maxDiff": 221.0,
+      "fracChangedGt4": 0.5786,
+      "fracChangedGt8": 0.4123
+    },
+    "staticBox": [
+      820,
+      460,
+      1220,
+      680
+    ],
+    "staticDiff": {
+      "meanAbsDiff": 0.0,
+      "p99MaxDiff": 0.0,
+      "maxDiff": 0.0,
+      "fracChangedGt4": 0.0,
+      "fracChangedGt8": 0.0
+    }
+  },
+  "leafFrozenCheck": {
+    "statsKeys": [
+      "loaded",
+      "loadError",
+      "fps",
+      "triangles",
+      "activeMeshes",
+      "drawCalls",
+      "quality",
+      "mood",
+      "zone",
+      "hudVisible",
+      "shadowCasters",
+      "shadowEnabled",
+      "mode",
+      "perspective",
+      "flying",
+      "paused",
+      "viewpoint",
+      "grounded",
+      "playerBlender",
+      "playerBabylon",
+      "cameraBlender",
+      "yawDeg",
+      "pitchDeg",
+      "pointerLocked",
+      "introVisible",
+      "minimapOpen",
+      "errorCount",
+      "totalMeshes",
+      "packageName",
+      "collisionProxyCount",
+      "groundProxyCount",
+      "instanceCount",
+      "avatarSource",
+      "activeTextureCount",
+      "meshCounts",
+      "spawnSource",
+      "hardwareScalingLevel",
+      "devicePixelRatio"
+    ],
+    "sceneExposed": false,
+    "leafMaterials": []
+  },
+  "browserVersion": "149.0.7827.55",
+  "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

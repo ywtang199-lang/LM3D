@@ -22,6 +22,9 @@ import { bindCampusIrradiance } from "./campusIrradiance";
 import { type Vec3Tuple } from "./coords";
 import { resolveGlbLoadTarget, resolvePublicAssetUrl } from "./modelUrls";
 import { attachFoliageWind, type FoliageWindController } from "../systems/foliageWind";
+import { attachFoliageCanopy, type FoliageCanopyController } from "../systems/foliageCanopy";
+import { createPondWaterState, PondWaterPlugin } from "./pondWaterPlugin";
+import type { MirrorTexture } from "@babylonjs/core";
 
 export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "INTERIOR" | "OTHER";
 
@@ -33,6 +36,7 @@ export interface WaterHandle {
   normalMap: DynamicTexture;
   update(dt: number): void;
   setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void;
+  setMirror(mirror: MirrorTexture | null, active: boolean): void;
 }
 
 export interface LoadedMeshInfo {
@@ -56,6 +60,7 @@ export interface CampusLoadResult {
   probeMeshes: AbstractMesh[];
   water: WaterHandle | null;
   foliageWind: FoliageWindController | null;
+  foliageCanopy: FoliageCanopyController | null;
   textures: Texture[];
   staticMaterials: Material[];
   instanceCount: number;
@@ -158,12 +163,12 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
   const tau = Math.PI * 2;
 
   const heightAt = (u: number, v: number): number =>
-    Math.sin(tau * (u * 4 + v * 2) + 0.4) * 0.42 +
-    Math.sin(tau * (u * 2 - v * 5) + 1.7) * 0.32 +
-    Math.sin(tau * (u * 7 + v * 4) + 2.6) * 0.22 +
-    Math.sin(tau * (u * 3 - v * 9) + 0.9) * 0.16 +
-    Math.sin(tau * (u * 10 - v * 3) + 4.1) * 0.11 +
-    Math.sin(tau * (u * 6 + v * 11) + 5.2) * 0.08;
+    Math.sin(tau * (u * 3 + v * 2) + 0.4) * 0.36 +
+    Math.sin(tau * (u * 2 - v * 4) + 1.7) * 0.30 +
+    Math.sin(tau * (u * 5 + v * 3) + 2.6) * 0.22 +
+    Math.sin(tau * (u * 3 - v * 7) + 0.9) * 0.16 +
+    Math.sin(tau * (u * 8 - v * 3) + 4.1) * 0.10 +
+    Math.sin(tau * (u * 5 + v * 9) + 5.2) * 0.08;
 
   const eps = 1 / 64;
   for (let y = 0; y < size; y++) {
@@ -175,8 +180,8 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
       const hV = heightAt(u, v + eps);
       const dhdu = (hU - hC) / eps;
       const dhdv = (hV - hC) / eps;
-      let nx = -dhdu * 0.032;
-      let ny = -dhdv * 0.032;
+      let nx = -dhdu * 0.022;
+      let ny = -dhdv * 0.022;
       let nz = 1;
       const len = Math.hypot(nx, ny, nz) || 1;
       nx /= len;
@@ -195,8 +200,8 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
   texture.wrapU = Texture.WRAP_ADDRESSMODE;
   texture.wrapV = Texture.WRAP_ADDRESSMODE;
   texture.gammaSpace = false;
-  texture.uScale = 4.6;
-  texture.vScale = 5.8;
+  texture.uScale = 3.6;
+  texture.vScale = 4.9;
   texture.anisotropicFilteringLevel = 4;
   return texture;
 }
@@ -204,20 +209,26 @@ function createWaterNormalTexture(scene: Scene): DynamicTexture {
 function createWaterMaterial(scene: Scene): WaterHandle {
   const normalMap = createWaterNormalTexture(scene);
   const water = new PBRMaterial("WATER_PBR_ENHANCED", scene);
+  // Pure dielectric water (never metallic silver mirror); reflectionTexture stays null
+  // so campus_sky.hdr IBL stays permanently bound while PondWaterPlugin composites MirrorTexture.
   water.albedoColor = new Color3(0.03, 0.13, 0.22);
-  water.metallic = 0.22;
-  water.roughness = 0.032;
-  water.alpha = 0.84;
+  water.metallic = 0.0;
+  water.roughness = 0.035;
+  water.alpha = 0.88;
   water.transparencyMode = Material.MATERIAL_ALPHABLEND;
   water.backFaceCulling = false;
   water.emissiveColor = new Color3(0.008, 0.032, 0.06);
-  water.environmentIntensity = 1.28;
+  water.environmentIntensity = 1.15;
+  water.reflectionTexture = null;
   water.clearCoat.isEnabled = true;
-  water.clearCoat.intensity = 0.92;
-  water.clearCoat.roughness = 0.025;
+  water.clearCoat.intensity = 0.72;
+  water.clearCoat.roughness = 0.03;
   water.needDepthPrePass = false;
   water.bumpTexture = normalMap;
   normalMap.level = 0.48;
+
+  const pondState = createPondWaterState();
+  new PondWaterPlugin(water, pondState);
 
   let offsetU = 0;
   let offsetV = 0;
@@ -237,7 +248,21 @@ function createWaterMaterial(scene: Scene): WaterHandle {
     setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void {
       water.albedoColor.copyFrom(albedo);
       water.emissiveColor.copyFrom(emissive);
-      water.environmentIntensity = envIntensity;
+      water.environmentIntensity = Math.min(envIntensity, 1.18);
+      pondState.shallowColor.set(
+        Math.min(1, albedo.r * 1.9 + emissive.r * 0.8 + 0.015),
+        Math.min(1, albedo.g * 1.7 + emissive.g * 0.8 + 0.020),
+        Math.min(1, albedo.b * 1.35 + emissive.b * 0.7 + 0.018),
+      );
+      pondState.deepColor.set(
+        albedo.r * 0.58 + emissive.r * 0.25,
+        albedo.g * 0.66 + emissive.g * 0.25,
+        albedo.b * 0.78 + emissive.b * 0.25,
+      );
+    },
+    setMirror(mirror: MirrorTexture | null, active: boolean): void {
+      pondState.mirrorTexture = mirror;
+      pondState.mirrorActive = active && Boolean(mirror);
     },
   };
 }
@@ -559,7 +584,8 @@ export async function loadCampus(
 
     mesh.isPickable = false;
     mesh.checkCollisions = false;
-    mesh.receiveShadows = false;
+    const isInst = mesh instanceof InstancedMesh;
+    if (!isInst) mesh.receiveShadows = false;
 
     // Refresh thin-instance bounds so culling/statistics reflect the batch extent.
     if (mesh instanceof Mesh) {
@@ -603,9 +629,9 @@ export async function loadCampus(
           // COLLIDE_PROXY_* is a render-hidden collision shell: keep its baked proxy,
           // cast no shadows, and show nothing.
           mesh.isVisible = false;
-          mesh.receiveShadows = false;
+          if (!isInst) mesh.receiveShadows = false;
         } else {
-          mesh.receiveShadows = true;
+          if (!isInst) mesh.receiveShadows = true;
           if (vertexCount > 0) alwaysCasters.push(mesh);
         }
         registerProxyMeshes(mesh, scene, "collider", buckets);
@@ -615,24 +641,24 @@ export async function loadCampus(
         mesh.checkCollisions = true;
         mesh.collisionGroup = 2;
         mesh.collisionMask = 0;
-        mesh.receiveShadows = true;
+        if (!isInst) mesh.receiveShadows = true;
         registerProxyMeshes(mesh, scene, "ground", buckets);
         break;
       }
       case "WATER": {
         mesh.material = waterHandle.material;
         waterMaterialUsed = true;
-        mesh.receiveShadows = false;
+        if (!isInst) mesh.receiveShadows = false;
         break;
       }
       case "INST": {
-        mesh.receiveShadows = true;
+        if (!isInst) mesh.receiveShadows = true;
         if (vertexCount > 0) highOnlyCasters.push(mesh);
         break;
       }
       case "DECOR": {
         const canopy = isCanopyOrPergolaRoof(mesh);
-        mesh.receiveShadows = canopy;
+        if (!isInst) mesh.receiveShadows = canopy;
         if (canopy && vertexCount > 0) alwaysCasters.push(mesh);
         break;
       }
@@ -644,11 +670,11 @@ export async function loadCampus(
           mesh.collisionMask = 0;
           registerProxyMeshes(mesh, scene, "ground", buckets);
         }
-        mesh.receiveShadows = false;
+        if (!isInst) mesh.receiveShadows = false;
         break;
       }
       default: {
-        mesh.receiveShadows = true;
+        if (!isInst) mesh.receiveShadows = true;
         break;
       }
     }
@@ -711,8 +737,9 @@ export async function loadCampus(
 
   onProgress?.(0.99, "正在点亮校园光影…");
 
-  // Attach GPU vertex breeze ONLY to exterior leaf MASK PBR materials BEFORE mat.freeze().
-  // Materials with FoliageWindPlugin remain unfrozen so bindForSubMesh updates UBO uniforms per frame.
+  // Attach GPU vertex breeze + canopy SSS/mip-alpha ONLY to exterior leaf MASK PBR materials
+  // BEFORE mat.freeze(). Both plugins update dynamic uniforms via hardBindForSubMesh so leaf
+  // materials can freeze safely alongside static building/ground materials.
   const exteriorLeafMaterials: PBRMaterial[] = [];
   for (const mat of container.materials ?? []) {
     if (!(mat instanceof PBRMaterial)) continue;
@@ -725,6 +752,8 @@ export async function loadCampus(
   }
   const foliageWind =
     exteriorLeafMaterials.length > 0 ? attachFoliageWind(exteriorLeafMaterials, 1.0) : null;
+  const foliageCanopy =
+    exteriorLeafMaterials.length > 0 ? attachFoliageCanopy(exteriorLeafMaterials, 0.11) : null;
 
   const staticMaterials: Material[] = [];
   const glowRe =
@@ -735,7 +764,6 @@ export async function loadCampus(
     if (glowRe.test(name)) continue;
     // Skip dynamic/custom-shader or transparent alpha-blend materials whose state changes on mood.
     if (mat instanceof PBRMaterial) {
-      if (foliageWind?.materials.has(mat)) continue;
       if (mat.needAlphaBlending()) continue;
       // The exterior UV2 bake also shades the hemispheric fill in covered walks.
       // Limit the contribution so it does not double the directional shadows.
@@ -759,6 +787,7 @@ export async function loadCampus(
     probeMeshes: buckets.probeMeshes,
     water: activeWater,
     foliageWind,
+    foliageCanopy,
     textures,
     staticMaterials,
     instanceCount,

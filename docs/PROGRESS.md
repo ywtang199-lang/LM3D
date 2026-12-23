@@ -1,9 +1,21 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 全 6 间有窗室内「真景深视差窗景与立体窗框」+ 匠心质感/丝滑转场全部落地并通过 RTX 5060 全量 GPU 验收！**
-  - **室内真景深视差窗景（0 纹理、0 GLB 改动）**：针对 `classroom`（3 窗+窗帘杆）、`canteen`（北 6 窗+东 3 无框窗补齐）、`gym`（东 4 + 西 3 窗+卷帘配重底杆，跳过西大屏遮挡窗）、`art_studio`（3 窗）、`office`（3.62m 三分格宽景窗）及 `dorm`（保留真敞开阳台门与栏杆，升级外侧无玻璃全幅远景天幕），新增深炭灰阳极氧化铝内凹窗套 + 倒角暖白窗台石 + 推拉中梃执手 + 0 纹理 5 层 GLSL 视差门户（天空流云/梅溪湖天际线万家灯火/麓山红砖教学楼晚自习亮灯/微风摇曳香樟叶簇/Schlick 菲涅尔玻璃反射与深框 AO）+ 柔和体积阳光束；横移真实三维视差，实时联动上午/夕阳/黄昏与教室细雨（雨丝严格收束在 6 个净玻璃子窗格内零穿梃）。
-  - **全量验证**：`dist/` **16.99 MiB**（`addedTextures = 0`，最大单室 `canteen` 仅 `1,026 tris`），[verify_v3_windows.py](file:///D:/lsmxh/tests/verify_v3_windows.py) + `verify_v3_craftsmanship.py` + `verify_v3_slice3.py` + `verify_v2.py --gpu --only a2,a3,gameplay,a4` 全部 **100% PASS**，7 室退出 `activeTextureCount` 精确归零（`delta = 0`），0 报错。
+- **当前阶段**：**Route A · Phase 4 · Stage 1（Web 渲染通透度与 Babylon 7.54.3 材质插件加固）已完成全量 GPU 回归与 `Gemini Carbon (High)` 7 图高清终审 `PASS`！**
+  - **纯 Web 渲染升级（仅改 `src/`，0 `blender/` / `assets/` / `data/` 改动）**：
+    - 修复 Babylon.js `7.54.3` 多插件共存宏覆盖与冻结 PBR 材质 Uniform 绑定机制（`campusIrradiance.ts`、`foliageWind.ts` 统一 `getClassName()` + 永久 `*_ATTACHED` define + `registerForExtraEvents = true` + `hardBindForSubMesh`，消除 `560x` 实例阴影警告与高低画质切换 `257x GL_INVALID_OPERATION` 阴影采样器报错）；
+    - 新增 `FoliageCanopyPlugin`（[foliageCanopy.ts](file:///D:/lsmxh/src/systems/foliageCanopy.ts)）：UV 偏导数 Mip Alpha 补偿（写入 `CUSTOM_FRAGMENT_UPDATE_ALBEDO`，远景树冠饱满不秃）+ `enableSpecularAntiAliasing` + 单太阳三时段逆光 SSS/包裹漫反射，叶片冻结后仍保持 `57.86%` 像素风动摆动；
+    - 新增 `PondWaterPlugin`（[pondWaterPlugin.ts](file:///D:/lsmxh/src/world/pondWaterPlugin.ts)）：纯电介质水体（`metallic = 0, roughness = 0.035, IOR = 1.333, F0 = 0.02`）Schlick Fresnel + `REFLECTIONMAP_PROJECTION` 平面镜反射 + 非整数波纹法线去棋盘格 + 双水池解析池缘深度色场与岸缘接触暗角（0 `DepthRenderer`，常驻 `campus_sky.hdr` IBL 零重编译）；
+    - 升级 `QualityManager`（[quality.ts](file:///D:/lsmxh/src/systems/quality.ts)）：`CAMPUS_POSTFX`（ACES + `33³` 日光 LUT + FXAA）高低画质常驻挂载实现 **100% 色调一致**，仅按档开关 SSAO2/Bloom/Sharpen/阴影/反射，新增核显自动识别与帧时滞回防抖（排除软件渲染器，禁止 `freezeActiveMeshes()`）。
+  - **全量 GPU 验收与审美签字**：`dist/` **17.00 MiB**（室外 Draco-16 GLB **7.13 MiB**，懒加载 `loadInterior` **4.0 KiB**），`verify_v2.py --gpu` **315/315 PASS**、`verify_rgb_lightmaps.py` PASS、`verify_v3_slice1/2/3.py` 全通、`bench_pond.py` 实测 **57.1–59.5 FPS**、`verify_p4s1_shots.py` 0 console/GL/page 错误且 `high↔low` 连续切换 `activeTextureCount = 167` 零泄漏；**`Gemini Carbon (High)`** 审阅 7 张 `p4s1_*.png` 与 4 张基线对照图后正式签发 **`PASS`**。
+  - **历史里程碑**：此前已完成 **Route A Phase 3**（`6617b3b`，非塑料超椭圆 PBR 人物套件 + 125 实例化楼梯间 + 22 栋梅溪湖天际线与外推三层远山 + 太阳风动大香樟）、**V3.0 室内真景深视差窗景与立体窗框**（[verify_v3_windows.py](file:///D:/lsmxh/tests/verify_v3_windows.py) 10 图终审通过）及 V3.0 自由校园玩法全量切片。
 - **更新时间**：2026-12-23
+
+## Route A · Phase 4 · Stage 1：Web 渲染通透度与 Babylon 7.54.3 插件加固（`carbon high` 方案与 7 图终审 + `he xhigh` 实现 + `he medium` 验收）
+
+- **方案设计（`carbon high`）**：产出 [ROUTE_A_PHASE4_STAGE1_PLAN.md](file:///D:/lsmxh/docs/ROUTE_A_PHASE4_STAGE1_PLAN.md)，锚定 Babylon `7.54.3` 源码机制，确立多插件独立 define、冻结材质 `hardBindForSubMesh` 传参、纯电介质双池水体解析深度场、单太阳树冠 Mip Alpha 补偿 + 逆光 SSS 及核显安全画质策略。
+- **纯 `src/` 实现（`he xhigh`）**：修改 [campusIrradiance.ts](file:///D:/lsmxh/src/world/campusIrradiance.ts)、[foliageWind.ts](file:///D:/lsmxh/src/systems/foliageWind.ts)、[loadCampus.ts](file:///D:/lsmxh/src/world/loadCampus.ts)、[daylight.ts](file:///D:/lsmxh/src/world/daylight.ts)、[atmosphere.ts](file:///D:/lsmxh/src/systems/atmosphere.ts)、[quality.ts](file:///D:/lsmxh/src/systems/quality.ts)、[main.ts](file:///D:/lsmxh/src/main.ts)，新增 [foliageCanopy.ts](file:///D:/lsmxh/src/systems/foliageCanopy.ts) 与 [pondWaterPlugin.ts](file:///D:/lsmxh/src/world/pondWaterPlugin.ts)。
+- **全量 GPU 自动化回归（`he medium`）**：`npm run typecheck && npm run build && npm run verify:dist`（exit 0）、`verify_rgb_lightmaps.py`（exit 0）、`verify_v2.py --gpu`（**315/315 PASS**, `150.5s`）、`verify_v3_slice1/2/3.py`（全通）、`bench_pond.py`（`pond 58.5 / walking 59.5 / gate 58.1 / aerial 57.1 FPS`）及 7 张专项实机图与 [verify_p4s1_report.json](file:///D:/lsmxh/screenshots/verify_p4s1_report.json)（0 GL warning，风动 `57.86%` vs 静态墙 `0.00%`）。
+- **高清终审签字（`carbon high`）**：逐张审核 `p4s1_{pond_morning,pond_topdown,pond_dusk,canopy_morning_backlit,canopy_sunset_backlit,field_distant_trees,quality_low_check}.png` 与 4 张对照图，正式给出 **`PASS`**。
 
 ## V3.0 室内真景深视差窗景与立体窗框（`carbon high` 方案与 10 图终审 + `he xhigh` 实现 + `he medium` 验收）
 

@@ -2,6 +2,9 @@ import {
   MaterialPluginBase,
   PBRMaterial,
   ShaderLanguage,
+  type AbstractEngine,
+  type Scene,
+  type SubMesh,
   type UniformBuffer,
 } from "@babylonjs/core";
 
@@ -13,20 +16,29 @@ interface WindSharedState {
 
 /**
  * Lightweight GPU vertex sway plugin for outdoor alpha-cutout foliage materials.
- * - Uses world coordinates + local Y height to keep roots/planters bolted at y <= 0.45 m.
+ * - Babylon 7.54.3 frozen-material safe: declares permanent defines, skips Material UBO
+ *   (omits size/type in getUniforms so uniforms register directly on Effect), sets
+ *   registerForExtraEvents = true before _enable(true), and updates uWindTime/uWindAmp
+ *   unconditionally via hardBindForSubMesh -> subMesh.effect.
  * - Works with static meshes, InstancedMesh, and EXT_mesh_gpu_instancing thin instances
  *   because displacement runs at CUSTOM_VERTEX_UPDATE_WORLDPOS after instancesVertex.
- * - Keeps the FOLIAGE_WIND define permanently active and modulates uWindAmp to 0 when
- *   disabled (low quality / interior) to avoid shader recompilation hitches.
- * - Materials with this plugin MUST stay unfrozen so bindForSubMesh updates the Material
- *   UBO each frame (pbrBaseMaterial skips bindForSubMesh when mat.freeze() is active).
+ * - Locks roots/planters bolted at local y <= 0.45 m.
  */
 export class FoliageWindPlugin extends MaterialPluginBase {
   private readonly state: WindSharedState;
 
   constructor(material: PBRMaterial, state: WindSharedState) {
-    super(material, "FoliageWind", 190, { FOLIAGE_WIND: true }, true, true);
+    super(
+      material,
+      "FoliageWind",
+      190,
+      { FOLIAGE_WIND_ATTACHED: true, FOLIAGE_WIND: true },
+      true,
+      false,
+    );
     this.state = state;
+    this.registerForExtraEvents = true;
+    this._enable(true);
   }
 
   override isCompatible(shaderLanguage: ShaderLanguage): boolean {
@@ -38,26 +50,38 @@ export class FoliageWindPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(): {
-    ubo: Array<{ name: string; size: number; type: string }>;
+    ubo: Array<{ name: string; size?: number; type?: string }>;
   } {
+    // Omit size/type so Babylon skips adding these to the frozen Material UBO
+    // while still registering them on the Effect uniform list.
     return {
-      ubo: [
-        { name: "uWindTime", size: 1, type: "float" },
-        { name: "uWindAmp", size: 1, type: "float" },
-      ],
+      ubo: [{ name: "uWindTime" }, { name: "uWindAmp" }],
     };
   }
 
-  override bindForSubMesh(uniformBuffer: UniformBuffer): void {
-    uniformBuffer.updateFloat("uWindTime", this.state.time);
-    uniformBuffer.updateFloat("uWindAmp", this.state.enabled ? this.state.amplitude : 0.0);
+  override hardBindForSubMesh(
+    _uniformBuffer: UniformBuffer,
+    _scene: Scene,
+    _engine: AbstractEngine,
+    subMesh: SubMesh,
+  ): void {
+    const effect = subMesh.effect;
+    if (!effect) return;
+    effect.setFloat("uWindTime", this.state.time);
+    effect.setFloat("uWindAmp", this.state.enabled ? this.state.amplitude : 0.0);
   }
 
   override getCustomCode(shaderType: string): { [pointName: string]: string } | null {
     if (shaderType !== "vertex") return null;
     return {
+      CUSTOM_VERTEX_DEFINITIONS: `
+#ifdef FOLIAGE_WIND_ATTACHED
+  uniform float uWindTime;
+  uniform float uWindAmp;
+#endif
+`,
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
-#ifdef FOLIAGE_WIND
+#if defined(FOLIAGE_WIND_ATTACHED) && defined(FOLIAGE_WIND)
   if (uWindAmp > 0.0001) {
     // Lock near-ground roots, stems, and planter bases firmly in place.
     float windH = clamp((positionUpdated.y - 0.45) * 0.45, 0.0, 1.4);
@@ -82,6 +106,7 @@ export interface FoliageWindController {
   setEnabled(enabled: boolean): void;
   isEnabled(): boolean;
   setAmplitude(amplitude: number): void;
+  getTime(): number;
   dispose(): void;
 }
 
@@ -102,10 +127,6 @@ export function attachFoliageWind(
 
   for (const mat of leafMaterials) {
     if (!mat || attached.has(mat)) continue;
-    // Skip materials already frozen or blended; callers should attach prior to mat.freeze().
-    if (mat.isFrozen) {
-      mat.unfreeze();
-    }
     const existing = mat.pluginManager?.getPlugin("FoliageWind");
     if (!existing) {
       new FoliageWindPlugin(mat, state);
@@ -128,6 +149,9 @@ export function attachFoliageWind(
     },
     setAmplitude(amplitude: number): void {
       state.amplitude = Math.max(0, amplitude);
+    },
+    getTime(): number {
+      return state.time;
     },
     dispose(): void {
       state.enabled = false;

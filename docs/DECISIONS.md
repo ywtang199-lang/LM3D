@@ -94,3 +94,11 @@ python -u tests/verify_v2.py --gpu
 
 1. **参数化超椭圆解剖 PBR 套件替代外部角色 GLB**：在不破坏 `verify_dist` 八包白名单与冷启动零头像请求契约的前提下，通过 `src/player/studentCharacterKit.ts` 共享内存 PBR 图集与 19 个硬件实例化母版同时驱动第三人称主角与 15 名校园 NPC，并经 `Carbon High` 三轮逐帧审查闭环双肩、腋下书包带、盆骨裤腰、膝肘衔接与五官细节。
 2. **远山环与天际线半径严格解耦**：城市高楼群锁定 `R = 146..196 m` 且零 `mat_glass_blue`，3 层 72 段远山环外推至 `204..405 m` 并压暗深林色，彻底消除斜切穿模与塑料山坡；楼梯间统一接入 `mat_stair_shaft_wall` 在黄昏呈暖白洗墙剪影，天际线幕墙夜景复用 `albedoTexture` 保留暗色龙骨窗格。
+
+## 2026-12-23 Route A Phase 4 Stage 1 — Babylon 7.54.3 多插件共存、电介质水体、树冠光学与核显画质决策
+
+1. **Babylon 7.54.3 多插件与冻结材质硬契约**：每个自定义 `MaterialPluginBase` 子类必须覆写唯一 `getClassName()` 并在构造中注册永久 `*_ATTACHED: true` define（防止 `materialPluginManager` 覆写同名宏表）；冻结材质动态 uniform 采用 `super(..., false)` → `registerForExtraEvents = true` → `_enable(true)`、`getUniforms()` 省略 `size/type`、`CUSTOM_*_DEFINITIONS` 显式声明并在 `hardBindForSubMesh` 中经 `subMesh.effect` 绑定。
+2. **叶片 Mip Alpha 补偿挂点位置**：在 Babylon `pbrBlockAlbedoOpacity` 中 `ALPHATEST` 的 `discard` 早于 `CUSTOM_FRAGMENT_UPDATE_ALPHA`，因此 `FoliageCanopyPlugin` 必须将基于 `dFdx/dFdy(vAlbedoUV)` 的远景 Alpha 补偿注入 `CUSTOM_FRAGMENT_UPDATE_ALBEDO`（严禁引用尚未计算的 `normalW`），再于 `CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION` 叠加三时段单太阳逆光 SSS 与包裹漫反射。
+3. **纯电介质水体零 `DepthRenderer` 方案**：`PondWaterPlugin` 通过独立 `uPondMirrorSampler` 解耦平面反射与 `material.reflectionTexture`，保持 `campus_sky.hdr` IBL 常驻零重编译；采用物理电介质 `IOR = 1.333 (F0 = 0.02)` Schlick Fresnel 与南北双池解析世界坐标边缘距离场，同时将法线图调整为非整数双频（`uScale = 3.6, vScale = 4.9, slope = 0.022`）消除斜向棋盘格波纹。
+4. **高低画质色调统一与无 GL 告警切换**：保持 `CAMPUS_POSTFX`（ACES + `33³` 日光 LUT + FXAA）永久挂载在主相机上，高低画质仅切换 `SSAO2 + PrePass MRT`、Bloom、Sharpen、实时阴影与平面镜刷新；切换阴影时同步 `scene.shadowsEnabled` 并重置材质/SubMesh 缓存与延迟热替换，根除 WebGL2 `GL_INVALID_OPERATION` 阴影采样器错配告警；核显高档自动收敛 DPR 至 `1.35`、关闭 SSAO2 并放宽反射节流至 `42 ms`，且不调用 `freezeActiveMeshes()` 以保护动态交互网格。
+

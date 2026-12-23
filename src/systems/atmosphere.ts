@@ -11,6 +11,7 @@ import {
   Vector3,
 } from "@babylonjs/core";
 import type { WaterHandle } from "../world/loadCampus";
+import type { FoliageCanopyController } from "./foliageCanopy";
 
 export type MoodMode = "morning" | "sunset" | "dusk";
 
@@ -76,6 +77,12 @@ interface WaterTint {
   envIntensity: number;
 }
 
+interface CanopyTint {
+  sssColor: Color3;
+  sssIntensity: number;
+  wrapStrength: number;
+}
+
 interface MoodState {
   sky: SkyState;
   sunDir: Vector3;
@@ -94,6 +101,7 @@ interface MoodState {
   envIntensity: number;
   shadowDarkness: number;
   water: WaterTint;
+  canopy: CanopyTint;
   glows: Record<GlowKey, GlowValue>;
 }
 
@@ -142,6 +150,11 @@ function createPresets(): Record<MoodMode, MoodState> {
         emissive: c(0.008, 0.032, 0.06),
         envIntensity: 1.28,
       },
+      canopy: {
+        sssColor: c(1.0, 0.96, 0.74),
+        sssIntensity: 0.52,
+        wrapStrength: 0.14,
+      },
       glows: {
         mat_lamp_glow: { color: c(1.0, 0.82, 0.55), intensity: 0.35 },
         mat_rostrum_led: { color: c(1.0, 0.36, 0.28), intensity: 0.8 },
@@ -187,6 +200,11 @@ function createPresets(): Record<MoodMode, MoodState> {
         emissive: c(0.09, 0.05, 0.03),
         envIntensity: 1.25,
       },
+      canopy: {
+        sssColor: c(1.0, 0.68, 0.32),
+        sssIntensity: 0.78,
+        wrapStrength: 0.18,
+      },
       glows: {
         mat_lamp_glow: { color: c(1.0, 0.68, 0.32), intensity: 1.2 },
         mat_rostrum_led: { color: c(1.0, 0.26, 0.18), intensity: 1.4 },
@@ -231,6 +249,11 @@ function createPresets(): Record<MoodMode, MoodState> {
         albedo: c(0.02, 0.04, 0.11),
         emissive: c(0.015, 0.032, 0.095),
         envIntensity: 1.15,
+      },
+      canopy: {
+        sssColor: c(0.36, 0.46, 0.68),
+        sssIntensity: 0.03,
+        wrapStrength: 0.04,
       },
       glows: {
         mat_lamp_glow: { color: c(1.0, 0.62, 0.24), intensity: 2.7 },
@@ -288,6 +311,11 @@ function cloneState(state: MoodState): MoodState {
       emissive: state.water.emissive.clone(),
       envIntensity: state.water.envIntensity,
     },
+    canopy: {
+      sssColor: state.canopy.sssColor.clone(),
+      sssIntensity: state.canopy.sssIntensity,
+      wrapStrength: state.canopy.wrapStrength,
+    },
     glows,
   };
 }
@@ -339,6 +367,11 @@ function lerpState(a: MoodState, b: MoodState, t: number): MoodState {
       emissive: Color3.Lerp(a.water.emissive, b.water.emissive, t),
       envIntensity: hover(a.water.envIntensity, b.water.envIntensity, t),
     },
+    canopy: {
+      sssColor: Color3.Lerp(a.canopy.sssColor, b.canopy.sssColor, t),
+      sssIntensity: hover(a.canopy.sssIntensity, b.canopy.sssIntensity, t),
+      wrapStrength: hover(a.canopy.wrapStrength, b.canopy.wrapStrength, t),
+    },
     glows,
   };
 }
@@ -361,6 +394,7 @@ export class AtmosphereController {
   private transitioning = false;
   private elapsed = 0;
   private water: WaterHandle | null = null;
+  private foliageCanopy: FoliageCanopyController | null = null;
   private staticMaterials: Material[] = [];
   private refreezePending = 0;
   private readonly skySunDir = new Vector3(0, 1, 0);
@@ -411,6 +445,16 @@ export class AtmosphereController {
   bindWater(water: WaterHandle | null): void {
     this.water = water;
     this.applyWater(this.current.water);
+  }
+
+  bindFoliageCanopy(canopy: FoliageCanopyController | null): void {
+    this.foliageCanopy = canopy;
+    this.foliageCanopy?.setSunAndMood(
+      this.skySunDir,
+      this.current.canopy.sssColor,
+      this.current.canopy.sssIntensity,
+      this.current.canopy.wrapStrength,
+    );
   }
 
   bindStaticMaterials(materials: Material[]): void {
@@ -512,11 +556,17 @@ export class AtmosphereController {
     sky.setFloat("uCloudSpeed", state.sky.cloudSpeed);
 
     this.applyWater(state.water);
+    this.foliageCanopy?.setSunAndMood(
+      this.skySunDir,
+      state.canopy.sssColor,
+      state.canopy.sssIntensity,
+      state.canopy.wrapStrength,
+    );
     this.applyGlows(state.glows);
 
-    // Re-bake the cached static shadow map once whenever sun lighting state updates.
+    // Re-bake the cached static shadow map once whenever sun lighting state updates (only if shadows active).
     const shadowMap = this.shadowGenerator.getShadowMap();
-    if (shadowMap) {
+    if (shadowMap && this.sun.shadowEnabled) {
       shadowMap.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
       shadowMap.resetRefreshCounter();
     }

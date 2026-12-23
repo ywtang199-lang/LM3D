@@ -11,8 +11,12 @@ class CampusIrradiance extends MaterialPluginBase {
   private readonly mode: IrradianceMode;
 
   constructor(material: PBRMaterial, mode: IrradianceMode) {
-    super(material, "CampusIrradiance", 180, {}, true, true);
+    super(material, "CampusIrradiance", 180, { CAMPUS_IRRADIANCE_ATTACHED: true }, true, true);
     this.mode = mode;
+  }
+
+  override getClassName(): string {
+    return "CampusIrradiance";
   }
 
   override getCustomCode(stage: string) {

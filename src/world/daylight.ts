@@ -114,6 +114,7 @@ export function installDaylight(
   campus: CampusLoadResult,
   sky: AbstractMesh,
   enabled: () => boolean,
+  getMinRefreshMs: () => number = () => 28,
 ) {
   if (scene.getEngine().version < 2) return;
 
@@ -188,12 +189,17 @@ export function installDaylight(
 
   // Reflection contains static scenery and slowly drifting sky; water normal animation
   // runs every frame in the main pass independently of this render target.
+  // Keep water.reflectionTexture permanently null so campus_sky.hdr IBL stays bound;
+  // PondWaterPlugin manages MirrorTexture scheduling and projection sampling.
   mirror.refreshRate = 30;
+  water.reflectionTexture = null;
+  campus.water!.setMirror(mirror, false);
   const lastView = Matrix.Zero();
   const lastProjection = Matrix.Zero();
   let lastExposure = NaN;
   let lastRefresh = -Infinity;
   let activeZoneIndex = 0;
+  let mirrorWasActive = false;
   const lastEye = Vector3.Zero();
   const lastForward = Vector3.Zero();
 
@@ -209,7 +215,6 @@ export function installDaylight(
     }
 
     const near = chosenIdx >= 0;
-    const target = near ? mirror : null;
     if (near && camera) {
       const zoneChanged = chosenIdx !== activeZoneIndex;
       if (zoneChanged) {
@@ -221,16 +226,17 @@ export function installDaylight(
       const view = camera.getViewMatrix();
       const projection = camera.getProjectionMatrix();
       const now = performance.now();
+      const minRefresh = getMinRefreshMs();
       const alignment =
         view.m[2] * lastForward.x + view.m[6] * lastForward.y + view.m[10] * lastForward.z;
       const moved =
         !lastView.equals(view) &&
-        (now - lastRefresh >= 28 ||
+        (now - lastRefresh >= minRefresh ||
           alignment < 0.99995 ||
           Vector3.DistanceSquared(lastEye, camera.globalPosition) > 0.01);
       if (
         zoneChanged ||
-        water.reflectionTexture !== mirror ||
+        !mirrorWasActive ||
         moved ||
         !lastProjection.equals(projection) ||
         lastExposure !== ipc.exposure
@@ -245,10 +251,10 @@ export function installDaylight(
       }
     }
 
-    if (water.reflectionTexture !== target) {
-      water.reflectionTexture = target;
-      // Crisp calm architectural pool ripples with real planar reflection.
-      campus.water!.normalMap.level = target ? 0.72 : 0.48;
+    if (mirrorWasActive !== near) {
+      mirrorWasActive = near;
+      campus.water!.setMirror(mirror, near);
+      campus.water!.normalMap.level = near ? 0.46 : 0.36;
     }
   });
 }
