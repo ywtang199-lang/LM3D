@@ -3,6 +3,7 @@ import {
   DirectionalLight,
   HemisphericLight,
   Material,
+  PBRMaterial,
   RenderTargetTexture,
   Scene,
   ShaderMaterial,
@@ -30,13 +31,23 @@ export function nextMoodMode(current: MoodMode): MoodMode {
   return MOOD_ORDER[(index + 1) % MOOD_ORDER.length];
 }
 
-type GlowKey = "mat_lamp_glow" | "mat_rostrum_led" | "mat_curtain_b6" | "mat_glass_blue";
+type GlowKey =
+  | "mat_lamp_glow"
+  | "mat_rostrum_led"
+  | "mat_curtain_b6"
+  | "mat_glass_blue"
+  | "mat_stair_ceiling_glow"
+  | "mat_stair_shaft_wall"
+  | "mat_skyline_curtain_";
 
 const GLOW_KEYS: GlowKey[] = [
   "mat_lamp_glow",
   "mat_rostrum_led",
   "mat_curtain_b6",
   "mat_glass_blue",
+  "mat_stair_ceiling_glow",
+  "mat_stair_shaft_wall",
+  "mat_skyline_curtain_",
 ];
 
 interface GlowValue {
@@ -120,8 +131,8 @@ function createPresets(): Record<MoodMode, MoodState> {
       hemiGround: c(0.45, 0.41, 0.36),
       hemiSpecular: c(0.18, 0.18, 0.20),
       fogColor: c(0.76, 0.87, 0.96),
-      fogStart: 320,
-      fogEnd: 780,
+      fogStart: 280,
+      fogEnd: 720,
       exposure: 1.04,
       contrast: 1.08,
       envIntensity: 0.68,
@@ -136,6 +147,9 @@ function createPresets(): Record<MoodMode, MoodState> {
         mat_rostrum_led: { color: c(1.0, 0.36, 0.28), intensity: 0.8 },
         mat_curtain_b6: { color: c(0.95, 0.90, 0.80), intensity: 0.04 },
         mat_glass_blue: { color: c(0.45, 0.65, 0.90), intensity: 0.03 },
+        mat_stair_ceiling_glow: { color: c(1.0, 0.94, 0.82), intensity: 0.45 },
+        mat_stair_shaft_wall: { color: c(1.0, 0.96, 0.88), intensity: 0.0 },
+        mat_skyline_curtain_: { color: c(0.76, 0.86, 0.96), intensity: 0.0 },
       },
     },
     sunset: {
@@ -162,8 +176,8 @@ function createPresets(): Record<MoodMode, MoodState> {
       hemiGround: c(0.28, 0.32, 0.54),
       hemiSpecular: c(0.36, 0.28, 0.20),
       fogColor: c(0.88, 0.76, 0.66),
-      fogStart: 270,
-      fogEnd: 660,
+      fogStart: 245,
+      fogEnd: 620,
       exposure: 1.06,
       contrast: 1.08,
       envIntensity: 0.58,
@@ -178,6 +192,9 @@ function createPresets(): Record<MoodMode, MoodState> {
         mat_rostrum_led: { color: c(1.0, 0.26, 0.18), intensity: 1.4 },
         mat_curtain_b6: { color: c(0.65, 0.76, 0.90), intensity: 0.14 },
         mat_glass_blue: { color: c(0.65, 0.72, 0.85), intensity: 0.06 },
+        mat_stair_ceiling_glow: { color: c(1.0, 0.85, 0.58), intensity: 1.25 },
+        mat_stair_shaft_wall: { color: c(0.98, 0.82, 0.56), intensity: 0.24 },
+        mat_skyline_curtain_: { color: c(1.0, 0.84, 0.58), intensity: 0.28 },
       },
     },
     dusk: {
@@ -204,8 +221,8 @@ function createPresets(): Record<MoodMode, MoodState> {
       hemiGround: c(0.12, 0.14, 0.26),
       hemiSpecular: c(0.12, 0.14, 0.24),
       fogColor: c(0.24, 0.32, 0.45),
-      fogStart: 220,
-      fogEnd: 560,
+      fogStart: 205,
+      fogEnd: 540,
       exposure: 1.12,
       contrast: 1.07,
       envIntensity: 0.36,
@@ -220,6 +237,9 @@ function createPresets(): Record<MoodMode, MoodState> {
         mat_rostrum_led: { color: c(1.0, 0.20, 0.12), intensity: 2.15 },
         mat_curtain_b6: { color: c(0.32, 0.52, 0.78), intensity: 0.24 },
         mat_glass_blue: { color: c(0.38, 0.56, 0.82), intensity: 0.09 },
+        mat_stair_ceiling_glow: { color: c(1.0, 0.88, 0.66), intensity: 2.35 },
+        mat_stair_shaft_wall: { color: c(1.0, 0.84, 0.58), intensity: 0.52 },
+        mat_skyline_curtain_: { color: c(1.0, 0.82, 0.52), intensity: 0.85 },
       },
     },
   };
@@ -519,6 +539,11 @@ export class AtmosphereController {
       }
       if (!matched) continue;
       const glow = glows[matched];
+      if (matched === "mat_skyline_curtain_" && material instanceof PBRMaterial && glow.intensity > 0.04) {
+        if (!material.emissiveTexture && material.albedoTexture) {
+          material.emissiveTexture = material.albedoTexture;
+        }
+      }
       const target = material as EmissiveMaterial;
       if (target.emissiveColor instanceof Color3) {
         target.emissiveColor.copyFrom(glow.color);

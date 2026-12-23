@@ -124,6 +124,8 @@ export class FpsController {
 
   private mode: ControlMode = "fps";
   private perspective: CameraPerspective = "first";
+  private avatarPreviewInFree = false;
+  private avatarPreviewSpeed = 0;
   private flying = false;
   private maxFlightHeight = 72.0;
   private thirdDist = THIRD_DEFAULT_DIST;
@@ -226,6 +228,10 @@ export class FpsController {
   setPerspective(p: CameraPerspective): CameraPerspective {
     if (this.perspective === p) return p;
     this.perspective = p;
+    if (p === "first") {
+      this.avatarPreviewInFree = false;
+      this.avatarPreviewSpeed = 0;
+    }
     this.syncAvatarVisibility();
     if (this.mode === "fps") {
       this.applyFpsCamera();
@@ -275,8 +281,51 @@ export class FpsController {
     return this.setFlying(!this.flying, true);
   }
 
+  /**
+   * Controlled inspection toggle allowing the third-person StudentAvatar to remain visible
+   * at `this.feet` while a free camera orbits for close-up inspection. Automatically resets
+   * when disabled, switched back to first-person, teleported, or moved by normal input.
+   */
+  setAvatarPreview(visible: boolean, walkSpeed?: number, walkPhase?: number): boolean {
+    const enable = Boolean(visible);
+    this.avatarPreviewInFree = enable;
+    this.avatarPreviewSpeed =
+      enable && typeof walkSpeed === "number" && Number.isFinite(walkSpeed)
+        ? Math.max(0, walkSpeed)
+        : 0;
+    this.syncAvatarVisibility();
+    if (enable && this.perspective === "third") {
+      const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+      const sprinting = this.avatarPreviewSpeed > 7.0;
+      const freq = sprinting ? 11.4 : 8.2;
+      if (typeof walkPhase === "number" && Number.isFinite(walkPhase) && walkPhase > 0 && this.avatarPreviewSpeed > 0.25) {
+        const targetDt = 0.025;
+        const steps = Math.min(32, Math.max(1, Math.round(walkPhase / (freq * targetDt))));
+        for (let i = 0; i < steps; i++) {
+          this.avatar.update(targetDt, this.feet.x, this.feet.y, this.feet.z, ground, {
+            speed: this.avatarPreviewSpeed,
+            grounded: true,
+            flying: false,
+            sprinting,
+            facingYaw: this.avatarFacingYaw,
+          });
+        }
+      } else {
+        this.avatar.update(0.016, this.feet.x, this.feet.y, this.feet.z, ground, {
+          speed: this.avatarPreviewSpeed,
+          grounded: true,
+          flying: false,
+          sprinting,
+          facingYaw: this.avatarFacingYaw,
+        });
+      }
+    }
+    return this.avatarPreviewInFree;
+  }
+
   private syncAvatarVisibility(): void {
-    this.avatar.setVisible(this.perspective === "third" && this.mode === "fps");
+    const showInFree = this.avatarPreviewInFree && this.mode === "free";
+    this.avatar.setVisible(this.perspective === "third" && (this.mode === "fps" || showInFree));
   }
 
   getYaw(): number {
@@ -720,6 +769,8 @@ export class FpsController {
   teleportFeet(feet: Vector3, yaw?: number, pitch?: number): void {
     this.resetGlideAndRideState();
     this.mode = "fps";
+    this.avatarPreviewInFree = false;
+    this.avatarPreviewSpeed = 0;
     if (this.flying) {
       this.flying = false;
       this.options.onFlightChange?.(false);
@@ -906,6 +957,16 @@ export class FpsController {
       this.advanceGlide(dt);
       this.updateRideFeel(dt, 0);
       this.applyFreeCameraPose();
+      if (this.avatarPreviewInFree && this.perspective === "third") {
+        const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+        this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, g, {
+          speed: this.avatarPreviewSpeed,
+          grounded: true,
+          flying: false,
+          sprinting: this.avatarPreviewSpeed > 7.0,
+          facingYaw: this.avatarFacingYaw,
+        });
+      }
       return;
     }
     const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
@@ -913,6 +974,11 @@ export class FpsController {
     const upInput = (this.keys.has("jump") ? 1 : 0) - (this.keys.has("down") ? 1 : 0);
     if (fwdInput !== 0 || rightInput !== 0 || upInput !== 0) {
       this.interruptGlideOnMove();
+      if (this.avatarPreviewInFree) {
+        this.avatarPreviewInFree = false;
+        this.avatarPreviewSpeed = 0;
+        this.syncAvatarVisibility();
+      }
     }
 
     const forward = directionFromYawPitch(this.yaw, this.pitch);
@@ -932,6 +998,16 @@ export class FpsController {
     this.advanceGlide(dt);
     this.updateRideFeel(dt, 0);
     this.applyFreeCameraPose();
+    if (this.avatarPreviewInFree && this.perspective === "third") {
+      const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+      this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, g, {
+        speed: this.avatarPreviewSpeed,
+        grounded: true,
+        flying: false,
+        sprinting: this.avatarPreviewSpeed > 7.0,
+        facingYaw: this.avatarFacingYaw,
+      });
+    }
   }
 
   private updateFps(dt: number): void {

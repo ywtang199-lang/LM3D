@@ -99,6 +99,7 @@ export interface DebugApiDeps {
   resetCheckins?: () => void;
   toggleAudio?: () => boolean;
   setPerspective?: (p: "first" | "third") => "first" | "third";
+  setAvatarPreview?: (enabled: boolean, speed?: number) => boolean;
   setFlying?: (flying: boolean) => boolean;
   getFootballState?: () => Record<string, unknown>;
   kickBall?: (velBlender: [number, number, number], intensity?: number) => void;
@@ -136,6 +137,7 @@ export interface CampusDebugApi {
   toggleAudio(): boolean;
   setPerspective(p: "first" | "third"): "first" | "third";
   getPerspective(): "first" | "third";
+  setAvatarPreview(enabled: boolean, speed?: number): boolean;
   setFlying(flying: boolean): boolean;
   isFlying(): boolean;
   getFootballState(): Record<string, unknown> | null;
@@ -367,6 +369,11 @@ export function exposeDebugApi(deps: DebugApiDeps): CampusDebugApi {
 
     getPerspective(): "first" | "third" {
       return controller.getPerspective();
+    },
+
+    setAvatarPreview(enabled: boolean, speed?: number): boolean {
+      if (deps.setAvatarPreview) return deps.setAvatarPreview(Boolean(enabled), speed);
+      return controller.setAvatarPreview(Boolean(enabled), speed);
     },
 
     setFlying(flying: boolean): boolean {

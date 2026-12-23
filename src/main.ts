@@ -126,9 +126,11 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
   },
   onEnterCommitted: (def, handle) => {
     transitionCurtain?.commitReveal(def.label);
+    controller.setAvatarPreview(false);
     currentZone = def.building;
     ambientFx.setInInterior(true);
     livingWorld.setInInterior(true);
+    loadResult?.foliageWind?.setEnabled(false);
     football.setInInterior(true);
     checkins.setInInterior(true);
     hud?.setMode("fps");
@@ -149,6 +151,7 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     modeHost.notifyInteriorExited(def);
     ambientFx.setInInterior(false);
     livingWorld.setInInterior(false);
+    loadResult?.foliageWind?.setEnabled(quality.getLevel() === "high");
     football.setInInterior(false);
     checkins.setInInterior(false);
     hud?.setMode("fps");
@@ -288,6 +291,7 @@ const quality = new QualityManager(
     applyTextureAnisotropy(loadResult, level);
     ambientFx.setEnabled(level === "high");
     livingWorld.setEnabled(level === "high");
+    loadResult?.foliageWind?.setEnabled(level === "high" && !interiors.getActive());
     football.setEffectsEnabled(level === "high");
   },
   { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
@@ -407,6 +411,7 @@ async function startLoad(): Promise<void> {
     atmosphere.bindStaticMaterials(result.staticMaterials);
     atmosphere.refresh();
     applyTextureAnisotropy(result, quality.getLevel());
+    result.foliageWind?.setEnabled(quality.getLevel() === "high" && !interiors.getActive());
     renderedTotalTris = result.meshes.reduce(
       (sum, info) => sum + Math.round((info.mesh.getTotalIndices() || 0) / 3),
       0,
@@ -570,6 +575,7 @@ engine.runRenderLoop(() => {
   atmosphere.update(dt);
   ambientFx.update(dt);
   livingWorld.update(dt);
+  loadResult?.foliageWind?.update(dt);
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
@@ -786,6 +792,7 @@ exposeDebugApi({
   },
   toggleAudio,
   setPerspective: (p) => controller.setPerspective(p),
+  setAvatarPreview: (enabled, speed) => controller.setAvatarPreview(enabled, speed),
   setFlying: (flying) => controller.setFlying(flying, true),
   getFootballState: () => football.getState() as unknown as Record<string, unknown>,
   kickBall: (vel, intensity) => football.launchBall(vel, intensity),

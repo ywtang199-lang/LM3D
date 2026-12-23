@@ -1,0 +1,113 @@
+{
+  "gitHead": "f6059a86f344f2b840cc89fca1cfbd92d683a93d",
+  "distExteriorSha256": "bc6f76dde7a25290999c601bd8c267650d125b78edf6c898cd16523a2f9ff4ce",
+  "distExteriorBytes": 7473528,
+  "screenshots": {
+    "p3_avatar_3p_closeup_front.png": "D:\\lsmxh\\screenshots\\p3_avatar_3p_closeup_front.png",
+    "p3_avatar_3p_closeup_back.png": "D:\\lsmxh\\screenshots\\p3_avatar_3p_closeup_back.png",
+    "p3_avatar_3p_stride_side.png": "D:\\lsmxh\\screenshots\\p3_avatar_3p_stride_side.png",
+    "p3_npc_boulevard_students.png": "D:\\lsmxh\\screenshots\\p3_npc_boulevard_students.png",
+    "p3_b6_west_portal_stairwell.png": "D:\\lsmxh\\screenshots\\p3_b6_west_portal_stairwell.png",
+    "p3_b6_south_facade_stairwells.png": "D:\\lsmxh\\screenshots\\p3_b6_south_facade_stairwells.png",
+    "p3_b5_portal_and_stairwell.png": "D:\\lsmxh\\screenshots\\p3_b5_portal_and_stairwell.png",
+    "p3_b1_dorm_stair_windows.png": "D:\\lsmxh\\screenshots\\p3_b1_dorm_stair_windows.png",
+    "p3_stairwells_dusk_glow.png": "D:\\lsmxh\\screenshots\\p3_stairwells_dusk_glow.png",
+    "p3_skyline_meixihu_panorama.png": "D:\\lsmxh\\screenshots\\p3_skyline_meixihu_panorama.png",
+    "p3_boulevard_hero_camphors.png": "D:\\lsmxh\\screenshots\\p3_boulevard_hero_camphors.png",
+    "p3_aerial_full_campus.png": "D:\\lsmxh\\screenshots\\p3_aerial_full_campus.png"
+  },
+  "consoleErrors": [],
+  "consoleShaderWarnings": [],
+  "pageErrors": [],
+  "debugErrorCount": 0,
+  "debugErrors": [],
+  "windCheck": {
+    "intervalSec": 0.9,
+    "canopyBox": [
+      120,
+      40,
+      540,
+      320
+    ],
+    "canopyDiff": {
+      "meanAbsDiff": 7.452,
+      "p99MaxDiff": 66.0,
+      "maxDiff": 209.0,
+      "fracChangedGt4": 0.5502,
+      "fracChangedGt8": 0.3853
+    },
+    "staticBox": [
+      820,
+      460,
+      1220,
+      680
+    ],
+    "staticDiff": {
+      "meanAbsDiff": 0.0,
+      "p99MaxDiff": 0.0,
+      "maxDiff": 0.0,
+      "fracChangedGt4": 0.0,
+      "fracChangedGt8": 0.0
+    }
+  },
+  "perf": {
+    "avatar_3p_front": {
+      "frames": 60,
+      "fpsMean": 45.6,
+      "fpsP50": 59.9,
+      "p95Ms": 33.4,
+      "drawsMean": 1045,
+      "drawsMin": 1024,
+      "drawsMax": 1641,
+      "trisMean": 339101,
+      "instanceCount": 9576,
+      "activeTextureCount": 167,
+      "collisionProxyCount": 262,
+      "avatarSource": "procedural"
+    },
+    "courtyard_npc": {
+      "frames": 180,
+      "fpsMean": 53.7,
+      "fpsP50": 59.9,
+      "p95Ms": 33.4,
+      "drawsMean": 802,
+      "drawsMin": 788,
+      "drawsMax": 1220,
+      "trisMean": 241100,
+      "instanceCount": 9576,
+      "activeTextureCount": 167,
+      "collisionProxyCount": 262,
+      "avatarSource": "procedural"
+    },
+    "b6_lobby": {
+      "frames": 180,
+      "fpsMean": 35.9,
+      "fpsP50": 30,
+      "p95Ms": 33.4,
+      "drawsMean": 1021,
+      "drawsMin": 1000,
+      "drawsMax": 1636,
+      "trisMean": 232565,
+      "instanceCount": 9576,
+      "activeTextureCount": 167,
+      "collisionProxyCount": 262,
+      "avatarSource": "procedural"
+    },
+    "spawn": {
+      "frames": 180,
+      "fpsMean": 43,
+      "fpsP50": 59.9,
+      "p95Ms": 33.4,
+      "drawsMean": 1089,
+      "drawsMin": 1067,
+      "drawsMax": 1720,
+      "trisMean": 344036,
+      "instanceCount": 9576,
+      "activeTextureCount": 167,
+      "collisionProxyCount": 262,
+      "avatarSource": "procedural"
+    }
+  },
+  "browserVersion": "149.0.7827.55",
+  "gpuRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

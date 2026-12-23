@@ -493,3 +493,11 @@
   - `verify_v2.py --gpu`: 314/315 + `s2m2` 专项复测 **38/38 PASS**（0 控制台/页面/请求错误）
   - `bench_pond.py`: `pond 60 FPS` (`drawsMean 777`)、`walking 58.5 FPS` (`907`)、`gate 60 FPS` (`974`)、`aerial 60 FPS` (`1033`)
   - V3 切片 1/2 (`verify_v3_slice1.py`, `verify_v3_slice2.py`): 全部 PASS（零纹理泄漏）
+
+## 2026-12-23 路线 A 三期（Phase 3）：去塑料解剖级人物、多层玻璃折跑楼梯间、梅溪湖天际线与香樟微风
+
+- **角色分工执行**：审美与方案架构（`Gemini Carbon (High)`）→ 双工作流并行实施（`Gemini Helium (XHigh)`）→ 独立全量验收（`Gemini Helium (Medium)`）→ `Gemini Carbon (High)` 13/13 张高分实机截图终审签发 **`PASS`**。
+- **去塑料感校园人物**（`src/player/studentCharacterKit.ts`、`src/player/avatar.ts`、`src/systems/livingWorld.ts`）：7.3 头身超椭圆解剖曲面 + 1024² 哑光麓山校服 PBR 图集（`roughness≈0.88` + 棉涤微纹法线 + `sheen` 漫散射）、3D 扫掠腋下闭环书包带与外袋琥珀拉链、独立盆骨衔接与双段屈膝/屈肘自然步态；15 名硬件实例化 NPC 仅 19 Draw Calls，全角色合计 58.8k 面；保留 `student_avatar.glb` 自定义覆盖槽。
+- **多层建筑真实折跑楼梯间**（`blender/generators/{teaching_modules,buildings,materials}.py`）：为 `B6 麓山楼`、`B2–B5 教学楼` 与 `B1 寝室楼` 新增 125 个共享楼梯间实例（`40,258` 展开面，含折跑踏步、休息平台、不锈钢扶手、高透落地玻璃、暖白洗墙 `mat_stair_shaft_wall` 与加宽吸顶 LED 灯带、屋顶机房），零侵入 1F 走廊与门触发点。
+- **梅溪湖天际线、3 层远山环、受光大香樟与 GPU 微风**（`blender/generators/{environment,asset_library}.py`、`src/systems/foliageWind.ts`）：22 栋带城市偏角的多样化幕墙/退台高楼群（黄昏启用 `albedoTexture` 窗格万家灯火）+ 3 层 72 段外推深林远山环（`204–405 m` 零穿模）+ 20+ 株树干居中大香樟与零 Draw Call GPU 顶点微风（树冠 55%–76% 像素摆动、静态墙地 0.00%）。
+- **最终验收数据**：`verify_exports.py` PASS（8/8 包，`expandedTris=903,727/1,500,000`，7 室内 SHA-256 零变动）、`typecheck` / `build` / `verify:dist` PASS（室外 Draco-16 `7.13 MiB`，整站 `16.99 MiB`）、`verify_rgb_lightmaps.py` PASS、四实机机位 `60.0 FPS` (`p95 16.7~16.8ms`)、V3 切片 1/2 全 PASS、正常路径 0 错误 / 0 着色器告警。

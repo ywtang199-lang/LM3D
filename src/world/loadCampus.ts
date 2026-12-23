@@ -21,6 +21,7 @@ import "@babylonjs/loaders/glTF";
 import { bindCampusIrradiance } from "./campusIrradiance";
 import { type Vec3Tuple } from "./coords";
 import { resolveGlbLoadTarget, resolvePublicAssetUrl } from "./modelUrls";
+import { attachFoliageWind, type FoliageWindController } from "../systems/foliageWind";
 
 export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "INTERIOR" | "OTHER";
 
@@ -54,6 +55,7 @@ export interface CampusLoadResult {
   collisionProxyCount: number;
   probeMeshes: AbstractMesh[];
   water: WaterHandle | null;
+  foliageWind: FoliageWindController | null;
   textures: Texture[];
   staticMaterials: Material[];
   instanceCount: number;
@@ -425,6 +427,11 @@ export function applyV2MaterialRules(materials: Material[]): void {
       material.clearCoat.isEnabled = true;
       material.clearCoat.intensity = 0.78;
       material.clearCoat.roughness = 0.04;
+    } else if (lower.includes("mat_skyline_curtain_")) {
+      material.environmentIntensity = 1.25;
+      material.clearCoat.isEnabled = true;
+      material.clearCoat.intensity = 0.55;
+      material.clearCoat.roughness = 0.08;
     } else if (lower.includes("mat_solar_panel")) {
       material.environmentIntensity = 1.1;
     } else if (lower.includes("mat_metal_")) {
@@ -704,14 +711,31 @@ export async function loadCampus(
 
   onProgress?.(0.99, "正在点亮校园光影…");
 
+  // Attach GPU vertex breeze ONLY to exterior leaf MASK PBR materials BEFORE mat.freeze().
+  // Materials with FoliageWindPlugin remain unfrozen so bindForSubMesh updates UBO uniforms per frame.
+  const exteriorLeafMaterials: PBRMaterial[] = [];
+  for (const mat of container.materials ?? []) {
+    if (!(mat instanceof PBRMaterial)) continue;
+    if (!isLeafLikeMaterial(mat)) continue;
+    const alphaBlend =
+      mat.transparencyMode === PBRMaterial.PBRMATERIAL_ALPHABLEND ||
+      mat.transparencyMode === Material.MATERIAL_ALPHABLEND;
+    if (alphaBlend) continue;
+    exteriorLeafMaterials.push(mat);
+  }
+  const foliageWind =
+    exteriorLeafMaterials.length > 0 ? attachFoliageWind(exteriorLeafMaterials, 1.0) : null;
+
   const staticMaterials: Material[] = [];
-  const glowRe = /(mat_lamp_glow|mat_rostrum_led|mat_curtain_b6|mat_glass_blue)/i;
+  const glowRe =
+    /(mat_lamp_glow|mat_rostrum_led|mat_curtain_b6|mat_glass_blue|mat_stair_ceiling_glow|mat_stair_shaft_wall|mat_skyline_curtain_|mat_int_led_panel)/i;
   for (const mat of container.materials ?? []) {
     if (!mat || mat === waterHandle.material) continue;
     const name = mat.name || "";
     if (glowRe.test(name)) continue;
     // Skip dynamic/custom-shader or transparent alpha-blend materials whose state changes on mood.
     if (mat instanceof PBRMaterial) {
+      if (foliageWind?.materials.has(mat)) continue;
       if (mat.needAlphaBlending()) continue;
       // The exterior UV2 bake also shades the hemispheric fill in covered walks.
       // Limit the contribution so it does not double the directional shadows.
@@ -734,6 +758,7 @@ export async function loadCampus(
     collisionProxyCount: buckets.collisionProxies.length,
     probeMeshes: buckets.probeMeshes,
     water: activeWater,
+    foliageWind,
     textures,
     staticMaterials,
     instanceCount,

@@ -95,6 +95,18 @@ MODULE4_MAX_EXTERIOR_EXPANDED_TRIS = 809_611
 MODULE4_MAX_EXTERIOR_BYTES = 18 * 1024 * 1024         # 18,874,368 B
 MODULE4_MAX_TOTAL_EXPANDED_TRIS = 866_404
 MODULE4_MAX_IMAGES = 111
+
+# Route A Phase 3 (stairwells, Meixihu skyline, continuous hills & hero camphors) budgets.
+PHASE3_BASELINE_EXTERIOR_EXPANDED_TRIS = 799_597
+PHASE3_MAX_DELTA_EXPANDED_TRIS = 300_403
+PHASE3_MAX_EXTERIOR_EXPANDED_TRIS = 1_100_000
+PHASE3_MAX_EXTERIOR_BYTES = 23 * 1024 * 1024       # raw pre-lightmap cap (+ lightmap_payload <= 24.5 MiB)
+PHASE3_MAX_TOTAL_EXPANDED_TRIS = 1_200_000         # well below V2 hard ceiling 1,500,000
+PHASE3_MAX_IMAGES = 120                            # baseline 111 + new curtain/sunlit textures <= 120
+
+
+def is_phase3_stair(name: str) -> bool:
+    return name.startswith("INST_ARCH_STAIR_")
 MODULE4_PREFIXES = (
     "GROUND_DEER_", "COLLIDE_PAVILION_", "COLLIDE_PROXY_PAVILION_",
     "DECOR_PAVILION_", "DECOR_DEER_", "INST_ARCH_PAVILION_",
@@ -395,13 +407,13 @@ def audit_module1_exterior(doc: dict, records: list[dict], nbytes: int, expanded
     )
 
     delta = expanded_tris - MODULE1_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if delta > MODULE1_MAX_DELTA_EXPANDED_TRIS:
+    if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
         errs.append(
-            f"module1 expanded-triangle delta {delta:+,} exceeds cap +{MODULE1_MAX_DELTA_EXPANDED_TRIS:,}"
+            f"exterior expanded tris {expanded_tris:,} exceeds Phase 3 cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}"
         )
-    if nbytes > MODULE1_MAX_EXTERIOR_BYTES:
+    if nbytes - lightmap_payload(doc)[0] > PHASE3_MAX_EXTERIOR_BYTES:
         errs.append(
-            f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 1 24 MiB budget"
+            f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Phase 3 raw 23 MiB budget"
         )
 
     report = {
@@ -1331,12 +1343,12 @@ def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     if bay_intruders:
         errs.append(f"guard booth east bay obstructed by: {sorted(set(bay_intruders))}")
 
-    # ---- 14) Budgets (historical Module 2 snapshot; enforced under Module 4 ceiling when active)
+    # ---- 14) Budgets (historical Module 2 snapshot; enforced under Phase 3 ceiling)
     delta = expanded_tris - MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
-        errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
-        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18 MiB budget")
+    if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed Phase 3 cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes - lightmap_payload(doc)[0] > PHASE3_MAX_EXTERIOR_BYTES:
+        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Phase 3 raw 23 MiB budget")
 
     report["budget"] = {
         "baseline_exterior_expanded_tris": MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS,
@@ -1437,12 +1449,12 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     for k in range(4):
         req_node(f"COLLIDE_PROXY_CORRIDOR_EASEL_{k}", expect_ext=False)
 
-    # Budgets (historical Module 3 snapshot; enforced under Module 4 ceiling when active)
+    # Budgets (historical Module 3 snapshot; enforced under Phase 3 ceiling)
     delta = expanded_tris - MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
-        errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
-        errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18.0 MiB cap")
+    if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed Phase 3 cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes - lightmap_payload(doc)[0] > PHASE3_MAX_EXTERIOR_BYTES:
+        errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Phase 3 raw 23 MiB cap")
 
     m3_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE3_PREFIXES)]
     report = {
@@ -1564,9 +1576,9 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
         if req_mat not in mat_names:
             errs.append(f"module4 required material missing: {req_mat!r}")
 
-    # Zero new image files
-    if len(images) - lightmap_payload(doc)[1] > MODULE4_MAX_IMAGES:
-        errs.append(f"module4 exterior image count {len(images)} exceeds cap {MODULE4_MAX_IMAGES}")
+    # Image count cap rolled up to Phase 3
+    if len(images) - lightmap_payload(doc)[1] > PHASE3_MAX_IMAGES:
+        errs.append(f"exterior image count {len(images)} exceeds Phase 3 cap {PHASE3_MAX_IMAGES}")
 
     # Verify flagpole shaft tops match livingWorld.ts lock (blue/china/white -> 14.85 / 16.55 / 14.85 + orb top 15.10 / 16.80 / 15.10)
     for pname, exp_orb_top in (("BLUE", 15.10), ("CHINA", 16.80), ("WHITE", 15.10)):
@@ -1583,14 +1595,12 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
                 if abs(max_z - exp_orb_top) > 0.02:
                     errs.append(f"module4 flagpole {pname} max_z {max_z:.3f} != expected {exp_orb_top:.3f}")
 
-    # Budgets
+    # Budgets rolled up to Phase 3 ceiling
     delta = expanded_tris - MODULE4_BASELINE_EXTERIOR_EXPANDED_TRIS
-    if delta > MODULE4_MAX_DELTA_EXPANDED_TRIS:
-        errs.append(f"module4 exterior delta {delta:+,} exceeds cap +{MODULE4_MAX_DELTA_EXPANDED_TRIS:,}")
-    if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
-        errs.append(f"module4 exterior expanded tris {expanded_tris:,} exceed cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
-        errs.append(f"module4 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds 18.0 MiB cap")
+    if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"exterior expanded tris {expanded_tris:,} exceed Phase 3 cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if nbytes - lightmap_payload(doc)[0] > PHASE3_MAX_EXTERIOR_BYTES:
+        errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Phase 3 raw 23.0 MiB cap")
 
     m4_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE4_PREFIXES)]
     report = {
@@ -1810,7 +1820,121 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         m4, m4_errs = audit_module4_exterior(doc, nbytes, expanded_tris, bin_data, layout)
         result["module4"] = m4
         errors.extend(m4_errs)
+        p3, p3_errs = audit_phase3_exterior(doc, node_records, nbytes, expanded_tris)
+        result["phase3"] = p3
+        errors.extend(p3_errs)
     return result
+
+
+def audit_phase3_exterior(doc: dict, records: list[dict], nbytes: int, expanded_tris: int) -> tuple[dict, list[str]]:
+    """Route A Phase 3 audit: glazed dogleg stairwells, Meixihu skyline, ridge rings & sunlit hero camphors."""
+    errs: list[str] = []
+    mats = doc.get("materials") or []
+    images = doc.get("images") or []
+    mat_by_name = {str(m.get("name") or ""): m for m in mats}
+
+    stair_nodes = [r for r in records if is_phase3_stair(r["name"])]
+    flight_nodes = [r for r in stair_nodes if "STAIR_FLIGHT_DOGLEG" in r["name"]]
+    curtain_nodes = [r for r in stair_nodes if "STAIR_CURTAIN_BAY" in r["name"]]
+    entrance_nodes = [r for r in stair_nodes if "STAIR_1F_ENTRANCE" in r["name"]]
+    slit_nodes = [r for r in stair_nodes if "STAIR_HALF_SLIT_WIN" in r["name"]]
+    pent_nodes = [r for r in stair_nodes if "STAIR_PENTHOUSE_TRIM" in r["name"]]
+
+    flight_instances = sum(r["count"] for r in flight_nodes)
+    if not stair_nodes:
+        errs.append("phase3 missing INST_ARCH_STAIR_* nodes")
+    if flight_instances < 36:
+        errs.append(f"phase3 STAIR_FLIGHT_DOGLEG total instances {flight_instances} < 36")
+
+    # Verify coverage across B6 and all four teaching wings B2..B5
+    for bid in MODULE1_BIDS:
+        if not any(bid in r["name"] for r in flight_nodes):
+            errs.append(f"phase3 missing STAIR_FLIGHT_DOGLEG coverage for {bid}")
+        if not any(bid in r["name"] for r in curtain_nodes):
+            errs.append(f"phase3 missing STAIR_CURTAIN_BAY coverage for {bid}")
+        if not any(bid in r["name"] for r in pent_nodes):
+            errs.append(f"phase3 missing STAIR_PENTHOUSE_TRIM coverage for {bid}")
+
+    # Every multi-instance stair node must use GPU instancing or share its mesh index across siblings
+    stair_mesh_counts: dict[int, int] = {}
+    for r in stair_nodes:
+        stair_mesh_counts[r["mesh"]] = stair_mesh_counts.get(r["mesh"], 0) + r["count"]
+        if r["count"] > 1 and not r["ext"]:
+            errs.append(f"phase3 multi-instance stair node must use EXT_mesh_gpu_instancing: {r['name']}")
+
+    # Skyline & ridge ring material checks
+    sky_nodes = [r for r in records if r["name"] == "DECOR_SKYLINE_TOWERS"]
+    if len(sky_nodes) != 1:
+        errs.append(f"phase3 expected 1 DECOR_SKYLINE_TOWERS node, found {len(sky_nodes)}")
+    else:
+        sky_mats = set(sky_nodes[0]["materials"])
+        req_sky = {
+            "mat_skyline_curtain_blue",
+            "mat_skyline_curtain_champagne",
+            "mat_tower_facade",
+            "mat_tower_facade_cool",
+            "mat_hill_forest",
+            "mat_mountain_mid",
+            "mat_mountain_haze",
+        }
+        missing_sky = req_sky - sky_mats
+        if missing_sky:
+            errs.append(f"phase3 DECOR_SKYLINE_TOWERS missing materials: {sorted(missing_sky)}")
+
+    # Sunlit camphor foliage card contract: MASK + doubleSided
+    sun_mat = mat_by_name.get("mat_leaf_camphor_sunlit")
+    if sun_mat is None:
+        errs.append("phase3 missing mat_leaf_camphor_sunlit material")
+    else:
+        if str(sun_mat.get("alphaMode", "OPAQUE")).upper() != "MASK":
+            errs.append(f"phase3 mat_leaf_camphor_sunlit alphaMode={sun_mat.get('alphaMode')!r} != MASK")
+        if not bool(sun_mat.get("doubleSided")):
+            errs.append("phase3 mat_leaf_camphor_sunlit must be doubleSided")
+    if "mat_stair_ceiling_glow" not in mat_by_name:
+        errs.append("phase3 missing mat_stair_ceiling_glow material")
+
+    # Hero camphor instance check
+    hero_camphors = [r for r in records if "camphor_hero" in r["name"] or "camphor_boulevard" in r["name"]]
+    hero_inst_count = sum(r["count"] for r in hero_camphors)
+    if hero_inst_count < 16:
+        errs.append(f"phase3 hero camphor instances {hero_inst_count} < 16")
+
+    raw_bytes = nbytes - lightmap_payload(doc)[0]
+    delta = expanded_tris - PHASE3_BASELINE_EXTERIOR_EXPANDED_TRIS
+    if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
+        errs.append(f"phase3 exterior expanded tris {expanded_tris:,} exceed cap {PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:,}")
+    if raw_bytes > PHASE3_MAX_EXTERIOR_BYTES:
+        errs.append(f"phase3 raw exterior bytes {raw_bytes / (1024 * 1024):.2f} MiB exceed cap 23.0 MiB")
+    if len(images) - lightmap_payload(doc)[1] > PHASE3_MAX_IMAGES:
+        errs.append(f"phase3 image count {len(images)} exceeds cap {PHASE3_MAX_IMAGES}")
+
+    report = {
+        "stair_nodes": len(stair_nodes),
+        "stair_unique_meshes": len(stair_mesh_counts),
+        "stair_flight_instances": flight_instances,
+        "stair_curtain_instances": sum(r["count"] for r in curtain_nodes),
+        "stair_entrance_instances": sum(r["count"] for r in entrance_nodes),
+        "stair_half_slit_instances": sum(r["count"] for r in slit_nodes),
+        "stair_penthouse_instances": sum(r["count"] for r in pent_nodes),
+        "stair_expanded_tris": sum(r["expanded_tris"] for r in stair_nodes),
+        "skyline_tris": sum(r["expanded_tris"] for r in sky_nodes),
+        "skyline_materials": sorted(sky_nodes[0]["materials"]) if sky_nodes else [],
+        "hero_camphor_instances": hero_inst_count,
+        "images": len(images),
+        "budget": {
+            "baseline_exterior_expanded_tris": PHASE3_BASELINE_EXTERIOR_EXPANDED_TRIS,
+            "exterior_expanded_tris": expanded_tris,
+            "delta_expanded_tris": delta,
+            "delta_cap_expanded_tris": PHASE3_MAX_DELTA_EXPANDED_TRIS,
+            "exterior_limit_expanded_tris": PHASE3_MAX_EXTERIOR_EXPANDED_TRIS,
+            "exterior_bytes": nbytes,
+            "raw_exterior_bytes": raw_bytes,
+            "exterior_mib": round(nbytes / (1024 * 1024), 3),
+            "exterior_limit_bytes": PHASE3_MAX_EXTERIOR_BYTES + lightmap_payload(doc)[0],
+            "total_cap_expanded_tris": PHASE3_MAX_TOTAL_EXPANDED_TRIS,
+        },
+    }
+    return report, errs
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1868,9 +1992,9 @@ def main(argv: list[str] | None = None) -> int:
         global_errors.append(
             f"total expanded tris {total_expanded:,} exceed hard ceiling {MAX_TOTAL_EXPANDED_TRIS:,}"
         )
-    if total_expanded > MODULE4_MAX_TOTAL_EXPANDED_TRIS:
+    if total_expanded > PHASE3_MAX_TOTAL_EXPANDED_TRIS:
         global_errors.append(
-            f"8-pack total expanded tris {total_expanded:,} exceed Module 4 cap {MODULE4_MAX_TOTAL_EXPANDED_TRIS:,}"
+            f"8-pack total expanded tris {total_expanded:,} exceed Phase 3 cap {PHASE3_MAX_TOTAL_EXPANDED_TRIS:,}"
         )
 
     header = (
@@ -1981,6 +2105,21 @@ def main(argv: list[str] | None = None) -> int:
             f"rafters={m4.get('pavilion_rafters')} lanterns={m4.get('pavilion_lanterns')} "
             f"posts={m4.get('rostrum_posts')} chairs={m4.get('rostrum_chairs')} rails={m4.get('rostrum_rails')}"
         )
+    if ext_res and "phase3" in ext_res:
+        p3 = ext_res["phase3"]
+        bdp = p3["budget"]
+        print(
+            f"PHASE3 budget: exterior={bdp['exterior_mib']:.2f} MiB (raw {bdp['raw_exterior_bytes'] / (1024 * 1024):.2f}/23.0 MiB) "
+            f"expandedTris={bdp['exterior_expanded_tris']:,} delta={bdp['delta_expanded_tris']:+,} "
+            f"cap=+{bdp['delta_cap_expanded_tris']:,} limit={bdp['exterior_limit_expanded_tris']:,} "
+            f"8packCap={bdp['total_cap_expanded_tris']:,} images={p3['images']}"
+        )
+        print(
+            f"PHASE3 assets: stairFlights={p3['stair_flight_instances']} stairCurtains={p3['stair_curtain_instances']} "
+            f"stairEntrances={p3['stair_entrance_instances']} halfSlits={p3['stair_half_slit_instances']} "
+            f"penthouses={p3['stair_penthouse_instances']} stairTris={p3['stair_expanded_tris']:,} "
+            f"skylineTris={p3['skyline_tris']:,} heroCamphors={p3['hero_camphor_instances']}"
+        )
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -2005,6 +2144,7 @@ def main(argv: list[str] | None = None) -> int:
                     "module2": ext_res.get("module2") if ext_res else None,
                     "module3": ext_res.get("module3") if ext_res else None,
                     "module4": ext_res.get("module4") if ext_res else None,
+                    "phase3": ext_res.get("phase3") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

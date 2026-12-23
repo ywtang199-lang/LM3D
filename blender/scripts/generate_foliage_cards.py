@@ -180,9 +180,9 @@ def _make_canna_fan(filename: str = "leaf_canna.png", out_size: int = 512) -> No
 def main() -> None:
     _make_dense_spray(
         "leaf_camphor_a.png", seed=101,
-        palette_base=[(30, 76, 26), (38, 92, 32), (24, 64, 22)],
-        palette_tip=[(56, 118, 42), (72, 136, 50), (46, 102, 36)],
-        vein_rgb=(84, 134, 56), twig_rgb=(68, 48, 34),
+        palette_base=[(38, 88, 32), (46, 102, 36), (34, 78, 28)],
+        palette_tip=[(68, 128, 48), (82, 146, 56), (56, 112, 42)],
+        vein_rgb=(96, 148, 64), twig_rgb=(74, 52, 36),
         n_branches=7, leaves_per_branch=24, leaf_len_range=(96, 152), leaf_aspect=0.58,
     )
     _make_dense_spray(
@@ -191,6 +191,13 @@ def main() -> None:
         palette_tip=[(88, 148, 50), (106, 164, 58), (72, 130, 44)],
         vein_rgb=(118, 166, 68), twig_rgb=(76, 54, 38),
         n_branches=7, leaves_per_branch=24, leaf_len_range=(98, 154), leaf_aspect=0.58,
+    )
+    _make_dense_spray(
+        "leaf_camphor_sunlit.png", seed=209,
+        palette_base=[(68, 128, 42), (82, 144, 48), (60, 118, 38)],
+        palette_tip=[(116, 178, 62), (136, 196, 72), (102, 164, 56)],
+        vein_rgb=(148, 202, 92), twig_rgb=(86, 62, 42),
+        n_branches=7, leaves_per_branch=24, leaf_len_range=(96, 150), leaf_aspect=0.58,
     )
     _make_dense_spray(
         "leaf_maple_red.png", seed=303,

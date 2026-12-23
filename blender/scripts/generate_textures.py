@@ -430,27 +430,133 @@ def make_china_flag_texture(filename: str = "flag_china.png", w: int = 384, h: i
     pil.save(OUT_DIR / filename, optimize=True)
 
 
-def make_tower_facade_texture(filename: str, base_rgb: tuple[int, int, int], win_rgb: tuple[int, int, int],
-                              w: int = 256, h: int = 512, seed: int = 71) -> None:
+def make_tower_facade_texture(
+    filename: str,
+    base_rgb: tuple[int, int, int],
+    win_rgb: tuple[int, int, int],
+    band_rgb: tuple[int, int, int] | None = None,
+    balcony_rgb: tuple[int, int, int] | None = None,
+    w: int = 256,
+    h: int = 512,
+    seed: int = 71,
+) -> None:
+    """Rich Changsha residential high-rise facade: stone-paint plaster, recessed window slots, balconies & belt courses."""
     rng = np.random.default_rng(seed)
     base = np.full((h, w, 3), base_rgb, dtype=np.float32)
+    # Subtle vertical stone-paint weathering & plaster micro-grain
+    grain = rng.normal(0.0, 2.8, (h, w, 1))
+    yy = np.linspace(0.0, 1.0, h)[:, None, None]
+    ao_grad = 1.0 - 0.08 * np.abs(yy - 0.45)
+    base = base * ao_grad + grain
     pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
-    darker = tuple(max(0, c - 18) for c in base_rgb)
+
+    darker = tuple(max(0, c - 28) for c in base_rgb)
+    slot_bg = tuple(max(0, c - 46) for c in base_rgb)
+    belt = band_rgb or tuple(min(255, c + 24) for c in base_rgb)
+    bal_col = balcony_rgb or tuple(min(255, int(c * 0.72 + 48)) for c in win_rgb)
+
+    # Vertical architectural recessed piers / shadow grooves
     for bx in (42, 128, 214):
-        d.rectangle([bx - 12, 0, bx + 12, h], fill=darker)
+        d.rectangle([bx - 16, 0, bx + 16, h], fill=darker)
+        d.rectangle([bx - 18, 0, bx - 16, h], fill=slot_bg)
+        d.rectangle([bx + 16, 0, bx + 18, h], fill=slot_bg)
+
     rows, cols = 22, 6
     rh, cw = h / rows, w / cols
     for r in range(rows):
-        y0 = int(r * rh + 5)
-        y1 = int((r + 1) * rh - 5)
-        d.line([(0, int(r * rh)), (w, int(r * rh))], fill=darker, width=1)
+        yr0 = int(round(r * rh))
+        yr1 = int(round((r + 1) * rh))
+        y0 = yr0 + 4
+        y1 = yr1 - 4
+        # Crisp horizontal projecting stone belt course every 2 floors
+        if r % 2 == 0:
+            d.rectangle([0, yr0, w, yr0 + 2], fill=belt)
+            d.line([(0, yr0 + 3), (w, yr0 + 3)], fill=darker, width=1)
+        else:
+            d.line([(0, yr0), (w, yr0)], fill=darker, width=1)
+
         for c in range(cols):
-            x0 = int(c * cw + 8)
-            x1 = int((c + 1) * cw - 8)
-            tone = int(rng.integers(-12, 14))
+            x0 = int(round(c * cw + 6))
+            x1 = int(round((c + 1) * cw - 6))
+            # Dark recessed window reveal surround
+            d.rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], fill=slot_bg)
+            tone = int(rng.integers(-14, 16))
             wc = tuple(max(0, min(255, ch + tone)) for ch in win_rgb)
+            # Subtle warm interior curtain/lit room hint on ~22% of apartments
+            if rng.random() < 0.22:
+                wc = (
+                    min(255, wc[0] + int(rng.integers(26, 58))),
+                    min(255, wc[1] + int(rng.integers(18, 42))),
+                    min(255, wc[2] + int(rng.integers(2, 18))),
+                )
             d.rectangle([x0, y0, x1, y1], fill=wc)
+            # Paired mullion / sliding frame divider
+            xm = (x0 + x1) // 2
+            d.line([(xm, y0), (xm, y1)], fill=slot_bg, width=2)
+            # Twin-bay glass balcony balustrade on outer/middle bays
+            if c in (0, 2, 3, 5) and (y1 - y0) >= 10:
+                yb = y1 - max(4, (y1 - y0) // 2 - 1)
+                d.rectangle([x0, yb, x1, y1], fill=bal_col)
+                d.line([(x0, yb), (x1, yb)], fill=belt, width=1)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_skyline_curtain_texture(
+    filename: str,
+    glass_rgb: tuple[int, int, int],
+    spandrel_rgb: tuple[int, int, int],
+    mullion_rgb: tuple[int, int, int],
+    glow_rgb: tuple[int, int, int],
+    w: int = 256,
+    h: int = 512,
+    seed: int = 191,
+) -> None:
+    """Modern Meixihu CBD unitized Low-E glass curtain wall texture (crisp mullions, spandrels & blinds)."""
+    rng = np.random.default_rng(seed)
+    yy = np.linspace(0.0, 1.0, h)[:, None]
+    xx = np.linspace(0.0, 1.0, w)[None, :]
+    # Diagonal sky sheen band
+    sheen = np.exp(-((xx - 0.30 + (yy - 0.36) * 0.44) ** 2) / 0.045) * 32.0
+    grad = (1.0 - yy) * 28.0
+    img = np.zeros((h, w, 3), dtype=np.float32)
+    img[:, :, 0] = glass_rgb[0] + grad * 0.65 + sheen * 0.85
+    img[:, :, 1] = glass_rgb[1] + grad * 0.85 + sheen * 0.95
+    img[:, :, 2] = glass_rgb[2] + grad * 1.15 + sheen * 1.05
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+
+    rows, cols = 28, 12
+    rh, cw = h / rows, w / cols
+    for r in range(rows):
+        yr0 = int(round(r * rh))
+        yr1 = int(round((r + 1) * rh))
+        sp_h = max(3, int(round(rh * 0.28)))
+        # Deep inter-floor spandrel shadow band
+        d.rectangle([0, yr0, w, yr0 + sp_h], fill=spandrel_rgb)
+        d.line([(0, yr0 + sp_h), (w, yr0 + sp_h)], fill=mullion_rgb, width=1)
+        # Subtle office interior blinds / warm-cool daylight pockets
+        for c in range(cols):
+            xc0 = int(round(c * cw))
+            xc1 = int(round((c + 1) * cw))
+            roll = rng.random()
+            if roll < 0.16:
+                lit = tuple(min(255, int(glass_rgb[i] * 0.45 + glow_rgb[i] * 0.55 + rng.integers(-8, 10))) for i in range(3))
+                d.rectangle([xc0 + 1, yr0 + sp_h + 1, xc1 - 1, yr1 - 1], fill=lit)
+            elif roll < 0.34:
+                # Half-lowered venetian blind accent
+                bh = max(3, int((yr1 - yr0 - sp_h) * rng.uniform(0.30, 0.65)))
+                blind = tuple(min(255, c_v + 24) for c_v in glass_rgb)
+                d.rectangle([xc0 + 1, yr0 + sp_h + 1, xc1 - 1, yr0 + sp_h + bh], fill=blind)
+    # Crisp silver aluminum vertical mullions & every 4th structural fin
+    for c in range(cols):
+        xm = int(round(c * cw))
+        w_m = 2 if (c % 4 == 0) else 1
+        d.rectangle([xm, 0, xm + w_m - 1, h], fill=mullion_rgb)
+    # Fine horizontal shadow line on spandrel midpoint
+    for r in range(rows):
+        yr0 = int(round(r * rh))
+        d.line([(0, yr0), (w, yr0)], fill=mullion_rgb, width=1)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
@@ -623,8 +729,38 @@ def main() -> None:
     make_notice_board_texture("notice_board.png")
     make_rostrum_led_texture("rostrum_led.png")
     make_china_flag_texture("flag_china.png")
-    make_tower_facade_texture("tower_facade.png", (196, 186, 170), (108, 124, 142), seed=71)
-    make_tower_facade_texture("tower_facade_cool.png", (174, 180, 186), (92, 112, 134), seed=79)
+    make_tower_facade_texture(
+        "tower_facade.png",
+        (201, 184, 158),  # Warm sandstone #C9B89E matching field_view_north_buildings.webp
+        (56, 74, 96),
+        band_rgb=(228, 219, 202),
+        balcony_rgb=(126, 142, 158),
+        seed=71,
+    )
+    make_tower_facade_texture(
+        "tower_facade_cool.png",
+        (184, 192, 200),  # Cool architectural slate-white #B8C0C8
+        (58, 70, 84),     # #3A4654 deep blue-grey glazing
+        band_rgb=(218, 224, 230),
+        balcony_rgb=(112, 128, 146),
+        seed=79,
+    )
+    make_skyline_curtain_texture(
+        "skyline_curtain_blue.png",
+        glass_rgb=(54, 98, 142),
+        spandrel_rgb=(28, 50, 74),
+        mullion_rgb=(162, 178, 196),
+        glow_rgb=(236, 222, 186),
+        seed=191,
+    )
+    make_skyline_curtain_texture(
+        "skyline_curtain_champagne.png",
+        glass_rgb=(104, 114, 126),
+        spandrel_rgb=(64, 62, 58),
+        mullion_rgb=(196, 184, 162),
+        glow_rgb=(246, 220, 172),
+        seed=211,
+    )
     make_window_glass_texture("window_glass.png")
     make_curtain_wall_b6_texture("curtain_b6.png")
     make_solar_panel_texture("solar_panel.png")

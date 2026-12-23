@@ -858,12 +858,11 @@ def build_environment(
                 asset, variant, s_mul = "tree_small_02", "camphor", 1.0
         elif in_west or near_pond:
             if r < 0.56:
-                asset = "island_tree_01" if trng.random() < 0.5 else "island_tree_02"
-                variant, s_mul = "camphor_light", 1.08
+                asset, variant, s_mul = "tree_small_02", "camphor_hero", 0.96
             elif r < 0.86:
-                asset, variant, s_mul = "tree_small_02", "camphor", 1.0
+                asset, variant, s_mul = "jacaranda_tree", "camphor_boulevard", 0.94
             else:
-                asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.82
+                asset, variant, s_mul = "island_tree_01", "camphor_light", 1.15
         elif in_deer:
             if r < 0.52:
                 asset, variant, s_mul = "jacaranda_tree", "camphor_green", 0.86
@@ -902,6 +901,44 @@ def build_environment(
             with_stakes=(2.5 <= tx <= 11.0 and -46.0 <= ty <= 34.0),
             idx=idx_t,
         )
+
+    # Phase 3 landmark hero camphors: sightline-verified mature umbrella camphors
+    # framing reflecting pool west bank, main plaza tree pits & central boulevard!
+    # (P0-2 fix: removed B6 lobby-conflicting trees at x=21.6, moved west plaza trees
+    # away from lamps/benches/pond rim, tucked boulevard trees inside X=2.5..11.8 lawn,
+    # and added proper stone tree pits for the two east walkway trees.)
+    hero_camphor_specs = [
+        # (asset_id, variant, x, y, scale, with_pit)
+        # 1) Reflecting pool west lawn colonnade (3) — casts emerald canopy reflection in pond
+        ("tree_small_02", "camphor_hero", -7.2, -71.0, 1.06, False),
+        ("jacaranda_tree", "camphor_boulevard", -7.2, -62.0, 1.12, False),
+        ("tree_small_02", "camphor_hero", -7.2, -53.2, 1.04, False),
+        # 2) Main plaza west-edge tree pits (2, >=3.7m clear of lamps & benches) + B6 SE lawn accent (1)
+        ("tree_small_02", "camphor_hero", 8.8, -74.6, 1.04, True),
+        ("jacaranda_tree", "camphor_boulevard", 8.8, -63.2, 1.06, True),
+        ("tree_small_02", "camphor_hero", 33.5, -75.8, 1.05, False),
+        # 3) Central boulevard west lawn edge (7 @ X=9.6, well inside curb X=11.8!)
+        #    Leaves Y in [-38.5,-30.5] & [-2,15.5] wide open!
+        ("tree_small_02", "camphor_hero", 9.6, -45.5, 1.10, False),
+        ("jacaranda_tree", "camphor_boulevard", 9.6, -27.0, 1.14, False),
+        ("tree_small_02", "camphor_hero", 9.6, -18.0, 1.08, False),
+        ("jacaranda_tree", "camphor_boulevard", 9.6, -8.5, 1.12, False),
+        ("tree_small_02", "camphor_hero", 9.6, 17.5, 1.10, False),
+        ("jacaranda_tree", "camphor_boulevard", 9.6, 27.5, 1.15, False),
+        ("tree_small_02", "camphor_hero", 9.6, 37.5, 1.08, False),
+        # 4) East granite walkway tree pits (2, proper stone planter curbs!)
+        ("tree_small_02", "camphor_hero", 22.6, -23.0, 1.02, True),
+        ("jacaranda_tree", "camphor_boulevard", 22.6, 2.0, 1.04, True),
+    ]
+    for hi, (h_aid, h_var, h_x, h_y, h_sc, h_pit) in enumerate(hero_camphor_specs):
+        tz_h = ground_z_at(h_x, h_y)
+        h_yaw = (hi * 2.399963) % (math.pi * 2.0)
+        placed_h = asset_lib.place_cc0(
+            h_aid, (h_x, h_y, tz_h - 0.10), col, variant=h_var, yaw=h_yaw, scale=h_sc, tag="INST"
+        )
+        if placed_h is not None and h_pit:
+            mb_trees.add_box((h_x, h_y, tz_h + 0.08), (1.65, 1.65, 0.16), mats["stone_light"], 2.0)
+            mb_trees.add_box((h_x, h_y, tz_h + 0.14), (1.32, 1.32, 0.08), mats["lawn"], 2.0)
 
     # Organic layered shrub beds across courtyards (instanced shared-mesh CC0 shrub masters)
     for (hx, hy, sx) in [
@@ -947,6 +984,20 @@ def build_environment(
         place_bg_tree(140.0 + rng.uniform(-2.0, 3.0), ty + rng.uniform(-2.5, 2.5), rng.uniform(1.30, 1.75))
     for tx in range(-124, 130, 19):
         place_bg_tree(tx + rng.uniform(-2.5, 2.5), 116.0 + rng.uniform(-2.0, 3.5), rng.uniform(1.35, 1.85))
+
+    # Extra outer urban forest ring grounded on flat perimeter greenbelt R = 122..142 m
+    # (strictly clear of outer asphalt roads & well inside Ring 1 hillside at r_in=204 m!)
+    outer_belt_specs = [
+        (-136, -116, 1.48), (-96, -116, 1.42), (-52, -116, 1.54), (-16, -116, 1.40),
+        (54, -116, 1.46), (96, -116, 1.52), (138, -116, 1.44),
+        (-138, 118, 1.56), (-86, 118, 1.60), (-30, 118, 1.52), (18, 118, 1.58), (68, 118, 1.50), (118, 118, 1.48),
+        (-138, -58, 1.50), (-139, -4, 1.56), (-138, 46, 1.48), (140, -34, 1.52), (140, 62, 1.54),
+    ]
+    for obi, (obx, oby, obsc) in enumerate(outer_belt_specs):
+        ob_aid, ob_var = ("fir_tree_01", "cedar") if obi % 4 == 0 else ("jacaranda_tree", "camphor_green")
+        asset_lib.place_cc0(
+            ob_aid, (obx, oby, -0.10), col, variant=ob_var, yaw=(obi * 1.91) % (math.pi * 2.0), scale=obsc, tag="INST"
+        )
 
     objs.append(mb_trees.build())
 
@@ -1074,47 +1125,212 @@ def build_environment(
 
     objs.append(mb_decor.build())
 
-    # 7. Varied stepped high-rise residential skyline towers + distant Yuelu Mountain horizon ring!
+    # 7. Meixihu International City skyline (22 rotated varied buildings across 4 archetypes)
+    #    + 3 continuous 72-segment sculpted forest hill / Yuelu mountain ridge rings!
     mb_sky = MeshBuilder("DECOR_SKYLINE_TOWERS", col, mat_list)
-    for idx, t in enumerate(layout["surroundingTowers"]):
-        tcx, tcy = t["center"]
-        tsx, tsy, tsz = t["size"]
-        tmat = mats["tower_facade"] if idx % 2 == 0 else mats["tower_facade_cool"]
-        mb_sky.add_box((tcx, tcy, tsz * 0.5), (tsx, tsy, tsz), tmat, tile_size=28.0)
-        mb_sky.add_box((tcx, tcy, tsz + 0.9), (tsx - 1.2, tsy - 1.2, 1.8), mats["tower_roof"], tile_size=14.0)
-        mb_sky.add_box((tcx + (tsx * 0.14 if idx % 2 == 0 else -tsx * 0.14), tcy, tsz + 3.4), (tsx * 0.42, tsy * 0.48, 3.6), mats["tower_roof"], tile_size=12.0)
-        # Detailed commercial podium with recessed dark shopfront glass band, stone piers, base plinth & cornice cap
-        pw_p, pd_p, ph_p = tsx + 5.0, tsy + 4.0, 7.2
-        mb_sky.add_box((tcx, tcy, 0.45), (pw_p + 0.4, pd_p + 0.4, 0.90), mats["concrete_dark"], tile_size=14.0)
-        mb_sky.add_box((tcx, tcy, 3.65), (pw_p - 0.3, pd_p - 0.3, 5.5), mats["glass_blue"], tile_size=10.0)
-        # Upper podium spandrel fascia + projecting stone cornice cap
-        mb_sky.add_box((tcx, tcy, 6.45), (pw_p + 0.2, pd_p + 0.2, 1.55), mats["stone_light"], tile_size=14.0)
-        mb_sky.add_box((tcx, tcy, ph_p + 0.24), (pw_p + 0.9, pd_p + 0.9, 0.48), mats["stone_light"], tile_size=14.0)
-        # Corner & rhythmic stone podium pilasters framing shopfront bays
-        for sx_p in (-0.48, -0.16, 0.16, 0.48):
-            mb_sky.add_box((tcx + sx_p * pw_p, tcy - pd_p * 0.49, 3.65), (1.45, 0.65, 6.4), mats["stone_light"], tile_size=10.0)
-            mb_sky.add_box((tcx + sx_p * pw_p, tcy + pd_p * 0.49, 3.65), (1.45, 0.65, 6.4), mats["stone_light"], tile_size=10.0)
-        for sy_p in (-0.46, 0.0, 0.46):
-            mb_sky.add_box((tcx - pw_p * 0.49, tcy + sy_p * pd_p, 3.65), (0.65, 1.45, 6.4), mats["stone_light"], tile_size=10.0)
-            mb_sky.add_box((tcx + pw_p * 0.49, tcy + sy_p * pd_p, 3.65), (0.65, 1.45, 6.4), mats["stone_light"], tile_size=10.0)
-        # Subtle mid-height cornice trim belt for architectural rhythm
-        mb_sky.add_box((tcx, tcy, tsz * 0.52), (tsx + 0.6, tsy + 0.6, 0.75), mats["stone_light"], tile_size=16.0)
-    # Two-tier layered rolling distant mountains (岳麓山 / 梅溪湖 backdrop) with rich depth separation
-    for i in range(18):
-        ang = (2.0 * math.pi * i) / 18.0 + 0.14
-        dist_f = 248.0 + 14.0 * math.cos(ang * 4.0)
-        mx = math.cos(ang) * dist_f
-        my = math.sin(ang) * dist_f
-        mh = 12.0 + 9.0 * (0.5 + 0.5 * math.sin(ang * 6.0 + 0.5))
-        mb_sky.add_icosphere((mx, my, mh * 0.12 - 5.5), (72.0, 38.0, mh), 2, mats["mountain_mid"], rot_z=ang + math.pi * 0.5, smooth=True)
-    n_mtn = 22
-    for i in range(n_mtn):
-        ang = (2.0 * math.pi * i) / n_mtn
-        dist_m = 308.0 + 18.0 * math.sin(ang * 3.0 + 0.4)
-        mx = math.cos(ang) * dist_m
-        my = math.sin(ang) * dist_m
-        mh = 20.0 + 14.0 * (0.5 + 0.5 * math.sin(ang * 5.0 + 1.1)) + (9.0 if 0.2 < ang < 2.2 else 0.0)
-        mb_sky.add_icosphere((mx, my, mh * 0.12 - 5.0), (88.0, 48.0, mh), 2, mats["mountain_haze"], rot_z=ang + math.pi * 0.5, smooth=True)
+
+    def _add_rbox(cx: float, cy: float, lx: float, ly: float, cz: float, sx: float, sy: float, sz: float, rot: float, mat, tile: float = 24.0) -> None:
+        ca, sa = math.cos(rot), math.sin(rot)
+        mb_sky.add_box((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca, cz), (sx, sy, sz), mat, tile_size=tile, rot_z=rot)
+
+    def _add_skyline_archetype_a(cx: float, cy: float, sx: float, sy: float, h: float, rot_deg: float, idx: int) -> None:
+        """Type A: Meixihu CBD modern stepped curtain-wall office landmark (96-132m)."""
+        rot = math.radians(rot_deg)
+        curt = mats["skyline_curtain_blue"] if idx % 2 == 0 else mats["skyline_curtain_champagne"]
+        trim = mats["metal_white"]
+        # Deep anchored foundation plinth + two-story glazed commercial podium + cantilevered canopy
+        pw, pd, ph = sx + 8.5, sy + 7.5, 9.2
+        _add_rbox(cx, cy, 0.0, 0.0, -0.15, pw + 0.8, pd + 0.8, 2.7, rot, mats["concrete_dark"], 14.0)
+        _add_rbox(cx, cy, 0.0, 0.0, ph * 0.5, pw, pd, ph, rot, curt, 18.0)
+        _add_rbox(cx, cy, 0.0, 0.0, ph + 0.35, pw + 1.4, pd + 1.4, 0.7, rot, trim, 16.0)
+        # Main lower tower shaft (0 -> 0.68 H)
+        h1 = h * 0.68
+        _add_rbox(cx, cy, 0.0, 0.0, h1 * 0.5, sx, sy, h1, rot, curt, 26.0)
+        # 4 proud vertical silver-white aluminum architectural fins accenting tower corners
+        for fx_s in (-0.42, 0.42):
+            _add_rbox(cx, cy, fx_s * sx, -sy * 0.51, h1 * 0.52, 0.9, 1.0, h1 * 0.96, rot, trim, 18.0)
+            _add_rbox(cx, cy, fx_s * sx, sy * 0.51, h1 * 0.52, 0.9, 1.0, h1 * 0.96, rot, trim, 18.0)
+        # Asymmetric setback upper tower (0.68 H -> H)
+        h2 = h * 0.32
+        sx2, sy2 = sx * 0.74, sy * 0.76
+        off_x = sx * 0.11 * (1.0 if idx % 2 == 0 else -1.0)
+        _add_rbox(cx, cy, 0.0, 0.0, h1 + 0.4, sx + 0.8, sy + 0.8, 0.8, rot, trim, 18.0)
+        _add_rbox(cx, cy, off_x, 0.0, h1 + h2 * 0.5, sx2, sy2, h2, rot, curt, 24.0)
+        # Slanted chamfered crown parapet + subtle dusk sky-line glow band
+        _add_rbox(cx, cy, off_x, 0.0, h + 1.9, sx2 + 0.5, sy2 + 0.5, 3.8, rot, mats["tower_roof"], 16.0)
+        _add_rbox(cx, cy, off_x, -sy2 * 0.51, h + 3.2, sx2 * 0.94, 0.35, 0.48, rot, mats["lamp_glow"], 8.0)
+        _add_rbox(cx, cy, off_x, sy2 * 0.51, h + 3.2, sx2 * 0.94, 0.35, 0.48, rot, mats["lamp_glow"], 8.0)
+
+    def _add_skyline_archetype_b(cx: float, cy: float, sx: float, sy: float, h: float, rot_deg: float, idx: int) -> None:
+        """Type B: Varied Changsha twin-wing residential high-rise (68-94m, zero electric-blue center slot!)."""
+        rot = math.radians(rot_deg)
+        fac = mats["tower_facade"] if idx % 2 == 0 else mats["tower_facade_cool"]
+        core_mat = mats["tower_facade_cool"] if idx % 2 == 0 else mats["tower_facade"]
+        slot_mat = mats["skyline_curtain_blue"] if idx % 3 == 0 else mats["skyline_curtain_champagne"]
+        trim = mats["stone_light"]
+        # Deep grounded foundation plinth
+        _add_rbox(cx, cy, 0.0, 0.0, -0.5, sx + 2.4, sy + 2.8, 2.0, rot, mats["concrete_dark"], 14.0)
+        # Narrow recessed central lift core + varied twin-wing height offset (3.0..7.0 m!)
+        core_w, core_d = sx * 0.34, sy * 0.62
+        wing_w, wing_d = sx * 0.38, sy
+        dy_off = sy * 0.14 * (1.0 if idx % 2 == 0 else -1.0)
+        dh_wing = 3.2 + (idx % 4) * 1.25
+        h_left = h if idx % 2 == 0 else h - dh_wing
+        h_right = h - dh_wing if idx % 2 == 0 else h
+        _add_rbox(cx, cy, 0.0, 0.0, (min(h_left, h_right) + 2.2) * 0.5, core_w, core_d, min(h_left, h_right) + 2.2, rot, core_mat, 24.0)
+        # Subtle narrow recessed window slot (1.4-1.8 m wide, dark curtain — no 5.5 m electric blue bar!)
+        slot_w = min(1.8, max(1.4, core_w * 0.155))
+        _add_rbox(cx, cy, 0.0, -core_d * 0.51, h * 0.48, slot_w, 0.42, h * 0.90, rot, slot_mat, 16.0)
+        _add_rbox(cx, cy, 0.0, core_d * 0.51, h * 0.48, slot_w, 0.42, h * 0.90, rot, slot_mat, 16.0)
+        _add_rbox(cx, cy, -sx * 0.33, dy_off, h_left * 0.5, wing_w, wing_d, h_left, rot, fac, 26.0)
+        _add_rbox(cx, cy, sx * 0.33, -dy_off, h_right * 0.5, wing_w, wing_d, h_right, rot, fac, 26.0)
+        # Projecting pale-stone belt courses every ~6 stories (~18 m)
+        z_belt = 18.0
+        while z_belt < max(h_left, h_right) - 8.0:
+            if z_belt < h_left - 6.0:
+                _add_rbox(cx, cy, -sx * 0.33, dy_off, z_belt, wing_w + 0.6, wing_d + 0.6, 0.65, rot, trim, 18.0)
+            if z_belt < h_right - 6.0:
+                _add_rbox(cx, cy, sx * 0.33, -dy_off, z_belt, wing_w + 0.6, wing_d + 0.6, 0.65, rot, trim, 18.0)
+            z_belt += 18.0
+        # Varied rooftop parapet crown & stepped penthouse across alternating towers
+        if idx % 2 == 0:
+            _add_rbox(cx, cy, -sx * 0.33, dy_off, h_left + 1.1, wing_w + 0.5, wing_d + 0.5, 2.2, rot, trim, 16.0)
+            _add_rbox(cx, cy, sx * 0.33, -dy_off, h_right + 1.6, wing_w * 0.72, wing_d * 0.74, 3.2, rot, mats["tower_roof"], 14.0)
+        else:
+            _add_rbox(cx, cy, sx * 0.33, -dy_off, h_right + 1.2, wing_w + 0.5, wing_d + 0.5, 2.4, rot, trim, 16.0)
+            _add_rbox(cx, cy, -sx * 0.33, dy_off, h_left + 2.0, wing_w * 0.68, wing_d * 0.68, 4.0, rot, mats["tower_roof"], 14.0)
+        _add_rbox(cx, cy, 0.0, 0.0, min(h_left, h_right) + 3.8, core_w * 0.76, core_d * 0.72, 3.4, rot, mats["tower_roof"], 14.0)
+
+    def _add_skyline_archetype_c(cx: float, cy: float, sx: float, sy: float, h: float, rot_deg: float, idx: int) -> None:
+        """Type C: Modern cool-slate stepped slab apartment tower (54-82m, muted curtain podium)."""
+        rot = math.radians(rot_deg)
+        fac = mats["tower_facade_cool"]
+        podium_curt = mats["skyline_curtain_champagne"] if idx % 2 == 0 else mats["skyline_curtain_blue"]
+        trim = mats["stone_light"]
+        h_low = h * 0.76
+        # Deep grounded plinth + muted architectural curtain podium with stone pilasters
+        _add_rbox(cx, cy, 0.0, 0.0, -0.5, sx + 5.8, sy + 5.0, 2.0, rot, mats["concrete_dark"], 14.0)
+        _add_rbox(cx, cy, 0.0, 0.0, 3.2, sx + 5.0, sy + 4.2, 6.4, rot, podium_curt, 16.0)
+        _add_rbox(cx, cy, 0.0, 0.0, 6.7, sx + 5.6, sy + 4.8, 0.8, rot, trim, 16.0)
+        for p_sx in (-0.48, 0.48):
+            for p_sy in (-0.48, 0.48):
+                _add_rbox(cx, cy, p_sx * (sx + 5.0), p_sy * (sy + 4.2), 3.3, 1.1, 1.1, 6.6, rot, trim, 12.0)
+        # Stepped twin slab volumes
+        _add_rbox(cx, cy, -sx * 0.14, 0.0, h * 0.5, sx * 0.72, sy, h, rot, fac, 26.0)
+        _add_rbox(cx, cy, sx * 0.28, sy * 0.06, h_low * 0.5, sx * 0.44, sy * 0.86, h_low, rot, mats["tower_facade"], 24.0)
+        # Top garden terrace cornice + roof cap
+        _add_rbox(cx, cy, sx * 0.28, sy * 0.06, h_low + 0.5, sx * 0.46, sy * 0.90, 1.0, rot, trim, 14.0)
+        _add_rbox(cx, cy, -sx * 0.14, 0.0, h + 1.0, sx * 0.76, sy + 0.5, 2.0, rot, mats["tower_roof"], 14.0)
+
+    def _add_skyline_archetype_d(cx: float, cy: float, sx: float, sy: float, h: float, rot_deg: float, idx: int) -> None:
+        """Type D: Mid-rise civic / retail podium filler (22-36m, muted curtain base + dark coping)."""
+        rot = math.radians(rot_deg)
+        fac = mats["skyline_curtain_champagne"] if idx % 2 == 0 else mats["tower_facade"]
+        base_curt = mats["skyline_curtain_blue"] if idx % 2 == 0 else mats["skyline_curtain_champagne"]
+        _add_rbox(cx, cy, 0.0, 0.0, -0.5, sx + 1.2, sy + 1.2, 2.0, rot, mats["concrete_dark"], 14.0)
+        _add_rbox(cx, cy, 0.0, 0.0, h * 0.5, sx, sy, h, rot, fac, 18.0)
+        _add_rbox(cx, cy, 0.0, 0.0, h * 0.16, sx + 0.8, sy + 0.8, h * 0.32, rot, base_curt, 14.0)
+        _add_rbox(cx, cy, 0.0, 0.0, h + 0.7, sx + 1.0, sy + 1.0, 1.4, rot, mats["metal_dark"], 14.0)
+
+    # 22 rotated towers strictly inside R = 146..196 m (zero collision with ROAD_OUTER_* or Ring 1 r_in=204 m!)
+    skyline_specs = [
+        # Type A (4) — Meixihu CBD landmark skyscrapers (pulled cleanly inside r_in=204 m!)
+        ("A", -42, 174, 28, 22, 128, 18),
+        ("A", 56, 176, 30, 22, 118, -14),
+        ("A", 174, 56, 26, 24, 112, 22),
+        ("A", -174, 52, 28, 20, 102, -24),
+        # Type B (8) — North / NW / NE Changsha sandstone & slate twin-wing residential clusters
+        ("B", -114, 148, 34, 18, 86, 15),
+        ("B", -78, 158, 32, 18, 92, 19),
+        ("B", -10, 156, 36, 18, 78, -12),
+        ("B", 24, 162, 34, 18, 88, -18),
+        ("B", 94, 152, 34, 18, 82, 24),
+        ("B", 130, 140, 30, 18, 74, 28),
+        ("B", 158, 102, 32, 18, 84, 16),
+        ("B", 172, -8, 32, 18, 72, -16),
+        # Type C (6) — West / SW / SE stepped slate apartment towers
+        ("C", -166, 14, 28, 20, 76, 12),
+        ("C", -164, -42, 26, 20, 68, -20),
+        ("C", -156, -92, 26, 18, 60, 26),
+        ("C", -94, -152, 28, 20, 58, -15),
+        ("C", 164, -64, 28, 20, 66, 18),
+        ("C", 118, -148, 30, 20, 56, -22),
+        # Type D (4) — Mid-rise foreground retail/civic connectors
+        ("D", 148, 26, 26, 18, 28, 10),
+        ("D", -148, 86, 26, 18, 32, -14),
+        ("D", 14, 146, 32, 18, 26, 8),
+        ("D", 72, 144, 28, 18, 34, -10),
+    ]
+    for idx_s, (arch, scx, scy, ssx, ssy, ssh, srot) in enumerate(skyline_specs):
+        if arch == "A":
+            _add_skyline_archetype_a(scx, scy, ssx, ssy, ssh, srot, idx_s)
+        elif arch == "B":
+            _add_skyline_archetype_b(scx, scy, ssx, ssy, ssh, srot, idx_s)
+        elif arch == "C":
+            _add_skyline_archetype_c(scx, scy, ssx, ssy, ssh, srot, idx_s)
+        else:
+            _add_skyline_archetype_d(scx, scy, ssx, ssy, ssh, srot, idx_s)
+
+    # 3 continuous 72-segment sculpted ridge rings pushed STRICTLY OUTSIDE all 22 skyline towers!
+    def _add_ridge_ring(
+        r_in: float,
+        r_mid: float,
+        r_out: float,
+        z_base: float,
+        h_fn,
+        mat,
+        segs: int = 72,
+    ) -> None:
+        v_in, v_crest, v_out = [], [], []
+        for k in range(segs):
+            ang = (2.0 * math.pi * k) / segs
+            ca, sa = math.cos(ang), math.sin(ang)
+            crest_h = float(h_fn(ang))
+            r_c = r_mid + math.sin(ang * 4.0 + 0.5) * (r_out - r_in) * 0.14
+            v_in.append(mb_sky.bm.verts.new((ca * r_in, sa * r_in, z_base)))
+            v_crest.append(mb_sky.bm.verts.new((ca * r_c, sa * r_c, crest_h)))
+            v_out.append(mb_sky.bm.verts.new((ca * r_out, sa * r_out, z_base)))
+        mi_r = mb_sky._mat_idx(mat)
+        uv_r = mb_sky.uv_layer
+        for k in range(segs):
+            k2 = (k + 1) % segs
+            f_front = mb_sky.bm.faces.new((v_in[k], v_in[k2], v_crest[k2], v_crest[k]))
+            f_back = mb_sky.bm.faces.new((v_crest[k], v_crest[k2], v_out[k2], v_out[k]))
+            for f in (f_front, f_back):
+                f.material_index = mi_r
+                f.smooth = True
+                for lp in f.loops:
+                    co = lp.vert.co
+                    lp[uv_r].uv = (co.x * 0.02, co.y * 0.02)
+
+    # Ring 1: Near deep-green forest ridge BEHIND towers (204..262 m, peak 18..28 m)
+    _add_ridge_ring(
+        204.0, 232.0, 262.0, -3.0,
+        lambda a: 23.0 + 3.1 * math.sin(a * 5.0 + 0.3) + 1.9 * math.cos(a * 9.0 - 0.8),
+        mats["hill_forest"], segs=72,
+    )
+    # Ring 2: Mid-distance Xiangbiwo / Yuelu foothill ridge (255..330 m, peak 34..48 m)
+    _add_ridge_ring(
+        255.0, 290.0, 330.0, -5.0,
+        lambda a: (
+            38.8
+            + 4.5 * math.sin(a * 4.0 + 0.9)
+            + 2.4 * math.cos(a * 7.0 + 0.2)
+            + 4.5 * math.exp(-((math.sin((a - 2.35) * 0.5)) ** 2) / 0.16)
+        ),
+        mats["mountain_mid"], segs=72,
+    )
+    # Ring 3: Far Xiangjiang / Yuelu atmospheric slate-blue mountain ring (320..405 m, peak 52..68 m)
+    _add_ridge_ring(
+        320.0, 360.0, 405.0, -6.0,
+        lambda a: (
+            57.5
+            + 5.2 * math.sin(a * 3.0 + 0.5)
+            + 3.2 * math.cos(a * 6.0 - 0.4)
+            + 5.5 * math.exp(-((math.sin((a - 2.15) * 0.5)) ** 2) / 0.22)
+        ),
+        mats["mountain_haze"], segs=72,
+    )
     objs.append(mb_sky.build())
 
     for _line in gp_kit.summary_lines():

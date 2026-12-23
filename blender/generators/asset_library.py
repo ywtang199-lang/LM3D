@@ -306,6 +306,31 @@ TREE_STYLES = {
         "tip_cards": 3,
         "bend": 0.22,
     },
+    "camphor_hero": {
+        # Broad southern umbrella camphor: central arch dome + 3 asymmetric spreading sub-crown lobes
+        # (lower deep emerald -> mid bright camphor -> sunlit chartreuse crown tips!).
+        "tiers": [
+            (12, 0.255, 0.46, 0.310, 0.265, 0.42),
+            (16, 0.295, 0.58, 0.320, 0.275, 0.28),
+            (14, 0.235, 0.72, 0.300, 0.260, 0.48),
+            (10, 0.145, 0.84, 0.275, 0.240, 0.72),
+            (6, 0.055, 0.93, 0.245, 0.215, 0.96),
+        ],
+        "core_rings": [
+            (6, 0.095, 0.55, 0.285, 0.250, 0.82),
+            (6, 0.105, 0.69, 0.285, 0.250, 0.62),
+        ],
+        "sub_crowns": [
+            # (azimuth_rad, offset_r/H, z/H, lobe_radius/H, n_cards, n_cap_cards)
+            (0.28, 0.240, 0.56, 0.155, 11, 5),
+            (2.38, 0.220, 0.63, 0.145, 11, 5),
+            (4.42, 0.230, 0.59, 0.150, 11, 5),
+        ],
+        "tip_sectors": 8,
+        "tip_cards": 2,
+        "sunlit_layers": True,
+        "bend": 0.23,
+    },
     "conifer": {
         "tiers": [
             (14, 0.205, 0.24, 0.225, 0.215, 1.04),
@@ -330,13 +355,22 @@ TREE_STYLES = {
 
 TREE_RULES: dict[str, dict] = {
     "tree_small_02": {
-        "woody_keep": ("trunk", "branches"),
+        "woody_keep": ("trunk",),
         "woody_tris": 500,
         "woody_ratio": 0.86,
         "style": "camphor",
         "default_variant": "camphor",
         "variants": {
             "camphor": {"cards": [("project", "leaf_camphor_a"), ("project", "leaf_camphor_b")]},
+            "camphor_hero": {
+                "heightM": 8.2,
+                "style": "camphor_hero",
+                "cards": [
+                    ("project", "leaf_camphor_a"),
+                    ("project", "leaf_camphor_b"),
+                    ("project", "leaf_camphor_sunlit"),
+                ],
+            },
             "red_maple": {
                 "cards": [
                     ("variant", "mat_leaf_maple_v2", "leaf_maple_red.png", (0.58, 0.16, 0.14), 0.30),
@@ -356,7 +390,16 @@ TREE_RULES: dict[str, dict] = {
                     ("variant", "mat_leaf_camphor_jacaranda_a", "leaf_camphor_a.png", (0.18, 0.40, 0.16), 0.30),
                     ("variant", "mat_leaf_camphor_jacaranda_b", "leaf_camphor_b.png", (0.18, 0.40, 0.16), 0.30),
                 ]
-            }
+            },
+            "camphor_boulevard": {
+                "heightM": 8.3,
+                "style": "camphor_hero",
+                "cards": [
+                    ("project", "leaf_camphor_a"),
+                    ("project", "leaf_camphor_b"),
+                    ("project", "leaf_camphor_sunlit"),
+                ],
+            },
         },
     },
     "island_tree_01": {
@@ -476,6 +519,7 @@ def _card_spec_to_material(asset_id: str, variant: str, spec) -> bpy.types.Mater
         files = {
             "mat_leaf_camphor_a": "leaf_camphor_a.png",
             "mat_leaf_camphor_b": "leaf_camphor_b.png",
+            "mat_leaf_camphor_sunlit": "leaf_camphor_sunlit.png",
             "mat_leaf_maple_red": "leaf_maple_red.png",
             "mat_leaf_loropetalum": "leaf_loropetalum.png",
             "mat_leaf_blossom_pink": "leaf_blossom_pink.png",
@@ -954,6 +998,10 @@ class AssetLibrary:
             self._log_missing(asset_id, "disabled or missing sha256 in data/cc0-assets.json")
             return None
         height = float(target_height if target_height is not None else entry["heightM"])
+        if target_height is None and entry.get("family") == "tree" and variant:
+            v_cfg = TREE_RULES.get(asset_id, {}).get("variants", {}).get(variant)
+            if v_cfg and v_cfg.get("heightM") is not None:
+                height = float(v_cfg["heightM"])
         tri_cap = int(max_tris if max_tris is not None else entry["maxTris"])
         key = (asset_id, variant or "", round(height, 4), tri_cap)
         if key in self._cc0_masters:
@@ -1180,7 +1228,7 @@ class AssetLibrary:
 
         # Use median XY of the lowest trunk ring so crooked upper branches never drag the trunk off (0, 0).
         trunk_mat_idx = next(
-            (i for i, m in enumerate(mesh.materials) if m and "trunk" in m.name.lower()),
+            (i for i, m in enumerate(mesh.materials) if m and ("trunk" in m.name.lower() or "bark" in m.name.lower())),
             0,
         )
         trunk_vs = sorted(
@@ -1197,6 +1245,51 @@ class AssetLibrary:
         for v in bm.verts:
             co = v.co
             v.co = Vector(((co.x - bx) * s, (co.y - by) * s, (co.z - zmin) * s))
+
+        # Phase 3 P0-2 fix: for broadleaf camphor trees, smoothly pull the lower trunk (z < 2.2 m)
+        # onto the vertical (0, 0) planter axis so yaw rotation NEVER drags a trunk out of its stone
+        # pit, and add a sturdy grounded bark lower-trunk segment (z = -0.10..2.25 m, r = 0.22 -> 0.14 m).
+        variant_cfg = rule["variants"][variant]
+        style_name = variant_cfg.get("style", rule["style"])
+        is_camphor_tree = style_name in ("camphor", "camphor_hero")
+
+        if is_camphor_tree:
+            # Compute smoothed horizontal trunk centerline across vertical slabs z in [0, 3.6]
+            bin_h = 0.45
+            slab_centers: list[tuple[float, float, float]] = []
+            for bi in range(8):
+                za, zb = bi * bin_h, (bi + 1) * bin_h
+                pts_b = [v.co for v in bm.verts if za <= v.co.z < zb]
+                if not pts_b:
+                    continue
+                xs_b = sorted(p.x for p in pts_b)
+                ys_b = sorted(p.y for p in pts_b)
+                mid_i = len(pts_b) // 2
+                slab_centers.append((za + bin_h * 0.5, xs_b[mid_i], ys_b[mid_i]))
+            if slab_centers:
+                def _center_at(zc: float) -> tuple[float, float]:
+                    if zc <= slab_centers[0][0]:
+                        return slab_centers[0][1], slab_centers[0][2]
+                    if zc >= slab_centers[-1][0]:
+                        return slab_centers[-1][1], slab_centers[-1][2]
+                    for k in range(len(slab_centers) - 1):
+                        z0_s, x0_s, y0_s = slab_centers[k]
+                        z1_s, x1_s, y1_s = slab_centers[k + 1]
+                        if z0_s <= zc <= z1_s:
+                            t_s = (zc - z0_s) / max(z1_s - z0_s, 1e-4)
+                            return x0_s + (x1_s - x0_s) * t_s, y0_s + (y1_s - y0_s) * t_s
+                    return 0.0, 0.0
+
+                for v in bm.verts:
+                    if v.co.z < 3.65:
+                        cx_z, cy_z = _center_at(v.co.z)
+                        if v.co.z <= 2.20:
+                            w_pull = 1.0
+                        else:
+                            t_fade = (v.co.z - 2.20) / 1.45
+                            w_pull = 1.0 - (t_fade * t_fade * (3.0 - 2.0 * t_fade))
+                        v.co.x -= cx_z * w_pull
+                        v.co.y -= cy_z * w_pull
 
         # Estimate mid-trunk shaft radius and tame wide angular root-flare spikes below 0.45 m.
         shaft_rs = sorted(
@@ -1216,24 +1309,54 @@ class AssetLibrary:
                     v.co.y *= sc_xy
                     v.co.z = min(v.co.z, -0.02)
 
-        # Add a grounded tapered bark root-collar (z = -0.08..+0.26 m) so decimated trunks never hover.
-        collar_res = bmesh.ops.create_cone(
-            bm,
-            cap_ends=True,
-            cap_tris=False,
-            segments=8,
-            radius1=max(0.16, r_shaft * 1.32),
-            radius2=max(0.10, r_shaft * 0.96),
-            depth=0.34,
-            matrix=Matrix.Translation(Vector((0.0, 0.0, 0.09))),
-        )
-        for v in collar_res["verts"]:
-            for f in v.link_faces:
-                f.material_index = trunk_mat_idx
-                f.smooth = len(f.verts) <= 4
-                for loop in f.loops:
-                    co = loop.vert.co
-                    loop[uv2].uv = (math.atan2(co.y, co.x) / math.pi, co.z * 1.8)
+        # Ensure sturdy grounded bark lower trunk / root flare centered at (0, 0).
+        if is_camphor_tree:
+            # Prefer real PBR bark material on the mesh when available
+            bark_slot = next(
+                (i for i, m in enumerate(mesh.materials) if m and ("trunk" in m.name.lower() or "bark" in m.name.lower())),
+                -1,
+            )
+            if bark_slot < 0 and "bark" in self.mats:
+                bark_slot = ensure_mesh_material(mesh, self.mats["bark"])
+            if bark_slot < 0:
+                bark_slot = trunk_mat_idx
+            # Two stacked tapered bark rings: flared root neck (-0.10..0.32 m) + vertical shaft (0.32..2.25 m)
+            for z0_t, z1_t, r1_t, r2_t in ((-0.10, 0.34, 0.22, 0.185), (0.32, 2.25, 0.185, 0.14)):
+                seg_res = bmesh.ops.create_cone(
+                    bm,
+                    cap_ends=(z0_t < 0.0),
+                    cap_tris=False,
+                    segments=10,
+                    radius1=r1_t,
+                    radius2=r2_t,
+                    depth=z1_t - z0_t,
+                    matrix=Matrix.Translation(Vector((0.0, 0.0, 0.5 * (z0_t + z1_t)))),
+                )
+                for v in seg_res["verts"]:
+                    for f in v.link_faces:
+                        f.material_index = bark_slot
+                        f.smooth = len(f.verts) <= 4
+                        for loop in f.loops:
+                            co = loop.vert.co
+                            loop[uv2].uv = (math.atan2(co.y, co.x) / math.pi, co.z * 0.9)
+        else:
+            collar_res = bmesh.ops.create_cone(
+                bm,
+                cap_ends=True,
+                cap_tris=False,
+                segments=8,
+                radius1=max(0.16, r_shaft * 1.32),
+                radius2=max(0.10, r_shaft * 0.96),
+                depth=0.34,
+                matrix=Matrix.Translation(Vector((0.0, 0.0, 0.09))),
+            )
+            for v in collar_res["verts"]:
+                for f in v.link_faces:
+                    f.material_index = trunk_mat_idx
+                    f.smooth = len(f.verts) <= 4
+                    for loop in f.loops:
+                        co = loop.vert.co
+                        loop[uv2].uv = (math.atan2(co.y, co.x) / math.pi, co.z * 1.8)
 
         # Compute upper-branch crown centroid & sample outer branch-tip anchors before adding cards.
         upper_vs = [v.co.copy() for v in bm.verts if v.co.z >= woody_h * 0.46]
@@ -1244,9 +1367,19 @@ class AssetLibrary:
             cx_c, cy_c = 0.0, 0.0
 
         card_indices = [ensure_mesh_material(mesh, cm) for cm in card_mats]
-        style = TREE_STYLES[rule["style"]]
+        style = TREE_STYLES[style_name]
+        sunlit_layers = bool(style.get("sunlit_layers")) and len(card_indices) >= 3
         seed_rng = random.Random((sum(ord(c) for c in asset_id) * 131 + sum(ord(c) for c in variant)) & 0x7FFFFFFF)
         rot_seed = seed_rng.uniform(0.0, math.pi * 2.0)
+
+        def pick_card_mat(z_norm: float, seq: int) -> int:
+            if not sunlit_layers:
+                return card_indices[seq % len(card_indices)]
+            if z_norm >= 0.76:
+                return card_indices[2] if (seq % 4 != 0) else card_indices[1]
+            if z_norm >= 0.62:
+                return card_indices[1] if (seq % 3 != 0) else card_indices[2]
+            return card_indices[0] if (seq % 3 != 2) else card_indices[1]
 
         # 1) Branch-tip starburst clusters wrapping actual woody branch tips
         n_sectors = int(style.get("tip_sectors", 0))
@@ -1274,7 +1407,7 @@ class AssetLibrary:
                     _append_card(
                         bm,
                         uv2,
-                        card_indices[(ti + jc) % len(card_indices)],
+                        pick_card_mat(min(0.95, (tp.z / max(height, 1e-4)) + 0.04), ti + jc),
                         center=(
                             tp.x + seed_rng.uniform(-0.025, 0.025) * height,
                             tp.y + seed_rng.uniform(-0.025, 0.025) * height,
@@ -1293,7 +1426,7 @@ class AssetLibrary:
                     _append_card(
                         bm,
                         uv2,
-                        card_indices[ti % len(card_indices)],
+                        pick_card_mat((tp.z / max(height, 1e-4)) + 0.04, ti),
                         center=(0.55 * tp.x + 0.45 * cx_c, 0.55 * tp.y + 0.45 * cy_c, tp.z + 0.04 * height),
                         width=0.27 * height,
                         height=0.24 * height,
@@ -1312,7 +1445,7 @@ class AssetLibrary:
                 _append_card(
                     bm,
                     uv2,
-                    card_indices[(k + ri) % len(card_indices)],
+                    pick_card_mat(z_r - 0.05 if sunlit_layers else z_r, k + ri),
                     center=(
                         cx_c + math.cos(ang) * r_k,
                         cy_c + math.sin(ang) * r_k,
@@ -1335,7 +1468,7 @@ class AssetLibrary:
                 _append_card(
                     bm,
                     uv2,
-                    card_indices[(k + ti) % len(card_indices)],
+                    pick_card_mat(z_r, k + ti),
                     center=(
                         cx_c + math.cos(ang) * r_k,
                         cy_c + math.sin(ang) * r_k,
@@ -1346,6 +1479,48 @@ class AssetLibrary:
                     rot_z=ang + math.pi * 0.5 + seed_rng.uniform(-0.32, 0.32),
                     rot_x=pitch + seed_rng.uniform(-0.28, 0.28),
                     rot_y=seed_rng.uniform(-0.22, 0.22),
+                    bend=style["bend"],
+                    anchor_bottom=False,
+                )
+
+        # 4) Asymmetric spreading sub-crown lobes for mature hero camphors (umbrella volume + sunlit tops)
+        for li, (az_l, off_r, z_l, lobe_r, n_side, n_cap) in enumerate(style.get("sub_crowns", [])):
+            ang_l = az_l + rot_seed
+            lx = cx_c + math.cos(ang_l) * off_r * height
+            ly = cy_c + math.sin(ang_l) * off_r * height
+            lz = z_l * height
+            for k in range(n_side):
+                ak = (2.0 * math.pi * k) / n_side + seed_rng.uniform(-0.22, 0.22)
+                rk = lobe_r * height * seed_rng.uniform(0.72, 1.12)
+                zk = lz + seed_rng.uniform(-0.055, 0.045) * height
+                _append_card(
+                    bm,
+                    uv2,
+                    pick_card_mat(zk / max(height, 1e-4) + 0.04, k + li * 3),
+                    center=(lx + math.cos(ak) * rk, ly + math.sin(ak) * rk, zk),
+                    width=0.255 * height * seed_rng.uniform(0.90, 1.14),
+                    height=0.225 * height * seed_rng.uniform(0.90, 1.14),
+                    rot_z=ak + math.pi * 0.5 + seed_rng.uniform(-0.30, 0.30),
+                    rot_x=0.38 + seed_rng.uniform(-0.24, 0.28),
+                    rot_y=seed_rng.uniform(-0.20, 0.20),
+                    bend=style["bend"],
+                    anchor_bottom=False,
+                )
+            for k in range(n_cap):
+                ak = (2.0 * math.pi * k) / n_cap + li * 0.7 + seed_rng.uniform(-0.25, 0.25)
+                rk = lobe_r * 0.52 * height * seed_rng.uniform(0.45, 1.05)
+                zk = lz + 0.095 * height + seed_rng.uniform(-0.02, 0.03) * height
+                mat_cap = card_indices[2] if sunlit_layers else card_indices[(k + li) % len(card_indices)]
+                _append_card(
+                    bm,
+                    uv2,
+                    mat_cap,
+                    center=(lx + math.cos(ak) * rk, ly + math.sin(ak) * rk, zk),
+                    width=0.245 * height * seed_rng.uniform(0.92, 1.14),
+                    height=0.215 * height * seed_rng.uniform(0.92, 1.14),
+                    rot_z=ak + seed_rng.uniform(-0.35, 0.35),
+                    rot_x=0.82 + seed_rng.uniform(-0.22, 0.22),
+                    rot_y=seed_rng.uniform(-0.18, 0.18),
                     bend=style["bend"],
                     anchor_bottom=False,
                 )

@@ -89,3 +89,8 @@ python -u tests/verify_v2.py --gpu
 
 1. **7 室内统一接入 `interior-rgb-v1` 彩色 GI**：每个室内将 `INTERIOR_*_GROUND` 与 `INTERIOR_*_DECOR` 合并打包为无重叠 `UV_LIGHTMAP (TEXCOORD_1)`，CC0 实例化课桌椅、钢琴、床铺、沙发作为 Cycles 光追遮挡与色彩反弹源，使用 `96–144` 采样 + `1.2–1.8 px` 平滑消除白墙降噪斑驳，打包时保留原材质名且跳过 `led_stage/smartboard/glass/window`，确保 `ScreenBus` 动态屏幕覆盖零回归。
 2. **双水池独立中心定位**：`WATER_REFLECTING_POND` 同时承载南镜面水池（`[1.5,-64.0,0.09]`）与北晨池（`[5.0,45.5,0.12]`），`daylight.ts` 按相机距离切换活动水池的 `mirrorPlane.d` 与剔除候选集，解决此前出生点距离合并包围盒中心 `73 m > 55 m` 导致倒影关闭的问题，并以 `512` 反射图 + `SSAO2 12` 采样维持 60 FPS。
+
+## 2026-12-23 Phase 3 人物解剖建模、楼梯间内透光与天际线远山分离决策
+
+1. **参数化超椭圆解剖 PBR 套件替代外部角色 GLB**：在不破坏 `verify_dist` 八包白名单与冷启动零头像请求契约的前提下，通过 `src/player/studentCharacterKit.ts` 共享内存 PBR 图集与 19 个硬件实例化母版同时驱动第三人称主角与 15 名校园 NPC，并经 `Carbon High` 三轮逐帧审查闭环双肩、腋下书包带、盆骨裤腰、膝肘衔接与五官细节。
+2. **远山环与天际线半径严格解耦**：城市高楼群锁定 `R = 146..196 m` 且零 `mat_glass_blue`，3 层 72 段远山环外推至 `204..405 m` 并压暗深林色，彻底消除斜切穿模与塑料山坡；楼梯间统一接入 `mat_stair_shaft_wall` 在黄昏呈暖白洗墙剪影，天际线幕墙夜景复用 `albedoTexture` 保留暗色龙骨窗格。

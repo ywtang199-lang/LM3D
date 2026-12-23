@@ -904,6 +904,319 @@ def _make_b6_south_door(kit: "TeachingKit", key: str, tri_limit: int = 160) -> b
 
 
 # ---------------------------------------------------------------------------
+# Phase 3 stairwell masters (glazed dogleg flights, curtain bays, entrances, penthouse trim)
+# ---------------------------------------------------------------------------
+
+def _parse_stair_curtain_variant(variant: str | None) -> tuple[float, float, int, float, float]:
+    """Parse '<W>x<H>x<floors>' or '<W>x<H>x<floors>@<first_slab>:<fh>'."""
+    raw = str(variant or "3.30x14.93x4")
+    first_off = 0.0
+    fh_explicit = 0.0
+    if "@" in raw:
+        raw, slab_spec = raw.split("@", 1)
+        if ":" in slab_spec:
+            a, b = slab_spec.split(":", 1)
+            first_off, fh_explicit = float(a), float(b)
+        else:
+            first_off = float(slab_spec)
+    parts = raw.split("x")
+    W = float(parts[0])
+    H = float(parts[1])
+    floors = int(parts[2]) if len(parts) >= 3 else 4
+    return W, H, max(1, floors), first_off, fh_explicit
+
+
+def _make_stair_flight_dogleg(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 680) -> bpy.types.Mesh:
+    """One-story double-run dogleg stair assembly visible through exterior curtain glazing.
+
+    Local origin: bottom-front-center (x=0 shaft centre, y=0 glass wall side, z=0 floor top).
+    The half-landing faces -Y behind a 0.22 m daylight reveal slot so both flights, the slab
+    edge, stainless handrails, and glowing ceiling soffit strip read crisply from outside.
+    """
+    m = kit.mats
+    stone, tile, conc = m["stone_light"], m["int_tile_floor"], m["concrete_dark"]
+    steel, mw, glow, shaft = m["int_steel"], m["metal_white"], m["stair_ceiling_glow"], m["stair_shaft_wall"]
+    am = ArchMesh(f"ARCH_{key}", (stone, tile, conc, steel, mw, glow, shaft))
+
+    raw = str(variant or "3.85x3.60")
+    parts = raw.split("x")
+    fh = float(parts[0])
+    depth = float(parts[1])
+    span_w = float(parts[2]) if len(parts) >= 3 else 2.56
+
+    hw = span_w * 0.5
+    well_hw = 0.12
+    # Half-landing against the glazed -Y front with crisp 0.22 m daylight edge slot
+    ld_y0 = 0.22
+    ld_y1 = min(1.22, depth * 0.34)
+    ld_z_top = fh * 0.5
+    ld_t = 0.16
+    ld_z_bot = ld_z_top - ld_t
+
+    run_y0 = ld_y1
+    run_y1 = depth - 0.16
+    n_risers = 9
+    rise = ld_z_top / n_risers
+    tread = (run_y1 - run_y0) / n_risers
+    waist = 0.16
+
+    def _sawtooth_flight(x_a: float, x_b: float, going_up_back_to_front: bool) -> None:
+        # Build monolithic sawtooth flight profile in (y, z) extruded once along X.
+        if going_up_back_to_front:
+            # Lower run: starts at (run_y1, 0), climbs toward (run_y0, ld_z_top)
+            pts: list[tuple[float, float]] = [(run_y1, 0.0)]
+            for s in range(n_risers):
+                y_f = run_y1 - s * tread
+                y_n = y_f - tread
+                z_top = (s + 1) * rise
+                pts.append((y_f, z_top))
+                pts.append((y_n, z_top))
+            pts.append((run_y0, ld_z_bot))
+            pts.append((run_y1 - tread * 0.7, 0.0))
+            pts_poly = list(reversed(pts))
+        else:
+            # Upper run: starts at (run_y0, ld_z_top), climbs back to (run_y1, fh)
+            pts = [(run_y0, ld_z_bot)]
+            for s in range(n_risers):
+                y_f = run_y0 + s * tread
+                y_n = y_f + tread
+                z_top = ld_z_top + (s + 1) * rise
+                pts.append((y_f, z_top))
+                pts.append((y_n, z_top))
+            pts.append((run_y1, fh - waist))
+            pts.append((run_y0 + tread * 0.2, ld_z_bot))
+            pts_poly = pts
+        am.extrude_x(x_a, x_b, pts_poly, tile, caps=True, tile=1.8)
+        # Subtle dark anti-slip nosing strips along each tread lip (2 tris each)
+        for s in range(n_risers):
+            if going_up_back_to_front:
+                yn = run_y1 - s * tread
+                zt = (s + 1) * rise + 0.004
+                am.quad((x_a + 0.03, yn - 0.055, zt), (x_b - 0.03, yn - 0.055, zt), (x_b - 0.03, yn - 0.006, zt), (x_a + 0.03, yn - 0.006, zt), conc)
+            else:
+                yn = run_y0 + s * tread
+                zt = ld_z_top + (s + 1) * rise + 0.004
+                am.quad((x_a + 0.03, yn + 0.006, zt), (x_b - 0.03, yn + 0.006, zt), (x_b - 0.03, yn + 0.055, zt), (x_a + 0.03, yn + 0.055, zt), conc)
+
+    # Lower run (left, -X) & upper run (right, +X)
+    _sawtooth_flight(-hw, -well_hw, True)
+    _sawtooth_flight(well_hw, hw, False)
+
+    # Slim inclined side stringer cheek bands on outer exposed edges (warm-white stairwell wall material for dusk wash!)
+    am.extrude_x(
+        -hw - 0.03, -hw,
+        [(run_y1, 0.0), (run_y0, ld_z_top - 0.14), (run_y0, ld_z_top + 0.06), (run_y1, 0.22)],
+        shaft, caps=True, tile=2.4,
+    )
+    am.extrude_x(
+        hw, hw + 0.03,
+        [(run_y0, ld_z_bot), (run_y1, fh - 0.16), (run_y1, fh + 0.06), (run_y0, ld_z_top + 0.06)],
+        shaft, caps=True, tile=2.4,
+    )
+
+    # Half-landing slab (exposed thick light-stone fascia facing curtain glass; warm-white underside soffit)
+    am.extrude_x(-hw - 0.04, hw + 0.04, [(ld_y0, ld_z_bot), (ld_y1, ld_z_bot), (ld_y1, ld_z_top), (ld_y0, ld_z_top)], stone, caps=True, tile=2.4)
+    am.quad((-hw, ld_y0 + 0.02, ld_z_top + 0.003), (hw, ld_y0 + 0.02, ld_z_top + 0.003), (hw, ld_y1, ld_z_top + 0.003), (-hw, ld_y1, ld_z_top + 0.003), tile)
+    am.quad((-hw, ld_y1, ld_z_bot - 0.003), (hw, ld_y1, ld_z_bot - 0.003), (hw, ld_y0 + 0.02, ld_z_bot - 0.003), (-hw, ld_y0 + 0.02, ld_z_bot - 0.003), shaft)
+
+    # Widened warm-white ceiling LED luminaire under half-landing soffit (1.45 x 0.38 m + 0.08 m glowing vertical side skirts!)
+    am.extrude_x(-0.745, 0.745, [(ld_y0 + 0.22, ld_z_bot - 0.022), (ld_y0 + 0.64, ld_z_bot - 0.022), (ld_y0 + 0.64, ld_z_bot), (ld_y0 + 0.22, ld_z_bot)], mw, caps=True)
+    am.extrude_x(-0.725, 0.725, [(ld_y0 + 0.24, ld_z_bot - 0.102), (ld_y0 + 0.62, ld_z_bot - 0.102), (ld_y0 + 0.62, ld_z_bot - 0.022), (ld_y0 + 0.24, ld_z_bot - 0.022)], glow, caps=True)
+
+    # Brushed stainless steel dual-rail guardrails along central stairwell & half-landing edge
+    hr = 0.92
+    mr = 0.48
+    # Lower flight inner rail (-well_hw)
+    am.cylinder((-well_hw - 0.02, run_y1 - 0.08, hr), (-well_hw - 0.02, run_y0 + 0.04, ld_z_top + hr), 0.021, 0.021, steel, segments=6, cap=True, smooth=True)
+    am.cylinder((-well_hw - 0.02, run_y1 - 0.08, mr), (-well_hw - 0.02, run_y0 + 0.04, ld_z_top + mr), 0.014, 0.014, steel, segments=6, cap=True, smooth=True)
+    # Upper flight inner rail (+well_hw)
+    am.cylinder((well_hw + 0.02, run_y0 + 0.04, ld_z_top + hr), (well_hw + 0.02, run_y1 - 0.08, fh + hr), 0.021, 0.021, steel, segments=6, cap=True, smooth=True)
+    am.cylinder((well_hw + 0.02, run_y0 + 0.04, ld_z_top + mr), (well_hw + 0.02, run_y1 - 0.08, fh + mr), 0.014, 0.014, steel, segments=6, cap=True, smooth=True)
+    # Landing front horizontal safety guardrail facing curtain glass (-Y)
+    am.cylinder((-hw + 0.06, ld_y0 + 0.08, ld_z_top + hr), (hw - 0.06, ld_y0 + 0.08, ld_z_top + hr), 0.021, 0.021, steel, segments=6, cap=True, smooth=True)
+    am.cylinder((-hw + 0.06, ld_y0 + 0.08, ld_z_top + mr), (hw - 0.06, ld_y0 + 0.08, ld_z_top + mr), 0.014, 0.014, steel, segments=6, cap=True, smooth=True)
+    # Turn bridge rail connecting lower/upper flights at well edge
+    am.cylinder((-well_hw - 0.02, ld_y1 + 0.04, ld_z_top + hr), (well_hw + 0.02, ld_y1 + 0.04, ld_z_top + hr), 0.021, 0.021, steel, segments=6, cap=True, smooth=True)
+
+    # Vertical stainless stanchions (square tubes, 10 posts total)
+    for k in (0, 3, 6, 8):
+        t = k / 8.0
+        yl = run_y1 - 0.08 + t * (run_y0 + 0.04 - (run_y1 - 0.08))
+        zl = t * ld_z_top
+        am.extrude_z(zl, zl + hr, [(-well_hw - 0.036, yl - 0.016), (-well_hw - 0.004, yl - 0.016), (-well_hw - 0.004, yl + 0.016), (-well_hw - 0.036, yl + 0.016)], steel, caps=False)
+        yu = run_y0 + 0.04 + t * (run_y1 - 0.08 - (run_y0 + 0.04))
+        zu = ld_z_top + t * (fh - ld_z_top)
+        am.extrude_z(zu, zu + hr, [(well_hw + 0.004, yu - 0.016), (well_hw + 0.036, yu - 0.016), (well_hw + 0.036, yu + 0.016), (well_hw + 0.004, yu + 0.016)], steel, caps=False)
+    for px_l in (-hw + 0.08, 0.0, hw - 0.08):
+        am.extrude_z(ld_z_top, ld_z_top + hr, [(px_l - 0.016, ld_y0 + 0.064), (px_l + 0.016, ld_y0 + 0.064), (px_l + 0.016, ld_y0 + 0.096), (px_l - 0.016, ld_y0 + 0.096)], steel, caps=False)
+
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_stair_curtain_bay(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 560) -> bpy.types.Mesh:
+    """Full-height transparent stairwell glass curtain bay with stone pilaster surround & mullions."""
+    m = kit.mats
+    stone, metal, glass = m["stone_light"], m["metal_dark"], m["glass_rail"]
+    am = ArchMesh(f"ARCH_{key}", (stone, metal, glass))
+
+    W, H, floors, first_off, fh_explicit = _parse_stair_curtain_variant(variant)
+    hw = W * 0.5
+
+    # Proud light-stone vertical pilaster trim cheeks + top lintel cap + base drip sill
+    p_w = 0.14
+    am.extrude_z(-0.04, H + 0.16, [(-hw - p_w, -0.15), (-hw - 0.01, -0.16), (-hw - 0.01, 0.22), (-hw - p_w, 0.22)], stone, caps=True)
+    am.extrude_z(-0.04, H + 0.16, [(hw + 0.01, -0.16), (hw + p_w, -0.15), (hw + p_w, 0.22), (hw + 0.01, 0.22)], stone, caps=True)
+    am.extrude_x(-hw - p_w - 0.02, hw + p_w + 0.02, [(-0.18, H), (0.22, H), (0.22, H + 0.18), (-0.18, H + 0.16)], stone, caps=True)
+    am.extrude_x(-hw - p_w, hw + p_w, [(-0.12, -0.05), (0.22, -0.05), (0.22, 0.02), (-0.12, 0.02)], stone, caps=True)
+
+    # Dark thermal-break aluminum perimeter frame (recessed slightly inside stone cheeks)
+    ft = 0.055
+    yf0, yf1 = -0.035, 0.085
+    am.extrude_z(0.0, H, [(-hw, yf0), (-hw + ft, yf0), (-hw + ft, yf1), (-hw, yf1)], metal, caps=False)
+    am.extrude_z(0.0, H, [(hw - ft, yf0), (hw, yf0), (hw, yf1), (hw - ft, yf1)], metal, caps=False)
+    am.extrude_x(-hw, hw, [(yf0, 0.0), (yf1, 0.0), (yf1, ft), (yf0, ft)], metal, caps=False)
+    am.extrude_x(-hw, hw, [(yf0, H - ft), (yf1, H - ft), (yf1, H), (yf0, H)], metal, caps=False)
+
+    # Vertical mullions (~1.05 - 1.15 m spacing)
+    n_cols = 3 if W >= 2.85 else (2 if W >= 1.85 else 1)
+    for k in range(1, n_cols):
+        xm = -hw + k * (W / n_cols)
+        am.extrude_z(ft, H - ft, [(xm - 0.028, yf0 - 0.022), (xm + 0.028, yf0 - 0.022), (xm + 0.028, yf1), (xm - 0.028, yf1)], metal, caps=False)
+
+    # Horizontal transom bars aligned precisely to floor slabs & half-landing elevations
+    trans_zs: list[float] = []
+    if fh_explicit > 0.5:
+        z_cur = first_off
+        while z_cur < H - 0.25:
+            if z_cur > 0.25:
+                trans_zs.append(z_cur)
+            z_half = z_cur + 0.5 * fh_explicit
+            if 0.25 < z_half < H - 0.25:
+                trans_zs.append(z_half)
+            z_cur += fh_explicit
+        if first_off * 0.5 > 0.35 and (first_off - 0.5 * fh_explicit) > 0.35:
+            trans_zs.append(first_off - 0.5 * fh_explicit)
+    else:
+        fh_loc = H / max(1, floors)
+        for f in range(floors):
+            zf = f * fh_loc
+            if f > 0:
+                trans_zs.append(zf)
+            zh = zf + 0.5 * fh_loc
+            if 0.25 < zh < H - 0.25:
+                trans_zs.append(zh)
+
+    for zt in sorted(set(round(z, 3) for z in trans_zs)):
+        is_slab = (
+            (fh_explicit > 0.5 and abs(((zt - first_off) / fh_explicit) - round((zt - first_off) / fh_explicit)) < 0.08)
+            or (fh_explicit <= 0.5 and abs((zt / (H / max(1, floors))) - round(zt / (H / max(1, floors)))) < 0.08)
+        )
+        hh = 0.048 if is_slab else 0.024
+        y_pro = yf0 - (0.030 if is_slab else 0.012)
+        am.extrude_x(-hw + ft, hw - ft, [(y_pro, zt - hh), (yf1, zt - hh), (yf1, zt + hh), (y_pro, zt + hh)], metal, caps=False)
+
+    # Single ultra-thin 20 mm high-transparency glass sheet (clear sightline to dogleg stairs!)
+    am.extrude_x(-hw + ft * 0.5, hw - ft * 0.5, [(0.055, ft * 0.5), (0.075, ft * 0.5), (0.075, H - ft * 0.5), (0.055, H - ft * 0.5)], glass, caps=True, tile=1.0)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_stair_1f_entrance(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 260) -> bpy.types.Mesh:
+    """Ground-floor glazed stairwell lobby entrance with granite steps, double door & EXIT sign."""
+    m = kit.mats
+    stone, metal, glass, steel, mw, exitg = (
+        m["stone_light"], m["metal_dark"], m["glass_rail"], m["int_steel"], m["metal_white"], m["int_exit_green"]
+    )
+    am = ArchMesh(f"ARCH_{key}", (stone, metal, glass, steel, mw, exitg))
+
+    parts = str(variant or "2.80x3.10").split("x")
+    W, H = float(parts[0]), float(parts[1])
+    hw = W * 0.5
+
+    # Two low granite threshold steps projecting slightly south (-Y)
+    am.extrude_x(-hw - 0.18, hw + 0.18, [(-0.46, -0.02), (0.14, -0.02), (0.14, 0.08), (-0.46, 0.08)], stone, caps=True)
+    am.extrude_x(-hw - 0.10, hw + 0.10, [(-0.24, 0.08), (0.14, 0.08), (0.14, 0.14), (-0.24, 0.14)], stone, caps=True)
+
+    # Outer dark aluminum portal surround & slim canopy lip
+    jf = 0.075
+    am.extrude_z(0.14, H, [(-hw, -0.08), (-hw + jf, -0.08), (-hw + jf, 0.18), (-hw, 0.18)], metal, caps=True)
+    am.extrude_z(0.14, H, [(hw - jf, -0.08), (hw, -0.08), (hw, 0.18), (hw - jf, 0.18)], metal, caps=True)
+    am.extrude_x(-hw, hw, [(-0.08, H - jf), (0.18, H - jf), (0.18, H), (-0.08, H)], metal, caps=True)
+    # Protective slim rain visor
+    am.extrude_x(-hw - 0.16, hw + 0.16, [(-0.68, H), (0.04, H), (0.04, H + 0.10), (-0.68, H + 0.08)], metal, caps=True)
+
+    # Door transom & center leaf division (leaves <= 2.18 m high)
+    z_tr = min(2.26, H - 0.36)
+    am.extrude_x(-hw + jf, hw - jf, [(-0.04, z_tr), (0.12, z_tr), (0.12, z_tr + 0.06), (-0.04, z_tr + 0.06)], metal, caps=True)
+    dw_h = min(0.95, hw - jf - 0.08)
+    for xm in (-dw_h, 0.0, dw_h):
+        if abs(xm) < hw - jf - 0.02:
+            am.extrude_z(0.14, z_tr, [(xm - 0.028, -0.03), (xm + 0.028, -0.03), (xm + 0.028, 0.10), (xm - 0.028, 0.10)], metal, caps=True)
+
+    # High-transparency glazing for double doors & transom sidelights
+    am.extrude_x(-hw + jf, hw - jf, [(0.055, 0.15), (0.075, 0.15), (0.075, H - jf), (0.055, H - jf)], glass, caps=True, tile=1.0)
+
+    # Twin brushed stainless tubular D-pull handles
+    for hx in (-0.18, 0.18):
+        am.cylinder((hx, -0.085, 0.92), (hx, -0.085, 1.56), 0.015, 0.015, steel, segments=6, cap=True, smooth=True)
+
+    # Framed glowing green EXIT sign centered cleanly above transom
+    ez0 = z_tr + 0.10
+    ez1 = min(ez0 + 0.22, H - jf - 0.02)
+    if ez1 - ez0 > 0.10:
+        am.extrude_x(-0.24, 0.24, [(-0.045, ez0), (0.02, ez0), (0.02, ez1), (-0.045, ez1)], mw, caps=True)
+        am.quad((-0.21, -0.048, ez0 + 0.02), (0.21, -0.048, ez0 + 0.02), (0.21, -0.048, ez1 - 0.02), (-0.21, -0.048, ez1 - 0.02), exitg)
+
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_stair_half_slit_win(kit: "TeachingKit", key: str, tri_limit: int = 180) -> bpy.types.Mesh:
+    """Staggered gable half-landing horizontal window (2.20 x 0.95 m) with stone drip sill."""
+    m = kit.mats
+    brick, stone, bdark, metal, glass = m["brick_warm"], m["stone_light"], m["brick_dark"], m["metal_dark"], m["glass_rail"]
+    am = ArchMesh(f"ARCH_{key}", (brick, stone, bdark, metal, glass))
+    W, H = 2.20, 0.95
+    hw = W * 0.5
+    am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.26, brick, bevel=0.010)
+    am.extrude_x(-(hw + 0.08), hw + 0.08, [(0.20, 0.01), (-0.075, -0.008), (-0.075, -0.072), (0.20, -0.072)], stone, caps=True)
+    am.extrude_x(-(hw + 0.06), hw + 0.06, [(-0.016, H), (0.07, H), (0.07, H + 0.16), (-0.016, H + 0.16)], bdark, caps=True)
+    sec = [(0.0, 0.105), (0.048, 0.105), (0.048, 0.165), (0.0, 0.165)]
+    am.sweep([(-hw, 0.0, 0.0), (hw, 0.0, 0.0), (hw, 0.0, H), (-hw, 0.0, H)], sec, (0.0, 1.0, 0.0), metal, closed=True, caps=False, tile=1.0)
+    am.extrude_z(0.04, H - 0.04, [(-0.025, 0.10), (0.025, 0.10), (0.025, 0.165), (-0.025, 0.165)], metal, caps=False)
+    am.quad((-(hw - 0.03), 0.175, 0.03), (hw - 0.03, 0.175, 0.03), (hw - 0.03, 0.175, H - 0.03), (-(hw - 0.03), 0.175, H - 0.03), glass)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _make_stair_penthouse_trim(kit: "TeachingKit", key: str, tri_limit: int = 240) -> bpy.types.Mesh:
+    """Rooftop stair penthouse trim: steel fire door + lever + high louvered clerestory glass strip."""
+    m = kit.mats
+    conc, metal, glass, steel = m["concrete_dark"], m["metal_dark"], m["glass_blue"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (conc, metal, glass, steel))
+
+    # Fire-rated steel maintenance door on left half (x=-1.68..-0.68, z=0.08..2.18)
+    am.extrude_x(-1.82, -0.54, [(-0.28, 0.0), (0.02, 0.0), (0.02, 0.12), (-0.28, 0.12)], conc, caps=True)
+    am.extrude_z(0.12, 2.22, [(-1.74, -0.05), (-1.66, -0.05), (-1.66, 0.02), (-1.74, 0.02)], metal, caps=True)
+    am.extrude_z(0.12, 2.22, [(-0.70, -0.05), (-0.62, -0.05), (-0.62, 0.02), (-0.70, 0.02)], metal, caps=True)
+    am.extrude_x(-1.74, -0.62, [(-0.05, 2.16), (0.02, 2.16), (0.02, 2.24), (-0.05, 2.24)], metal, caps=True)
+    am.quad((-1.66, -0.028, 0.12), (-0.70, -0.028, 0.12), (-0.70, -0.028, 2.16), (-1.66, -0.028, 2.16), metal)
+    # Vision lite & stainless lever handle
+    am.quad((-1.32, -0.036, 1.38), (-1.04, -0.036, 1.38), (-1.04, -0.036, 1.84), (-1.32, -0.036, 1.84), glass)
+    am.extrude_x(-0.92, -0.78, [(-0.072, 1.02), (-0.032, 1.02), (-0.032, 1.055), (-0.072, 1.055)], steel, caps=True)
+
+    # Upper horizontal clerestory glass strip with louvers (x=-0.32..2.08, z=1.42..2.14, W=2.40, H=0.72)
+    wx0, wx1, wz0, wz1 = -0.32, 2.08, 1.42, 2.14
+    am.extrude_x(wx0 - 0.06, wx1 + 0.06, [(-0.07, wz0 - 0.06), (0.02, wz0 - 0.06), (0.02, wz0), (-0.07, wz0)], conc, caps=True)
+    am.extrude_x(wx0, wx1, [(-0.05, wz1 - 0.045), (0.02, wz1 - 0.045), (0.02, wz1), (-0.05, wz1)], metal, caps=True)
+    am.extrude_x(wx0, wx1, [(-0.05, wz0), (0.02, wz0), (0.02, wz0 + 0.045), (-0.05, wz0 + 0.045)], metal, caps=True)
+    for xm in (wx0, wx0 + 0.80, wx0 + 1.60, wx1):
+        am.extrude_z(wz0, wz1, [(xm - 0.025, -0.05), (xm + 0.025, -0.05), (xm + 0.025, 0.02), (xm - 0.025, 0.02)], metal, caps=True)
+    am.quad((wx0 + 0.03, -0.022, wz0 + 0.04), (wx1 - 0.03, -0.022, wz0 + 0.04), (wx1 - 0.03, -0.022, wz1 - 0.04), (wx0 + 0.03, -0.022, wz1 - 0.04), glass)
+    # 2 sleek horizontal louver sunshade blades across top half of strip
+    for zl in (wz0 + 0.36, wz0 + 0.56):
+        am.extrude_x(wx0 + 0.02, wx1 - 0.02, [(-0.095, zl - 0.02), (-0.035, zl + 0.01), (-0.035, zl + 0.028), (-0.095, zl - 0.002)], metal, caps=False)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
 # Builder registry
 # ---------------------------------------------------------------------------
 
@@ -954,6 +1267,11 @@ _BUILDERS: dict[str, Callable[["TeachingKit", str | None], bpy.types.Mesh]] = {
     "LOBBY_COLUMN": lambda k, v: _make_lobby_column(k, "LOBBY_COLUMN", v),
     "CANOPY_DOWNLIGHT": lambda k, v: _make_canopy_downlight(k, "CANOPY_DOWNLIGHT"),
     "B6_SOUTH_DOOR": lambda k, v: _make_b6_south_door(k, "B6_SOUTH_DOOR"),
+    "STAIR_FLIGHT_DOGLEG": lambda k, v: _make_stair_flight_dogleg(k, "STAIR_FLIGHT_DOGLEG", v),
+    "STAIR_CURTAIN_BAY": lambda k, v: _make_stair_curtain_bay(k, "STAIR_CURTAIN_BAY", v),
+    "STAIR_1F_ENTRANCE": lambda k, v: _make_stair_1f_entrance(k, "STAIR_1F_ENTRANCE", v),
+    "STAIR_HALF_SLIT_WIN": lambda k, v: _make_stair_half_slit_win(k, "STAIR_HALF_SLIT_WIN"),
+    "STAIR_PENTHOUSE_TRIM": lambda k, v: _make_stair_penthouse_trim(k, "STAIR_PENTHOUSE_TRIM"),
 }
 
 

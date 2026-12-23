@@ -443,69 +443,117 @@ def build_teaching_building(
     # =====================================================================
     shell = ArchMesh(f"COLLIDE_{bid}_SHELL", ())
     brick, stone_warm, white = mats["brick_warm"], mats["stone_warm"], mats["int_wall_white"]
+    shaft_wall = mats["stair_shaft_wall"]
     stone, conc, roof_slab = mats["stone_light"], mats["concrete_dark"], mats["roof_slab"]
 
     # ---- North facade wall (real punched openings, 0.30 m masonry thickness)
     north_ops = []
-    for f in range(floors):
-        for i in range(bays):
+    b6_stair_bays = (3, 12) if has_cube else ()
+    for i in range(bays):
+        xc = xc_of(i)
+        if i in b6_stair_bays:
+            north_ops.append((xc - 1.65, xc + 1.65, cz + 0.14, roof_z - 0.48))
+            continue
+        for f in range(floors):
             zs = floor_z(f) + sill_off
             wh = win_h + (f0_extra if f == 0 else 0.0)
-            xc = xc_of(i)
             north_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, zs, zs + wh))
     _wall_along_x(shell, x0, x1, y1 - 0.30, y1, cz, roof_z, brick, north_ops)
 
-    # ---- North windows (instanced)
-    for f in range(floors):
-        zs = floor_z(f) + sill_off
-        key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
-        for i in range(bays):
-            place(key, None, (xc_of(i), y1, zs), math.pi)
+    # ---- North windows & B6 symmetric glazed stairwell curtain bays (instanced)
+    for i in range(bays):
+        xc = xc_of(i)
+        if i in b6_stair_bays:
+            place("STAIR_1F_ENTRANCE", "3.30x3.10", (xc, y1, cz), math.pi)
+            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x5@2.20:3.65", (xc, y1, cz + 3.10), math.pi)
+            continue
+        for f in range(floors):
+            zs = floor_z(f) + sill_off
+            key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
+            place(key, None, (xc, y1, zs), math.pi)
 
     # ---- East gable wall
     east_ops = []
+    east_half_slits: list[float] = []
     for f in range(floors):
         zs = floor_z(f) + sill_off
         wh = win_h + (f0_extra if f == 0 else 0.0)
         for dy in (-2.4, 2.4):
-            east_ops.append((cy + dy - 1.05, cy + dy + 1.05, zs, zs + wh))
+            if open_1f_hall and dy > 0:
+                zh_s = floor_z(f) + 0.5 * fh - 0.475
+                east_ops.append((cy + dy - 1.10, cy + dy + 1.10, zh_s, zh_s + 0.95))
+                east_half_slits.append(zh_s)
+            elif open_1f_hall and dy < 0 and f == 0:
+                east_ops.append((cy + dy - 1.05, cy + dy + 1.05, cz + 0.14, cz + 2.95))
+            else:
+                east_ops.append((cy + dy - 1.05, cy + dy + 1.05, zs, zs + wh))
     _wall_along_y(shell, x1 - 0.30, x1, y0, y1, cz, roof_z, brick, east_ops)
     for f in range(floors):
         zs = floor_z(f) + sill_off
         key = "WIN_GABLE_TALL_X" if (f == 0 and gfh > fh + 0.4) else "WIN_GABLE_X"
         for dy in (-2.4, 2.4):
-            place(key, None, (x1, cy + dy, zs), math.pi * 0.5)
+            if open_1f_hall and dy > 0:
+                continue
+            if open_1f_hall and dy < 0 and f == 0:
+                place("STAIR_1F_ENTRANCE", "2.10x2.95", (x1, cy + dy, cz), math.pi * 0.5)
+            else:
+                place(key, None, (x1, cy + dy, zs), math.pi * 0.5)
+    for zh_s in east_half_slits:
+        place("STAIR_HALF_SLIT_WIN", None, (x1, cy + 2.4, zh_s), math.pi * 0.5)
 
     # ---- West wall (upper floors + gables)
     if open_1f_hall:
-        # 2F-5F west wall (cream return wall inside the giant U-portal).
-        west_ops_up = []
+        # 2F-5F west wall: cream return wall + north-half glazed stairwell curtain bay (Y = y0+7.80..y0+11.60).
+        w_curt_y0, w_curt_y1 = y0 + 7.80, y0 + 11.60
+        w_curt_z0, w_curt_z1 = z_f1 + 0.12, roof_z - 0.35
+        west_ops_up = [(w_curt_y0, w_curt_y1, w_curt_z0, w_curt_z1)]
         for f in range(1, floors):
-            yc = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
-            zs = floor_z(f) + sill_off
-            west_ops_up.append((yc - 1.40, yc + 1.40, zs, zs + win_h + 0.10))
+            if f % 2 == 1:
+                yc = cy - 2.4
+                zs = floor_z(f) + sill_off
+                west_ops_up.append((yc - 1.40, yc + 1.40, zs, zs + win_h + 0.10))
         _wall_along_y(shell, x0, x0 + 0.30, y0, y1, z_f1 - 0.22, roof_z, stone_warm, west_ops_up)
         for f in range(1, floors):
-            yc = (cy - 2.4) if (f % 2 == 1) else (cy + 2.4)
-            zs = floor_z(f) + sill_off
-            place("WIN_WEST_WIDE_X", None, (x0, yc, zs), -math.pi * 0.5)
-        # 1F west wall north of the open corridor mouth.
-        yc_1f = y1 - 3.40
+            if f % 2 == 1:
+                place("WIN_WEST_WIDE_X", None, (x0, cy - 2.4, floor_z(f) + sill_off), -math.pi * 0.5)
+        place(
+            "STAIR_CURTAIN_BAY",
+            f"3.80x{w_curt_z1 - w_curt_z0:.2f}x4@3.73:3.85",
+            (x0, 0.5 * (w_curt_y0 + w_curt_y1), w_curt_z0),
+            -math.pi * 0.5,
+        )
+        # 1F west wall north of the open corridor mouth (clear of DIRECTORY_BOARD at y0+4.72..y0+6.16!).
+        yc_1f_st = y0 + 10.10
         _wall_along_y(shell, x0, x0 + 0.30, y_cor_n_fin, y1, cz + 0.14, z_f1, white,
-                      [(yc_1f - 1.10, yc_1f + 1.10, cz + 0.95, cz + 0.95 + win_h)])
-        place("WIN_WEST_WHITE_X", None, (x0, yc_1f, cz + 0.95), -math.pi * 0.5)
+                      [(y0 + 8.70, y0 + 11.50, cz + 0.14, cz + 3.10)])
+        place("STAIR_1F_ENTRANCE", "2.80x3.10", (x0, yc_1f_st, cz), -math.pi * 0.5)
     elif has_cube:
-        # B6 west wall with 4 portal-bay windows (f=1..4); leave 1F open inside the transparent lobby!
+        # B6 west portal: 1F tall glazed stair entrance + 2F-5F full-height glazed stairwell curtain bay!
         pf_y0_b6 = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
         pf_y1_b6 = y1 + 0.25
-        y_win_w = 0.5 * (pf_y0_b6 + pf_y1_b6)
-        west_ops_b6 = [(y0, pf_y0_b6, cz, cz + gfh)]
-        for f in range(1, floors):
-            zs = floor_z(f) + 0.75
-            west_ops_b6.append((y_win_w - 1.10, y_win_w + 1.10, zs, zs + win_h))
+        y_st_b6 = 0.5 * (pf_y0_b6 + pf_y1_b6)
+        b6_wc_z0, b6_wc_z1 = z_f1 + 0.12, roof_z - 0.42
+        west_ops_b6 = [
+            (y0, pf_y0_b6, cz, cz + gfh),
+            (y_st_b6 - 1.725, y_st_b6 + 1.725, cz + 0.14, cz + 4.85),
+            (y_st_b6 - 1.80, y_st_b6 + 1.80, b6_wc_z0, b6_wc_z1),
+        ]
         _wall_along_y(shell, x0, x0 + 0.30, y0, y1, cz, roof_z, brick, west_ops_b6)
+        place("STAIR_1F_ENTRANCE", "3.45x4.85", (x0, y_st_b6, cz), -math.pi * 0.5)
+        place(
+            "STAIR_CURTAIN_BAY",
+            f"3.60x{b6_wc_z1 - b6_wc_z0:.2f}x4@3.53:3.65",
+            (x0, y_st_b6, b6_wc_z0),
+            -math.pi * 0.5,
+        )
+        # Bright interior stair shaft behind B6 west portal + 5 dogleg flights (f=0..4)
+        sh_y0_b6, sh_y1_b6 = y_st_b6 - 2.15, y_st_b6 + 2.15
+        shell.extrude_y(sh_y0_b6, sh_y1_b6, [(x0 + 3.66, cz + 0.14), (x0 + 3.84, cz + 0.14), (x0 + 3.84, roof_z - 0.05), (x0 + 3.66, roof_z - 0.05)], shaft_wall, caps=True)
+        shell.extrude_x(x0 + 0.30, x0 + 3.84, [(sh_y0_b6, cz + 0.14), (sh_y0_b6 + 0.16, cz + 0.14), (sh_y0_b6 + 0.16, roof_z - 0.05), (sh_y0_b6, roof_z - 0.05)], shaft_wall, caps=True)
+        shell.extrude_x(x0 + 0.30, x0 + 3.84, [(sh_y1_b6 - 0.16, cz + 0.14), (sh_y1_b6, cz + 0.14), (sh_y1_b6, roof_z - 0.05), (sh_y1_b6 - 0.16, roof_z - 0.05)], shaft_wall, caps=True)
+        place("STAIR_FLIGHT_DOGLEG", "5.30x3.60", (x0 + 0.32, y_st_b6, cz), -math.pi * 0.5)
         for f in range(1, floors):
-            place("WIN_WEST_X", None, (x0, y_win_w, floor_z(f) + 0.75), -math.pi * 0.5)
+            place("STAIR_FLIGHT_DOGLEG", "3.65x3.60", (x0 + 0.32, y_st_b6, floor_z(f)), -math.pi * 0.5)
     else:
         _wall_along_y(shell, x0, x0 + 0.30, y0, y1, cz, roof_z, brick, [])
 
@@ -524,10 +572,33 @@ def build_teaching_building(
                     xw = xc - 0.302
                     back_ops.append((xw - 1.05, xw + 1.05, zf + 1.21, zf + 1.21 + 1.35))
         _wall_along_x(shell, bx_a, bx_b, y_cor_back, y_cor_back + 0.30, z_f1 - 0.22, roof_z, white, back_ops)
-        # Brick stair-core end blocks flanking the gallery (2F-5F; sit on the 2F slab,
-        # inset from exterior walls to avoid coplanar faces).
-        shell.extrude_x(x0 + 0.30, bx_a, [(y0, z_f1 + 0.16), (y1 - 0.30, z_f1 + 0.16), (y1 - 0.30, roof_z), (y0, roof_z)], brick, caps=True)
-        shell.extrude_x(bx_b, x1 - 0.30, [(y0, z_f1 + 0.16), (y1 - 0.30, z_f1 + 0.16), (y1 - 0.30, roof_z), (y0, roof_z)], brick, caps=True)
+        # Hollow glazed stair-core end enclosures flanking the 2F-5F gallery:
+        # 1) West south-facade slit window (X = 24.72..26.38, Z = z_f1+0.38..roof_z-0.38)
+        ws_x0, ws_x1 = 24.72, 26.38
+        ws_z0, ws_z1 = z_f1 + 0.38, roof_z - 0.38
+        _wall_along_x(shell, x0 + 0.30, bx_a, y0, y0 + 0.30, z_f1 + 0.16, roof_z, brick, [(ws_x0, ws_x1, ws_z0, ws_z1)])
+        shell.extrude_x(x0 + 0.30, bx_a, [(y0 + 3.20, z_f1 + 0.16), (y0 + 3.40, z_f1 + 0.16), (y0 + 3.40, roof_z), (y0 + 3.20, roof_z)], shaft_wall, caps=True)
+        shell.extrude_y(y0 + 0.30, y0 + 3.40, [(bx_a - 0.18, z_f1 + 0.16), (bx_a, z_f1 + 0.16), (bx_a, roof_z), (bx_a - 0.18, roof_z)], brick, caps=True)
+        for f in range(1, floors):
+            zf_s = floor_z(f)
+            shell.extrude_x(x0 + 0.30, bx_a - 0.18, [(y0 + 0.30, zf_s - 0.14), (y0 + 3.20, zf_s - 0.14), (y0 + 3.20, zf_s + 0.12), (y0 + 0.30, zf_s + 0.12)], stone, caps=True)
+        place("STAIR_CURTAIN_BAY", f"1.66x{ws_z1 - ws_z0:.2f}x4@3.47:3.85", (0.5 * (ws_x0 + ws_x1), y0, ws_z0), 0.0)
+        # West portal interior bright stairwell shaft (X=24.30..28.05, Y=y0+7.65..y0+11.75) + 5 dogleg flights!
+        wy_sh0, wy_sh1 = y0 + 7.65, y0 + 11.75
+        shell.extrude_y(wy_sh0, wy_sh1, [(x0 + 3.92, cz + 0.14), (x0 + 4.10, cz + 0.14), (x0 + 4.10, roof_z - 0.05), (x0 + 3.92, roof_z - 0.05)], shaft_wall, caps=True)
+        shell.extrude_x(x0 + 0.30, x0 + 4.10, [(wy_sh0, cz + 0.14), (wy_sh0 + 0.16, cz + 0.14), (wy_sh0 + 0.16, roof_z - 0.05), (wy_sh0, roof_z - 0.05)], shaft_wall, caps=True)
+        shell.extrude_x(x0 + 0.30, x0 + 4.10, [(wy_sh1 - 0.16, cz + 0.14), (wy_sh1, cz + 0.14), (wy_sh1, roof_z - 0.05), (wy_sh1 - 0.16, roof_z - 0.05)], shaft_wall, caps=True)
+        for f in range(floors):
+            place("STAIR_FLIGHT_DOGLEG", "3.85x3.60", (x0 + 0.32, 0.5 * (wy_sh0 + wy_sh1), floor_z(f)), -math.pi * 0.5)
+        # 2) East hollow glazed stair core (X=66.84..69.70, south opening X=67.25..69.35, Z=0.35..roof_z-0.38)
+        es_x0, es_x1 = 67.25, 69.35
+        es_z0, es_z1 = cz + 0.35, roof_z - 0.38
+        _wall_along_x(shell, bx_b, x1 - 0.30, y0, y0 + 0.30, z_f1 + 0.16, roof_z, brick, [(es_x0, es_x1, es_z0, es_z1)])
+        shell.extrude_x(bx_b, x1 - 0.30, [(y0 + 3.92, cz + 0.14), (y0 + 4.10, cz + 0.14), (y0 + 4.10, roof_z - 0.05), (y0 + 3.92, roof_z - 0.05)], shaft_wall, caps=True)
+        shell.extrude_y(y0 + 0.30, y0 + 4.10, [(bx_b, cz + 0.14), (bx_b + 0.18, cz + 0.14), (bx_b + 0.18, roof_z - 0.05), (bx_b, roof_z - 0.05)], shaft_wall, caps=True)
+        place("STAIR_CURTAIN_BAY", f"2.10x{es_z1 - es_z0:.2f}x5@3.50:3.85", (0.5 * (es_x0 + es_x1), y0, es_z0), 0.0)
+        for f in range(floors):
+            place("STAIR_FLIGHT_DOGLEG", "3.85x3.60", (0.5 * (es_x0 + es_x1), y0 + 0.32, floor_z(f)), 0.0)
         # 1F corridor north wall (interior finish, real punched door/window/hydrant openings).
         door_xs = (x0 + 3.2, x0 + 9.0, x0 + 14.8, x0 + 19.6)
         win_xs = tuple(dx + 2.80 for dx in door_xs[:3])
@@ -539,16 +610,16 @@ def build_teaching_building(
         hyd_xc, hyd_z0, hyd_z1 = x0 + 1.70, cz + 0.36, cz + 1.48
         cor_ops.append((hyd_xc - 0.35, hyd_xc + 0.35, hyd_z0, hyd_z1))
         _wall_along_x(shell, x0 + 0.30, end_x, y_cor_n_fin, y_cor_n_fin + 0.40, cz + 0.14, z_f1 - 0.22, white, cor_ops)
-        # 1F east block south facade (brick, 4 recessed standard windows) + corridor end wall.
-        eb_ops = []
+        # 1F east block south facade (brick, 4 recessed standard windows + full-height east stair opening) + corridor end wall.
+        eb_ops = [(67.25, 69.35, cz + 0.35, z_f1)]
         for i in range(bays):
             xc = xc_of(i)
-            if xc > end_x + 2.4:
+            if xc > end_x + 2.4 and xc < 66.2:
                 eb_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, cz + sill_off, cz + sill_off + win_h))
         _wall_along_x(shell, end_x, x1, y0, y0 + 0.30, cz + 0.14, z_f1, brick, eb_ops)
         for i in range(bays):
             xc = xc_of(i)
-            if xc > end_x + 2.4:
+            if xc > end_x + 2.4 and xc < 66.2:
                 place("WIN_STD_Y", None, (xc, y0, cz + sill_off), 0.0)
         yc_end = y0 + 2.10
         _wall_along_y(shell, end_x, end_x + 0.30, y0 + 0.30, y_cor_n_fin, cz + 0.14, z_f1 - 0.22, white,
@@ -560,21 +631,24 @@ def build_teaching_building(
         shell.extrude_y(y_cor_n_fin, y1, [(x0 - 0.15, 0.0), (x0, 0.0), (x0, 0.24), (x0 - 0.15, 0.24)], conc, caps=True)
         shell.extrude_x(x0 + 22.05, x1 + 0.15, [(y0 - 0.15, 0.0), (y0, 0.0), (y0, 0.24), (y0 - 0.15, 0.24)], conc, caps=True)
     else:
-        # B6 (and any non-corridor teaching block): full south facade with recessed windows.
+        # B6 (and any non-corridor teaching block): full south facade with recessed windows & symmetric glazed stairwells.
         south_ops = []
         if has_cube:
             gx1_s = x0 + float(gc_cfg["width"]) - float(gc_cfg.get("protrudeX", 3.2))
             south_ops.append((x0, gx1_s, cz, cz + gfh))  # 1F open inside transparent lobby
         south_win_placements: list[tuple[str, float, float]] = []
-        for f in range(floors):
-            zf = floor_z(f)
-            zs = zf + sill_off
-            wh = win_h + (f0_extra if f == 0 else 0.0)
-            key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
-            for i in range(bays):
-                xc = xc_of(i)
-                if has_cube and i == 0:
-                    continue  # glassCubeWest attaches here
+        for i in range(bays):
+            xc = xc_of(i)
+            if has_cube and i == 0:
+                continue  # glassCubeWest attaches here
+            if i in b6_stair_bays:
+                south_ops.append((xc - 1.65, xc + 1.65, cz + 0.14, roof_z - 0.48))
+                continue
+            for f in range(floors):
+                zf = floor_z(f)
+                zs = zf + sill_off
+                wh = win_h + (f0_extra if f == 0 else 0.0)
+                key = "WIN_TALL_Y" if (f == 0 and gfh > fh + 0.4) else "WIN_STD_Y"
                 if f == 0 and has_cube and abs(xc - (cx + 10.0)) < 5.2:
                     continue  # south entrance (x = 70) replaces ground-floor windows i=8,9
                 south_ops.append((xc - win_w * 0.5, xc + win_w * 0.5, zs, zs + wh))
@@ -585,6 +659,22 @@ def build_teaching_building(
         _wall_along_x(shell, x0, x1, y0, y0 + 0.30, cz, roof_z, brick, south_ops)
         for key, xc, zs in south_win_placements:
             place(key, None, (xc, y0, zs), 0.0)
+        for i in b6_stair_bays:
+            xc = xc_of(i)
+            place("STAIR_1F_ENTRANCE", "3.30x3.10", (xc, y0, cz), 0.0)
+            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x5@2.20:3.65", (xc, y0, cz + 3.10), 0.0)
+            # Symmetric interior bright white stairwell shafts + 5 dogleg flights on BOTH south & north bays!
+            for sgn, y_glass, y_back in ((-1, y0 + 0.30, y0 + 4.30), (1, y1 - 0.30, y1 - 4.30)):
+                yb0, yb1 = min(y_glass, y_back), max(y_glass, y_back)
+                y_bw = (y_back, y_back + 0.16) if sgn < 0 else (y_back - 0.16, y_back)
+                shell.extrude_x(xc - 1.68, xc + 1.68, [(y_bw[0], cz + 0.14), (y_bw[1], cz + 0.14), (y_bw[1], roof_z - 0.05), (y_bw[0], roof_z - 0.05)], shaft_wall, caps=True)
+                shell.extrude_y(yb0, yb1, [(xc - 1.84, cz + 0.14), (xc - 1.68, cz + 0.14), (xc - 1.68, roof_z - 0.05), (xc - 1.84, roof_z - 0.05)], shaft_wall, caps=True)
+                shell.extrude_y(yb0, yb1, [(xc + 1.68, cz + 0.14), (xc + 1.84, cz + 0.14), (xc + 1.84, roof_z - 0.05), (xc + 1.68, roof_z - 0.05)], shaft_wall, caps=True)
+                y_st = (y0 + 0.32) if sgn < 0 else (y1 - 0.32)
+                yaw_st = 0.0 if sgn < 0 else math.pi
+                place("STAIR_FLIGHT_DOGLEG", "5.30x3.86", (xc, y_st, cz), yaw_st)
+                for f in range(1, floors):
+                    place("STAIR_FLIGHT_DOGLEG", "3.65x3.80", (xc, y_st, floor_z(f)), yaw_st)
         # Plinth strips.
         shell.extrude_x(x0 - 0.15, x1 + 0.15, [(y1, 0.0), (y1 + 0.15, 0.0), (y1 + 0.15, 0.24), (y1, 0.24)], conc, caps=True)
         shell.extrude_y(y0 - 0.15, y1 + 0.15, [(x1, 0.0), (x1 + 0.15, 0.0), (x1 + 0.15, 0.24), (x1, 0.24)], conc, caps=True)
@@ -636,11 +726,15 @@ def build_teaching_building(
         for wx_r in (x0 + 18.0, cx, x1 - 18.0):
             if x0 + 11.5 < wx_r < x1 - 12.5:
                 shell.extrude_y(rw_y0, rw_y1, [(wx_r - 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.19), (wx_r - 0.65, roof_z + 0.19)], mats["paving_courtyard"], caps=True)
-        # Staircase penthouses with beveled overhanging stone caps.
-        shell.solid((x0 + 4.0, cy - 3.2, roof_z + 0.05), (x0 + 10.5, cy + 3.2, roof_z + 2.60), wall_mat, bevel=0.015)
-        shell.solid((x0 + 3.78, cy - 3.42, roof_z + 2.60), (x0 + 10.72, cy + 3.42, roof_z + 2.86), stone, bevel=0.015)
-        shell.solid((x1 - 11.5, cy - 2.8, roof_z + 0.05), (x1 - 5.5, cy + 2.8, roof_z + 2.30), wall_mat, bevel=0.015)
-        shell.solid((x1 - 11.74, cy - 3.04, roof_z + 2.30), (x1 - 5.26, cy + 3.04, roof_z + 2.56), stone, bevel=0.015)
+        # Staircase penthouses with beveled overhanging stone caps + rooftop fire doors & clerestory louvers.
+        if has_cube:
+            ph_boxes = [(41.2, 46.2, cy - 3.2, cy + 3.2, 2.70), (83.2, 88.2, cy - 3.2, cy + 3.2, 2.70)]
+        else:
+            ph_boxes = [(x0 + 4.0, x0 + 10.5, cy - 3.2, cy + 3.2, 2.60), (x1 - 11.5, x1 - 5.5, cy - 2.8, cy + 2.8, 2.30)]
+        for (px0, px1, py0, py1, ph_h) in ph_boxes:
+            shell.solid((px0, py0, roof_z + 0.05), (px1, py1, roof_z + ph_h), wall_mat, bevel=0.015)
+            shell.solid((px0 - 0.22, py0 - 0.22, roof_z + ph_h), (px1 + 0.22, py1 + 0.22, roof_z + ph_h + 0.26), stone, bevel=0.015)
+            place("STAIR_PENTHOUSE_TRIM", None, (0.5 * (px0 + px1), py0, roof_z + 0.05), 0.0)
         # Rooftop low guardrails (chamfered slim bars).
         shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y0 + pw + 0.3, top_parapet), (y0 + pw + 0.38, top_parapet), (y0 + pw + 0.38, top_parapet + 0.40), (y0 + pw + 0.3, top_parapet + 0.40)], mats["metal_dark"], caps=True)
         shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y1 - pw - 0.38, top_parapet), (y1 - pw - 0.3, top_parapet), (y1 - pw - 0.3, top_parapet + 0.40), (y1 - pw - 0.38, top_parapet + 0.40)], mats["metal_dark"], caps=True)
@@ -694,13 +788,9 @@ def build_teaching_building(
             place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, pf_y0 + pf_t, cz + 0.14), 0.0)
             place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, pf_y1 - pf_t - 0.14, cz + 0.14), 0.0)
             place("PORTAL_LINER", f"3.50x{span_y:.2f}x0.14", (x0 - pf_d + 0.10, pf_y0 + pf_t + 0.14, cz + pf_h - 1.29), 0.0)
-            # Open-air 1F foyer: terrazzo floor, white back wall, wooden double door.
+            # Open-air 1F foyer floor (back wall opens through glazed STAIR_1F_ENTRANCE into stairwell!)
             inner_y0, inner_y1 = pf_y0 + pf_t, pf_y1 - pf_t
             portal.extrude_x(x0 - pf_d + 0.10, x0, [(inner_y0, cz), (inner_y1, cz), (inner_y1, cz + 0.14), (inner_y0, cz + 0.14)], mats["int_tile_floor"], caps=True)
-            portal.extrude_y(inner_y0, inner_y1, [(x0 - 0.02, cz + 0.14), (x0 + 0.01, cz + 0.14), (x0 + 0.01, cz + gfh - 0.2), (x0 - 0.02, cz + gfh - 0.2)], white, caps=True)
-            yc_f = 0.5 * (inner_y0 + inner_y1)
-            portal.solid((x0 - 0.075, yc_f - 1.10, cz + 0.14), (x0 + 0.005, yc_f + 1.10, cz + 0.14 + 2.85), mats["corridor_door_wood"], bevel=0.010)
-            portal.solid((x0 - 0.095, yc_f - 0.05, cz + 0.14), (x0 - 0.06, yc_f + 0.05, cz + 0.14 + 2.90), mats["metal_dark"], bevel=0.008)
         else:
             # B2-B5 portal: south leg punched for 4 recessed flank slits.
             slit_x0, slit_x1 = x0 - pf_d + pf_d * 0.28, x0 - pf_d + pf_d * 0.82  # 21.408 .. 23.352
@@ -1212,12 +1302,61 @@ def build_dorm_building(
         if i % 3 == 0:
             mb.add_cylinder((xp + 0.28, bal_y0 + 0.22, cz + fh + (total_h - fh) * 0.5), 0.05, 0.05, total_h - fh, 6, mats["metal_dark"], tile_size=2.0)
 
-    # Clean West & East gable ends: tall recessed vertical stair-core glass strips + ground-floor west side entry
+    # Clean West & East gable ends: glazed vertical stair strips starting STRICTLY above 1F stone belt (z=3.79..20.92)
+    z_st0 = cz + fh + 0.24   # strictly above 1F stone waist band (cz+fh+0.14 = 3.69)
+    z_st1 = cz + total_h - 0.38
+    for (xw_s, yc_s, side_s) in ((x0, cy + 2.1, -1), (x1, cy + 2.2, +1)):
+        def _band(d0: float, d1: float, ya: float, yb: float, za: float, zb: float, mat_s, tile: float = 1.8, rot_x: float = 0.0) -> None:
+            xa, xb = min(xw_s + side_s * d0, xw_s + side_s * d1), max(xw_s + side_s * d0, xw_s + side_s * d1)
+            if abs(rot_x) < 1e-4:
+                mb.add_box_bounds(xa, xb, ya, yb, za, zb, mat_s, tile)
+            else:
+                mb.add_box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zb)), (xb - xa, yb - ya, zb - za), mat_s, tile, rot_x=rot_x)
+
+        # Raised 0.08 m shallow pale-stone outer frame collar enclosing the glazed stair strip
+        _band(0.0, 0.08, yc_s - 1.30, yc_s - 1.18, z_st0, z_st1, mats["stone_light"], 2.0)
+        _band(0.0, 0.08, yc_s + 1.18, yc_s + 1.30, z_st0, z_st1, mats["stone_light"], 2.0)
+        _band(0.0, 0.10, yc_s - 1.34, yc_s + 1.34, z_st0 - 0.09, z_st0, mats["stone_light"], 2.0)
+        _band(0.0, 0.10, yc_s - 1.34, yc_s + 1.34, z_st1, z_st1 + 0.12, mats["stone_light"], 2.0)
+
+        # Recessed warm-white stair shaft backing (glows softly at dusk via mat_stair_shaft_wall!)
+        _band(0.005, 0.022, yc_s - 1.18, yc_s + 1.18, z_st0, z_st1, mats["stair_shaft_wall"], 3.0)
+
+        # Diagonal dark-concrete stair flight silhouettes + half-landing bars + warm ceiling LED strips behind glass
+        for f in range(1, floors):
+            zf = cz + f * fh
+            z_hl = zf + 0.5 * fh
+            if z_hl < z_st1 - 0.25:
+                # Half-landing horizontal slab silhouette + warm glowing soffit strip
+                _band(0.024, 0.072, yc_s - 1.14, yc_s + 1.14, z_hl - 0.09, z_hl + 0.06, mats["concrete_dark"], 1.5)
+                _band(0.024, 0.056, yc_s - 0.72, yc_s + 0.72, z_hl - 0.17, z_hl - 0.095, mats["stair_ceiling_glow"], 1.0)
+            # Lower & upper diagonal stair stringers rising across each story
+            if zf >= z_st0 - 0.05 and z_hl <= z_st1:
+                mb.add_box(
+                    (xw_s + side_s * 0.044, yc_s, 0.5 * (zf + z_hl)),
+                    (0.036, 2.65, 0.22), mats["concrete_dark"], 1.5, rot_x=0.66,
+                )
+            if z_hl >= z_st0 and zf + fh <= z_st1 + 0.12:
+                mb.add_box(
+                    (xw_s + side_s * 0.044, yc_s, 0.5 * (z_hl + zf + fh)),
+                    (0.036, 2.65, 0.22), mats["concrete_dark"], 1.5, rot_x=-0.66,
+                )
+
+        # Dark-aluminum outer mullions, center vertical bar & floor/half-landing transoms
+        _band(0.076, 0.122, yc_s - 1.18, yc_s - 1.12, z_st0, z_st1, mats["metal_dark"], 1.5)
+        _band(0.076, 0.122, yc_s + 1.12, yc_s + 1.18, z_st0, z_st1, mats["metal_dark"], 1.5)
+        _band(0.076, 0.118, yc_s - 0.025, yc_s + 0.025, z_st0, z_st1, mats["metal_dark"], 1.5)
+        for f in range(1, floors):
+            for z_bar, bh_b in ((cz + f * fh, 0.055), (cz + f * fh + 0.5 * fh, 0.030)):
+                if z_st0 + 0.12 < z_bar < z_st1 - 0.12:
+                    _band(0.076, 0.122, yc_s - 1.18, yc_s + 1.18, z_bar - bh_b, z_bar + bh_b, mats["metal_dark"], 1.5)
+
+        # Semi-transparent architectural glass sheet (glass_rail) revealing flights & warm glow behind!
+        _band(0.078, 0.092, yc_s - 1.12, yc_s + 1.12, z_st0, z_st1, mats["glass_rail"], 2.0)
+
     for f in range(floors):
         zf = cz + f * fh
-        _add_recessed_window_x(mb, x0, cy + 2.1, zf + 1.05, 2.2, 2.1, -1, mats)
         _add_recessed_window_x(mb, x1, cy - 2.2, zf + 1.05, 2.1, 1.9, +1, mats)
-        _add_recessed_window_x(mb, x1, cy + 2.2, zf + 1.05, 2.1, 1.9, +1, mats)
     # Recessed West ground-floor side entrance (students approaching from north promenade & back gate!)
     _add_west_entrance_lobby(mb, x0, cy - 2.0, cz, door_w=3.2, door_h=2.95, mats=mats)
 
@@ -1234,9 +1373,14 @@ def build_dorm_building(
     mb.add_box_bounds(x1 - pw - 0.10, x1 + 0.10, y0, y1, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
     mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, zr - 0.18, zr + 0.05, mats["roof_slab"], 8.0)
 
-    # Central elevated elevator/stair core penthouse + dual rows of angled dormitory solar hot-water panels!
+    # Central elevated elevator/stair core penthouse (with south maintenance door + clerestory window!) + solar arrays
     mb.add_box_bounds(cx - 5.2, cx + 5.2, cy - 3.6, cy + 3.6, zr, zr + 3.1, wall_mat, 3.8)
     mb.add_box_bounds(cx - 5.45, cx + 5.45, cy - 3.85, cy + 3.85, zr + 3.1, zr + 3.4, trim_mat, 3.0)
+    mb.add_box_bounds(cx - 2.35, cx - 1.15, cy - 3.74, cy - 3.58, zr + 0.05, zr + 0.16, mats["concrete_dark"], 1.5)
+    mb.add_box_bounds(cx - 2.25, cx - 1.25, cy - 3.67, cy - 3.59, zr + 0.16, zr + 2.26, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(cx - 1.92, cx - 1.58, cy - 3.70, cy - 3.66, zr + 1.42, zr + 1.92, mats["glass_blue"], 1.0)
+    mb.add_box_bounds(cx - 1.46, cx - 1.34, cy - 3.74, cy - 3.66, zr + 1.08, zr + 1.13, mats["int_steel"], 1.0)
+    _add_recessed_window_y(mb, cx + 1.2, cy - 3.6, zr + 1.62, 3.4, 0.85, -1, mats)
     for wing_x in range(int(x0 + 6.0), int(x1 - 5.0), 5):
         if abs(wing_x - cx) < 6.8:
             continue
