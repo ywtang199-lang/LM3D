@@ -76,3 +76,11 @@ python -u tests/verify_v2.py --gpu
 ## 2026-12-23 室外烘焙扩展
 
 沿用上节命令，建筑由 22 个部件扩到 34 个，新增 B1、B2/B3 的主墙、柱、入口和走廊平台、东侧大厅、西北建筑群与后门岗亭墙。建筑用 3072² 灰度 WebP 和归一化 16 位 UV2。地面 2048²，UV 保留浮点以便在插值后进行边界采样。Cycles 基于中性天空、多次漫反射计算亮度，作为 glTF 遮蔽通道传入。对使用 UV2 的室外不透明静态 PBR 材质，直接光遮蔽影响系数为 0.48。保留动态时段和太阳阴影，未烘入固定方向的彩色日照。首次扩展导出为 20.62 MiB，调整数据格式后为 18.99 MiB，原预算不变。
+
+## 2026-12-23 室外 RGB GI Lightmap
+
+沿用上节 Blender、打包和导出命令，构建完成后追加 python tests/verify_rgb_lightmaps.py。Cycles 使用中性天空，开启直接天空光与三次漫反射，排除固定太阳和接收面自身底色。保留原 Principled Base Color 连接作为反弹面的颜色，玻璃透光、植被继续使用遮罩。每张图单独归一化并压缩动态范围，保存 RGB WebP。该结果是相对天空照度，无法作为绝对 HDR 辐照度使用。
+
+保留历史图片名和 glTF occlusionTexture 槽以兼容旧资源。仅在材质 extras.campusIrradiance 为 rgb-linear-v1 时，将同一张 UV2 纹理转交 PBR lightmapTexture。插件用 RGB 调制环境漫反射及部分半球补光，保留动态时段、太阳阴影和高光。Babylon 的半球光与太阳光共用 finalDiffuse，故其中 48% 参与调制。禁止再次相加或重复乘以灰度 AO。其他 glTF 查看器可能仅使用红通道作为 AO。
+
+同机位 WebGL 对照采用基线 6cc759e 和本次运行时代码。Chromium 149.0.7827.55，RTX 5060 Laptop D3D11，1280×720。screenshots/gi_b2_before.png、gi_b2_after.png、gi_b3_before.png、gi_b3_after.png 沿用上次 B2/B3 机位。灰度包 SHA-256 为 99ce5f4bcd78a58332e06959433506065f1b38ec63935760d7e81c7b05c617a0，彩色包为 5d675f16cf5a2b409fa679f7c31965e3cf19193eeea190609bc37634d234eda6。浏览器捕获的 RGB 插件着色器源码提交次数分别为 0 和 11。

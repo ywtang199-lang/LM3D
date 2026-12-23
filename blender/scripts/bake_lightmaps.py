@@ -216,8 +216,8 @@ def _find_foliage_alpha_image(mat: bpy.types.Material):
     return None
 
 
-def override_scene_materials_for_clay_bake(bake_img: bpy.types.Image) -> None:
-    """Convert scene materials to neutral multi-bounce clay + transparent glass + cutout foliage."""
+def prepare_diffuse_bounce_materials(bake_img: bpy.types.Image) -> None:
+    """Retain source albedo graphs for colour bleeding without baking receiver albedo."""
     for mat in bpy.data.materials:
         if mat is None:
             continue
@@ -230,7 +230,12 @@ def override_scene_materials_for_clay_bake(bake_img: bpy.types.Image) -> None:
         leaf_img = _find_foliage_alpha_image(mat)
         is_glass = _is_glass_material(mat.name)
 
-        nodes.clear()
+        # Preserve the original UV mapping, texture and tint feeding Base Color.
+        bsdf = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
+        base = bsdf.inputs["Base Color"] if bsdf else None
+        for node in list(nodes):
+            if node.type == "OUTPUT_MATERIAL":
+                nodes.remove(node)
         out = nodes.new("ShaderNodeOutputMaterial")
 
         if is_glass:
@@ -245,7 +250,7 @@ def override_scene_materials_for_clay_bake(bake_img: bpy.types.Image) -> None:
             thresh.inputs[1].default_value = 0.42
             trans = nodes.new("ShaderNodeBsdfTransparent")
             diff = nodes.new("ShaderNodeBsdfDiffuse")
-            diff.inputs["Color"].default_value = (0.48, 0.56, 0.44, 1.0)
+            links.new(tex.outputs["Color"], diff.inputs["Color"])
             mix = nodes.new("ShaderNodeMixShader")
             links.new(tex.outputs["Alpha"], thresh.inputs[0])
             links.new(thresh.outputs["Value"], mix.inputs["Fac"])
@@ -254,8 +259,10 @@ def override_scene_materials_for_clay_bake(bake_img: bpy.types.Image) -> None:
             links.new(mix.outputs["Shader"], out.inputs["Surface"])
         else:
             diff = nodes.new("ShaderNodeBsdfDiffuse")
-            # Neutral warm-light bounce clay (albedo 0.72 -> realistic architectural bounce)
-            diff.inputs["Color"].default_value = (0.72, 0.72, 0.72, 1.0)
+            if base is not None and base.is_linked:
+                links.new(base.links[0].from_socket, diff.inputs["Color"])
+            else:
+                diff.inputs["Color"].default_value = base.default_value if base is not None else mat.diffuse_color
             links.new(diff.outputs["BSDF"], out.inputs["Surface"])
 
         # Attach active unconnected target image node for Cycles baking
@@ -437,10 +444,9 @@ def postprocess_and_save_webp(
     norm = np.clip(rgb / ref_white, 0.0, 1.0)
     # Apply gentle perceptual curve + floor so deep corners stay rich & readable, not pitch black
     shaped = min_floor + (1.0 - min_floor) * np.power(norm, gamma_curve)
-    # Slight blend toward luminance (75% luma + 25% subtle sky/ground bounce chroma) so it stays
-    # harmonious across morning, sunset, AND dusk moods.
-    shaped_lum = (0.2126 * shaped[:, :, 0] + 0.7152 * shaped[:, :, 1] + 0.0722 * shaped[:, :, 2])[:, :, None]
-    balanced = 0.75 * shaped_lum + 0.25 * shaped
+    # Store the full RGB irradiance response in linear space. The runtime
+    # multiplies by the receiver albedo and the current sky lighting once.
+    balanced = shaped
     u8 = np.clip(np.round(balanced * 255.0), 0, 255).astype(np.uint8)
 
     raw_npy = TMP_DIR / f"{out_webp.stem}_u8.npy"
@@ -450,7 +456,7 @@ def postprocess_and_save_webp(
         "arr = np.load(sys.argv[1]); img = Image.fromarray(arr, mode='RGB'); "
         "r = float(sys.argv[3]); "
         "img = img.filter(ImageFilter.GaussianBlur(radius=r)) if r > 0 else img; "
-        "img.convert('L').save(sys.argv[2], format='WEBP', quality=75, method=6)"
+        "img.save(sys.argv[2], format='WEBP', quality=75, method=6)"
     )
     subprocess.run(["python", "-c", py_code, str(raw_npy), str(out_webp), str(blur_radius)], check=True)
     try:
@@ -463,6 +469,7 @@ def postprocess_and_save_webp(
         "width": w,
         "height": h,
         "bytes": out_webp.stat().st_size,
+        "mean_channel_spread": round(float(np.mean(np.ptp(balanced, axis=2))), 5),
         "ref_white": round(ref_white, 4),
         "p05": round(float(np.percentile(balanced, 5)), 4),
         "p50": round(float(np.percentile(balanced, 50)), 4),
@@ -584,8 +591,8 @@ def main() -> None:
         "SAMPLE_ARCH_AO", width=ARCH_BAKE_RES, height=ARCH_BAKE_RES, alpha=False, float_buffer=True
     )
 
-    # Convert scene materials to clay + glass + cutout foliage (targeting img_arch initially)
-    override_scene_materials_for_clay_bake(img_arch)
+    # Prepare textured bounce materials, glass and cutout foliage (targeting img_arch initially)
+    prepare_diffuse_bounce_materials(img_arch)
 
     # 2) Bake Campus-Wide Ground GI/AO Map (world-XZ height-snapped receiver)
     t0 = time.time()
@@ -638,6 +645,7 @@ def main() -> None:
     glb_bytes = reexport_exterior_with_uv2(uv2_data)
 
     meta = {
+        "encoding": "rgb-linear-v1",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "backend": backend,
         "samples": BAKE_SAMPLES,

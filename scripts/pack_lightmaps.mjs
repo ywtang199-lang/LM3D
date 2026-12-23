@@ -57,6 +57,9 @@ for (const node of doc.getRoot().listNodes()) {
     }
     if (!materials[k].has(mat)) {
       const copy = mat.clone().setOcclusionTexture(maps[k]).setOcclusionStrength(arch ? .42 : .55);
+      if (meta.encoding === "rgb-linear-v1") {
+        copy.setExtras({ ...mat.getExtras(), campusIrradiance: meta.encoding });
+      }
       copy.getOcclusionTextureInfo().setTexCoord(1).setWrapS(33071).setWrapT(33071);
       materials[k].set(mat, copy);
     }

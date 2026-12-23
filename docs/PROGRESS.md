@@ -444,3 +444,7 @@
 基线 474b021，RTX 5060 Laptop OPTIX 64 样本，139.4 秒。34 个建筑部件及室外地面已接入。部署室外 6.98 MiB，整站 15.61 MiB。导出审计、构建、verify:dist、GPU 教学楼与校门专项 84/84 通过。运行 npm run preview 查看。未复测全量和低端设备，后续可继续处理走廊内部偏平的明暗。
 
 同一运行时下仅替换 GLB，Chromium 149.0.7827.55、RTX 5060 Laptop D3D11、1280×720。screenshots/lightmap_b2_before.png 与 lightmap_b2_after.png 使用 [14,37,2.8] 朝 [25,40,5]，lightmap_b3_before.png 与 lightmap_b3_after.png 使用 [17,14.5,1.7] 朝 [26,14.5,2.7]。部署 GLB SHA-256 从 715b07e07a0b70f8ad7ccaeb8e2e037bf25a66680ac30649a1ba0ef1dcfee84e 变为 99ce5f4bcd78a58332e06959433506065f1b38ec63935760d7e81c7b05c617a0。
+
+## 2026-12-23 彩色 GI 室外管线
+
+已打通 Cycles 到 Babylon RGB 光照贴图，34 个建筑部件和 17 个地面网格。RTX 5060 Laptop OptiX 64 样本烘焙 146.8 秒。源包 18.80 MiB，部署室外 6.80 MiB，整站 15.42 MiB。导出审计、类型检查、构建、verify:dist、verify_rgb_lightmaps.py 和 verify_v2.py --gpu 315/315 通过。实机对照和散列见 DECISIONS.md，运行 npm run preview 查看。七个独立室内包仍沿用原照明，未验证移动端帧时。暂无阻塞。

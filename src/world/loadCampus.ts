@@ -18,6 +18,7 @@ import {
   type ISceneLoaderProgressEvent,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { bindCampusIrradiance } from "./campusIrradiance";
 import { type Vec3Tuple } from "./coords";
 import { resolveGlbLoadTarget, resolvePublicAssetUrl } from "./modelUrls";
 
@@ -710,7 +711,7 @@ export async function loadCampus(
       if (mat.needAlphaBlending()) continue;
       // The exterior UV2 bake also shades the hemispheric fill in covered walks.
       // Limit the contribution so it does not double the directional shadows.
-      if (mat.ambientTexture?.coordinatesIndex === 1) {
+      if (!bindCampusIrradiance(mat) && mat.ambientTexture?.coordinatesIndex === 1) {
         mat.ambientTextureImpactOnAnalyticalLights = 0.48;
       }
       mat.freeze();
