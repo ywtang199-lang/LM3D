@@ -124,7 +124,7 @@ def lightmap_payload(doc: dict) -> tuple[int, int]:
     if {images[i]["name"] for i in linked} != {"campus_ground_ao", "sample_arch_ao"}:
         return 0, 0
     size = sum(doc["bufferViews"][images[i]["bufferView"]]["byteLength"] for i in linked)
-    size += sum(doc["accessors"][i]["count"] * 8 for i in uv)
+    size += sum(doc["accessors"][i]["count"] * (4 if doc["accessors"][i]["componentType"] == 5123 else 8) for i in uv)
     return min(size, 1536 * 1024), 2
 
 

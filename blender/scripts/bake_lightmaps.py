@@ -1,6 +1,6 @@
 """Offline Cycles OPTIX GPU multi-bounce GI / AO lightmap baker for Lushan Meixihu V2/Route A.
 
-Stages UV2 geometry, two 2048px WebP atlases and metadata in
+Stages UV2 geometry, ground and architectural WebP atlases and metadata in
 .cache/campus/lightmap_preview/. Run node scripts/pack_lightmaps.mjs to
 embed them and replace the exterior GLB after inspecting the bake.
 
@@ -41,7 +41,7 @@ GROUND_BOUNDS = (-122.0, 128.0, -120.0, 110.0)  # minX, maxX, minY, maxY (250m x
 GROUND_GRID_X = 250
 GROUND_GRID_Y = 230
 GROUND_BAKE_RES = 2048
-ARCH_BAKE_RES = 2048
+ARCH_BAKE_RES = 3072
 BAKE_SAMPLES = 64
 
 # Sample Zone hero architectural meshes receiving 3D UV2 Cycles GI/AO
@@ -63,6 +63,12 @@ SAMPLE_ARCH_NAMES = [
     "COLLIDE_B6_SOUTH_MAIN_PIERS",
     "COLLIDE_B6_SOUTH_MAIN_PORTAL",
     "COLLIDE_B6_SOUTH_MAIN_DECK",
+    "COLLIDE_B1_NORTH_LONG",
+    "COLLIDE_E_HALL",
+    "COLLIDE_NW_COMPLEX",
+    "COLLIDE_BGATE_BOOTH_WALL",
+    *(f"COLLIDE_B{block}_TEACHING_{part}" for block in (2, 3)
+      for part in ("SHELL", "PIERS", "PORTAL", "DECK")),
     # B5 Lubian Hall
     "COLLIDE_B5_TEACHING_SHELL",
     "COLLIDE_B5_TEACHING_PIERS",
@@ -384,9 +390,10 @@ def generate_shared_uv2_atlas(target_objs: list[bpy.types.Object]) -> dict[str, 
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(
         udim_source="CLOSEST_UDIM",
+        shape_method="AABB",
         rotate=True,
         scale=True,
-        margin=0.008,
+        margin=0.005,
     )
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -395,7 +402,7 @@ def generate_shared_uv2_atlas(target_objs: list[bpy.types.Object]) -> dict[str, 
     for obj in target_objs:
         uv_layer = obj.data.uv_layers["UV_LIGHTMAP"]
         uv2_data[obj.name] = [(float(d.uv[0]), float(d.uv[1])) for d in uv_layer.data]
-    print(f"[bake] packed UV_LIGHTMAP across {len(target_objs)} Sample Zone meshes")
+    print(f"[bake] packed UV_LIGHTMAP across {len(target_objs)} Sample Zone meshes", flush=True)
     return uv2_data
 
 
@@ -422,7 +429,9 @@ def postprocess_and_save_webp(
     # Compute luminance of valid lit pixels to normalize open-sky radiance cleanly to 1.0
     lum = 0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] + 0.0722 * rgb[:, :, 2]
     valid = lum[lum > 0.01]
-    ref_white = float(np.percentile(valid, p_high)) if valid.size > 0 else 1.0
+    if valid.size == 0 or not np.isfinite(lum).all():
+        raise RuntimeError(f"Invalid Cycles bake: {out_webp.name}")
+    ref_white = float(np.percentile(valid, p_high))
     ref_white = max(ref_white, 0.25)
 
     norm = np.clip(rgb / ref_white, 0.0, 1.0)
@@ -441,7 +450,7 @@ def postprocess_and_save_webp(
         "arr = np.load(sys.argv[1]); img = Image.fromarray(arr, mode='RGB'); "
         "r = float(sys.argv[3]); "
         "img = img.filter(ImageFilter.GaussianBlur(radius=r)) if r > 0 else img; "
-        "img.save(sys.argv[2], format='WEBP', quality=90, method=6)"
+        "img.convert('L').save(sys.argv[2], format='WEBP', quality=75, method=6)"
     )
     subprocess.run(["python", "-c", py_code, str(raw_npy), str(out_webp), str(blur_radius)], check=True)
     try:
@@ -556,6 +565,8 @@ def main() -> None:
     if not BLEND_PATH.is_file():
         raise SystemExit(f"Missing {BLEND_PATH}; run build_campus.py first.")
 
+    # An interrupted bake must not leave a previous success marker.
+    (LIGHTMAP_DIR / "lightmap_meta.json").unlink(missing_ok=True)
     t_total = time.time()
     bpy.ops.wm.open_mainfile(filepath=str(BLEND_PATH))
     scene = bpy.context.scene
@@ -604,14 +615,15 @@ def main() -> None:
             raise RuntimeError(f"Sample Zone object missing: {name}")
         target_objs.append(obj)
 
+    print(f"[bake] Unwrapping {len(target_objs)} meshes", flush=True)
     uv2_data = generate_shared_uv2_atlas(target_objs)
     t1 = time.time()
     bpy.ops.object.select_all(action="DESELECT")
     for obj in target_objs:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = target_objs[0]
-    scene.render.bake.margin = 16
-    bpy.ops.object.bake(type="DIFFUSE")
+    scene.render.bake.margin = 8
+    bpy.ops.object.bake(type="DIFFUSE", uv_layer="UV_LIGHTMAP")
     print(f"[bake] sample arch bake finished in {time.time() - t1:.1f}s")
     arch_stats = postprocess_and_save_webp(
         img_arch,

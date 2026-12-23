@@ -708,6 +708,11 @@ export async function loadCampus(
     // Skip dynamic/custom-shader or transparent alpha-blend materials whose state changes on mood.
     if (mat instanceof PBRMaterial) {
       if (mat.needAlphaBlending()) continue;
+      // The exterior UV2 bake also shades the hemispheric fill in covered walks.
+      // Limit the contribution so it does not double the directional shadows.
+      if (mat.ambientTexture?.coordinatesIndex === 1) {
+        mat.ambientTextureImpactOnAnalyticalLights = 0.48;
+      }
       mat.freeze();
       staticMaterials.push(mat);
     }
