@@ -1,11 +1,4 @@
-import {
-  Color3,
-  Mesh,
-  MeshBuilder,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-} from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import type {
   CampusServices,
   Disposable,
@@ -14,6 +7,7 @@ import type {
   WorldFrame,
 } from "../../../kernel/contracts";
 import { createScope } from "../../../kernel/modeHost";
+import type { FpsController } from "../../../player/fpsController";
 import type { InteriorDef } from "../../../systems/interiors";
 import { blenderToBabylon, yawPitchFromDirection, type Vec3Tuple } from "../../../world/coords";
 import type { RoomHandle } from "../../../world/loadInterior";
@@ -25,6 +19,16 @@ import {
   recordTastedDishes,
   type CanteenDish,
 } from "./menuData";
+import { buildCanteenMealTray, type MealTrayHandle } from "./trayBuilder";
+
+type GlideCapableController = FpsController & {
+  glideToFeet?: (
+    feet: Vector3,
+    yaw?: number,
+    pitch?: number,
+    opts?: { durationMs?: number; seatedEyeHeight?: number },
+  ) => void;
+};
 
 export interface CanteenUiState {
   readonly inCanteen: boolean;
@@ -44,12 +48,6 @@ const TRAY_TABLE_B: Vec3Tuple = [362.88, 257.05, 0.77]; // Open west half of tab
 const DINING_SEAT_B: Vec3Tuple = [362.88, 256.20, 0.0];
 const AUNTIE_VOICE_URL = "./audio/canteen/auntie_serve.mp3";
 
-interface SteamPuff {
-  mesh: Mesh;
-  baseBab: Vector3;
-  phase: number;
-}
-
 export class CanteenActivity implements FreeActivityPlugin {
   readonly id = "free/canteen" as const;
   readonly label = "一楼食堂打饭窗口";
@@ -59,7 +57,7 @@ export class CanteenActivity implements FreeActivityPlugin {
   private keyCapture: Disposable | null = null;
   private menuOverride: Disposable | null = null;
   private trayScope: ResourceScope | null = null;
-  private steamPuffs: SteamPuff[] = [];
+  private trayHandle: MealTrayHandle | null = null;
   private menuUpdates = 0;
   private lastMenuDrawMs = 0;
 
@@ -178,18 +176,19 @@ export class CanteenActivity implements FreeActivityPlugin {
       this.redrawMenuBoard(frame.nowMs);
     }
 
-    // Gentle rising warm steam puffs above freshly served meal tray
-    if (this.steamPuffs.length > 0) {
+    // Gentle rising feathered steam wisps above freshly served meal tray
+    if (this.trayHandle && this.trayHandle.steamPuffs.length > 0) {
       const t = frame.nowMs * 0.001;
-      for (const puff of this.steamPuffs) {
-        const cyc = (t * 0.65 + puff.phase) % 1;
+      for (const puff of this.trayHandle.steamPuffs) {
+        const cyc = (t * puff.speed + puff.phase) % 1;
         puff.mesh.position.set(
-          puff.baseBab.x + Math.sin(t * 2.1 + puff.phase * 6) * 0.03,
-          puff.baseBab.y + cyc * 0.32,
-          puff.baseBab.z + Math.cos(t * 1.7 + puff.phase * 4) * 0.02,
+          puff.baseLocal.x + Math.sin(t * 1.9 + puff.phase * 6.2) * puff.swayAmp,
+          puff.baseLocal.y + cyc * puff.riseHeight,
+          puff.baseLocal.z + Math.cos(t * 1.5 + puff.phase * 4.4) * (puff.swayAmp * 0.7),
         );
-        const s = 0.65 + cyc * 0.9;
+        const s = 0.62 + cyc * 0.85;
         puff.mesh.scaling.set(s, s, s);
+        puff.mesh.visibility = Math.sin(cyc * Math.PI) * 0.95;
       }
     }
   }
@@ -276,7 +275,12 @@ export class CanteenActivity implements FreeActivityPlugin {
     const eyeBab = new Vector3(feetBab.x, feetBab.y + 1.26, feetBab.z);
     const targetBab = blenderToBabylon([TRAY_TABLE_B[0], TRAY_TABLE_B[1], TRAY_TABLE_B[2] + 0.08]);
     const { yaw, pitch } = yawPitchFromDirection(targetBab.subtract(eyeBab));
-    this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    const ctrl = this.services.controller as GlideCapableController;
+    if (typeof ctrl.glideToFeet === "function") {
+      ctrl.glideToFeet(feetBab, yaw, pitch, { durationMs: 420, seatedEyeHeight: 1.26 });
+    } else {
+      this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    }
   }
 
   // ---------------- Internals ----------------
@@ -320,134 +324,22 @@ export class CanteenActivity implements FreeActivityPlugin {
     }
   }
 
-  /** Zero-texture 3D stainless divided meal tray + colorful dishes + warm rising steam (~130 tris). */
+  /** V3 brushed 304 stainless steel 5-compartment meal tray + porcelain bowls + Hunan dishes + steam wisps. */
   private spawnMealTray(dishes: readonly CanteenDish[]): void {
     this.clearTrayVisuals();
     if (!this.services) return;
-    const { scene } = this.services;
     const scope = createScope("free/canteen/tray");
     this.trayScope = scope;
-
-    const root = new TransformNode("V3_CANTEEN_TRAY_ROOT", scene);
-    root.position.copyFrom(blenderToBabylon(TRAY_TABLE_B));
-    scope.own(root);
-
-    const steelMat = new StandardMaterial("V3_CANTEEN_STEEL_MAT", scene);
-    steelMat.diffuseColor = new Color3(0.58, 0.62, 0.67);
-    steelMat.specularColor = new Color3(0.7, 0.72, 0.76);
-    scope.own(steelMat);
-
-    const rimMat = new StandardMaterial("V3_CANTEEN_RIM_MAT", scene);
-    rimMat.diffuseColor = new Color3(0.32, 0.36, 0.41);
-    scope.own(rimMat);
-
-    // Outer metallic tray bezel + recessed stainless body
-    const rim = MeshBuilder.CreateBox(
-      "V3_CANTEEN_TRAY_RIM",
-      { width: 0.46, height: 0.016, depth: 0.34 },
-      scene,
+    this.trayHandle = buildCanteenMealTray(
+      this.services.scene,
+      scope,
+      dishes,
+      blenderToBabylon(TRAY_TABLE_B),
     );
-    rim.parent = root;
-    rim.position.y = 0.008;
-    rim.material = rimMat;
-    rim.isPickable = false;
-    scope.own(rim);
-
-    const tray = MeshBuilder.CreateBox(
-      "V3_CANTEEN_TRAY",
-      { width: 0.43, height: 0.022, depth: 0.31 },
-      scene,
-    );
-    tray.parent = root;
-    tray.position.y = 0.013;
-    tray.material = steelMat;
-    tray.isPickable = false;
-    scope.own(tray);
-
-    // Pair of warm bamboo chopsticks resting beside tray
-    const woodMat = new StandardMaterial("V3_CANTEEN_WOOD_MAT", scene);
-    woodMat.diffuseColor = new Color3(0.68, 0.48, 0.25);
-    scope.own(woodMat);
-    for (const offsetZ of [-0.012, 0.012]) {
-      const stick = MeshBuilder.CreateCylinder(
-        `V3_CANTEEN_STICK_${offsetZ > 0 ? "1" : "0"}`,
-        { diameter: 0.008, height: 0.23, tessellation: 6 },
-        scene,
-      );
-      stick.rotation.z = Math.PI * 0.5;
-      stick.position.set(0.06, 0.028, 0.12 + offsetZ);
-      stick.parent = root;
-      stick.material = woodMat;
-      stick.isPickable = false;
-      scope.own(stick);
-    }
-
-    // Steaming white rice mound in lower-left compartment
-    const riceMat = new StandardMaterial("V3_CANTEEN_RICE_MAT", scene);
-    riceMat.diffuseColor = new Color3(0.96, 0.95, 0.91);
-    scope.own(riceMat);
-    const rice = MeshBuilder.CreateSphere(
-      "V3_CANTEEN_RICE",
-      { diameterX: 0.14, diameterY: 0.06, diameterZ: 0.11, segments: 8 },
-      scene,
-    );
-    rice.parent = root;
-    rice.position.set(-0.11, 0.036, 0.06);
-    rice.material = riceMat;
-    rice.isPickable = false;
-    scope.own(rice);
-
-    const slotOffsets: Array<[number, number]> = [
-      [-0.12, -0.07],
-      [0.0, -0.07],
-      [0.12, -0.07],
-      [0.11, 0.06],
-    ];
-    dishes.slice(0, 4).forEach((dish, idx) => {
-      const [ox, oz] = slotOffsets[idx];
-      const mat = new StandardMaterial(`V3_CANTEEN_DISH_MAT_${idx}`, scene);
-      mat.diffuseColor = Color3.FromHexString(dish.colorHex);
-      mat.emissiveColor = mat.diffuseColor.scale(0.14);
-      scope.own(mat);
-
-      const isSoup = dish.category === "汤饮";
-      const mesh = isSoup
-        ? MeshBuilder.CreateCylinder(
-            `V3_CANTEEN_DISH_${idx}`,
-            { diameterTop: 0.11, diameterBottom: 0.08, height: 0.055, tessellation: 12 },
-            scene,
-          )
-        : MeshBuilder.CreateSphere(
-            `V3_CANTEEN_DISH_${idx}`,
-            { diameterX: 0.105, diameterY: 0.044, diameterZ: 0.095, segments: 8 },
-            scene,
-          );
-      mesh.parent = root;
-      mesh.position.set(ox, isSoup ? 0.045 : 0.032, oz);
-      mesh.material = mat;
-      mesh.isPickable = false;
-      scope.own(mesh);
-    });
-
-    // 4 gentle translucent steam puffs
-    const steamMat = new StandardMaterial("V3_CANTEEN_STEAM_MAT", scene);
-    steamMat.disableLighting = true;
-    steamMat.emissiveColor = new Color3(0.98, 0.96, 0.92);
-    steamMat.alpha = 0.24;
-    scope.own(steamMat);
-    const baseBab = blenderToBabylon([TRAY_TABLE_B[0], TRAY_TABLE_B[1], TRAY_TABLE_B[2] + 0.08]);
-    for (let i = 0; i < 4; i++) {
-      const sp = MeshBuilder.CreateSphere(`V3_CANTEEN_STEAM_${i}`, { diameter: 0.055, segments: 6 }, scene);
-      sp.material = steamMat;
-      sp.isPickable = false;
-      sp.position.copyFrom(baseBab);
-      scope.own(sp);
-      this.steamPuffs.push({ mesh: sp, baseBab: baseBab.clone(), phase: i * 0.25 });
-    }
   }
 
   private clearTrayVisuals(): void {
-    this.steamPuffs.length = 0;
+    this.trayHandle = null;
     this.trayScope?.dispose();
     this.trayScope = null;
   }
@@ -503,6 +395,7 @@ export class CanteenActivity implements FreeActivityPlugin {
         menuUpdates: this.menuUpdates,
         voiceLoaded: this.voiceLoaded,
         hasTrayMesh: this.trayScope !== null,
+        trayTriangles: this.trayHandle?.triangleCount ?? 0,
       }),
       openPanel: () => this.openPanel(),
       closePanel: () => this.closePanel(),

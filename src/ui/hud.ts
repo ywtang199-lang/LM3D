@@ -691,10 +691,14 @@ export class Hud {
   setPortalPrompt(text: string | null): void {
     if (!text) {
       this.portalPromptEl.hidden = true;
+      this.portalPromptEl.classList.remove("is-visible");
       return;
     }
-    this.portalPromptEl.textContent = text;
+    if (this.portalPromptEl.textContent !== text) {
+      this.portalPromptEl.textContent = text;
+    }
     this.portalPromptEl.hidden = false;
+    this.portalPromptEl.classList.add("is-visible");
   }
 
   setMode(mode: "fps" | "free"): void {

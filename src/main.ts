@@ -21,6 +21,7 @@ import { FootballGame } from "./systems/football";
 import { InteriorManager } from "./systems/interiors";
 import { getActiveAvatarSource } from "./player/loadAvatar";
 import { Hud, type QuickDestination } from "./ui/hud";
+import { TransitionCurtain } from "./ui/transitionCurtain";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
 import { MemoryBridge } from "./kernel/memoryBridge";
 import { ModeHost } from "./kernel/modeHost";
@@ -105,24 +106,26 @@ const controller = new FpsController(scene, camera, canvas, {
 controller.setPaused(true);
 
 let hud: Hud | null = null;
+let transitionCurtain: TransitionCurtain | null = null;
 let groundProbeMeshes: import("@babylonjs/core").AbstractMesh[] = [];
 let shiftHeld = false;
 
 const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, controller, atmosphere, defaultPipeline, {
   getQualityLevel: () => quality.getLevel(),
   onPendingChange: (def) => {
-    if (!def) return;
-    hud?.showStatusToast(
-      "室内加载",
-      `正在加载室内：${def.label}…`,
-      "加载完成后自动进入 · 当前场景仍可操作",
-    );
+    if (def) {
+      transitionCurtain?.beginPending(def.label);
+    } else {
+      transitionCurtain?.abort();
+    }
   },
   onError: (def, message) => {
+    transitionCurtain?.abort();
     const detail = message.length > 120 ? `${message.slice(0, 117)}…` : message;
     hud?.showStatusToast("室内加载失败", `${def.label} 加载失败，可按 E 或点击菜单重试`, detail);
   },
   onEnterCommitted: (def, handle) => {
+    transitionCurtain?.commitReveal(def.label);
     currentZone = def.building;
     ambientFx.setInInterior(true);
     livingWorld.setInInterior(true);
@@ -138,7 +141,11 @@ const interiors = new InteriorManager(scene, hemi, sun, skyMesh, bounds, control
     hud?.showStatusToast("室内漫游", `${def.label} · ${def.building}`, "按 E 或“返回室外”回到校园 · WASD 自由探索");
     modeHost.notifyInteriorEntered(def, handle);
   },
+  onBeforeExit: (def) => {
+    transitionCurtain?.holdMask(0.94, def.label);
+  },
   onExitCommitted: (def) => {
+    transitionCurtain?.commitReveal(def.label);
     modeHost.notifyInteriorExited(def);
     ambientFx.setInInterior(false);
     livingWorld.setInInterior(false);
@@ -223,8 +230,9 @@ function navigateQuickDestination(dest: QuickDestination): void {
     return;
   }
   if (!dest.posB) return;
+  const wasInterior = interiors.getActive() !== null;
   interiors.cancelPending();
-  if (interiors.getActive()) exitInterior();
+  if (wasInterior) exitInterior();
   const [bx, by, bz] = dest.posB;
   const feetBab = blenderToBabylon([bx, by, bz]);
   let yaw = controller.getYaw();
@@ -239,7 +247,10 @@ function navigateQuickDestination(dest: QuickDestination): void {
       pitch = yp.pitch;
     }
   }
-  controller.teleportFeet(feetBab, yaw, pitch);
+  if (!wasInterior) {
+    transitionCurtain?.pulseMask(0.76, 200);
+  }
+  controller.glideToFeet(feetBab, yaw, pitch, { durationMs: 300 });
   hud?.setMode("fps");
   setActiveViewpoint(null);
   hud?.showStatusToast("快捷导航", `已抵达 · ${dest.label}`, "点右上角「地图」可随时前往全校各处");
@@ -310,17 +321,35 @@ function exitInterior(): boolean {
   return interiors.exit();
 }
 
-function applyViewpointById(idOrIndex: string | number): boolean {
+function applyViewpointById(idOrIndex: string | number, smooth = false): boolean {
   const vp = resolveViewpoint(idOrIndex);
   if (!vp) return false;
+  const wasInterior = interiors.getActive() !== null;
+  const fromCamPos = controller.camera.position.clone();
   interiors.cancelPending();
-  if (interiors.getActive()) exitInterior();
+  if (wasInterior) exitInterior();
   const setup = getViewpointSetup(vp);
   if (setup.free) {
-    controller.setFreeCamera(setup.eyeBabylon, setup.yaw, setup.pitch);
+    if (smooth) {
+      const dist = Math.hypot(setup.eyeBabylon.x - fromCamPos.x, setup.eyeBabylon.z - fromCamPos.z);
+      if (!wasInterior && dist > 22) {
+        transitionCurtain?.pulseMask(0.82, 210);
+      }
+      controller.glideFreeCamera(setup.eyeBabylon, setup.yaw, setup.pitch);
+    } else {
+      controller.setFreeCamera(setup.eyeBabylon, setup.yaw, setup.pitch);
+    }
     hud?.setMode("free");
   } else {
-    controller.teleportFeet(setup.feetBabylon, setup.yaw, setup.pitch);
+    if (smooth) {
+      const dist = Math.hypot(setup.feetBabylon.x - fromCamPos.x, setup.feetBabylon.z - fromCamPos.z);
+      if (!wasInterior && dist > 22) {
+        transitionCurtain?.pulseMask(0.82, 210);
+      }
+      controller.glideToFeet(setup.feetBabylon, setup.yaw, setup.pitch);
+    } else {
+      controller.teleportFeet(setup.feetBabylon, setup.yaw, setup.pitch);
+    }
     hud?.setMode("fps");
   }
   setActiveViewpoint(vp.id);
@@ -421,7 +450,7 @@ hud = new Hud(
       quality.toggle();
     },
     onViewpoint: (id) => {
-      applyViewpointById(id);
+      applyViewpointById(id, true);
     },
     onMoodSelect: (mode) => {
       setMoodMode(mode, false);
@@ -431,6 +460,13 @@ hud = new Hud(
       else exitInterior();
     },
     onMinimapTeleport: (x, y) => {
+      const wasInterior = interiors.getActive() !== null;
+      if (!wasInterior) {
+        const cur = controller.getPlayerBlenderPos();
+        if (Math.hypot(x - cur[0], y - cur[1]) > 22) {
+          transitionCurtain?.pulseMask(0.82, 210);
+        }
+      }
       teleportFromMinimap(x, y);
     },
     onQuickDestination: (dest) => {
@@ -453,6 +489,7 @@ hud = new Hud(
   quality.getLevel(),
 );
 const hudInstance: Hud = hud;
+transitionCurtain = new TransitionCurtain(hudRoot);
 const initProgress = checkins.getProgress();
 hudInstance.setCheckinCount(initProgress.count, initProgress.total);
 hudInstance.setAudioEnabled(soundscape.isEnabled());
@@ -689,7 +726,7 @@ window.addEventListener("keydown", (e) => {
     idx = parseInt(e.code.slice(6), 10) - 1;
   }
   if (idx >= 0 && idx < viewpoints.length && !introVisible) {
-    applyViewpointById(viewpoints[idx].id);
+    applyViewpointById(viewpoints[idx].id, true);
   }
 });
 
@@ -709,7 +746,7 @@ exposeDebugApi({
     activeMeshes: scene.getActiveMeshes().length,
     drawCalls: getDrawCalls(),
   }),
-  setViewpoint: applyViewpointById,
+  setViewpoint: (idOrIndex) => applyViewpointById(idOrIndex, false),
   dismissIntro,
   setActiveViewpoint,
   getActiveViewpointId: () => activeViewpointId,

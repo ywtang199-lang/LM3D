@@ -1,0 +1,182 @@
+{
+  "passed": true,
+  "checks": {
+    "check1_cold_start_and_transition_veil": {
+      "ok": true,
+      "detail": {
+        "coldAudioReqs": 0,
+        "coldInteriorReqs": 0,
+        "boot": {
+          "baseTex": 173,
+          "hasVeil": true,
+          "pointerEvents": "none",
+          "opacity": 0,
+          "zIndex": "23"
+        }
+      }
+    },
+    "check2_canteen_tray_and_glide": {
+      "ok": true,
+      "detail": {
+        "hasTrayMesh": true,
+        "trayTriangles": 1686,
+        "veilOpacity": 0,
+        "activeTexDuring": 179
+      }
+    },
+    "check2_canteen_exit_zero_leak": {
+      "ok": true,
+      "detail": {
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check3_bike_cockpit_and_bell": {
+      "ok": true,
+      "detail": {
+        "ridingBike": true,
+        "bikeTriangles": 2146,
+        "speedMultiplier": 1.88
+      }
+    },
+    "check3_bike_dismount_zero_leak": {
+      "ok": true,
+      "detail": {
+        "ridingBike": false,
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check4_koi_and_deer_fx": {
+      "ok": true,
+      "detail": {
+        "koiFeeds": 1,
+        "koiNear": "koi",
+        "koiActiveFx": true,
+        "deerFeeds": 1,
+        "deerNear": "deer",
+        "deerActiveFx": true
+      }
+    },
+    "check4_organic_fx_zero_leak": {
+      "ok": true,
+      "detail": {
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check5_gym_basketball_swish_score": {
+      "ok": true,
+      "detail": {
+        "score": 2,
+        "makes": 1,
+        "lastShot": "空心入网 +2",
+        "isGym": true
+      }
+    },
+    "check5_gym_exit_zero_leak": {
+      "ok": true,
+      "detail": {
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check5_outdoor_basketball_zero_leak": {
+      "ok": true,
+      "detail": {
+        "outdoorActive": true,
+        "courtLabel": "室外 2 号蓝红球场（中南）",
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check6_classroom_rain_and_dust": {
+      "ok": true,
+      "detail": {
+        "active": true,
+        "rainOn": true,
+        "boardUpdates": 3
+      }
+    },
+    "check6_classroom_exit_zero_leak": {
+      "ok": true,
+      "detail": {
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check7_piano_key_dip_and_motes": {
+      "ok": true,
+      "detail": {
+        "panelOpen": true,
+        "activeMidis": [
+          60,
+          64,
+          67,
+          72
+        ]
+      }
+    },
+    "check7_auditorium_exit_zero_leak": {
+      "ok": true,
+      "detail": {
+        "activeTextureCount": 173,
+        "baseTex": 173,
+        "delta": 0
+      }
+    },
+    "check8_zero_errors": {
+      "ok": true,
+      "detail": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "debugErrorCount": 0,
+        "debugErrors": [],
+        "failedReqs": []
+      }
+    }
+  },
+  "textureDeltas": {
+    "canteen_exit": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "bike_dismount": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "organic_fx_office_flush": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "gym_exit": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "outdoor_bball_scope_dispose": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "classroom_exit": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    },
+    "auditorium_exit": {
+      "activeTextureCount": 173,
+      "baseTex": 173,
+      "delta": 0
+    }
+  }
+}

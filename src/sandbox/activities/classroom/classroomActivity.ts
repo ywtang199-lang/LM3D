@@ -6,10 +6,25 @@ import type {
   ResourceScope,
   WorldFrame,
 } from "../../../kernel/contracts";
+import { createScope } from "../../../kernel/modeHost";
+import type { FpsController } from "../../../player/fpsController";
 import type { InteriorDef } from "../../../systems/interiors";
 import { blenderToBabylon, yawPitchFromDirection, type Vec3Tuple } from "../../../world/coords";
 import type { RoomHandle } from "../../../world/loadInterior";
+import {
+  createClassroomAtmosphere,
+  type ClassroomAtmosphere,
+} from "./classroomAtmosphere";
 import { drawClassroomSmartboard, type ChalkStroke } from "./smartboardRenderer";
+
+type GlideCapableController = FpsController & {
+  glideToFeet?: (
+    feet: Vector3,
+    yaw?: number,
+    pitch?: number,
+    opts?: { durationMs?: number; seatedEyeHeight?: number },
+  ) => void;
+};
 
 export interface ClassroomUiState {
   readonly inClassroom: boolean;
@@ -79,6 +94,8 @@ export class ClassroomActivity implements FreeActivityPlugin {
   readonly zones = ["classroom"] as const;
 
   private services: CampusServices | null = null;
+  private roomScope: ResourceScope | null = null;
+  private atmosphere: ClassroomAtmosphere | null = null;
   private keyCapture: Disposable | null = null;
   private boardOverride: Disposable | null = null;
   private boardUpdates = 0;
@@ -116,6 +133,7 @@ export class ClassroomActivity implements FreeActivityPlugin {
     scope.defer(() => {
       this.closePanel();
       this.stopRainAudio();
+      this.disposeRoomAtmosphere();
       this.boardOverride?.dispose();
       this.boardOverride = null;
       this.services = null;
@@ -172,6 +190,7 @@ export class ClassroomActivity implements FreeActivityPlugin {
     if (def.id !== "classroom") return;
     this.closePanel();
     this.stopRainAudio();
+    this.disposeRoomAtmosphere();
     this.rainOn = false;
     this.pomoRunning = false;
     this.inClassroom = false;
@@ -246,6 +265,8 @@ export class ClassroomActivity implements FreeActivityPlugin {
     if (nowMs - this.lastBoardDrawMs >= interval) {
       this.redrawBoard(nowMs);
     }
+
+    this.atmosphere?.update(dt, nowMs, this.rainOn);
   }
 
   // ---------------- Public UI Actions ----------------
@@ -287,7 +308,12 @@ export class ClassroomActivity implements FreeActivityPlugin {
     const eyeBab = new Vector3(feetBab.x, feetBab.y + 1.28, feetBab.z);
     const lookBab = blenderToBabylon(SMARTBOARD_LOOK_B);
     const { yaw, pitch } = yawPitchFromDirection(lookBab.subtract(eyeBab));
-    this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    const ctrl = this.services.controller as GlideCapableController;
+    if (typeof ctrl.glideToFeet === "function") {
+      ctrl.glideToFeet(feetBab, yaw, pitch, { durationMs: 440, seatedEyeHeight: 1.28 });
+    } else {
+      this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    }
     this.seatedDesk = true;
     this.services.hud.showStatusToast(
       "窗边自习座位",
@@ -366,8 +392,20 @@ export class ClassroomActivity implements FreeActivityPlugin {
   private enterClassroom(): void {
     this.inClassroom = true;
     this.seatedDesk = false;
+    this.disposeRoomAtmosphere();
+    if (this.services) {
+      const scope = createScope("free/classroom/room");
+      this.roomScope = scope;
+      this.atmosphere = createClassroomAtmosphere(this.services.scene, scope);
+    }
     this.redrawBoard(performance.now());
     this.emitChange();
+  }
+
+  private disposeRoomAtmosphere(): void {
+    this.roomScope?.dispose();
+    this.roomScope = null;
+    this.atmosphere = null;
   }
 
   private redrawBoard(nowMs: number): void {

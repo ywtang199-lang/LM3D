@@ -1,20 +1,19 @@
-import {
-  Color3,
-  Engine,
-  Mesh,
-  MeshBuilder,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-} from "@babylonjs/core";
 import type {
   CampusServices,
   FreeActivityPlugin,
   ResourceScope,
   WorldFrame,
 } from "../../../kernel/contracts";
+import { createScope } from "../../../kernel/modeHost";
+import type { FpsController } from "../../../player/fpsController";
 import type { InteriorDef } from "../../../systems/interiors";
-import { blenderToBabylon, type Vec3Tuple } from "../../../world/coords";
+import type { Vec3Tuple } from "../../../world/coords";
+import { createBikeCockpit, type BikeCockpitHandle } from "./bikeCockpitBuilder";
+import { OrganicFxManager } from "./organicFxBuilder";
+
+type RideFeelCapableController = FpsController & {
+  setRideFeel?: (active: boolean) => void;
+};
 
 export type CampusLifeSpot = "koi" | "deer" | "bike" | null;
 
@@ -25,23 +24,6 @@ export interface CampusLifeUiState {
   readonly koiFeeds: number;
   readonly deerFeeds: number;
   readonly lastFortune: string;
-}
-
-interface RippleFx {
-  mesh: Mesh;
-  mat: StandardMaterial;
-  age: number;
-  maxAge: number;
-}
-
-interface FloatingMote {
-  mesh: Mesh;
-  mat: StandardMaterial;
-  baseBab: Vector3;
-  velY: number;
-  phase: number;
-  age: number;
-  maxAge: number;
 }
 
 // Verified exterior anchors from data/campus-layout.json & docs/V3_ANCHOR_SURVEY.json
@@ -78,12 +60,10 @@ export class CampusLifeActivity implements FreeActivityPlugin {
   private deerFeeds = 0;
   private lastFortune = "";
 
-  // Zero-texture lightweight dynamic effects & first-person bike handlebar rig
-  private bikeHandlebar: TransformNode | null = null;
-  private bikeMeshes: Mesh[] = [];
-  private bikeMats: StandardMaterial[] = [];
-  private ripples: RippleFx[] = [];
-  private motes: FloatingMote[] = [];
+  // Dedicated ResourceScope-owned first-person bicycle cockpit & auto-disposing organic pond/deer FX
+  private bikeScope: ResourceScope | null = null;
+  private bikeCockpit: BikeCockpitHandle | null = null;
+  private organicFx: OrganicFxManager | null = null;
 
   private readonly listeners = new Set<() => void>();
   private cachedUiState: CampusLifeUiState | null = null;
@@ -91,6 +71,7 @@ export class CampusLifeActivity implements FreeActivityPlugin {
 
   mount(scope: ResourceScope, services: CampusServices): void {
     this.services = services;
+    this.organicFx = new OrganicFxManager(services.scene);
     this.koiFeeds = services.memory.get<number>(KOI_MEM_KEY, 0) || 0;
     this.deerFeeds = services.memory.get<number>(DEER_MEM_KEY, 0) || 0;
 
@@ -98,6 +79,7 @@ export class CampusLifeActivity implements FreeActivityPlugin {
       this.setRidingBike(false);
       this.disposeBikeRig();
       this.clearTempFx();
+      this.organicFx = null;
       this.services = null;
       this.listeners.clear();
     });
@@ -210,13 +192,13 @@ export class CampusLifeActivity implements FreeActivityPlugin {
         this.bikeSpeedKmh = this.bikeSpeedKmh * 0.72 + kmh * 0.28;
       }
       const showFirstRig = this.services.controller.getPerspective() === "first";
-      if (this.bikeHandlebar) {
-        this.bikeHandlebar.setEnabled(showFirstRig);
-        if (showFirstRig) {
-          const speedNorm = Math.min(1, this.bikeSpeedKmh / 24);
-          this.bikeHandlebar.position.y = -0.195 + Math.sin(frame.nowMs * 0.012) * 0.008 * speedNorm;
-        }
-      }
+      this.bikeCockpit?.update({
+        nowMs: frame.nowMs,
+        dt,
+        yawBabylon: frame.yawBabylon,
+        speedKmh: this.bikeSpeedKmh,
+        visible: showFirstRig,
+      });
       if (frame.nowMs - this.lastUiNotifyMs >= 160) {
         this.lastUiNotifyMs = frame.nowMs;
         this.emitChange();
@@ -226,40 +208,8 @@ export class CampusLifeActivity implements FreeActivityPlugin {
     }
     this.prevPosB = [px, py, frame.playerBlender[2]];
 
-    // Step expanding pond ripples
-    for (let i = this.ripples.length - 1; i >= 0; i--) {
-      const r = this.ripples[i];
-      r.age += dt;
-      if (r.age >= r.maxAge) {
-        r.mesh.dispose(false, false);
-        r.mat.dispose(false, false);
-        this.ripples.splice(i, 1);
-        continue;
-      }
-      const p = r.age / r.maxAge;
-      const scale = 0.25 + p * 2.2;
-      r.mesh.scaling.set(scale, scale, scale);
-      r.mat.alpha = (1 - p) * 0.55;
-    }
-
-    // Step golden firefly/blessing motes
-    for (let i = this.motes.length - 1; i >= 0; i--) {
-      const m = this.motes[i];
-      m.age += dt;
-      if (m.age >= m.maxAge) {
-        m.mesh.dispose(false, false);
-        m.mat.dispose(false, false);
-        this.motes.splice(i, 1);
-        continue;
-      }
-      const p = m.age / m.maxAge;
-      m.mesh.position.set(
-        m.baseBab.x + Math.sin(m.age * 2.4 + m.phase) * 0.35,
-        m.baseBab.y + m.velY * m.age,
-        m.baseBab.z + Math.cos(m.age * 2.0 + m.phase) * 0.35,
-      );
-      m.mat.alpha = Math.sin(p * Math.PI) * 0.85;
-    }
+    // Step organic Morning Pond & Deer Garden FX (auto-disposes fxScope when queues drain empty)
+    this.organicFx?.update(dt);
   }
 
   // ---------------- Public UI Actions ----------------
@@ -298,6 +248,7 @@ export class CampusLifeActivity implements FreeActivityPlugin {
   }
 
   ringBell(): void {
+    this.bikeCockpit?.triggerBellStrike(performance.now());
     if (!this.services || this.services.isAudioMuted()) return;
     const ctx = this.services.getAudioContext();
     if (!ctx) return;
@@ -331,6 +282,7 @@ export class CampusLifeActivity implements FreeActivityPlugin {
     if (this.ridingBike === next) return;
     this.ridingBike = next;
     this.services?.controller.setSpeedMultiplier(next ? 1.88 : 1.0);
+    (this.services?.controller as RideFeelCapableController | undefined)?.setRideFeel?.(next);
     if (next) {
       this.ensureBikeRig();
       this.ringBell();
@@ -346,152 +298,30 @@ export class CampusLifeActivity implements FreeActivityPlugin {
     this.emitChange();
   }
 
-  /** Minimal camera-attached zero-texture bicycle handlebar + chrome bell (~90 tris). */
+  /** V3 first-person commuter bicycle cockpit owned by its own ResourceScope (zero texture leak). */
   private ensureBikeRig(): void {
-    if (this.bikeHandlebar || !this.services) return;
-    const { scene, camera } = this.services;
-    const root = new TransformNode("V3_BIKE_HANDLEBAR", scene);
-    root.parent = camera;
-    root.position.set(0, -0.195, 0.56);
-    root.rotation.x = 0.14;
-
-    const metalMat = new StandardMaterial("V3_BIKE_METAL_MAT", scene);
-    metalMat.diffuseColor = new Color3(0.22, 0.25, 0.29);
-    metalMat.specularColor = new Color3(0.5, 0.52, 0.55);
-
-    const gripMat = new StandardMaterial("V3_BIKE_GRIP_MAT", scene);
-    gripMat.diffuseColor = new Color3(0.64, 0.25, 0.17); // Lushan brick accent grips
-
-    const bellMat = new StandardMaterial("V3_BIKE_BELL_MAT", scene);
-    bellMat.diffuseColor = new Color3(0.86, 0.72, 0.36);
-    bellMat.specularColor = new Color3(0.8, 0.8, 0.7);
-    this.bikeMats = [metalMat, gripMat, bellMat];
-
-    const bar = MeshBuilder.CreateCylinder(
-      "V3_BIKE_BAR",
-      { diameter: 0.022, height: 0.56, tessellation: 10 },
-      scene,
-    );
-    bar.rotation.z = Math.PI * 0.5;
-    bar.parent = root;
-    bar.material = metalMat;
-    bar.isPickable = false;
-
-    const stem = MeshBuilder.CreateCylinder(
-      "V3_BIKE_STEM",
-      { diameter: 0.026, height: 0.18, tessellation: 8 },
-      scene,
-    );
-    stem.position.set(0, -0.09, 0.02);
-    stem.rotation.x = 0.25;
-    stem.parent = root;
-    stem.material = metalMat;
-    stem.isPickable = false;
-
-    const leftGrip = MeshBuilder.CreateCylinder(
-      "V3_BIKE_GRIP_L",
-      { diameter: 0.03, height: 0.11, tessellation: 10 },
-      scene,
-    );
-    leftGrip.rotation.z = Math.PI * 0.5;
-    leftGrip.position.set(-0.24, 0, 0);
-    leftGrip.parent = root;
-    leftGrip.material = gripMat;
-    leftGrip.isPickable = false;
-
-    const rightGrip = leftGrip.clone("V3_BIKE_GRIP_R");
-    rightGrip.position.set(0.24, 0, 0);
-    rightGrip.parent = root;
-
-    const bell = MeshBuilder.CreateSphere(
-      "V3_BIKE_BELL",
-      { diameterX: 0.046, diameterY: 0.028, diameterZ: 0.046, segments: 8 },
-      scene,
-    );
-    bell.position.set(0.12, 0.024, 0);
-    bell.parent = root;
-    bell.material = bellMat;
-    bell.isPickable = false;
-
-    this.bikeMeshes = [bar, stem, leftGrip, rightGrip, bell];
-    this.bikeHandlebar = root;
+    if (this.bikeCockpit || !this.services) return;
+    const scope = createScope("free/campus_life/bike");
+    this.bikeScope = scope;
+    this.bikeCockpit = createBikeCockpit(this.services.scene, this.services.camera, scope);
   }
 
   private disposeBikeRig(): void {
-    this.bikeMeshes.forEach((m) => m.dispose(false, false));
-    this.bikeMats.forEach((m) => m.dispose(false, false));
-    this.bikeHandlebar?.dispose();
-    this.bikeMeshes = [];
-    this.bikeMats = [];
-    this.bikeHandlebar = null;
+    this.bikeCockpit = null;
+    this.bikeScope?.dispose();
+    this.bikeScope = null;
   }
 
   private spawnPondRipples(): void {
-    if (!this.services) return;
-    const { scene } = this.services;
-    for (let i = 0; i < 4; i++) {
-      const rx = MORNING_POND_B[0] + (Math.random() - 0.5) * 3.2;
-      const ry = MORNING_POND_B[1] + (Math.random() - 0.5) * 4.0;
-      const torus = MeshBuilder.CreateTorus(
-        `V3_KOI_RIPPLE_${Date.now()}_${i}`,
-        { diameter: 0.65, thickness: 0.022, tessellation: 18 },
-        scene,
-      );
-      torus.position.copyFrom(blenderToBabylon([rx, ry, 0.135]));
-      torus.isPickable = false;
-      const mat = new StandardMaterial(`V3_KOI_RIPPLE_MAT_${i}`, scene);
-      mat.disableLighting = true;
-      mat.emissiveColor = new Color3(0.95, 0.98, 1.0);
-      mat.alpha = 0.55;
-      torus.material = mat;
-      this.ripples.push({ mesh: torus, mat, age: i * 0.12, maxAge: 1.8 });
-    }
+    this.organicFx?.spawnKoiFeedBurst(MORNING_POND_B, this.prevPosB ?? undefined);
   }
 
   private spawnDeerGlowMotes(): void {
-    if (!this.services) return;
-    const { scene } = this.services;
-    for (let i = 0; i < 10; i++) {
-      const dx = DEER_GARDEN_B[0] + (Math.random() - 0.5) * 6.5;
-      const dy = DEER_GARDEN_B[1] + (Math.random() - 0.5) * 6.5;
-      const dz = 0.5 + Math.random() * 1.1;
-      const baseBab = blenderToBabylon([dx, dy, dz]);
-      const orb = MeshBuilder.CreateSphere(
-        `V3_DEER_MOTE_${Date.now()}_${i}`,
-        { diameter: 0.08, segments: 6 },
-        scene,
-      );
-      orb.position.copyFrom(baseBab);
-      orb.isPickable = false;
-      const mat = new StandardMaterial(`V3_DEER_MOTE_MAT_${i}`, scene);
-      mat.disableLighting = true;
-      mat.emissiveColor = new Color3(1.0, 0.86, 0.44);
-      mat.alpha = 0.8;
-      mat.alphaMode = Engine.ALPHA_ADD;
-      orb.material = mat;
-      this.motes.push({
-        mesh: orb,
-        mat,
-        baseBab,
-        velY: 0.35 + Math.random() * 0.35,
-        phase: Math.random() * Math.PI * 2,
-        age: 0,
-        maxAge: 2.8 + Math.random() * 1.2,
-      });
-    }
+    this.organicFx?.spawnDeerBurst(DEER_GARDEN_B);
   }
 
   private clearTempFx(): void {
-    for (const r of this.ripples) {
-      r.mesh.dispose(false, false);
-      r.mat.dispose(false, false);
-    }
-    for (const m of this.motes) {
-      m.mesh.dispose(false, false);
-      m.mat.dispose(false, false);
-    }
-    this.ripples.length = 0;
-    this.motes.length = 0;
+    this.organicFx?.clear();
   }
 
   private playWaterPlopSfx(): void {
@@ -555,6 +385,8 @@ export class CampusLifeActivity implements FreeActivityPlugin {
       getState: () => ({
         ...this.getUiState(),
         speedMultiplier: this.services?.controller.getSpeedMultiplier() ?? 1,
+        bikeTriangles: this.bikeCockpit?.triangleCount ?? 0,
+        hasActiveFx: this.organicFx?.hasActiveFx() ?? false,
       }),
       feedKoi: () => this.feedKoi(),
       feedDeer: () => this.feedDeer(),

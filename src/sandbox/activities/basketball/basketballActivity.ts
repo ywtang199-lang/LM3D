@@ -1,11 +1,11 @@
 import {
+  Axis,
   Color3,
   Engine,
   Mesh,
   MeshBuilder,
   Quaternion,
   StandardMaterial,
-  TransformNode,
   Vector3,
 } from "@babylonjs/core";
 import type {
@@ -17,7 +17,7 @@ import type {
 } from "../../../kernel/contracts";
 import { createScope } from "../../../kernel/modeHost";
 import type { InteriorDef } from "../../../systems/interiors";
-import { blenderToBabylon, type Vec3Tuple } from "../../../world/coords";
+import { babylonToBlender, blenderToBabylon, type Vec3Tuple } from "../../../world/coords";
 import type { RoomHandle } from "../../../world/loadInterior";
 import {
   BALL_RADIUS,
@@ -33,6 +33,7 @@ import {
   type ShotResultKind,
   type ShotScoreEvent,
 } from "./ballBody";
+import { createBasketballVisualRig, type CourtVisualRig } from "./ballVisuals";
 import { drawGymScoreboard } from "./scoreboardRenderer";
 
 export interface BasketballUiState {
@@ -64,6 +65,9 @@ const STATS_MEMORY_KEY = "basketball.stats";
 const ARC_STEPS = 28;
 const CHARGE_CYCLE_SEC = 1.15;
 const GYM_SCOREBOARD_OVERLAY_ID = "gym_scoreboard";
+const OUTDOOR_VISUAL_DISPOSE_DIST_M = 36.0;
+const JUMPSHOT_BACKSPIN_RAD_S = 14.5;
+const DUNK_SPIN_RAD_S = 8.5;
 
 // Millimeter-accurate courts & hoops from docs/V3_ANCHOR_SURVEY.json
 const GYM_COURT: CourtDef = {
@@ -170,92 +174,6 @@ function formatShotLabel(kind: ShotResultKind, points: 2 | 3): string {
   }
 }
 
-interface VisualBallRig {
-  readonly root: TransformNode;
-  readonly spinNode: TransformNode;
-  readonly shadowDisc: Mesh;
-  readonly dispose: () => void;
-}
-
-/** Zero-texture procedural pebbled orange basketball with crisp dark seam rings + soft floor shadow. */
-function createBallRig(scene: CampusServices["scene"], tag: string): VisualBallRig {
-  const root = new TransformNode(`V3_BBALL_ROOT_${tag}`, scene);
-  const spinNode = new TransformNode(`V3_BBALL_SPIN_${tag}`, scene);
-  spinNode.parent = root;
-  spinNode.rotationQuaternion = Quaternion.Identity();
-
-  const sphere = MeshBuilder.CreateSphere(
-    `V3_BBALL_SPHERE_${tag}`,
-    { diameter: BALL_RADIUS * 2, segments: 14 },
-    scene,
-  );
-  sphere.parent = spinNode;
-  sphere.isPickable = false;
-  sphere.checkCollisions = false;
-
-  const leatherMat = new StandardMaterial(`V3_BBALL_MAT_${tag}`, scene);
-  leatherMat.diffuseColor = new Color3(0.83, 0.36, 0.11);
-  leatherMat.specularColor = new Color3(0.24, 0.14, 0.08);
-  leatherMat.specularPower = 24;
-  leatherMat.emissiveColor = new Color3(0.08, 0.03, 0.01);
-  sphere.material = leatherMat;
-
-  const seamMat = new StandardMaterial(`V3_BBALL_SEAM_${tag}`, scene);
-  seamMat.diffuseColor = new Color3(0.11, 0.09, 0.08);
-  seamMat.specularColor = Color3.Black();
-
-  const seams: Mesh[] = [];
-  const rotations: Array<[number, number, number]> = [
-    [0, 0, 0],
-    [Math.PI * 0.5, 0, 0],
-    [0, 0, Math.PI * 0.5],
-  ];
-  rotations.forEach(([rx, ry, rz], idx) => {
-    const ring = MeshBuilder.CreateTorus(
-      `V3_BBALL_SEAM_${tag}_${idx}`,
-      { diameter: BALL_RADIUS * 2.012, thickness: 0.006, tessellation: 20 },
-      scene,
-    );
-    ring.parent = spinNode;
-    ring.rotation.set(rx, ry, rz);
-    ring.isPickable = false;
-    ring.checkCollisions = false;
-    ring.material = seamMat;
-    seams.push(ring);
-  });
-
-  const shadowDisc = MeshBuilder.CreateDisc(
-    `V3_BBALL_SHADOW_${tag}`,
-    { radius: BALL_RADIUS * 1.15, tessellation: 14 },
-    scene,
-  );
-  shadowDisc.rotation.x = Math.PI * 0.5;
-  shadowDisc.isPickable = false;
-  shadowDisc.checkCollisions = false;
-  const shadowMat = new StandardMaterial(`V3_BBALL_SHADOW_MAT_${tag}`, scene);
-  shadowMat.disableLighting = true;
-  shadowMat.diffuseColor = Color3.Black();
-  shadowMat.emissiveColor = Color3.Black();
-  shadowMat.alpha = 0.28;
-  shadowDisc.material = shadowMat;
-
-  return {
-    root,
-    spinNode,
-    shadowDisc,
-    dispose: () => {
-      sphere.dispose(false, false);
-      seams.forEach((m) => m.dispose(false, false));
-      shadowDisc.dispose(false, false);
-      leatherMat.dispose(false, false);
-      seamMat.dispose(false, false);
-      shadowMat.dispose(false, false);
-      spinNode.dispose();
-      root.dispose();
-    },
-  };
-}
-
 export class BasketballActivity implements FreeActivityPlugin {
   readonly id = "free/basketball" as const;
   readonly label = "校园篮球投篮";
@@ -265,16 +183,23 @@ export class BasketballActivity implements FreeActivityPlugin {
   private sfx: BasketballSfx | null = null;
   private body: BasketballBody | null = null;
 
-  private outdoorRig: VisualBallRig | null = null;
-  private gymScope: ResourceScope | null = null;
-  private gymRig: VisualBallRig | null = null;
+  // Dynamic court-scoped visuals (0 textures & 0 idle meshes when activeCourt === null / >36m away)
+  private courtVisualScope: ResourceScope | null = null;
+  private courtRig: CourtVisualRig | null = null;
+  private courtRigId: string | null = null;
+  private courtRigCenterB: Vec3Tuple | null = null;
   private scoreboardOverlay: Disposable | null = null;
   private scoreboardUpdates = 0;
 
-  // Shared 28-dot trajectory arc thin-instance mesh (0 textures)
+  // Shared 28-dot trajectory arc thin-instance mesh (owned by courtVisualScope, 0 textures)
   private arcMesh: Mesh | null = null;
   private arcMatrixBuf = new Float32Array(ARC_STEPS * 16);
   private arcColorBuf = new Float32Array(ARC_STEPS * 4);
+
+  // Enhanced visual backspin state (applied directly to PBR ball spinNode)
+  private useVisualFlightSpin = false;
+  private visualSpinAxis: Vec3Tuple = [1, 0, 0];
+  private visualSpinSpeed = 0;
 
   // Active court & gameplay state
   private inGym = false;
@@ -321,9 +246,20 @@ export class BasketballActivity implements FreeActivityPlugin {
     this.sfx = sfx;
 
     this.body = new BasketballBody({
-      onBounce: (intensity, isWood) => sfx.playBounce(intensity, isWood),
+      onBounce: (intensity, isWood) => {
+        sfx.playBounce(intensity, isWood);
+        if (this.useVisualFlightSpin && this.body && this.body.velB[2] < 2.2) {
+          this.useVisualFlightSpin = false;
+        }
+      },
       onBackboard: (intensity) => sfx.playBackboard(intensity),
-      onRim: (intensity) => sfx.playRim(intensity),
+      onRim: (intensity) => {
+        sfx.playRim(intensity);
+        if (this.body && this.courtRig) {
+          const hoopId = this.findNearestHoopId(this.body.posB);
+          if (hoopId) this.courtRig.triggerNetFeedback(hoopId, "rim");
+        }
+      },
       onScore: (ev) => this.handleScore(ev),
     });
     this.body.resetTo([
@@ -331,37 +267,6 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.outdoorCourt.centerB[1],
       this.outdoorCourt.floorZ + BALL_RADIUS,
     ]);
-
-    // Outdoor basketball rig (0 textures, ~120 tris)
-    const outdoorRig = createBallRig(services.scene, "EXT");
-    this.outdoorRig = outdoorRig;
-    scope.own(outdoorRig);
-    this.syncRigToBody(outdoorRig, this.body, this.outdoorCourt.floorZ, 0);
-
-    // 28-dot thin-instance aim arc mesh (0 textures, refined compact dots)
-    const arcDot = MeshBuilder.CreateSphere(
-      "V3_BBALL_ARC_DOTS",
-      { diameter: 0.046, segments: 8 },
-      services.scene,
-    );
-    arcDot.isPickable = false;
-    arcDot.checkCollisions = false;
-    arcDot.alwaysSelectAsActiveMesh = true;
-    const arcMat = new StandardMaterial("V3_BBALL_ARC_MAT", services.scene);
-    arcMat.disableLighting = true;
-    arcMat.diffuseColor = Color3.White();
-    arcMat.emissiveColor = Color3.White();
-    arcMat.alpha = 0.88;
-    arcMat.alphaMode = Engine.ALPHA_COMBINE;
-    arcDot.material = arcMat;
-    this.clearArcInstances();
-    arcDot.thinInstanceSetBuffer("matrix", this.arcMatrixBuf, 16, false);
-    arcDot.thinInstanceSetBuffer("color", this.arcColorBuf, 4, false);
-    arcDot.thinInstanceCount = ARC_STEPS;
-    arcDot.isVisible = false;
-    this.arcMesh = arcDot;
-    scope.own(arcDot);
-    scope.own(arcMat);
 
     // Listen for KeyG release to fire charged shot
     scope.addWindowListener("keyup", (ev) => {
@@ -372,8 +277,7 @@ export class BasketballActivity implements FreeActivityPlugin {
 
     scope.defer(() => {
       this.teardownGymVisuals();
-      this.outdoorRig = null;
-      this.arcMesh = null;
+      this.disposeCourtVisuals();
       this.body = null;
       this.sfx = null;
       this.services = null;
@@ -433,11 +337,10 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.enterGymMode();
     } else {
       this.charging = false;
-      if (this.arcMesh) this.arcMesh.isVisible = false;
-      if (this.outdoorRig) {
-        this.outdoorRig.root.setEnabled(false);
-        this.outdoorRig.shadowDisc.setEnabled(false);
-      }
+      this.useVisualFlightSpin = false;
+      this.teardownGymVisuals();
+      this.disposeCourtVisuals();
+      this.inGym = false;
       this.activeCourt = null;
       this.emitChange();
     }
@@ -446,9 +349,10 @@ export class BasketballActivity implements FreeActivityPlugin {
   onInteriorExited(def: InteriorDef): void {
     if (def.id === "gym") {
       this.teardownGymVisuals();
+      this.disposeCourtVisuals();
       this.inGym = false;
       this.charging = false;
-      if (this.arcMesh) this.arcMesh.isVisible = false;
+      this.useVisualFlightSpin = false;
       this.activeCourt = null;
       if (this.body) {
         this.body.resetTo([
@@ -457,10 +361,6 @@ export class BasketballActivity implements FreeActivityPlugin {
           this.outdoorCourt.floorZ + BALL_RADIUS,
         ]);
       }
-    }
-    if (this.outdoorRig) {
-      this.outdoorRig.root.setEnabled(true);
-      this.outdoorRig.shadowDisc.setEnabled(true);
     }
     this.emitChange();
   }
@@ -536,12 +436,28 @@ export class BasketballActivity implements FreeActivityPlugin {
         this.charging = false;
         this.body.held = false;
         if (this.arcMesh) this.arcMesh.isVisible = false;
+      } else {
+        this.ensureCourtVisuals(court);
       }
       this.emitChange();
     }
 
+    // Dispose outdoor court PBR textures & nets when player leaves >36m away (0 lingering textures)
+    if (!this.inGym && !court && this.courtRig && this.courtRigCenterB) {
+      const distFromRig = Math.hypot(
+        frame.playerBlender[0] - this.courtRigCenterB[0],
+        frame.playerBlender[1] - this.courtRigCenterB[1],
+      );
+      if (
+        frame.activeInterior !== null ||
+        (distFromRig > OUTDOOR_VISUAL_DISPOSE_DIST_M && (!this.body.activeShot || distFromRig > 48.0))
+      ) {
+        this.disposeCourtVisuals();
+      }
+    }
+
     const simCourt = this.inGym ? GYM_COURT : this.outdoorCourt;
-    const activeRig = this.inGym ? this.gymRig : this.outdoorRig;
+    const activeRig = this.courtRig;
 
     // Pick target hoop & check auto-pickup when on an active court
     if (court && !frame.introVisible) {
@@ -593,6 +509,7 @@ export class BasketballActivity implements FreeActivityPlugin {
     }
 
     if (activeRig) {
+      activeRig.update(dt);
       this.syncRigToBody(activeRig, this.body, simCourt.floorZ, dt);
     }
 
@@ -620,7 +537,13 @@ export class BasketballActivity implements FreeActivityPlugin {
   // ---------------- Public UI Actions ----------------
 
   beginCharge(): void {
-    if (!this.activeCourt || !this.body) return;
+    if (!this.body || !this.services) return;
+    if (!this.activeCourt) {
+      this.activeCourt = this.inGym
+        ? GYM_COURT
+        : this.resolveNearestOutdoorCourt(this.services.controller.getPlayerBlenderPos());
+    }
+    this.ensureCourtVisuals(this.activeCourt);
     if (!this.body.held) this.pickupOrReset();
     if (this.canDunk) {
       this.executeDunk();
@@ -634,22 +557,23 @@ export class BasketballActivity implements FreeActivityPlugin {
   }
 
   releaseShot(overrideCharge?: number): void {
-    if (!this.activeCourt || !this.body || !this.services) return;
+    if (!this.body || !this.services) return;
     if (typeof overrideCharge !== "number" && !this.charging) return;
+    const playerB = this.services.controller.getPlayerBlenderPos();
+    const court =
+      this.activeCourt ??
+      (this.inGym ? GYM_COURT : this.resolveNearestOutdoorCourt(playerB));
+    this.activeCourt = court;
+    this.ensureCourtVisuals(court);
     const hoop =
       this.targetHoop ??
-      this.selectTargetHoop(
-        this.services.controller.getPlayerBlenderPos(),
-        this.services.controller.getYaw(),
-        this.activeCourt,
-      );
+      this.selectTargetHoop(playerB, this.services.controller.getYaw(), court);
     if (!hoop) {
       this.charging = false;
       if (this.arcMesh) this.arcMesh.isVisible = false;
       return;
     }
     const charge = typeof overrideCharge === "number" ? overrideCharge : this.charge01;
-    const playerB = this.services.controller.getPlayerBlenderPos();
     const handB = this.computeShooterHandB(playerB, this.services.controller.getYaw(), performance.now());
     const distM = Math.hypot(playerB[0] - hoop.rimCenterB[0], playerB[1] - hoop.rimCenterB[1]);
     const velB = computeChargedVelocity(handB, hoop, charge);
@@ -661,20 +585,29 @@ export class BasketballActivity implements FreeActivityPlugin {
     this.attempts += 1;
     this.persistStats();
     this.body.launch(handB, velB, distM, false);
+
+    // Apply crisp jumpshot backspin (~14.5 rad/s) around horizontal axis perpendicular to travel
+    const hSpeed = Math.hypot(velB[0], velB[1]);
+    this.visualSpinAxis = hSpeed > 0.15 ? [-velB[1] / hSpeed, velB[0] / hSpeed, 0] : [1, 0, 0];
+    this.visualSpinSpeed = JUMPSHOT_BACKSPIN_RAD_S;
+    this.useVisualFlightSpin = true;
+
     this.sfx?.playBounce(0.35, this.inGym);
     if (this.inGym) this.redrawGymScoreboard(performance.now());
     this.emitChange();
   }
 
   executeDunk(): void {
-    if (!this.activeCourt || !this.body || !this.services) return;
+    if (!this.body || !this.services) return;
+    const playerB = this.services.controller.getPlayerBlenderPos();
+    const court =
+      this.activeCourt ??
+      (this.inGym ? GYM_COURT : this.resolveNearestOutdoorCourt(playerB));
+    this.activeCourt = court;
+    this.ensureCourtVisuals(court);
     const hoop =
       this.targetHoop ??
-      this.selectTargetHoop(
-        this.services.controller.getPlayerBlenderPos(),
-        this.services.controller.getYaw(),
-        this.activeCourt,
-      );
+      this.selectTargetHoop(playerB, this.services.controller.getYaw(), court);
     if (!hoop) return;
 
     this.charging = false;
@@ -691,6 +624,14 @@ export class BasketballActivity implements FreeActivityPlugin {
       hoop.rimCenterB[2] + 0.24,
     ];
     this.body.launch(dunkOriginB, [0, 0, -5.2], 1.2, true);
+
+    const dx = hoop.rimCenterB[0] - playerB[0];
+    const dy = hoop.rimCenterB[1] - playerB[1];
+    const dLen = Math.hypot(dx, dy);
+    this.visualSpinAxis = dLen > 0.1 ? [-dy / dLen, dx / dLen, 0] : [1, 0, 0];
+    this.visualSpinSpeed = DUNK_SPIN_RAD_S;
+    this.useVisualFlightSpin = true;
+
     this.sfx?.playRim(0.95);
     if (this.inGym) this.redrawGymScoreboard(performance.now());
     this.emitChange();
@@ -698,38 +639,127 @@ export class BasketballActivity implements FreeActivityPlugin {
 
   pickupOrReset(): void {
     if (!this.body || !this.services) return;
-    const court = this.activeCourt ?? (this.inGym ? GYM_COURT : this.outdoorCourt);
+    const playerB = this.services.controller.getPlayerBlenderPos();
+    const court = this.inGym
+      ? GYM_COURT
+      : this.activeCourt ?? this.resolveNearestOutdoorCourt(playerB);
+    this.activeCourt = court;
+    if (!this.inGym) this.outdoorCourt = court;
+    this.ensureCourtVisuals(court);
     this.charging = false;
     this.charge01 = 0;
+    this.useVisualFlightSpin = false;
     if (this.arcMesh) this.arcMesh.isVisible = false;
     this.body.resetTo([court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
     this.body.held = true;
     this.pickupCooldownSec = 0;
+    if (this.courtRig) {
+      this.syncRigToBody(this.courtRig, this.body, court.floorZ, 0);
+    }
     this.emitChange();
   }
 
   // ---------------- Internals ----------------
+
+  private resolveNearestOutdoorCourt(posB: Vec3Tuple): CourtDef {
+    for (const c of OUTDOOR_COURTS) {
+      if (isPointNearCourt(posB, c, 2.8)) return c;
+    }
+    let best = this.outdoorCourt;
+    let bestDist = Infinity;
+    for (const c of OUTDOOR_COURTS) {
+      const d = Math.hypot(posB[0] - c.centerB[0], posB[1] - c.centerB[1]);
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  private findNearestHoopId(posB: Vec3Tuple): string | null {
+    const court = this.activeCourt ?? (this.inGym ? GYM_COURT : this.outdoorCourt);
+    let bestId: string | null = null;
+    let bestDist = 1.2;
+    for (const h of court.hoops) {
+      const d = Math.hypot(
+        posB[0] - h.rimCenterB[0],
+        posB[1] - h.rimCenterB[1],
+        posB[2] - h.rimCenterB[2],
+      );
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = h.id;
+      }
+    }
+    return bestId;
+  }
+
+  private ensureCourtVisuals(court: CourtDef): void {
+    if (!this.services) return;
+    if (this.courtRig && this.courtRigId === court.id) return;
+    this.disposeCourtVisuals();
+
+    const scope = createScope(`free/basketball/court/${court.id}`);
+    this.courtVisualScope = scope;
+    this.courtRigId = court.id;
+    this.courtRigCenterB = [...court.centerB];
+
+    const rig = createBasketballVisualRig(this.services.scene, scope, court.id.toUpperCase(), court);
+    this.courtRig = rig;
+
+    // 28-bead thin-instance aim arc mesh (0 textures, warm ivory-gold -> emerald sweet spot)
+    const arcDot = MeshBuilder.CreateSphere(
+      `V3_BBALL_ARC_DOTS_${court.id}`,
+      { diameter: 0.044, segments: 6 },
+      this.services.scene,
+    );
+    arcDot.isPickable = false;
+    arcDot.checkCollisions = false;
+    arcDot.alwaysSelectAsActiveMesh = true;
+    const arcMat = new StandardMaterial(`V3_BBALL_ARC_MAT_${court.id}`, this.services.scene);
+    arcMat.disableLighting = true;
+    arcMat.diffuseColor = Color3.White();
+    arcMat.emissiveColor = Color3.White();
+    arcMat.alpha = 0.88;
+    arcMat.alphaMode = Engine.ALPHA_COMBINE;
+    arcDot.material = arcMat;
+    this.clearArcInstances();
+    arcDot.thinInstanceSetBuffer("matrix", this.arcMatrixBuf, 16, false);
+    arcDot.thinInstanceSetBuffer("color", this.arcColorBuf, 4, false);
+    arcDot.thinInstanceCount = ARC_STEPS;
+    arcDot.isVisible = false;
+    this.arcMesh = arcDot;
+    scope.own(arcDot);
+    scope.own(arcMat);
+
+    if (this.body) {
+      this.syncRigToBody(rig, this.body, court.floorZ, 0);
+    }
+  }
+
+  private disposeCourtVisuals(): void {
+    this.courtVisualScope?.dispose();
+    this.courtVisualScope = null;
+    this.courtRig = null;
+    this.courtRigId = null;
+    this.courtRigCenterB = null;
+    this.arcMesh = null;
+  }
 
   private enterGymMode(): void {
     this.teardownGymVisuals();
     if (!this.services) return;
     this.inGym = true;
     this.activeCourt = GYM_COURT;
-    if (this.outdoorRig) {
-      this.outdoorRig.root.setEnabled(false);
-      this.outdoorRig.shadowDisc.setEnabled(false);
-    }
-
-    const scope = createScope("free/basketball/gym");
-    this.gymScope = scope;
-    const rig = createBallRig(this.services.scene, "GYM");
-    this.gymRig = rig;
-    scope.own(rig);
+    this.ensureCourtVisuals(GYM_COURT);
 
     if (this.body) {
       // Place ball conveniently at gym mid-south court so player immediately sees it on entry
       this.body.resetTo([425.0, 256.5, GYM_COURT.floorZ + BALL_RADIUS]);
-      this.syncRigToBody(rig, this.body, GYM_COURT.floorZ, 0);
+      if (this.courtRig) {
+        this.syncRigToBody(this.courtRig, this.body, GYM_COURT.floorZ, 0);
+      }
     }
 
     this.redrawGymScoreboard(performance.now());
@@ -739,9 +769,6 @@ export class BasketballActivity implements FreeActivityPlugin {
   private teardownGymVisuals(): void {
     this.scoreboardOverlay?.dispose();
     this.scoreboardOverlay = null;
-    this.gymScope?.dispose();
-    this.gymScope = null;
-    this.gymRig = null;
   }
 
   private handleScore(ev: ShotScoreEvent): void {
@@ -754,6 +781,7 @@ export class BasketballActivity implements FreeActivityPlugin {
     this.lastShotAtMs = nowMs;
     this.persistStats();
 
+    this.courtRig?.triggerNetFeedback(ev.hoopId, ev.kind === "dunk" ? "dunk" : "score");
     this.sfx?.playScore(ev.kind, ev.points);
     this.services?.hud.showStatusToast(
       this.lastShotLabel,
@@ -796,6 +824,17 @@ export class BasketballActivity implements FreeActivityPlugin {
   }
 
   private computeShooterHandB(playerB: Vec3Tuple, yawBabylon: number, nowMs: number): Vec3Tuple {
+    if (this.charging && this.services && this.services.controller.getPerspective() === "first") {
+      const cam = this.services.camera;
+      const camFwd = cam.getDirection(Axis.Z);
+      const camRight = cam.getDirection(Axis.X);
+      const camUp = cam.getDirection(Axis.Y);
+      const pocketBab = cam.position
+        .add(camFwd.scale(0.74))
+        .add(camRight.scale(0.27))
+        .subtract(camUp.scale(0.19));
+      return babylonToBlender(pocketBab);
+    }
     const fwdX = -Math.sin(yawBabylon);
     const fwdY = -Math.cos(yawBabylon);
     const rightX = -Math.cos(yawBabylon);
@@ -809,22 +848,48 @@ export class BasketballActivity implements FreeActivityPlugin {
     ];
   }
 
-  private syncRigToBody(rig: VisualBallRig, body: BasketballBody, floorZ: number, dt: number): void {
+  private syncRigToBody(rig: CourtVisualRig, body: BasketballBody, floorZ: number, dt: number): void {
     const bab = blenderToBabylon(body.posB);
     rig.root.position.copyFrom(bab);
-    if (body.spinSpeed > 0.05 && dt > 0 && rig.spinNode.rotationQuaternion) {
-      const axisBab = new Vector3(-body.spinAxis[0], body.spinAxis[2], -body.spinAxis[1]);
-      if (axisBab.lengthSquared() > 1e-4) {
-        axisBab.normalize();
-        const dq = Quaternion.RotationAxis(axisBab, body.spinSpeed * dt);
-        rig.spinNode.rotationQuaternion = dq.multiply(rig.spinNode.rotationQuaternion);
+    if (dt > 0 && rig.spinNode.rotationQuaternion) {
+      let axX = 0;
+      let axY = 0;
+      let axZ = 0;
+      let spin = 0;
+
+      if (body.held) {
+        // Gentle spin in hand while aiming so the pebbled leather & 8-panel seams show subtly
+        axX = 0.25;
+        axY = 0.92;
+        axZ = 0.28;
+        spin = this.charging ? 0.7 : 0.25;
+      } else if (this.useVisualFlightSpin && this.visualSpinSpeed > 0.05) {
+        axX = -this.visualSpinAxis[0];
+        axY = this.visualSpinAxis[2];
+        axZ = -this.visualSpinAxis[1];
+        spin = this.visualSpinSpeed;
+      } else if (body.spinSpeed > 0.05) {
+        axX = -body.spinAxis[0];
+        axY = body.spinAxis[2];
+        axZ = -body.spinAxis[1];
+        spin = body.spinSpeed;
+      }
+
+      if (spin > 0.05) {
+        const axisBab = new Vector3(axX, axY, axZ);
+        if (axisBab.lengthSquared() > 1e-4) {
+          axisBab.normalize();
+          const dq = Quaternion.RotationAxis(axisBab, spin * dt);
+          rig.spinNode.rotationQuaternion = dq.multiply(rig.spinNode.rotationQuaternion);
+        }
       }
     }
 
     const heightAbove = Math.max(0, body.posB[2] - floorZ - BALL_RADIUS);
-    const s = Math.max(0.42, 1.0 - heightAbove * 0.14);
+    const s = Math.max(0.45, 1.0 - heightAbove * 0.11);
     rig.shadowDisc.position.copyFrom(blenderToBabylon([body.posB[0], body.posB[1], floorZ + 0.012]));
     rig.shadowDisc.scaling.set(s, s, s);
+    rig.shadowMat.alpha = 0.36 * Math.max(0.22, 1.0 - heightAbove * 0.14);
   }
 
   private clearArcInstances(): void {
@@ -857,14 +922,14 @@ export class BasketballActivity implements FreeActivityPlugin {
       const cOff = i * 4;
       if (inSweet) {
         this.arcColorBuf[cOff + 0] = 0.24;
-        this.arcColorBuf[cOff + 1] = 0.92;
-        this.arcColorBuf[cOff + 2] = 0.56;
+        this.arcColorBuf[cOff + 1] = 0.88;
+        this.arcColorBuf[cOff + 2] = 0.61; // #3CE09B sweet-spot emerald
       } else {
-        this.arcColorBuf[cOff + 0] = 1.0;
-        this.arcColorBuf[cOff + 1] = 0.72 - frac * 0.25;
-        this.arcColorBuf[cOff + 2] = 0.24;
+        this.arcColorBuf[cOff + 0] = 1.0 - frac * 0.10;
+        this.arcColorBuf[cOff + 1] = 0.94 - frac * 0.26;
+        this.arcColorBuf[cOff + 2] = 0.78 - frac * 0.42; // ivory gold -> warm amber
       }
-      this.arcColorBuf[cOff + 3] = 1.0 - frac * 0.45;
+      this.arcColorBuf[cOff + 3] = 0.95 - frac * 0.42;
     }
     this.arcMesh.isVisible = true;
     this.arcMesh.thinInstanceBufferUpdated("matrix");

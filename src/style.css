@@ -130,7 +130,7 @@ body {
   color: var(--ink);
   cursor: pointer;
   box-shadow: var(--shadow-soft);
-  transition: background .16s, box-shadow .16s;
+  transition: background .16s ease, box-shadow .16s ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1), color .16s ease;
 }
 .hud-map-btn { background: rgba(253,250,245,.9); }
 .hud-exit-btn {
@@ -138,8 +138,10 @@ body {
   color: var(--brick-deep);
   border-color: #a6402b55;
 }
-.hud-pill-btn:hover, .drawer-close:hover { background: white; box-shadow: var(--shadow); }
-.hud-pill-btn.is-active, .hud-pill-btn:active { background: var(--brick); color: white; }
+.hud-pill-btn:hover, .drawer-close:hover { background: white; box-shadow: var(--shadow); transform: translateY(-1px); }
+.hud-pill-btn.is-active { background: var(--brick); color: white; }
+.hud-pill-btn:active, .drawer-close:active { transform: translateY(0) scale(0.965); }
+.hud-pill-btn:active { background: var(--brick); color: white; }
 .hud-map-btn.is-active .minimap-dot { background: currentColor; }
 .hud-pill-kbd, .guide-item kbd {
   padding: 2px 5px;
@@ -261,16 +263,18 @@ body {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: background 0.16s ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
   box-shadow: 0 3px 10px rgba(31, 41, 51, 0.22);
 }
 
 .btn-chip:hover {
   background: var(--brick);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(133, 49, 33, 0.26);
 }
 
 .btn-chip:active {
-  transform: translateY(1px);
+  transform: translateY(0) scale(0.965);
 }
 
 .btn-chip.is-low {
@@ -304,12 +308,17 @@ body {
   line-height: 1.4;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mood-pill:hover {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.55);
+  transform: translateY(-1px);
+}
+
+.mood-pill:active {
+  transform: translateY(0) scale(0.965);
 }
 
 .mood-pill.active {
@@ -400,16 +409,128 @@ body {
 .portal-prompt {
   position: absolute;
   left: 50%;
-  bottom: 58px;
+  bottom: 30px;
   transform: translateX(-50%);
-  padding: 8px 18px;
+  padding: 6px 15px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--ink);
   pointer-events: none;
   z-index: 25;
   white-space: nowrap;
+}
+
+.portal-prompt.is-visible {
+  animation: portal-prompt-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes portal-prompt-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* ---------- Warm stone & pine-soot transition curtain ---------- */
+.campus-transition-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 23;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 24px clamp(72px, 14vh, 132px);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(42, 35, 31, 0.84) 0%, rgba(24, 22, 23, 0.96) 100%);
+  -webkit-backdrop-filter: blur(5px) saturate(1.06);
+  backdrop-filter: blur(5px) saturate(1.06);
+  will-change: opacity;
+}
+
+.campus-transition-veil.is-visible {
+  visibility: visible;
+}
+
+.campus-transition-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(34, 28, 25, 0.78);
+  border: 1px solid rgba(235, 199, 137, 0.32);
+  box-shadow: 0 12px 32px rgba(10, 8, 7, 0.42), inset 0 1px 0 rgba(255, 236, 204, 0.14);
+  color: #f6efe4;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.campus-transition-veil.is-loading .campus-transition-pill {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.campus-transition-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e8b86b;
+  box-shadow: 0 0 0 3px rgba(232, 184, 107, 0.22);
+  flex: 0 0 auto;
+}
+
+.campus-transition-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 236, 204, 0.12);
+  overflow: hidden;
+}
+
+.campus-transition-progress {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.campus-transition-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(196, 94, 58, 0.9) 34%,
+    rgba(244, 210, 146, 0.98) 62%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: campus-veil-shimmer 1.15s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+@keyframes campus-veil-shimmer {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 .viewpoint-tip {
@@ -440,7 +561,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
-    box-shadow 0.15s ease, transform 0.15s ease;
+    box-shadow 0.15s ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vp-pill[hidden] {
@@ -464,10 +585,12 @@ body {
   border-color: rgba(166, 64, 43, 0.45);
   background: rgba(255, 255, 255, 0.86);
   color: var(--brick-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(31, 41, 51, 0.08);
 }
 
 .vp-pill:active {
-  transform: translateY(1px);
+  transform: translateY(0) scale(0.965);
 }
 
 .vp-pill.active {
@@ -515,6 +638,10 @@ kbd {
 
 #hud-root:has(~ #v3-ui-root :is(.v3-class-dock, .v3-canteen-dock, .v3-photo-bar, .v3-photo-modal, .v3-piano-dock, .v3-broadcast-dock)) .lock-prompt {
   display: none;
+}
+
+#hud-root:has(~ #v3-ui-root .v3-bike-hud) .lock-prompt {
+  bottom: clamp(148px, 30vh, 218px);
 }
 
 .lock-prompt.show {
@@ -988,6 +1115,26 @@ button:focus-visible {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
+.hud-modal-overlay.open .hud-modal-backdrop {
+  animation: hud-backdrop-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.hud-modal-overlay.open :is(.menu-drawer, .map-modal) {
+  animation: hud-panel-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes hud-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hud-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 .menu-drawer, .map-modal {
   position: relative;
   z-index: 1;
@@ -1178,12 +1325,22 @@ button:focus-visible {
   .intro-card,
   .intro-progress-fill::after,
   .lock-dot,
-  .btn-primary.is-ready {
+  .btn-primary.is-ready,
+  .portal-prompt.is-visible,
+  .campus-transition-progress::after,
+  .hud-modal-overlay.open .hud-modal-backdrop,
+  .hud-modal-overlay.open :is(.menu-drawer, .map-modal) {
     animation: none;
+  }
+  .campus-transition-veil {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .intro-overlay,
   .lock-prompt,
-  .hud-top-left, .hud-top-right {
+  .hud-top-left, .hud-top-right,
+  .campus-transition-pill,
+  .hud-pill-btn, .drawer-close, .btn-chip, .vp-pill, .mood-pill {
     transition: none;
   }
 }

@@ -145,6 +145,30 @@ export class FpsController {
   private dragging = false;
   private lastDragX = 0;
   private lastDragY = 0;
+  private activeEyeHeight: number;
+  private eyeHeightFrom: number;
+  private eyeHeightTarget: number;
+  private eyeHeightElapsed = 0;
+  private eyeHeightDuration = 0;
+  private glideActive = false;
+  private glidePosActive = false;
+  private glideRotActive = false;
+  private glideIsFree = false;
+  private glideElapsed = 0;
+  private glideDuration = 0;
+  private glideFromCamPos = new Vector3();
+  private glideFromYaw = 0;
+  private glideFromPitch = 0;
+  private glideArcHeight = 0;
+  private glideLookAccumPx = 0;
+  private freeTargetPos = new Vector3();
+  private rideFeelActive = false;
+  private prevYaw: number;
+  private filteredYawRate = 0;
+  private cameraRoll = 0;
+  private cadencePhase = 0;
+  private rideBobX = 0;
+  private rideBobY = 0;
   private probeItems: ProbeItem[] = [];
   private probeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, -1, 0), GROUND_PROBE_LENGTH);
   private camRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, 0, -1), THIRD_MAX_DIST);
@@ -164,8 +188,12 @@ export class FpsController {
     this.options = options;
     this.feet = options.initialFeet.clone();
     this.yaw = options.initialYaw;
+    this.prevYaw = options.initialYaw;
     this.avatarFacingYaw = options.initialYaw;
     this.pitch = clampPitch(options.initialPitch);
+    this.activeEyeHeight = options.eyeHeight;
+    this.eyeHeightFrom = options.eyeHeight;
+    this.eyeHeightTarget = options.eyeHeight;
     this.avatar = new StudentAvatar(scene);
 
     this.proxy = MeshBuilder.CreateBox("FPS_PLAYER_COLLIDER", { size: 0.02 }, scene);
@@ -361,14 +389,14 @@ export class FpsController {
 
   getFeetBabylon(): Vector3 {
     if (this.mode === "free") {
-      return this.camera.position.clone();
+      return (this.glideActive && this.glideIsFree ? this.freeTargetPos : this.camera.position).clone();
     }
     return this.feet.clone();
   }
 
   getPlayerBlenderPos(): Vec3Tuple {
     if (this.mode === "free") {
-      return babylonToBlender(this.camera.position);
+      return babylonToBlender(this.glideActive && this.glideIsFree ? this.freeTargetPos : this.camera.position);
     }
     return babylonToBlender(this.feet);
   }
@@ -377,24 +405,320 @@ export class FpsController {
     return babylonToBlender(this.camera.position);
   }
 
+  setRideFeel(active: boolean): void {
+    this.rideFeelActive = Boolean(active);
+    if (!this.rideFeelActive) {
+      this.filteredYawRate = 0;
+    }
+  }
+
+  cancelGlide(): void {
+    const hadFreeGlide = this.glideActive && this.glideIsFree;
+    this.glideActive = false;
+    this.glidePosActive = false;
+    this.glideRotActive = false;
+    this.glideIsFree = false;
+    this.glideElapsed = 0;
+    this.glideDuration = 0;
+    this.glideArcHeight = 0;
+    this.glideLookAccumPx = 0;
+    this.activeEyeHeight = this.options.eyeHeight;
+    this.eyeHeightFrom = this.options.eyeHeight;
+    this.eyeHeightTarget = this.options.eyeHeight;
+    this.eyeHeightElapsed = 0;
+    this.eyeHeightDuration = 0;
+    this.cameraRoll = 0;
+    this.filteredYawRate = 0;
+    this.rideBobX = 0;
+    this.rideBobY = 0;
+    this.prevYaw = this.yaw;
+    if (hadFreeGlide) {
+      this.camera.position.copyFrom(this.freeTargetPos);
+      this.applyCameraRotation();
+    } else if (this.mode === "fps") {
+      this.applyFpsCamera();
+    }
+  }
+
+  private resetGlideAndRideState(): void {
+    this.glideActive = false;
+    this.glidePosActive = false;
+    this.glideRotActive = false;
+    this.glideIsFree = false;
+    this.glideElapsed = 0;
+    this.glideDuration = 0;
+    this.glideArcHeight = 0;
+    this.glideLookAccumPx = 0;
+    this.activeEyeHeight = this.options.eyeHeight;
+    this.eyeHeightFrom = this.options.eyeHeight;
+    this.eyeHeightTarget = this.options.eyeHeight;
+    this.eyeHeightElapsed = 0;
+    this.eyeHeightDuration = 0;
+    this.cameraRoll = 0;
+    this.filteredYawRate = 0;
+    this.rideBobX = 0;
+    this.rideBobY = 0;
+    this.prevYaw = this.yaw;
+  }
+
+  private prefersReducedMotion(): boolean {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  private easeOutCubic(t: number): number {
+    const u = 1 - this.clampValue(t, 0, 1);
+    return 1 - u * u * u;
+  }
+
+  private getVisualGlidePose(): { t: number; eased: number; yaw: number; pitch: number } {
+    if (!this.glideActive || this.glideDuration <= 1e-6) {
+      return { t: 1, eased: 1, yaw: this.yaw, pitch: this.pitch };
+    }
+    const t = this.clampValue(this.glideElapsed / this.glideDuration, 0, 1);
+    const eased = this.easeOutCubic(t);
+    const yaw = this.glideRotActive
+      ? normalizeAngle(this.glideFromYaw + normalizeAngle(this.yaw - this.glideFromYaw) * eased)
+      : this.yaw;
+    const pitch = this.glideRotActive
+      ? this.glideFromPitch + (this.pitch - this.glideFromPitch) * eased
+      : this.pitch;
+    return { t, eased, yaw, pitch };
+  }
+
+  private advanceGlide(dt: number): void {
+    if (this.eyeHeightDuration > 0) {
+      this.eyeHeightElapsed = Math.min(this.eyeHeightDuration, this.eyeHeightElapsed + dt);
+      const t = this.eyeHeightElapsed / this.eyeHeightDuration;
+      const eased = this.easeOutCubic(t);
+      this.activeEyeHeight = this.eyeHeightFrom + (this.eyeHeightTarget - this.eyeHeightFrom) * eased;
+      if (this.eyeHeightElapsed >= this.eyeHeightDuration) {
+        this.activeEyeHeight = this.eyeHeightTarget;
+        this.eyeHeightDuration = 0;
+      }
+    }
+    if (!this.glideActive) return;
+    this.glideElapsed += dt;
+    if (this.glideElapsed >= this.glideDuration) {
+      this.glideActive = false;
+      this.glidePosActive = false;
+      this.glideRotActive = false;
+      this.glideElapsed = this.glideDuration;
+      if (this.glideIsFree) {
+        this.glideIsFree = false;
+        this.camera.position.copyFrom(this.freeTargetPos);
+      }
+    }
+  }
+
+  private hasActiveMoveInput(): boolean {
+    if (
+      this.keys.has("forward") ||
+      this.keys.has("back") ||
+      this.keys.has("left") ||
+      this.keys.has("right") ||
+      this.keys.has("jump")
+    ) {
+      return true;
+    }
+    return Math.abs(this.virtualForward) + Math.abs(this.virtualRight) > 0.05;
+  }
+
+  private interruptGlideOnMove(): void {
+    if (this.glidePosActive) {
+      if (this.glideIsFree) {
+        this.freeTargetPos.copyFrom(this.camera.position);
+      }
+      this.glidePosActive = false;
+      if (!this.glideRotActive) {
+        this.glideActive = false;
+        this.glideIsFree = false;
+      }
+    }
+    if (Math.abs(this.eyeHeightTarget - this.options.eyeHeight) > 1e-4) {
+      this.eyeHeightFrom = this.activeEyeHeight;
+      this.eyeHeightTarget = this.options.eyeHeight;
+      this.eyeHeightElapsed = 0;
+      this.eyeHeightDuration = 0.24;
+    }
+  }
+
+  private isRideFeelEngaged(): boolean {
+    return (
+      (this.rideFeelActive || this.speedMultiplier > 1.35) &&
+      this.mode === "fps" &&
+      this.perspective === "first" &&
+      !this.flying &&
+      !this.paused
+    );
+  }
+
+  private updateRideFeel(dt: number, horizSpeed: number): void {
+    const safeDt = Math.max(dt, 1e-4);
+    const rawYawRate = this.clampValue(normalizeAngle(this.yaw - this.prevYaw) / safeDt, -6, 6);
+    this.prevYaw = this.yaw;
+    const kYaw = 1 - Math.exp(-safeDt * 10);
+    this.filteredYawRate += (rawYawRate - this.filteredYawRate) * kYaw;
+
+    if (this.isRideFeelEngaged() && !this.glidePosActive) {
+      const speedNorm = this.clampValue(horizSpeed / 10.0, 0, 1);
+      const targetRoll = this.clampValue(-this.filteredYawRate * 0.032 * speedNorm, -0.052, 0.052);
+      const kRoll = 1 - Math.exp(-safeDt * 9.5);
+      this.cameraRoll += (targetRoll - this.cameraRoll) * kRoll;
+
+      this.cadencePhase = (this.cadencePhase + safeDt * (7.5 + speedNorm * 4.5)) % (Math.PI * 2);
+      const targetBobY = Math.sin(this.cadencePhase * 2) * 0.011 * speedNorm;
+      const targetBobX = Math.sin(this.cadencePhase) * 0.007 * speedNorm;
+      const kBob = 1 - Math.exp(-safeDt * 12);
+      this.rideBobY += (targetBobY - this.rideBobY) * kBob;
+      this.rideBobX += (targetBobX - this.rideBobX) * kBob;
+      return;
+    }
+
+    const kReset = 1 - Math.exp(-safeDt * 12);
+    this.cameraRoll *= 1 - kReset;
+    this.rideBobX *= 1 - kReset;
+    this.rideBobY *= 1 - kReset;
+    if (Math.abs(this.cameraRoll) < 1e-4) this.cameraRoll = 0;
+    if (Math.abs(this.rideBobX) < 1e-4) this.rideBobX = 0;
+    if (Math.abs(this.rideBobY) < 1e-4) this.rideBobY = 0;
+  }
+
+  /**
+   * Commit logical feet/yaw/pitch/proxy on frame 0 while smoothly gliding the visual camera
+   * (and optional seated eye height). Interrupts immediately on movement or mouse look.
+   */
+  glideToFeet(
+    feet: Vector3,
+    yaw?: number,
+    pitch?: number,
+    opts?: { durationMs?: number; seatedEyeHeight?: number },
+  ): void {
+    const fromCamPos = this.camera.position.clone();
+    const fromYaw = this.yaw;
+    const fromPitch = this.pitch;
+
+    this.teleportFeet(feet, yaw, pitch);
+
+    const targetEye =
+      typeof opts?.seatedEyeHeight === "number" && Number.isFinite(opts.seatedEyeHeight)
+        ? this.clampValue(opts.seatedEyeHeight, 0.65, 2.2)
+        : this.options.eyeHeight;
+    this.activeEyeHeight = targetEye;
+    this.eyeHeightFrom = targetEye;
+    this.eyeHeightTarget = targetEye;
+    this.eyeHeightElapsed = 0;
+    this.eyeHeightDuration = 0;
+
+    if (this.prefersReducedMotion()) {
+      this.applyFpsCamera();
+      return;
+    }
+
+    const toCamPos = this.computeFpsCameraTarget();
+    const dist = Math.hypot(toCamPos.x - fromCamPos.x, toCamPos.z - fromCamPos.z);
+
+    if (dist > 22) {
+      const fx = Math.sin(this.yaw);
+      const fz = Math.cos(this.yaw);
+      this.glideFromCamPos.set(
+        toCamPos.x - fx * 2.2,
+        Math.max(0.35, toCamPos.y + 0.25),
+        toCamPos.z - fz * 2.2,
+      );
+      this.glideDuration = (opts?.durationMs ?? 260) / 1000;
+      this.glideArcHeight = 0;
+    } else {
+      this.glideFromCamPos.copyFrom(fromCamPos);
+      const defaultMs = this.clampValue(260 + dist * 22, 280, 500);
+      this.glideDuration = (opts?.durationMs ?? defaultMs) / 1000;
+      this.glideArcHeight =
+        this.perspective === "first" && (dist > 0.12 || Math.abs(toCamPos.y - fromCamPos.y) > 0.05)
+          ? 0.045
+          : 0;
+    }
+
+    if (this.glideDuration <= 0.001) {
+      this.applyFpsCamera();
+      return;
+    }
+
+    this.glideFromYaw = fromYaw;
+    this.glideFromPitch = fromPitch;
+    this.glideElapsed = 0;
+    this.glideActive = true;
+    this.glidePosActive = true;
+    this.glideRotActive = true;
+    this.glideIsFree = false;
+    this.glideLookAccumPx = 0;
+    this.applyFpsCamera();
+  }
+
+  /** Smoothly glide the free camera to a target viewpoint while committing logical pose on frame 0. */
+  glideFreeCamera(position: Vector3, yaw: number, pitch: number, durationMs?: number): void {
+    const fromCamPos = this.camera.position.clone();
+    const fromYaw = this.yaw;
+    const fromPitch = this.pitch;
+
+    this.setFreeCamera(position, yaw, pitch);
+    if (this.prefersReducedMotion()) return;
+
+    this.freeTargetPos.copyFrom(position);
+    const dist = Math.hypot(position.x - fromCamPos.x, position.z - fromCamPos.z);
+    if (dist > 22) {
+      const fx = Math.sin(this.yaw);
+      const fz = Math.cos(this.yaw);
+      this.glideFromCamPos.set(
+        position.x - fx * 2.2,
+        Math.max(0.35, position.y + 0.25),
+        position.z - fz * 2.2,
+      );
+      this.glideDuration = (durationMs ?? 260) / 1000;
+    } else {
+      this.glideFromCamPos.copyFrom(fromCamPos);
+      const defaultMs = this.clampValue(260 + dist * 22, 280, 500);
+      this.glideDuration = (durationMs ?? defaultMs) / 1000;
+    }
+
+    if (this.glideDuration <= 0.001) return;
+
+    this.glideFromYaw = fromYaw;
+    this.glideFromPitch = fromPitch;
+    this.glideElapsed = 0;
+    this.glideActive = true;
+    this.glidePosActive = true;
+    this.glideRotActive = true;
+    this.glideIsFree = true;
+    this.glideArcHeight = 0;
+    this.glideLookAccumPx = 0;
+    this.applyFreeCameraPose();
+  }
+
   setFreeCamera(position: Vector3, yaw: number, pitch: number): void {
+    this.resetGlideAndRideState();
     this.mode = "free";
     if (this.flying) {
       this.flying = false;
       this.options.onFlightChange?.(false);
     }
     this.yaw = normalizeAngle(yaw);
+    this.prevYaw = this.yaw;
     this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     this.grounded = false;
     this.blockedMoveDirX = 0;
     this.blockedMoveDirZ = 0;
+    this.freeTargetPos.copyFrom(position);
     this.syncAvatarVisibility();
     this.camera.position.copyFrom(position);
     this.applyCameraRotation();
   }
 
   teleportFeet(feet: Vector3, yaw?: number, pitch?: number): void {
+    this.resetGlideAndRideState();
     this.mode = "fps";
     if (this.flying) {
       this.flying = false;
@@ -410,6 +734,7 @@ export class FpsController {
       this.yaw = normalizeAngle(yaw);
       this.avatarFacingYaw = this.yaw;
     }
+    this.prevYaw = this.yaw;
     if (typeof pitch === "number" && Number.isFinite(pitch)) this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
@@ -459,6 +784,8 @@ export class FpsController {
       this.thirdBlend = targetBlend;
     }
     if (this.paused) {
+      this.advanceGlide(dt);
+      this.updateRideFeel(dt, 0);
       this.applyFpsCamera();
       const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
       this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, g, {
@@ -526,8 +853,13 @@ export class FpsController {
       this.avatarFacingYaw = this.yaw;
     }
 
-    const targetFov = sprinting && horizDist > 0.5 ? 1.07 : 1.02;
+    if (this.hasActiveMoveInput()) {
+      this.interruptGlideOnMove();
+    }
+    const targetFov = sprinting && horizDist > 0.5 ? 1.07 : 1.0;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.0);
+    this.advanceGlide(dt);
+    this.updateRideFeel(dt, horizDist);
     this.syncProxy();
     this.applyFpsCamera();
     this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, ground, {
@@ -560,14 +892,28 @@ export class FpsController {
     };
   }
 
+  private applyFreeCameraPose(): void {
+    const pose = this.getVisualGlidePose();
+    if (this.glideActive && this.glideIsFree && this.glidePosActive) {
+      Vector3.LerpToRef(this.glideFromCamPos, this.freeTargetPos, pose.eased, this.camera.position);
+    }
+    (this.camera as unknown as { rotationQuaternion: unknown }).rotationQuaternion = null;
+    this.camera.rotation.set(-pose.pitch, pose.yaw, this.cameraRoll);
+  }
+
   private updateFree(dt: number): void {
     if (this.paused) {
-      this.applyCameraRotation();
+      this.advanceGlide(dt);
+      this.updateRideFeel(dt, 0);
+      this.applyFreeCameraPose();
       return;
     }
     const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
     const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
     const upInput = (this.keys.has("jump") ? 1 : 0) - (this.keys.has("down") ? 1 : 0);
+    if (fwdInput !== 0 || rightInput !== 0 || upInput !== 0) {
+      this.interruptGlideOnMove();
+    }
 
     const forward = directionFromYawPitch(this.yaw, this.pitch);
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -578,9 +924,14 @@ export class FpsController {
     const speed = this.keys.has("sprint") ? FREE_SPRINT_SPEED : FREE_SPEED;
     if (move.lengthSquared() > 1e-8) {
       this.camera.position.addInPlace(move.scale(speed * dt));
+      if (this.glideActive && this.glideIsFree && !this.glidePosActive) {
+        this.freeTargetPos.copyFrom(this.camera.position);
+      }
     }
     if (this.camera.position.y < 0.35) this.camera.position.y = 0.35;
-    this.applyCameraRotation();
+    this.advanceGlide(dt);
+    this.updateRideFeel(dt, 0);
+    this.applyFreeCameraPose();
   }
 
   private updateFps(dt: number): void {
@@ -766,9 +1117,21 @@ export class FpsController {
     } else if (this.perspective === "first") {
       this.avatarFacingYaw = this.yaw;
     }
+    if (this.hasActiveMoveInput()) {
+      this.interruptGlideOnMove();
+    }
     const sprinting = this.keys.has("sprint") || this.virtualSprint;
-    const targetFov = sprinting && wantedHorizontal > 1e-4 ? 1.055 : 1.0;
+    const ridingBoost = this.isRideFeelEngaged() && wantedHorizontal > 1e-4;
+    const targetFov = ridingBoost
+      ? sprinting
+        ? 1.09
+        : 1.072
+      : sprinting && wantedHorizontal > 1e-4
+        ? 1.055
+        : 1.0;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.5);
+    this.advanceGlide(dt);
+    this.updateRideFeel(dt, actualHorizSpeed);
     this.syncProxy();
     this.applyFpsCamera();
     this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, ground, {
@@ -790,8 +1153,8 @@ export class FpsController {
     this.camera.rotation.set(-this.pitch, this.yaw, 0);
   }
 
-  private applyFpsCamera(): void {
-    const eyePos = new Vector3(this.feet.x, this.feet.y + this.options.eyeHeight, this.feet.z);
+  private computeFpsCameraTarget(): Vector3 {
+    const eyePos = new Vector3(this.feet.x, this.feet.y + this.activeEyeHeight, this.feet.z);
     if (this.thirdBlend > 0.001 && this.mode === "fps") {
       // Subtle over-the-right-shoulder pivot keeps feet, football & forward sightline unobstructed!
       const shoulderRight = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).scale(0.55);
@@ -828,12 +1191,31 @@ export class FpsController {
       if (thirdPos.y < 0.28) thirdPos.y = 0.28;
       if (thirdPos.y > this.maxFlightHeight + 1.65) thirdPos.y = this.maxFlightHeight + 1.65;
       const eased = this.thirdBlend * this.thirdBlend * (3 - 2 * this.thirdBlend);
-      this.camera.position.copyFrom(Vector3.Lerp(eyePos, thirdPos, eased));
-      this.applyCameraRotation();
-      return;
+      return Vector3.Lerp(eyePos, thirdPos, eased);
     }
-    this.camera.position.copyFrom(eyePos);
-    this.applyCameraRotation();
+    return eyePos;
+  }
+
+  private applyFpsCamera(): void {
+    const targetPos = this.computeFpsCameraTarget();
+    const pose = this.getVisualGlidePose();
+    if (this.glideActive && !this.glideIsFree && this.glidePosActive) {
+      Vector3.LerpToRef(this.glideFromCamPos, targetPos, pose.eased, this.camera.position);
+      if (this.glideArcHeight > 0) {
+        this.camera.position.y += this.glideArcHeight * Math.sin(Math.PI * pose.t);
+      }
+    } else {
+      this.camera.position.copyFrom(targetPos);
+    }
+    if (this.perspective === "first" && (this.rideBobX !== 0 || this.rideBobY !== 0)) {
+      const rightX = Math.cos(pose.yaw);
+      const rightZ = -Math.sin(pose.yaw);
+      this.camera.position.x += rightX * this.rideBobX;
+      this.camera.position.z += rightZ * this.rideBobX;
+      this.camera.position.y += this.rideBobY;
+    }
+    (this.camera as unknown as { rotationQuaternion: unknown }).rotationQuaternion = null;
+    this.camera.rotation.set(-pose.pitch, pose.yaw, this.cameraRoll);
   }
 
   private clampValue(value: number, min: number, max: number): number {
@@ -896,6 +1278,16 @@ export class FpsController {
 
   private applyLook(dx: number, dy: number): void {
     if (!dx && !dy) return;
+    if (this.glideActive && this.glideRotActive) {
+      this.glideLookAccumPx += Math.hypot(dx, dy);
+      if (this.glideLookAccumPx > 3) {
+        this.glideRotActive = false;
+        if (!this.glidePosActive) {
+          this.glideActive = false;
+          this.glideIsFree = false;
+        }
+      }
+    }
     this.yaw = normalizeAngle(this.yaw + dx * MOUSE_SENS);
     this.pitch = clampPitch(this.pitch - dy * MOUSE_SENS);
     if (this.mode === "fps" && this.paused) {

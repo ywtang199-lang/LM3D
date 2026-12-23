@@ -50,6 +50,7 @@ export interface InteriorManagerHooks {
   onPendingChange?: (def: InteriorDef | null) => void;
   onError?: (def: InteriorDef, message: string) => void;
   onEnterCommitted?: (def: InteriorDef, handle: RoomHandle) => void;
+  onBeforeExit?: (def: InteriorDef) => void;
   onExitCommitted?: (def: InteriorDef) => void;
   onProbesChanged?: (probes: AbstractMesh[]) => void;
 }
@@ -452,6 +453,7 @@ export class InteriorManager {
     if (!this.active) return false;
     const prev = this.active;
     const prevHandle = this.activeHandle;
+    this.hooks.onBeforeExit?.(prev);
 
     // 1) Restore exterior probes first so no stale room proxy stays registered.
     this.controller.setProbeMeshes(this.exteriorProbeMeshes);

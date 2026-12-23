@@ -1,9 +1,11 @@
 import {
   Color3,
+  DynamicTexture,
   Engine,
   Mesh,
   MeshBuilder,
   StandardMaterial,
+  Texture,
   Vector3,
 } from "@babylonjs/core";
 import type {
@@ -14,6 +16,7 @@ import type {
   WorldFrame,
 } from "../../../kernel/contracts";
 import { createScope } from "../../../kernel/modeHost";
+import type { FpsController } from "../../../player/fpsController";
 import type { InteriorDef } from "../../../systems/interiors";
 import { blenderToBabylon, yawPitchFromDirection, type Vec3Tuple } from "../../../world/coords";
 import type { RoomHandle } from "../../../world/loadInterior";
@@ -31,6 +34,15 @@ import {
   type PianoSong,
   type RecordedNote,
 } from "./songs";
+
+type GlideCapableController = FpsController & {
+  glideToFeet?: (
+    feet: Vector3,
+    yaw?: number,
+    pitch?: number,
+    opts?: { durationMs?: number; seatedEyeHeight?: number },
+  ) => void;
+};
 
 export type PianoPlayMode = "idle" | "auto" | "manual";
 
@@ -89,8 +101,8 @@ interface KeyGeometry {
 
 // Millimeter-accurate anchors from docs/V3_ANCHOR_SURVEY.json & blender/generators/prop_masters.py
 const PIANO_ORIGIN_B: Vec3Tuple = [304.8, 268.0, 0.92];
-const PIANO_BENCH_APPROACH_B: Vec3Tuple = [304.8, 266.72, 0.92];
-const PIANO_LOOK_TARGET_B: Vec3Tuple = [304.8, 268.3, 2.02];
+const PIANO_BENCH_APPROACH_B: Vec3Tuple = [304.8, 266.96, 0.92];
+const PIANO_LOOK_TARGET_B: Vec3Tuple = [304.8, 267.92, 1.56];
 const ROW5_SEAT_B: Vec3Tuple = [311.15, 256.12, 1.36];
 const ROW5_LOOK_TARGET_B: Vec3Tuple = [307.6, 268.4, 2.5];
 const AUDITORIUM_EXTERIOR_WALL_B: Vec3Tuple = [78.5, 19.0, 2.5];
@@ -100,6 +112,9 @@ const ROW5_TRIGGER_RADIUS = 1.65; // Strictly < 2.59 m distance from auditorium 
 const LED_MATERIAL_NAME = "mat_int_aud_led";
 const MAX_RECORD_NOTES = 240;
 const MAX_RECORD_MS = 90_000;
+const KEY_MAX_DIP_RAD = 0.054; // ~3.1° rear-fulcrum forward pitch dip
+const SOUND_MOTE_COUNT = 32;
+const SOUND_MOTE_LIFE_SEC = 1.05;
 
 const BLACK_PITCH_CLASSES = new Set([1, 3, 6, 8, 10]);
 
@@ -197,6 +212,27 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
   private keyOverlayMesh: Mesh | null = null;
   private keyMatrixBuf = new Float32Array(88 * 16);
   private keyColorBuf = new Float32Array(88 * 4);
+  private keyDip = new Float32Array(88);
+  private keyDipVel = new Float32Array(88);
+  private keyGlow = new Float32Array(88);
+
+  // Zero-GC 32-slot thin-instance warm-gold sound mote ring buffer (owned by roomScope)
+  private moteMesh: Mesh | null = null;
+  private moteMatBuf = new Float32Array(SOUND_MOTE_COUNT * 16);
+  private moteColorBuf = new Float32Array(SOUND_MOTE_COUNT * 4);
+  private moteActive = new Uint8Array(SOUND_MOTE_COUNT);
+  private moteAge = new Float32Array(SOUND_MOTE_COUNT);
+  private moteOriginX = new Float32Array(SOUND_MOTE_COUNT);
+  private moteOriginY = new Float32Array(SOUND_MOTE_COUNT);
+  private moteOriginZ = new Float32Array(SOUND_MOTE_COUNT);
+  private moteRise = new Float32Array(SOUND_MOTE_COUNT);
+  private motePhase = new Float32Array(SOUND_MOTE_COUNT);
+  private moteSize = new Float32Array(SOUND_MOTE_COUNT);
+  private moteR = new Float32Array(SOUND_MOTE_COUNT);
+  private moteG = new Float32Array(SOUND_MOTE_COUNT);
+  private moteB = new Float32Array(SOUND_MOTE_COUNT);
+  private moteCursor = 0;
+
   private spotConeMat: StandardMaterial | null = null;
   private spotPoolMat: StandardMaterial | null = null;
   private ledOverride: Disposable | null = null;
@@ -463,7 +499,8 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
 
     // 6. Update 3D visuals when inside auditorium
     if (this.inAuditorium) {
-      this.updateKeyOverlays(nowMs);
+      this.updateKeyOverlays(nowMs, dt);
+      this.updateSoundMotes(dt);
       this.updateSpotlight(nowMs);
       const ledInterval = this.playing || this.keyExpireMs.size > 0 || this.manualHeldMidis.size > 0 ? 50 : 250;
       if (nowMs - this.lastLedDrawAt >= ledInterval) {
@@ -512,11 +549,18 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     if (this.services) {
       this.services.controller.setPaused(false);
       if (restorePose && this.savedPose && this.inAuditorium) {
-        this.services.controller.teleportFeet(
-          this.savedPose.feet,
-          this.savedPose.yaw,
-          this.savedPose.pitch,
-        );
+        const ctrl = this.services.controller as GlideCapableController;
+        if (typeof ctrl.glideToFeet === "function") {
+          ctrl.glideToFeet(this.savedPose.feet, this.savedPose.yaw, this.savedPose.pitch, {
+            durationMs: 360,
+          });
+        } else {
+          this.services.controller.teleportFeet(
+            this.savedPose.feet,
+            this.savedPose.yaw,
+            this.savedPose.pitch,
+          );
+        }
       }
     }
     this.savedPose = null;
@@ -614,7 +658,12 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     const eyeBab = new Vector3(feetBab.x, feetBab.y + 1.35, feetBab.z);
     const targetBab = blenderToBabylon(ROW5_LOOK_TARGET_B);
     const { yaw, pitch } = yawPitchFromDirection(targetBab.subtract(eyeBab));
-    this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    const ctrl = this.services.controller as GlideCapableController;
+    if (typeof ctrl.glideToFeet === "function") {
+      ctrl.glideToFeet(feetBab, yaw, pitch, { durationMs: 520, seatedEyeHeight: 1.35 });
+    } else {
+      this.services.controller.teleportFeet(feetBab, yaw, pitch);
+    }
     this.seatedRow5 = true;
     if (!keepAutoPlaying && !this.playing) {
       this.startAutoPlay(this.selectedTrackId);
@@ -640,6 +689,9 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     this.keyExpireMs.set(clamped, nowMs + 320);
     this.lastNoteLabel = `${midiToNoteName(clamped)} · ${midiToJianpu(clamped)}`;
     this.synth?.noteOn(clamped, velocity);
+    const spread = 0.006 + Math.random() * 0.006;
+    this.spawnSoundMote(clamped, velocity, -spread);
+    this.spawnSoundMote(clamped, velocity * 0.9, spread);
 
     if (this.recording && this.recordedNotes.length < MAX_RECORD_NOTES) {
       this.openRecordNotes.set(clamped, { startMs: nowMs - this.recordStartMs, vel: velocity });
@@ -719,10 +771,15 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     }
 
     const benchBab = blenderToBabylon(PIANO_BENCH_APPROACH_B);
-    const eyeBab = new Vector3(benchBab.x, benchBab.y + 1.42, benchBab.z);
+    const eyeBab = new Vector3(benchBab.x, benchBab.y + 1.34, benchBab.z);
     const lookBab = blenderToBabylon(PIANO_LOOK_TARGET_B);
     const { yaw, pitch } = yawPitchFromDirection(lookBab.subtract(eyeBab));
-    this.services.controller.teleportFeet(benchBab, yaw, pitch);
+    const ctrl = this.services.controller as GlideCapableController;
+    if (typeof ctrl.glideToFeet === "function") {
+      ctrl.glideToFeet(benchBab, yaw, pitch, { durationMs: 260, seatedEyeHeight: 1.34 });
+    } else {
+      this.services.controller.teleportFeet(benchBab, yaw, pitch);
+    }
     this.services.controller.exitPointerLock();
     this.services.controller.setPaused(true);
 
@@ -831,6 +888,7 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
       this.synth?.playNote(note.midi, note.vel, note.durSec);
       this.keyExpireMs.set(note.midi, nowMs + Math.max(160, note.durSec * 920));
       this.lastNoteLabel = `${midiToNoteName(note.midi)} · ${midiToJianpu(note.midi)}`;
+      this.spawnSoundMote(note.midi, note.vel);
     }
 
     if (this.playheadSec >= track.durationSec) {
@@ -860,8 +918,11 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     keyMat.specularColor = Color3.Black();
     keyBox.material = keyMat;
 
+    this.keyDip.fill(0);
+    this.keyDipVel.fill(0);
+    this.keyGlow.fill(0);
     for (let i = 0; i < 88; i++) {
-      this.writeKeyInstance(i, 0, false);
+      this.writeKeyInstance(i, 0, 0);
     }
     keyBox.thinInstanceSetBuffer("matrix", this.keyMatrixBuf, 16, false);
     keyBox.thinInstanceSetBuffer("color", this.keyColorBuf, 4, false);
@@ -869,6 +930,58 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     this.keyOverlayMesh = keyBox;
     scope.own(keyBox);
     scope.own(keyMat);
+
+    // 1b. Zero-GC 32-slot thin-instance warm-gold sound mote pool (64 tris, 1 tiny 64x64 DynamicTexture)
+    const moteTex = new DynamicTexture("V3_PIANO_MOTE_TEX", { width: 64, height: 64 }, scene, false);
+    moteTex.hasAlpha = true;
+    moteTex.wrapU = Texture.CLAMP_ADDRESSMODE;
+    moteTex.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const mCtx = moteTex.getContext();
+    mCtx.clearRect(0, 0, 64, 64);
+    const mGrad = mCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    mGrad.addColorStop(0.0, "rgba(255, 252, 228, 1.0)");
+    mGrad.addColorStop(0.32, "rgba(242, 166, 38, 0.85)");
+    mGrad.addColorStop(0.68, "rgba(218, 132, 24, 0.34)");
+    mGrad.addColorStop(1.0, "rgba(196, 108, 18, 0.0)");
+    mCtx.fillStyle = mGrad;
+    mCtx.fillRect(0, 0, 64, 64);
+    // Subtle soft cross star gleam
+    mCtx.save();
+    mCtx.translate(32, 32);
+    mCtx.fillStyle = "rgba(255, 250, 220, 0.45)";
+    mCtx.fillRect(-1, -18, 2, 36);
+    mCtx.fillRect(-18, -1, 36, 2);
+    mCtx.restore();
+    moteTex.update(false);
+
+    const moteMesh = MeshBuilder.CreatePlane("V3_PIANO_SOUND_MOTES", { size: 1 }, scene);
+    moteMesh.isPickable = false;
+    moteMesh.checkCollisions = false;
+    moteMesh.alwaysSelectAsActiveMesh = true;
+    const moteMat = new StandardMaterial("V3_PIANO_MOTE_MAT", scene);
+    moteMat.disableLighting = true;
+    moteMat.diffuseColor = Color3.White();
+    moteMat.emissiveColor = Color3.White();
+    moteMat.diffuseTexture = moteTex;
+    moteMat.useAlphaFromDiffuseTexture = true;
+    moteMat.alpha = 0.96;
+    moteMat.alphaMode = Engine.ALPHA_COMBINE;
+    moteMat.disableDepthWrite = true;
+    moteMat.backFaceCulling = false;
+    moteMesh.material = moteMat;
+
+    this.moteActive.fill(0);
+    this.moteAge.fill(0);
+    this.moteMatBuf.fill(0);
+    this.moteColorBuf.fill(0);
+    this.moteCursor = 0;
+    moteMesh.thinInstanceSetBuffer("matrix", this.moteMatBuf, 16, false);
+    moteMesh.thinInstanceSetBuffer("color", this.moteColorBuf, 4, false);
+    moteMesh.thinInstanceCount = SOUND_MOTE_COUNT;
+    this.moteMesh = moteMesh;
+    scope.own(moteTex);
+    scope.own(moteMesh);
+    scope.own(moteMat);
 
     // 2. Zero-light concert stage spotlight cone & warm floor glow pool (~84 tris, 0 extra Lights)
     const cone = MeshBuilder.CreateCylinder(
@@ -922,15 +1035,122 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
     this.roomScope?.dispose();
     this.roomScope = null;
     this.keyOverlayMesh = null;
+    this.moteMesh = null;
+    this.moteActive.fill(0);
     this.spotConeMat = null;
     this.spotPoolMat = null;
   }
 
-  private writeKeyInstance(idx: number, intensity: number, pressed: boolean): void {
+  private spawnSoundMote(midi: number, velocity: number, jitterXOverride?: number): void {
+    if (!this.inAuditorium || !this.moteMesh) return;
+    const keyIdx = midi - 21;
+    if (keyIdx < 0 || keyIdx >= KEY_GEOMETRIES.length) return;
+    const geom = KEY_GEOMETRIES[keyIdx];
+    const slot = this.moteCursor;
+    this.moteCursor = (this.moteCursor + 1) % SOUND_MOTE_COUNT;
+
+    const jitterX = jitterXOverride ?? (Math.random() - 0.5) * 0.024;
+    const clampedVel = Math.max(0.25, Math.min(1.0, velocity));
+    this.moteActive[slot] = 1;
+    this.moteAge[slot] = 0;
+    this.moteOriginX[slot] = geom.posBab.x + jitterX;
+    this.moteOriginY[slot] = geom.posBab.y + 0.036;
+    this.moteOriginZ[slot] = geom.posBab.z + 0.025;
+    this.moteRise[slot] = 0.32 + Math.random() * 0.18;
+    this.motePhase[slot] = Math.random() * Math.PI * 2;
+    this.moteSize[slot] = 0.058 + clampedVel * 0.036;
+
+    // Treble notes gleam champagne gold (#FFE7A8); mid/low notes glow warm amber (#FFB866)
+    if (midi >= 72) {
+      this.moteR[slot] = 1.0;
+      this.moteG[slot] = 0.906;
+      this.moteB[slot] = 0.659;
+    } else {
+      this.moteR[slot] = 1.0;
+      this.moteG[slot] = 0.722;
+      this.moteB[slot] = 0.40;
+    }
+  }
+
+  private updateSoundMotes(dt: number): void {
+    if (!this.moteMesh) return;
+    const camWm = this.services?.camera.getWorldMatrix().m;
+    const rx = camWm ? camWm[0] : 1;
+    const ry = camWm ? camWm[1] : 0;
+    const rz = camWm ? camWm[2] : 0;
+    const ux = camWm ? camWm[4] : 0;
+    const uy = camWm ? camWm[5] : 1;
+    const uz = camWm ? camWm[6] : 0;
+    const fx = camWm ? camWm[8] : 0;
+    const fy = camWm ? camWm[9] : 0;
+    const fz = camWm ? camWm[10] : 1;
+
+    let anyDirty = false;
+    for (let i = 0; i < SOUND_MOTE_COUNT; i++) {
+      if (!this.moteActive[i]) continue;
+      anyDirty = true;
+      const age = this.moteAge[i] + dt;
+      this.moteAge[i] = age;
+      const mOff = i * 16;
+      const cOff = i * 4;
+
+      if (age >= SOUND_MOTE_LIFE_SEC) {
+        this.moteActive[i] = 0;
+        for (let k = 0; k < 16; k++) this.moteMatBuf[mOff + k] = 0;
+        this.moteColorBuf[cOff + 0] = 0;
+        this.moteColorBuf[cOff + 1] = 0;
+        this.moteColorBuf[cOff + 2] = 0;
+        this.moteColorBuf[cOff + 3] = 0;
+        continue;
+      }
+
+      const u = age / SOUND_MOTE_LIFE_SEC;
+      const easeOut = 1 - (1 - u) * (1 - u);
+      const swayX = Math.sin(u * Math.PI * 2.2 + this.motePhase[i]) * 0.028 * u;
+      const swayZ = Math.cos(u * Math.PI * 1.6 + this.motePhase[i]) * 0.014 * u;
+      const px = this.moteOriginX[i] + swayX;
+      const py = this.moteOriginY[i] + this.moteRise[i] * easeOut;
+      const pz = this.moteOriginZ[i] + swayZ;
+
+      const envIn = Math.min(1, u / 0.12);
+      const envOut = Math.pow(1 - u, 1.35);
+      const alpha = envIn * envOut * 0.92;
+      const sz = this.moteSize[i] * (0.72 + 0.58 * Math.sin(Math.min(1, u * 1.2) * Math.PI * 0.85));
+
+      this.moteMatBuf[mOff + 0] = rx * sz;
+      this.moteMatBuf[mOff + 1] = ry * sz;
+      this.moteMatBuf[mOff + 2] = rz * sz;
+      this.moteMatBuf[mOff + 3] = 0;
+      this.moteMatBuf[mOff + 4] = ux * sz;
+      this.moteMatBuf[mOff + 5] = uy * sz;
+      this.moteMatBuf[mOff + 6] = uz * sz;
+      this.moteMatBuf[mOff + 7] = 0;
+      this.moteMatBuf[mOff + 8] = fx * sz;
+      this.moteMatBuf[mOff + 9] = fy * sz;
+      this.moteMatBuf[mOff + 10] = fz * sz;
+      this.moteMatBuf[mOff + 11] = 0;
+      this.moteMatBuf[mOff + 12] = px;
+      this.moteMatBuf[mOff + 13] = py;
+      this.moteMatBuf[mOff + 14] = pz;
+      this.moteMatBuf[mOff + 15] = 1;
+
+      this.moteColorBuf[cOff + 0] = this.moteR[i];
+      this.moteColorBuf[cOff + 1] = this.moteG[i];
+      this.moteColorBuf[cOff + 2] = this.moteB[i];
+      this.moteColorBuf[cOff + 3] = alpha;
+    }
+
+    if (anyDirty) {
+      this.moteMesh.thinInstanceBufferUpdated("matrix");
+      this.moteMesh.thinInstanceBufferUpdated("color");
+    }
+  }
+
+  private writeKeyInstance(idx: number, glow: number, dip: number): void {
     const geom = KEY_GEOMETRIES[idx];
     const mOffset = idx * 16;
     const cOffset = idx * 4;
-    if (intensity <= 0.01) {
+    if (glow <= 0.015 && dip <= 0.01) {
       // Zero scale cleanly hides inactive key overlay without Z-fighting
       for (let k = 0; k < 16; k++) this.keyMatrixBuf[mOffset + k] = 0;
       this.keyColorBuf[cOffset] = 0;
@@ -940,47 +1160,100 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
       return;
     }
 
-    const dipY = pressed ? -0.004 : -0.002 * intensity;
-    // Zero-allocation column-major scale + translation matrix
-    this.keyMatrixBuf[mOffset + 0] = geom.scale.x;
+    // Rear-fulcrum forward tilt rotation around Babylon +X axis (~3.1° / 0.054 rad pitch dip)
+    // In Babylon left-handed row-major v * M: y' = y*cos - z*sin, z' = y*sin + z*cos.
+    // Positive theta drops the front edge (+Z, toward player) cleanly downward.
+    const clampedDip = Math.max(0, Math.min(1.08, dip));
+    const theta = KEY_MAX_DIP_RAD * clampedDip;
+    const ct = Math.cos(theta);
+    const st = Math.sin(theta);
+
+    const sx = geom.isBlack ? 0.0146 : geom.scale.x + 0.0006;
+    const sy = 0.012;
+    const sz = geom.scale.z;
+    // White key pivots 0.29*sz behind center; black key pivots at rear edge (-0.5*sz).
+    // Lift and subtle front overhang keep pressed overlays clear of the static Z=1.6840m white keys.
+    const pivotLocalZ = geom.isBlack ? -0.5 * sz : -0.29 * sz;
+    const frontOverhangZ = geom.isBlack ? 0.0025 : 0.0055;
+    const restLiftY = geom.isBlack ? 0.0040 : 0.0036;
+
+    const pivotY = geom.posBab.y + restLiftY;
+    const pivotZ = geom.posBab.z + frontOverhangZ + pivotLocalZ;
+    // Center translation that keeps local (0, 0, pivotLocalZ) fixed at world (tx, pivotY, pivotZ)
+    const tx = geom.posBab.x;
+    const ty = pivotY + pivotLocalZ * st;
+    const tz = pivotZ - pivotLocalZ * ct;
+
+    this.keyMatrixBuf[mOffset + 0] = sx;
     this.keyMatrixBuf[mOffset + 1] = 0;
     this.keyMatrixBuf[mOffset + 2] = 0;
     this.keyMatrixBuf[mOffset + 3] = 0;
     this.keyMatrixBuf[mOffset + 4] = 0;
-    this.keyMatrixBuf[mOffset + 5] = geom.scale.y;
-    this.keyMatrixBuf[mOffset + 6] = 0;
+    this.keyMatrixBuf[mOffset + 5] = sy * ct;
+    this.keyMatrixBuf[mOffset + 6] = sy * st;
     this.keyMatrixBuf[mOffset + 7] = 0;
     this.keyMatrixBuf[mOffset + 8] = 0;
-    this.keyMatrixBuf[mOffset + 9] = 0;
-    this.keyMatrixBuf[mOffset + 10] = geom.scale.z;
+    this.keyMatrixBuf[mOffset + 9] = -sz * st;
+    this.keyMatrixBuf[mOffset + 10] = sz * ct;
     this.keyMatrixBuf[mOffset + 11] = 0;
-    this.keyMatrixBuf[mOffset + 12] = geom.posBab.x;
-    this.keyMatrixBuf[mOffset + 13] = geom.posBab.y + dipY;
-    this.keyMatrixBuf[mOffset + 14] = geom.posBab.z;
+    this.keyMatrixBuf[mOffset + 12] = tx;
+    this.keyMatrixBuf[mOffset + 13] = ty;
+    this.keyMatrixBuf[mOffset + 14] = tz;
     this.keyMatrixBuf[mOffset + 15] = 1;
 
+    const g = Math.max(0, Math.min(1, glow));
     if (geom.isBlack) {
-      this.keyColorBuf[cOffset] = 1.0;
-      this.keyColorBuf[cOffset + 1] = 0.56 + 0.18 * intensity;
-      this.keyColorBuf[cOffset + 2] = 0.22;
+      // High-contrast warm amber ebony highlight
+      this.keyColorBuf[cOffset + 0] = 0.96;
+      this.keyColorBuf[cOffset + 1] = 0.48 + 0.24 * g;
+      this.keyColorBuf[cOffset + 2] = 0.10 + 0.12 * g;
       this.keyColorBuf[cOffset + 3] = 1.0;
     } else {
-      this.keyColorBuf[cOffset] = 1.0;
-      this.keyColorBuf[cOffset + 1] = 0.82 + 0.14 * intensity;
-      this.keyColorBuf[cOffset + 2] = 0.34 + 0.18 * intensity;
+      // High-contrast warm amber highlight
+      this.keyColorBuf[cOffset + 0] = 1.0;
+      this.keyColorBuf[cOffset + 1] = 0.72 + 0.20 * g;
+      this.keyColorBuf[cOffset + 2] = 0.20 + 0.22 * g;
       this.keyColorBuf[cOffset + 3] = 1.0;
     }
   }
 
-  private updateKeyOverlays(nowMs: number): void {
+  private updateKeyOverlays(nowMs: number, dt: number): void {
     if (!this.keyOverlayMesh) return;
+    const stepDt = Math.max(0.001, Math.min(0.05, dt));
+    const downAlpha = 1 - Math.exp(-stepDt / 0.016); // crisp ~16ms key-down attack
+
     for (let i = 0; i < 88; i++) {
       const midi = 21 + i;
       const held = this.manualHeldMidis.has(midi);
       const exp = this.keyExpireMs.get(midi) ?? 0;
       const rem = exp - nowMs;
-      const intensity = held ? 1 : rem > 0 ? Math.min(1, rem / 160) : 0;
-      this.writeKeyInstance(i, intensity, held || rem > 80);
+      const pressed = held || rem > 80;
+      const targetGlow = held ? 1 : rem > 0 ? Math.min(1, rem / 160) : 0;
+
+      // Glow follows crisp press / smooth fade
+      const glowRate = targetGlow > this.keyGlow[i] ? downAlpha : 1 - Math.exp(-stepDt / 0.095);
+      this.keyGlow[i] += (targetGlow - this.keyGlow[i]) * glowRate;
+
+      // Physical key travel: ~16ms down, ~120ms felt-damper release spring
+      if (pressed) {
+        this.keyDip[i] += (1 - this.keyDip[i]) * downAlpha;
+        this.keyDipVel[i] = 0;
+      } else {
+        // Critically-damped felt spring (~120ms return time)
+        const omega = 1 / 0.036;
+        const accel = -omega * omega * this.keyDip[i] - 1.85 * omega * this.keyDipVel[i];
+        this.keyDipVel[i] += accel * stepDt;
+        this.keyDip[i] += this.keyDipVel[i] * stepDt;
+        if (Math.abs(this.keyDip[i]) < 0.004 && Math.abs(this.keyDipVel[i]) < 0.05) {
+          this.keyDip[i] = 0;
+          this.keyDipVel[i] = 0;
+        } else if (this.keyDip[i] < 0) {
+          this.keyDip[i] = 0;
+          this.keyDipVel[i] *= -0.15;
+        }
+      }
+
+      this.writeKeyInstance(i, this.keyGlow[i], this.keyDip[i]);
     }
     this.keyOverlayMesh.thinInstanceBufferUpdated("matrix");
     this.keyOverlayMesh.thinInstanceBufferUpdated("color");

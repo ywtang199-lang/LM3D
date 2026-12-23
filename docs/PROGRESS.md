@@ -1,9 +1,24 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 自由模式（Group B 切片 1–3 全 7 大玩法 + 极简 HUD/互动地图/横竖屏 + 懒加载多模态音频）全部落地并通过 RTX 5060 全量 GPU 验收！**
-  - 7 大自由玩法全通：报告厅黑钢琴双模式（Yamaha C5 7 锚点懒加载采样 + 隔墙余韵）、体育馆 2F & 室外 4 场篮球投篮与北夹层计分牌、海鸥翼主席台 MiniMax 真人校园广播 & `1536×96` 巨幅 LED、随时 `P` 键校园明信片相机（4 款胶片滤镜 + 校徽邮戳 + `MemoryBridge` 相册）、麓学楼 2F 教室 `1536×384`（4:1）希沃智慧黑板手绘涂鸦/留言/番茄钟/窗外细雨与结课提醒语音、一楼食堂 `1800×128`（14:1）六联湘味红灯箱点餐 + 3D 不锈钢分格餐盘/热气/阿姨出餐语音、室外晨池喂锦鲤 + 鹿苑投喂鹿饼抽签 + 单车棚 `1.88x` 校园骑行（第一人称车把与黄铜清脆车铃）。
-  - 全量验证：`dist/` **17.01 MiB**（`sandbox` 动态 chunk `47.23 kB` gzip；所有音频首屏 **0 请求**），Slice 1（12/12）、Slice 2（10/10）、UX 横竖屏（10/10）、Slice 3（11/11）与 V2 核心 GPU 回归（`a2, a3, gameplay, a4`）全部 **100% PASS**，0 报错、零纹理泄漏（`activeTextureCount = 164`）。
+- **当前阶段**：**V3.0 自由模式匠心质感、去塑料感 PBR 道具与丝滑场景转场打磨全面完成并通过 228/228 RTX 5060 全量 GPU 验收！**
+  - **丝滑切换与手感**：新增麓山暖石松烟墨非阻塞建筑转场幕布（[transitionCurtain.ts](file:///D:/lsmxh/src/ui/transitionCurtain.ts)），彻底消除进出室与 A→B 切室 1 帧闪白；控制器新增第 0 帧逻辑落位 + 可打断阻尼视觉滑行（`glideToFeet` / 坐姿眼高平滑起伏）与单车第一人称转向压弯（`±3°`）+ 8 字踏频呼吸；全弹窗/玩法 Dock 统一弹性动效。
+  - **去塑料感 PBR 与玩法建模精细化**：
+    - 食堂：304 拉丝不锈钢卷边五格凹槽餐盘 + 格底 AO + 青白瓷釉汤碗 + 共享 512×512 湘菜图集与圆润浇头 + 20 段三簇暖白米饭 + 赤陶釉筷架与焙竹筷 + 7 片近盘羽化热气（`1,686 tris`）。
+    - 单车：18° 后掠铝合金弯把 + 鹅颈把立内六角顶盖 + 压纹鞍棕红皮握把 + 30° 前倾双银刹把/黑线管 + 按 `G` 物理双击敲击的抛光黄铜车铃 + 露角铁丝前筐/帆布袋/蓝卷本（`2,146 tris`）。
+    - 晨池/鹿苑：羽化双波峰水波纹 + 抛洒鱼食颗粒与水滴；镜头前景五裂秋枫叶与暖金散景流萤。
+    - 篮球：512×256 8 瓣凹槽荔枝皮纹 PBR 自旋篮球（仰视蓄力持球入画）+ 球底柔影 + 动态可形变菱格编织尼龙篮网（空心翻花 / 暴扣下拽 / 打铁微颤 + 筐环脉冲），动态 `courtVisualScope` 离场归零卸载。
+    - 教室/报告厅：西窗三槽内玻贴面冷岩靛蓝雨痕 + 窗畔暖琥珀浮尘；报告厅 3D+2D 双琴键同步绕轴前倾下沉与双粒琥珀音尘。
+  - **全量 GPU 回归**：`dist/` **16.72 MiB**（`sandbox` `67.85 kB` gzip，首屏 0 音频/0 室内请求）；`verify_v3_craftsmanship.py`（15/15）+ Slice 1（12/12）+ Slice 2（10/10）+ Slice 3（11/11）+ UX 横竖屏（10/10）+ `verify_v2.py --gpu --only a2,a3,gameplay,a4`（170/170）全部 **PASS**，7 室及全部玩法退场后 `activeTextureCount` 精确归回基线（`delta = 0`），0 报错。
 - **更新时间**：2026-12-23
+
+## V3.0 B 组自由模式匠心质感升级（`carbon high` 方案与审片 + `he xhigh` 实现 + `he medium` 全量验收）
+
+- **架构方案与严苛审片（`carbon high`）**：产出 [V3_CRAFTSMANSHIP_PLAN.md](file:///D:/lsmxh/docs/V3_CRAFTSMANSHIP_PLAN.md)，并完成 9 张首轮 GPU 实机图逐像素复核与 6 项精准数值收口（含教室不透明西窗内玻三槽定位、鹿苑镜头前景 `ALPHA_COMBINE` 高对比红枫流萤、钢琴凳 3D 琴键精准落在 2D 面板正上方、单车降筐与 30° 外露刹把、食堂赤陶釉筷架与圆润米饭、篮球仰视蓄力持球前景锚定）。
+- **三轨并行实现 + 精修收口（`he xhigh`）**：
+  - Track 1：[transitionCurtain.ts](file:///D:/lsmxh/src/ui/transitionCurtain.ts)、[fpsController.ts](file:///D:/lsmxh/src/player/fpsController.ts)、[interiors.ts](file:///D:/lsmxh/src/systems/interiors.ts)、[hud.ts](file:///D:/lsmxh/src/ui/hud.ts)、[main.ts](file:///D:/lsmxh/src/main.ts)、[style.css](file:///D:/lsmxh/src/style.css)、[sandbox.css](file:///D:/lsmxh/src/sandbox/ui/sandbox.css)。
+  - Track 2：[trayBuilder.ts](file:///D:/lsmxh/src/sandbox/activities/canteen/trayBuilder.ts)、[bikeCockpitBuilder.ts](file:///D:/lsmxh/src/sandbox/activities/campusLife/bikeCockpitBuilder.ts)、[organicFxBuilder.ts](file:///D:/lsmxh/src/sandbox/activities/campusLife/organicFxBuilder.ts)、[canteenActivity.ts](file:///D:/lsmxh/src/sandbox/activities/canteen/canteenActivity.ts)、[campusLifeActivity.ts](file:///D:/lsmxh/src/sandbox/activities/campusLife/campusLifeActivity.ts)（并修复彩色菜品图集误绑 `bumpTexture` 致切线法线偏折发暗的问题）。
+  - Track 3：[ballVisuals.ts](file:///D:/lsmxh/src/sandbox/activities/basketball/ballVisuals.ts)、[classroomAtmosphere.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/classroomAtmosphere.ts)、[basketballActivity.ts](file:///D:/lsmxh/src/sandbox/activities/basketball/basketballActivity.ts)、[classroomActivity.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/classroomActivity.ts)、[pianoActivity.ts](file:///D:/lsmxh/src/sandbox/activities/piano/pianoActivity.ts)。
+- **全量 GPU 自动化与截图验收（`he medium`）**：新增 [verify_v3_craftsmanship.py](file:///D:/lsmxh/tests/verify_v3_craftsmanship.py)（15/15 PASS），连同 5 套回归套件合计 **228/228 PASS**，零纹理泄漏、零报错。
 
 ## V3.0 B 组自由模式 Slice 3 + 极简 UX/横竖屏 + 懒加载多模态音频（`474b021`、`2ff2ecd`、本轮提交）
 
