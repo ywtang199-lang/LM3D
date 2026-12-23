@@ -137,6 +137,9 @@ export class FpsController {
   private grounded = false;
   private paused = true;
   private keys = new Set<MoveAction>();
+  private virtualForward = 0;
+  private virtualRight = 0;
+  private virtualSprint = false;
   private jumpRequestedAt = -1;
   private dragging = false;
   private lastDragX = 0;
@@ -271,8 +274,34 @@ export class FpsController {
     this.paused = paused;
     if (paused) {
       this.keys.clear();
+      this.virtualForward = 0;
+      this.virtualRight = 0;
+      this.virtualSprint = false;
       this.jumpRequestedAt = -1;
       this.dragging = false;
+    }
+  }
+
+  /** Virtual thumbstick input for coarse-pointer touch controls (-1..1). */
+  setVirtualMove(forward: number, right: number): void {
+    this.virtualForward = Math.max(-1, Math.min(1, Number.isFinite(forward) ? forward : 0));
+    this.virtualRight = Math.max(-1, Math.min(1, Number.isFinite(right) ? right : 0));
+  }
+
+  setVirtualSprint(active: boolean): void {
+    this.virtualSprint = Boolean(active);
+  }
+
+  /** Relative look delta in CSS pixels (shared sensitivity with mouse drag). */
+  applyLookDelta(dx: number, dy: number): void {
+    if (this.paused) return;
+    this.applyLook(dx, dy);
+  }
+
+  triggerJump(): void {
+    if (this.paused) return;
+    if (!this.flying) {
+      this.jumpRequestedAt = performance.now();
     }
   }
 
@@ -439,8 +468,16 @@ export class FpsController {
   }
 
   private updateFlight(dt: number): void {
-    const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
-    const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+    const fwdInput = this.clampValue(
+      (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0) + this.virtualForward,
+      -1,
+      1,
+    );
+    const rightInput = this.clampValue(
+      (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0) + this.virtualRight,
+      -1,
+      1,
+    );
     const upInput = (this.keys.has("jump") ? 1 : 0) - (this.keys.has("down") ? 1 : 0);
 
     const forward = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -448,7 +485,7 @@ export class FpsController {
     const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
     if (move.lengthSquared() > 1) move.normalize();
 
-    const sprinting = this.keys.has("sprint");
+    const sprinting = this.keys.has("sprint") || this.virtualSprint;
     const hSpeed = sprinting ? FLY_SPRINT_SPEED : FLY_SPEED;
     const vSpeed = sprinting ? FLY_VERT_SPRINT_SPEED : FLY_VERT_SPEED;
 
@@ -537,15 +574,23 @@ export class FpsController {
   }
 
   private updateFps(dt: number): void {
-    const fwdInput = (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0);
-    const rightInput = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+    const fwdInput = this.clampValue(
+      (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0) + this.virtualForward,
+      -1,
+      1,
+    );
+    const rightInput = this.clampValue(
+      (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0) + this.virtualRight,
+      -1,
+      1,
+    );
 
     const forward = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const move = forward.scale(fwdInput).addInPlace(right.scale(rightInput));
     if (move.lengthSquared() > 1) move.normalize();
 
-    const speed = this.keys.has("sprint") ? SPRINT_SPEED : WALK_SPEED;
+    const speed = this.keys.has("sprint") || this.virtualSprint ? SPRINT_SPEED : WALK_SPEED;
     const dx = move.x * speed * dt;
     const dz = move.z * speed * dt;
 
@@ -711,7 +756,7 @@ export class FpsController {
     } else if (this.perspective === "first") {
       this.avatarFacingYaw = this.yaw;
     }
-    const sprinting = this.keys.has("sprint");
+    const sprinting = this.keys.has("sprint") || this.virtualSprint;
     const targetFov = sprinting && wantedHorizontal > 1e-4 ? 1.055 : 1.0;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8.5);
     this.syncProxy();

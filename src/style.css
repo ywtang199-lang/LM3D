@@ -62,6 +62,13 @@ body {
   z-index: 10;
 }
 
+#v3-ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
 .hud {
   position: absolute;
   inset: 0;
@@ -974,15 +981,35 @@ button:focus-visible {
     display: none;
   }
   .lock-prompt {
+    top: auto;
     bottom: 24px;
   }
 }
 
+@media (pointer: coarse) {
+  .lock-prompt {
+    display: none !important;
+  }
+}
+
 @media (max-width: 720px) {
+  .hud {
+    --map-width: clamp(136px, 40vw, 186px);
+  }
   .hud-top-left {
     top: 10px;
     left: 10px;
+    right: calc(var(--map-width) + 18px);
     gap: 7px;
+  }
+  .top-badge-row, .campus-badge, .zone-badge, .stats-row {
+    max-width: 100%;
+  }
+  .badge-text, .zone-value {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .badge-sub {
     display: none;
@@ -1001,8 +1028,14 @@ button:focus-visible {
   .stats-row {
     flex-wrap: wrap;
     border-radius: 18px;
-    row-gap: 4px;
+    gap: 4px 8px;
     padding: 5px 7px 5px 12px;
+  }
+  .stats-row .stat-divider, .mood-key {
+    display: none;
+  }
+  .stats-row .btn-chip, .mood-pill {
+    padding-inline: 8px;
   }
   .zone-badge {
     padding: 6px 11px 6px 9px;
@@ -1011,7 +1044,7 @@ button:focus-visible {
   .minimap-panel {
     top: 10px;
     right: 10px;
-    width: 186px;
+    width: var(--map-width);
   }
   .minimap-header {
     padding: 7px 10px;

@@ -1,0 +1,386 @@
+/* V3 overlays inherit the campus palette. Only interactive islands catch input. */
+.v3-sandbox-host, .v3-root, .v3-touch-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.v3-root {
+  --v3-brass: #ebc789;
+  --v3-line: rgba(229, 188, 114, .28);
+  --v3-edge: var(--glass-border);
+  --v3-wash: rgba(31,41,51,.055);
+  font: 13px/1.45 var(--font-sans);
+  color: var(--ink);
+}
+.v3-root button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.v3-root button:focus-visible {
+  outline: 2px solid #f4b55c;
+  outline-offset: -3px;
+}
+.v3-root button:disabled { opacity: .45; cursor: default; }
+.v3-aud-chip, .v3-bleed-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 58px;
+  z-index: 6;
+  pointer-events: auto;
+  max-width: calc(100vw - 32px);
+  background: linear-gradient(115deg,#fff8,transparent), var(--glass-strong);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow), inset 0 1px #fffc;
+}
+.v3-aud-chip { width: 286px; border-radius: 16px; padding: 13px; }
+.v3-aud-chip-head, .v3-aud-actions, .v3-bleed-pill, .v3-piano-header,
+.v3-piano-brand, .v3-piano-tabs, .v3-piano-actions, .v3-piano-meta,
+.v3-octave-group, .v3-bleed-waves {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.v3-aud-chip-head { gap: 12px; padding-left: 5px; }
+.v3-aud-chip-head > div { min-width: 0; }
+.v3-aud-dot, .v3-btn.is-recording::before {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #aa9471;
+}
+.v3-aud-dot.is-playing, .v3-btn.is-recording::before {
+  background: var(--brick);
+  animation: v3-pulse 1.8s ease-out infinite;
+}
+@keyframes v3-pulse {
+  from { box-shadow: 0 0 0 0 #e770515e; }
+  to { box-shadow: 0 0 0 7px #e7705100; }
+}
+.v3-aud-title { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.v3-aud-sub, .v3-bleed-text, .v3-piano-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.v3-aud-sub { color: var(--ink-soft); font-size: 12px; }
+.v3-aud-actions { margin-top: 11px; gap: 5px; flex-wrap: wrap; }
+.v3-aud-actions .v3-btn { flex: 1; padding-inline: 6px; }
+.v3-root :is(.v3-btn,.v3-tab,.v3-track-chip,.v3-bleed-stop,.v3-octave-btn) {
+  border: 1px solid var(--v3-edge);
+  border-radius: 9px;
+  background: var(--v3-wash);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 7px 11px;
+  transition: filter .15s, background-color .15s, transform .12s;
+}
+.v3-root .v3-btn.is-ghost { background: transparent; }
+.v3-root .v3-btn.is-primary, .v3-root .v3-btn.is-active {
+  background: var(--brick);
+  color: #fffaf1;
+  border-color: #ffc29a42;
+}
+.v3-root .v3-btn.is-accent, .v3-root .v3-tab.is-active {
+  background: linear-gradient(#f1d69f,#d8af6d);
+  border-color: #f2ce8b;
+  color: #241e17;
+  box-shadow: inset 0 1px #fff5;
+}
+.v3-root .v3-btn.is-recording {
+  color: #ffc0b6;
+  border-color: #fa8c7766;
+  background: #9b342e54;
+}
+.v3-btn.is-recording::before { content: ""; background: #ff7465; margin-right: 7px; }
+@media (hover: hover) {
+  .v3-root button:enabled:hover { filter: brightness(1.12); }
+  .v3-root .v3-btn.is-ghost:hover { background: var(--v3-wash); }
+}
+.v3-root :is(.v3-btn,.v3-tab,.v3-octave-btn,.v3-touch-btn):enabled:active {
+  transform: scale(.96);
+}
+.v3-bleed-pill { padding: 6px 7px 6px 15px; border-radius: 30px; width: max-content; max-width: min(320px,100vw - 32px); }
+.v3-bleed-text { font-size: 12px; }
+.v3-root .v3-bleed-stop { border-radius: 22px; color: var(--brick-deep); background: var(--brick-wash); }
+.v3-bleed-waves { gap: 2px; }
+.v3-bleed-waves span {
+  width: 3px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--brick);
+  animation: v3-wave .75s ease-in-out infinite alternate;
+}
+.v3-bleed-waves span:nth-child(2) { animation-delay: -.53s; }
+.v3-bleed-waves span:last-child { animation-delay: -.23s; }
+@keyframes v3-wave { from { transform: scaleY(.27); } to { transform: scaleY(1); } }
+
+/* Stage console */
+.v3-piano-dock {
+  --v3-edge: #ffebc32b;
+  --v3-wash: #fff7e611;
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(790px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  pointer-events: auto;
+  z-index: 24;
+  padding: 12px 16px;
+  border: 1px solid var(--v3-line);
+  border-radius: 18px;
+  color: var(--paper);
+  background: linear-gradient(100deg,#ab845216,transparent 42%), rgba(18,22,30,.90);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 15px 44px #05080e66, inset 0 1px #ffe2ab35;
+}
+.v3-piano-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0 6% auto;
+  height: 1px;
+  background: linear-gradient(90deg,transparent,var(--v3-brass),transparent);
+}
+.v3-piano-header, .v3-piano-meta { justify-content: space-between; flex-wrap: wrap; }
+.v3-piano-brand { min-width: 0; flex: 1 1 220px; }
+.v3-piano-badge, .v3-piano-note-pill, .v3-hint-tag {
+  flex: none;
+  font-size: 11px;
+  color: var(--v3-brass);
+  border: 1px solid var(--v3-line);
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.v3-piano-title { font: 600 17px/1.5 Georgia,"Songti SC",SimSun,serif; }
+.v3-piano-note-pill {
+  padding: 3px 11px;
+  border-radius: 20px;
+  font: bold 13px/1.35 var(--font-num);
+  white-space: nowrap;
+  overflow: visible;
+  background: #080b1099;
+}
+.v3-piano-tabs { padding: 3px; gap: 2px; border-radius: 11px; background: #0004; }
+.v3-root .v3-tab { background: transparent; border-color: transparent; padding: 5px 9px; }
+.v3-piano-actions { gap: 6px; flex-wrap: wrap; }
+.v3-piano-tracks {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 12px 0;
+}
+.v3-piano-tracks::-webkit-scrollbar { display: none; }
+.v3-root .v3-track-chip { flex: none; border-radius: 20px; padding-block: 5px; color: #dedbd5; }
+.v3-root .v3-track-chip.is-recording-track { border-style: dashed; color: #f3bcae; }
+.v3-root .v3-track-chip.is-active, .v3-piano-dock .v3-btn.is-active {
+  color: #ffe1ac;
+  border-color: #dfb875aa;
+  background: #d09e472b;
+}
+.v3-track-del { padding: 5px 6px; margin-right: -5px; color: #ffc1b1; }
+.v3-track-del:hover { color: white; }
+.v3-piano-progress { height: 2px; background: #fff2; overflow: hidden; }
+.v3-piano-progress-fill { height: 100%; background: var(--v3-brass); transition: width .1s linear; }
+.v3-piano-meta { margin: 10px 0; }
+.v3-root .v3-octave-btn { padding: 0; width: 30px; height: 30px; font-size: 16px; }
+.v3-octave-val { color: var(--v3-brass); font: 12px var(--font-num); }
+.v3-hint-strip { color: #c8c4bd; font-size: 11px; }
+.v3-keyboard-wrap {
+  padding: 4px 5px 6px;
+  border-radius: 7px;
+  background: #080a0d;
+  box-shadow: inset 0 3px #752f25, 0 1px #ffffff24;
+}
+.v3-keyboard {
+  position: relative;
+  display: flex;
+  height: 112px;
+  user-select: none;
+  touch-action: none;
+}
+.v3-keyboard button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0 7px;
+  min-width: 0;
+  border: 1px solid #151515;
+  border-radius: 0 0 5px 5px;
+  transition: transform 70ms ease-out, box-shadow 90ms;
+  touch-action: none;
+}
+.v3-keyboard button > span { pointer-events: none; }
+.v3-keyboard .v3-key-white {
+  flex: 1 1 0;
+  position: relative;
+  color: #423c34;
+  background: linear-gradient(#bfbab1,#efeae0 12%,#fffdf6 80%,#ede7da);
+  box-shadow: inset 0 -4px #baafa0, inset 0 -5px white;
+}
+.v3-key-white.is-hint::before {
+  content: "";
+  position: absolute;
+  top: 14%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #be832f;
+  box-shadow: 0 0 0 3px #efb85c45;
+}
+.v3-key-white.is-active, .v3-key-white:active {
+  transform: translateY(3px);
+  background: linear-gradient(#c49a5a,#fff4d1 40%,#ffd78a);
+  box-shadow: inset 0 -2px #b67828, inset 0 0 13px #f0a63f80;
+}
+.v3-key-jianpu { font: bold 15px/1.4 Georgia,serif; overflow: visible; }
+.v3-key-bind { font: 600 11px/1.25 var(--font-num); }
+.v3-key-note { font: 10px/1.1 var(--font-num); color: #675e54; }
+.v3-keyboard .v3-key-black {
+  position: absolute;
+  top: 0;
+  width: 4%;
+  height: 61%;
+  transform: translateX(-50%);
+  z-index: 3;
+  color: #e3dacc;
+  background: linear-gradient(95deg,#292c32,#101218 18%,#22252c 78%,#08090c);
+  box-shadow: inset 0 -5px #07080a, inset 0 -7px #48494b, 0 3px 4px #0006;
+}
+.v3-key-black.is-hint { border-color: #ebbd74; }
+.v3-key-black.is-active, .v3-key-black:active {
+  transform: translate(-50%,2px);
+  background: linear-gradient(#281d13,#75471b 70%,#cc862e);
+  box-shadow: inset 0 -3px #472709, inset 0 -5px #f2bf74;
+  color: white;
+}
+
+/* Touch gestures stay underneath music controls. */
+.v3-touch-look, .v3-joy-zone, .v3-touch-actions {
+  position: fixed;
+  pointer-events: auto;
+  touch-action: none;
+}
+.v3-touch-look { top: 0; right: 0; width: 55%; height: 100%; z-index: 1; }
+.v3-joy-zone { left: 22px; bottom: 84px; width: 118px; height: 118px; z-index: 3; }
+.v3-joy-ring, .v3-joy-knob, .v3-root .v3-touch-btn {
+  border-radius: 50%;
+  border: 1px solid #fff8e8af;
+  background: rgba(250,244,231,.76);
+  backdrop-filter: blur(9px);
+  box-shadow: 0 4px 15px #11192730, inset 0 1px #fff8;
+}
+.v3-joy-ring {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #f7edda40;
+  pointer-events: none;
+}
+.v3-joy-knob { width: 46px; height: 46px; }
+.v3-touch-actions {
+  right: 20px;
+  bottom: 84px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  z-index: 3;
+}
+.v3-root .v3-touch-btn {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+  touch-action: none;
+}
+.v3-touch-btn.is-jump { width: 66px; height: 66px; }
+.v3-touch-btn.is-sprint { width: 48px; height: 48px; }
+.v3-touch-btn.is-interact, .v3-touch-btn.is-active,
+.v3-joy-zone.is-active .v3-joy-knob, .v3-joy-knob.is-active {
+  background: rgba(166,64,43,.92);
+  border-color: var(--v3-brass);
+  color: var(--paper);
+}
+
+/* Restore the existing HUD automatically as soon as the dock unmounts. */
+#hud-root:has(~ #v3-ui-root .v3-piano-dock) :is(.viewpoint-bar,.key-hints,.portal-prompt,.lock-prompt) {
+  display: none;
+}
+.v3-root:has(.v3-touch-layer) :is(.v3-aud-chip,.v3-bleed-pill) { bottom: 164px; }
+@media (max-width: 940px) {
+  .v3-aud-chip, .v3-bleed-pill { bottom: 106px; }
+}
+@media (max-width: 720px) {
+  .v3-piano-dock { padding: 10px; border-radius: 13px; }
+  .v3-piano-brand { flex-basis: 100%; }
+  .v3-piano-header, .v3-piano-actions { gap: 5px; }
+  .v3-piano-header .v3-btn, .v3-piano-header .v3-tab { padding: 7px; }
+  .v3-piano-tracks { padding: 8px 0; }
+  .v3-piano-meta { margin: 7px 0; }
+  .v3-hint-strip { flex: 1 1 140px; text-align: right; }
+  .v3-keyboard { height: 104px; }
+  .v3-keyboard-wrap { padding-inline: 2px; }
+  .v3-key-jianpu { font-size: 13px; }
+  .v3-key-bind { font-size: 10px; }
+  .v3-key-note { display: none; }
+  .v3-aud-chip, .v3-bleed-pill { right: 12px; bottom: 146px; }
+  .v3-joy-zone, .v3-touch-actions { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
+  .v3-joy-zone { left: 12px; }
+  .v3-touch-actions { right: 12px; gap: 6px; }
+  .v3-root:has(.v3-touch-layer) :is(.v3-aud-chip,.v3-bleed-pill) { bottom: calc(214px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 460px) {
+  .v3-root:has(.v3-touch-layer) :is(.v3-aud-chip,.v3-bleed-pill) { bottom: calc(262px + env(safe-area-inset-bottom, 0px)); }
+  .v3-touch-btn.is-jump { width: 54px; height: 54px; }
+  .v3-touch-btn.is-sprint { width: 42px; height: 42px; }
+  .v3-joy-zone { width: min(118px,32vw); height: min(118px,32vw); }
+}
+/* In landscape, reserve vertical space for the piano and touch controls. */
+@media (max-height: 560px) {
+  #hud-root:has(~ #v3-ui-root .v3-piano-dock) :is(.hud-top-left,.minimap-panel),
+  #hud-root:has(~ #v3-ui-root .v3-touch-layer) :is(.viewpoint-bar,.minimap-panel) { display: none; }
+  .v3-piano-dock { padding: 8px; bottom: 6px; max-height: calc(100dvh - 12px); }
+  .v3-piano-tracks { padding: 5px 0; }
+  .v3-piano-meta { margin: 4px 0; }
+  .v3-hint-strip { display: none; }
+  .v3-keyboard { height: clamp(80px,29dvh,104px); }
+  .v3-touch-actions, .v3-joy-zone { bottom: 12px; }
+  .v3-root:has(.v3-touch-layer) :is(.v3-aud-chip,.v3-bleed-pill) {
+    bottom: 90px;
+    max-height: calc(100dvh - 100px);
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3-root *, .v3-root *::before { animation: none !important; transition: none !important; }
+}
+
+/* Keep the map clickable above the transparent look surface. */
+#hud-root:has(~ #v3-ui-root .v3-touch-layer) { z-index: 13; }
+@media (min-width: 721px) and (min-height: 561px) {
+  #hud-root:has(~ #v3-ui-root .v3-touch-layer) .viewpoint-bar {
+    bottom: 10px;
+    left: 156px;
+    max-width: min(300px, 100vw - 490px);
+    max-height: 132px;
+    overflow-y: auto;
+  }
+  #hud-root:has(~ #v3-ui-root .v3-touch-layer) .key-hints { display: none; }
+  #hud-root:has(~ #v3-ui-root .v3-touch-layer) .portal-prompt { bottom: 148px; }
+}
+@media (max-width: 720px) and (min-height: 561px) {
+  #hud-root:has(~ #v3-ui-root .v3-root) .viewpoint-bar { max-height: 104px; overflow-y: auto; }
+  #hud-root:has(~ #v3-ui-root .v3-root) .portal-prompt { bottom: 116px; }
+  #hud-root:has(~ #v3-ui-root .v3-touch-layer) .portal-prompt { display: none; }
+}

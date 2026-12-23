@@ -1,0 +1,104 @@
+{
+  "passed": true,
+  "checks": {
+    "cold_start_zero_audio_reqs": {
+      "ok": true,
+      "detail": []
+    },
+    "cold_start_zero_interior_reqs": {
+      "ok": true,
+      "detail": []
+    },
+    "desktop_boot_free_mode": {
+      "ok": true,
+      "detail": {
+        "mode": "free",
+        "hasPiano": true,
+        "tex": 126,
+        "quality": "high"
+      }
+    },
+    "desktop_quality_high": {
+      "ok": true,
+      "detail": "high"
+    },
+    "enter_auditorium": {
+      "ok": true,
+      "detail": true
+    },
+    "auditorium_led_and_chip": {
+      "ok": true,
+      "detail": {
+        "chipVisible": true,
+        "ledUpdates": 3,
+        "screenOverrides": 1
+      }
+    },
+    "auto_play_row5": {
+      "ok": true,
+      "detail": {
+        "playing": true,
+        "seatedRow5": true,
+        "ledUpdates": 26,
+        "track": "鹿鸣·校园晨曲",
+        "activeMidis": []
+      }
+    },
+    "manual_play_record_and_keycapture": {
+      "ok": true,
+      "detail": {
+        "activeInterior": "auditorium",
+        "dockVisible": true,
+        "keyCapture": "free/piano/manual",
+        "recordings": 1,
+        "activeMidis": [
+          60,
+          64,
+          67,
+          72
+        ]
+      }
+    },
+    "escape_closes_piano_panel": {
+      "ok": true,
+      "detail": {
+        "activeInterior": "auditorium",
+        "panelOpen": false,
+        "keyCapture": null
+      }
+    },
+    "exterior_bleed_and_zero_tex_leak": {
+      "ok": true,
+      "detail": {
+        "tex": 126,
+        "base_tex": 126,
+        "screenOverrides": 0,
+        "bleedPillVisible": true,
+        "bleedDist": 2.5
+      }
+    },
+    "desktop_zero_errors": {
+      "ok": true,
+      "detail": {
+        "console": [],
+        "page": [],
+        "http4xx5xx": [],
+        "debug": []
+      }
+    },
+    "mobile_auto_low_and_touch_controls": {
+      "ok": true,
+      "detail": {
+        "state": {
+          "quality": "low",
+          "touchLayer": true,
+          "joyZone": true,
+          "jumpBtn": true,
+          "debugErrors": 0
+        },
+        "errors": []
+      }
+    }
+  },
+  "errors": []
+}

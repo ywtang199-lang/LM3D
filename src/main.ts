@@ -233,6 +233,11 @@ function teleportFromMinimap(bx: number, by: number): [number, number, number] {
   return [targetBlenderX, targetBlenderY, groundZ];
 }
 
+const isCoarseMobile =
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(pointer: coarse)").matches &&
+  (navigator.maxTouchPoints ?? 0) > 0;
+
 const quality = new QualityManager(
   engine,
   scene,
@@ -247,6 +252,9 @@ const quality = new QualityManager(
   },
   { camera, ssao: ssaoPipeline, postFx: defaultPipeline },
 );
+if (isCoarseMobile) {
+  quality.setLevel("low");
+}
 
 function setMoodMode(mode: MoodMode, instant: boolean): MoodMode {
   if (!isMoodMode(mode)) return atmosphere.getMood();
