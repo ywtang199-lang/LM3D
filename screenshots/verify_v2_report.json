@@ -1,56 +1,66 @@
 {
   "meta": {
-    "commit": "1e5fdc3bb33ab557c4aa700242831d86ec2c7e5c",
+    "commit": "116944900d8460f44e156f73427d8c626b71bda6",
     "viewport": {
       "width": 1280,
       "height": 720
     },
     "dist": "D:\\lsmxh\\dist",
-    "startedAt": "2026-12-22T22:41:48+0900",
+    "startedAt": "2026-12-23T15:32:04+0900",
     "distMetrics": {
       "dist": "D:\\lsmxh\\dist",
-      "fileCount": 20,
-      "totalBytes": 14897943,
+      "fileCount": 22,
+      "totalBytes": 15726837,
       "files": [
         {
           "path": ".vite/manifest.json",
-          "bytes": 1406,
-          "sha256": "baaadf1bac3c7a9e0f6766f2aa861dbb397c2c40fa4082e439c4e8a20c1fdb0e"
+          "bytes": 1701,
+          "sha256": "49a8a9b537c0c3f379db93e262b0d9a32aad5631c4ad1fd59bf7b6c68b8c3c9e"
         },
         {
-          "path": "assets/babylon-core-DDY_9ouw.js",
-          "bytes": 5150340,
-          "sha256": "e7f43b585acd067dbd1761f7cdecbe145d708177595fadc946e504eb7f1bece9"
+          "path": "assets/babylon-core-CPYcuS55.js",
+          "bytes": 5150898,
+          "sha256": "57d2e823840e0ecda3ee1f4918e024f6c0e15bf60e589c28a8456d3dfa2d4dbb"
         },
         {
-          "path": "assets/babylon-loaders-_Q2Nxzrs.js",
+          "path": "assets/babylon-loaders-C9nYMEq6.js",
           "bytes": 213309,
-          "sha256": "507e6d0bc797641d3dc83600c3baefb3cf2c58f69de53b74c5cc8700db4486e0"
+          "sha256": "6dd9f75dd30d2a947c507d9ce8b1980300164f2efd6362d219b0d3c3aaf543bd"
         },
         {
-          "path": "assets/catalog-CobdnQmq.js",
-          "bytes": 393,
-          "sha256": "eb261b45e4251e697ba6a8bc8a736085bf36a2055a282caa819416fad41d753b"
+          "path": "assets/catalog-_rOWhNPg.js",
+          "bytes": 394,
+          "sha256": "8d45e55b48e5c863182b316949b1e0ac5347d3c49040786fc9205b5657589e51"
         },
         {
-          "path": "assets/index-BHHgN90m.css",
-          "bytes": 17112,
-          "sha256": "7f84b7d60513c3a386027094a61e6aba021db1ea9c48dbb004e1dbcb6c838d00"
+          "path": "assets/index-BDIj6niI.js",
+          "bytes": 172977,
+          "sha256": "f439c45665eeacaca1bc98918d32e04fb3db525ec34b2f1c7db67c47d348d3e0"
         },
         {
-          "path": "assets/index-BKuiSmDH.js",
-          "bytes": 169744,
-          "sha256": "99054e91600ed01ba51ec62063276d7f0ccadc3cf3191b1d4dd3e6587a64044d"
+          "path": "assets/index-DXhuez1V.css",
+          "bytes": 17598,
+          "sha256": "43326c360ba6da2ccb2f57d8ff793651d5cf9a49bb34e8dc47ba157ec79c1bfa"
         },
         {
-          "path": "assets/loadInterior-BIbZZ5Bd.js",
+          "path": "assets/loadInterior-2JaNVvhP.js",
           "bytes": 4040,
-          "sha256": "119cc2055e03c39a2cf5e78e7465f83b67288dbea29261ca671775ed700962d2"
+          "sha256": "060eb72a4db379b232114c0b7d839e7e028717a36a4b2af704d967743baf10bd"
         },
         {
-          "path": "assets/sandbox-Ux82273N.js",
-          "bytes": 1378,
-          "sha256": "b726b1c5cb548f82dcaa7eb03cb4e410fb458f37c05e3aa2a46720b912db9b08"
+          "path": "assets/sandbox-CAFkKyWo.css",
+          "bytes": 19136,
+          "sha256": "810255225e5a5e7d7f525c4a05b345e79c7ea29644866d808097251f8a2127d1"
+        },
+        {
+          "path": "assets/sandbox-DPhdnxnM.js",
+          "bytes": 97824,
+          "sha256": "c9d39ad4790a6624562123ef05fb8758cb8755ee3850fd277acaad92308ef0b7"
+        },
+        {
+          "path": "assets/vendor-DcNkTjQ3.js",
+          "bytes": 13653,
+          "sha256": "f8b1e92c70a5b98efe9b9dafbe9b29d1f33d9aa2faad6d38901d9640f940c775"
         },
         {
           "path": "draco/draco_decoder_gltf.wasm",
@@ -69,13 +79,13 @@
         },
         {
           "path": "index.html",
-          "bytes": 1017,
-          "sha256": "fb86a134de32cfe1facd26ccf8a0aafeb0105f8e179440c3f489c73054b258fa"
+          "bytes": 1071,
+          "sha256": "ad88f4d927559ae6d67ef994a63bb6ba019e874044fc427585beae73f23477b9"
         },
         {
           "path": "models/campus_exterior.glb",
-          "bytes": 5995248,
-          "sha256": "ba0d6936ec933a4f0de6d27fb7dcb6515abb5972d1f182d22a4118cc4731b05a"
+          "bytes": 6690280,
+          "sha256": "715b07e07a0b70f8ad7ccaeb8e2e037bf25a66680ac30649a1ba0ef1dcfee84e"
         },
         {
           "path": "models/interiors/art_studio.glb",
@@ -116,7 +126,7 @@
     },
     "only": "all",
     "gpu": true,
-    "baseUrl": "http://127.0.0.1:60227",
+    "baseUrl": "http://127.0.0.1:63861",
     "browserVersion": "149.0.7827.55",
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36",
     "webgl": {
@@ -128,13 +138,13 @@
     }
   },
   "a2_cold_start": {
-    "url": "http://127.0.0.1:60227/",
+    "url": "http://127.0.0.1:63861/",
     "requestPaths": [
       "/",
-      "/assets/index-BKuiSmDH.js",
-      "/assets/babylon-core-DDY_9ouw.js",
-      "/assets/babylon-loaders-_Q2Nxzrs.js",
-      "/assets/index-BHHgN90m.css",
+      "/assets/index-BDIj6niI.js",
+      "/assets/babylon-core-CPYcuS55.js",
+      "/assets/babylon-loaders-C9nYMEq6.js",
+      "/assets/index-DXhuez1V.css",
       "/env/campus_sky.hdr",
       "/models/campus_exterior.glb",
       "/draco/draco_decoder_gltf.wasm",
@@ -142,7 +152,9 @@
       "/draco/draco_wasm_wrapper_gltf.js",
       "/draco/draco_wasm_wrapper_gltf.js",
       "/draco/draco_wasm_wrapper_gltf.js",
-      "/assets/sandbox-Ux82273N.js"
+      "/assets/sandbox-DPhdnxnM.js",
+      "/assets/vendor-DcNkTjQ3.js",
+      "/assets/sandbox-CAFkKyWo.css"
     ],
     "modelRequests": [
       "/models/campus_exterior.glb"
@@ -151,10 +163,10 @@
     "stats": {
       "loaded": true,
       "loadError": null,
-      "fps": 5.4,
-      "triangles": 300931,
-      "activeMeshes": 1113,
-      "drawCalls": 940,
+      "fps": 5.3,
+      "triangles": 304615,
+      "activeMeshes": 1118,
+      "drawCalls": 945,
       "quality": "high",
       "mood": "morning",
       "zone": "主校门广场",
@@ -186,7 +198,7 @@
       "pitchDeg": 4.05,
       "pointerLocked": false,
       "introVisible": false,
-      "minimapOpen": true,
+      "minimapOpen": false,
       "errorCount": 0,
       "totalMeshes": 1704,
       "packageName": "campus_exterior.glb",
@@ -194,7 +206,7 @@
       "groundProxyCount": 0,
       "instanceCount": 9035,
       "avatarSource": "procedural",
-      "activeTextureCount": 126,
+      "activeTextureCount": 157,
       "meshCounts": {
         "COLLIDE": 256,
         "GROUND": 40,
@@ -214,10 +226,10 @@
       "groundProxyCount": 0,
       "instanceCount": 9035,
       "avatarSource": "procedural",
-      "activeTextureCount": 126,
-      "triangles": 300931,
-      "drawCalls": 940,
-      "activeMeshes": 1113,
+      "activeTextureCount": 157,
+      "triangles": 304615,
+      "drawCalls": 945,
+      "activeMeshes": 1118,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -233,13 +245,13 @@
     "debugErrorCount": 0
   },
   "a2_subpath": {
-    "url": "http://127.0.0.1:60227/campus/",
+    "url": "http://127.0.0.1:63861/campus/",
     "requestPaths": [
       "/campus/",
-      "/campus/assets/index-BKuiSmDH.js",
-      "/campus/assets/babylon-core-DDY_9ouw.js",
-      "/campus/assets/babylon-loaders-_Q2Nxzrs.js",
-      "/campus/assets/index-BHHgN90m.css",
+      "/campus/assets/index-BDIj6niI.js",
+      "/campus/assets/babylon-core-CPYcuS55.js",
+      "/campus/assets/babylon-loaders-C9nYMEq6.js",
+      "/campus/assets/index-DXhuez1V.css",
       "/campus/env/campus_sky.hdr",
       "/campus/models/campus_exterior.glb",
       "/campus/draco/draco_decoder_gltf.wasm",
@@ -247,7 +259,9 @@
       "/campus/draco/draco_wasm_wrapper_gltf.js",
       "/campus/draco/draco_wasm_wrapper_gltf.js",
       "/campus/draco/draco_wasm_wrapper_gltf.js",
-      "/campus/assets/sandbox-Ux82273N.js"
+      "/campus/assets/sandbox-DPhdnxnM.js",
+      "/campus/assets/vendor-DcNkTjQ3.js",
+      "/campus/assets/sandbox-CAFkKyWo.css"
     ],
     "modelRequests": [
       "/campus/models/campus_exterior.glb"
@@ -260,10 +274,10 @@
       "groundProxyCount": 0,
       "instanceCount": 9035,
       "avatarSource": "procedural",
-      "activeTextureCount": 126,
-      "triangles": 300931,
-      "drawCalls": 940,
-      "activeMeshes": 1113,
+      "activeTextureCount": 157,
+      "triangles": 304615,
+      "drawCalls": 945,
+      "activeMeshes": 1118,
       "grounded": true,
       "mode": "fps",
       "perspective": "first",
@@ -281,9 +295,9 @@
   "a3_interiors": {
     "auditorium": {
       "returned": true,
-      "elapsedSec": 0.29,
+      "elapsedSec": 0.32,
       "requestPaths": [
-        "/assets/loadInterior-BIbZZ5Bd.js",
+        "/assets/loadInterior-2JaNVvhP.js",
         "/models/interiors/auditorium.glb",
         "/draco/draco_wasm_wrapper_gltf.js",
         "/draco/draco_wasm_wrapper_gltf.js",
@@ -302,10 +316,10 @@
         "groundProxyCount": 2,
         "instanceCount": 9059,
         "avatarSource": "procedural",
-        "activeTextureCount": 138,
-        "triangles": 14082,
-        "drawCalls": 36,
-        "activeMeshes": 24,
+        "activeTextureCount": 169,
+        "triangles": 14154,
+        "drawCalls": 24,
+        "activeMeshes": 27,
         "grounded": true,
         "mode": "fps",
         "perspective": "first",
@@ -325,13 +339,13 @@
           "name": "v2_int_auditorium.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
           "relativePath": "screenshots/v2_int_auditorium.png",
-          "bytes": 488002
+          "bytes": 498252
         },
         "v2_int_auditorium_piano.png": {
           "name": "v2_int_auditorium_piano.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
           "relativePath": "screenshots/v2_int_auditorium_piano.png",
-          "bytes": 580977,
+          "bytes": 638398,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -362,7 +376,7 @@
     },
     "canteen": {
       "returned": true,
-      "elapsedSec": 0.1,
+      "elapsedSec": 0.08,
       "requestPaths": [
         "/models/interiors/canteen.glb",
         "/draco/draco_wasm_wrapper_gltf.js",
@@ -382,9 +396,9 @@
         "groundProxyCount": 1,
         "instanceCount": 9049,
         "avatarSource": "procedural",
-        "activeTextureCount": 132,
+        "activeTextureCount": 163,
         "triangles": 5594,
-        "drawCalls": 32,
+        "drawCalls": 33,
         "activeMeshes": 14,
         "grounded": true,
         "mode": "fps",
@@ -415,7 +429,7 @@
     },
     "gym": {
       "returned": true,
-      "elapsedSec": 0.11,
+      "elapsedSec": 0.08,
       "requestPaths": [
         "/models/interiors/gym.glb"
       ],
@@ -431,10 +445,10 @@
         "groundProxyCount": 1,
         "instanceCount": 9053,
         "avatarSource": "procedural",
-        "activeTextureCount": 130,
-        "triangles": 3708,
-        "drawCalls": 37,
-        "activeMeshes": 18,
+        "activeTextureCount": 161,
+        "triangles": 7394,
+        "drawCalls": 43,
+        "activeMeshes": 24,
         "grounded": true,
         "mode": "fps",
         "perspective": "first",
@@ -464,7 +478,7 @@
     },
     "dorm": {
       "returned": true,
-      "elapsedSec": 0.13,
+      "elapsedSec": 0.12,
       "requestPaths": [
         "/models/interiors/dorm.glb"
       ],
@@ -480,7 +494,7 @@
         "groundProxyCount": 1,
         "instanceCount": 9051,
         "avatarSource": "procedural",
-        "activeTextureCount": 135,
+        "activeTextureCount": 166,
         "triangles": 1404,
         "drawCalls": 33,
         "activeMeshes": 14,
@@ -513,7 +527,7 @@
     },
     "art_studio": {
       "returned": true,
-      "elapsedSec": 0.12,
+      "elapsedSec": 0.08,
       "requestPaths": [
         "/models/interiors/art_studio.glb"
       ],
@@ -529,7 +543,7 @@
         "groundProxyCount": 1,
         "instanceCount": 9057,
         "avatarSource": "procedural",
-        "activeTextureCount": 135,
+        "activeTextureCount": 166,
         "triangles": 1243,
         "drawCalls": 29,
         "activeMeshes": 10,
@@ -552,7 +566,7 @@
           "name": "v2_int_art_studio_stools.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
           "relativePath": "screenshots/v2_int_art_studio_stools.png",
-          "bytes": 486250,
+          "bytes": 458477,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -583,7 +597,7 @@
     },
     "classroom": {
       "returned": true,
-      "elapsedSec": 0.18,
+      "elapsedSec": 0.15,
       "requestPaths": [
         "/models/interiors/classroom.glb"
       ],
@@ -599,7 +613,7 @@
         "groundProxyCount": 1,
         "instanceCount": 9130,
         "avatarSource": "procedural",
-        "activeTextureCount": 148,
+        "activeTextureCount": 179,
         "triangles": 2508,
         "drawCalls": 1152,
         "activeMeshes": 19,
@@ -622,7 +636,7 @@
           "name": "v2_int_classroom_desks.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
           "relativePath": "screenshots/v2_int_classroom_desks.png",
-          "bytes": 632967,
+          "bytes": 652943,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -653,7 +667,7 @@
     },
     "office": {
       "returned": true,
-      "elapsedSec": 0.3,
+      "elapsedSec": 0.33,
       "requestPaths": [
         "/models/interiors/office.glb",
         "/draco/draco_wasm_wrapper_gltf.js",
@@ -673,7 +687,7 @@
         "groundProxyCount": 1,
         "instanceCount": 9059,
         "avatarSource": "procedural",
-        "activeTextureCount": 146,
+        "activeTextureCount": 177,
         "triangles": 3425,
         "drawCalls": 34,
         "activeMeshes": 17,
@@ -696,7 +710,7 @@
           "name": "v2_int_office_furniture.png",
           "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
           "relativePath": "screenshots/v2_int_office_furniture.png",
-          "bytes": 714137,
+          "bytes": 745508,
           "cameraSet": true,
           "camera": {
             "pos": [
@@ -730,7 +744,7 @@
     "baseline": {
       "collisionProxyCount": 256,
       "groundProxyCount": 0,
-      "activeTextureCount": 126,
+      "activeTextureCount": 157,
       "activeMeshes": 379
     },
     "cycles": [
@@ -744,7 +758,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -753,7 +767,7 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         }
@@ -768,7 +782,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -777,7 +791,7 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         }
@@ -792,7 +806,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -801,7 +815,7 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         }
@@ -815,7 +829,7 @@
         "name": "v2_s2m1_web_b5_rail.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
-        "bytes": 952900,
+        "bytes": 1067268,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -835,7 +849,7 @@
         "name": "v2_s2m1_web_b5_sill.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
-        "bytes": 1188288,
+        "bytes": 1339555,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -855,7 +869,7 @@
         "name": "v2_s2m1_web_b5_portal.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
-        "bytes": 1140006,
+        "bytes": 1251672,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -875,7 +889,7 @@
         "name": "v2_s2m1_web_b6_lobby.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
         "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
-        "bytes": 1120895,
+        "bytes": 1183945,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -895,7 +909,7 @@
         "name": "v2_s2m1_web_b5_walk.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
         "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
-        "bytes": 732651,
+        "bytes": 815795,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -1354,7 +1368,7 @@
       "reached": true,
       "last": {
         "playerBlender": [
-          42.201,
+          42.283,
           -35.5,
           0.14
         ],
@@ -1372,10 +1386,10 @@
           "error": null
         }
       },
-      "sampleCount": 227,
+      "sampleCount": 228,
       "corridorSamples": [
         {
-          "x": 24.371,
+          "x": 24.312,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1383,7 +1397,7 @@
           "flying": false
         },
         {
-          "x": 24.469,
+          "x": 24.405,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1391,7 +1405,7 @@
           "flying": false
         },
         {
-          "x": 24.562,
+          "x": 24.492,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1399,7 +1413,7 @@
           "flying": false
         },
         {
-          "x": 24.651,
+          "x": 24.571,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1407,7 +1421,7 @@
           "flying": false
         },
         {
-          "x": 24.746,
+          "x": 24.65,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1415,7 +1429,7 @@
           "flying": false
         },
         {
-          "x": 24.841,
+          "x": 24.739,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1423,7 +1437,7 @@
           "flying": false
         },
         {
-          "x": 24.934,
+          "x": 24.854,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1431,7 +1445,7 @@
           "flying": false
         },
         {
-          "x": 25.029,
+          "x": 24.962,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1439,7 +1453,7 @@
           "flying": false
         },
         {
-          "x": 25.124,
+          "x": 25.067,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1447,7 +1461,7 @@
           "flying": false
         },
         {
-          "x": 25.214,
+          "x": 25.154,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1455,7 +1469,7 @@
           "flying": false
         },
         {
-          "x": 25.304,
+          "x": 25.26,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1463,7 +1477,7 @@
           "flying": false
         },
         {
-          "x": 25.399,
+          "x": 25.348,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1471,7 +1485,7 @@
           "flying": false
         },
         {
-          "x": 25.495,
+          "x": 25.447,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1479,7 +1493,7 @@
           "flying": false
         },
         {
-          "x": 25.59,
+          "x": 25.543,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1487,7 +1501,7 @@
           "flying": false
         },
         {
-          "x": 25.685,
+          "x": 25.639,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1495,7 +1509,7 @@
           "flying": false
         },
         {
-          "x": 25.779,
+          "x": 25.73,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1503,7 +1517,7 @@
           "flying": false
         },
         {
-          "x": 25.873,
+          "x": 25.822,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1511,7 +1525,7 @@
           "flying": false
         },
         {
-          "x": 25.958,
+          "x": 25.918,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1519,7 +1533,7 @@
           "flying": false
         },
         {
-          "x": 26.053,
+          "x": 26.012,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1527,7 +1541,7 @@
           "flying": false
         },
         {
-          "x": 26.146,
+          "x": 26.106,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1535,7 +1549,7 @@
           "flying": false
         },
         {
-          "x": 26.238,
+          "x": 26.201,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1543,7 +1557,7 @@
           "flying": false
         },
         {
-          "x": 26.337,
+          "x": 26.287,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1551,7 +1565,7 @@
           "flying": false
         },
         {
-          "x": 26.424,
+          "x": 26.374,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1559,7 +1573,7 @@
           "flying": false
         },
         {
-          "x": 26.527,
+          "x": 26.47,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1567,7 +1581,7 @@
           "flying": false
         },
         {
-          "x": 26.62,
+          "x": 26.57,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1575,7 +1589,7 @@
           "flying": false
         },
         {
-          "x": 26.713,
+          "x": 26.658,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1583,7 +1597,7 @@
           "flying": false
         },
         {
-          "x": 26.799,
+          "x": 26.75,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1591,7 +1605,7 @@
           "flying": false
         },
         {
-          "x": 26.89,
+          "x": 26.837,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1599,7 +1613,7 @@
           "flying": false
         },
         {
-          "x": 26.991,
+          "x": 26.928,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1607,7 +1621,7 @@
           "flying": false
         },
         {
-          "x": 27.077,
+          "x": 27.02,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1615,7 +1629,7 @@
           "flying": false
         },
         {
-          "x": 27.174,
+          "x": 27.115,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1623,7 +1637,7 @@
           "flying": false
         },
         {
-          "x": 27.268,
+          "x": 27.208,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1631,7 +1645,7 @@
           "flying": false
         },
         {
-          "x": 27.361,
+          "x": 27.298,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1639,7 +1653,7 @@
           "flying": false
         },
         {
-          "x": 27.454,
+          "x": 27.385,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1647,7 +1661,7 @@
           "flying": false
         },
         {
-          "x": 27.544,
+          "x": 27.474,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1655,7 +1669,7 @@
           "flying": false
         },
         {
-          "x": 27.639,
+          "x": 27.568,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1663,7 +1677,7 @@
           "flying": false
         },
         {
-          "x": 27.734,
+          "x": 27.658,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1671,7 +1685,7 @@
           "flying": false
         },
         {
-          "x": 27.829,
+          "x": 27.76,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1679,7 +1693,7 @@
           "flying": false
         },
         {
-          "x": 27.919,
+          "x": 27.862,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1687,7 +1701,7 @@
           "flying": false
         },
         {
-          "x": 28.014,
+          "x": 27.968,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1695,7 +1709,7 @@
           "flying": false
         },
         {
-          "x": 28.104,
+          "x": 28.073,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1703,7 +1717,7 @@
           "flying": false
         },
         {
-          "x": 28.199,
+          "x": 28.173,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1711,7 +1725,7 @@
           "flying": false
         },
         {
-          "x": 28.295,
+          "x": 28.274,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1719,7 +1733,7 @@
           "flying": false
         },
         {
-          "x": 28.386,
+          "x": 28.374,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1727,7 +1741,7 @@
           "flying": false
         },
         {
-          "x": 28.477,
+          "x": 28.478,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1735,7 +1749,7 @@
           "flying": false
         },
         {
-          "x": 28.578,
+          "x": 28.576,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1743,7 +1757,7 @@
           "flying": false
         },
         {
-          "x": 28.667,
+          "x": 28.678,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1751,7 +1765,7 @@
           "flying": false
         },
         {
-          "x": 28.757,
+          "x": 28.773,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1759,7 +1773,7 @@
           "flying": false
         },
         {
-          "x": 28.852,
+          "x": 28.861,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1767,7 +1781,7 @@
           "flying": false
         },
         {
-          "x": 28.953,
+          "x": 28.95,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1775,7 +1789,7 @@
           "flying": false
         },
         {
-          "x": 29.042,
+          "x": 29.038,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1783,7 +1797,7 @@
           "flying": false
         },
         {
-          "x": 29.132,
+          "x": 29.125,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1791,7 +1805,7 @@
           "flying": false
         },
         {
-          "x": 29.227,
+          "x": 29.225,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1799,7 +1813,7 @@
           "flying": false
         },
         {
-          "x": 29.317,
+          "x": 29.312,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1807,7 +1821,7 @@
           "flying": false
         },
         {
-          "x": 29.412,
+          "x": 29.436,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1815,7 +1829,7 @@
           "flying": false
         },
         {
-          "x": 29.513,
+          "x": 29.55,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1823,7 +1837,7 @@
           "flying": false
         },
         {
-          "x": 29.599,
+          "x": 29.634,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1831,7 +1845,7 @@
           "flying": false
         },
         {
-          "x": 29.692,
+          "x": 29.716,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1839,7 +1853,7 @@
           "flying": false
         },
         {
-          "x": 29.787,
+          "x": 29.799,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1847,7 +1861,7 @@
           "flying": false
         },
         {
-          "x": 29.877,
+          "x": 29.89,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1855,7 +1869,7 @@
           "flying": false
         },
         {
-          "x": 29.972,
+          "x": 29.979,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1863,7 +1877,7 @@
           "flying": false
         },
         {
-          "x": 30.073,
+          "x": 30.069,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1871,7 +1885,7 @@
           "flying": false
         },
         {
-          "x": 30.158,
+          "x": 30.154,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1879,7 +1893,7 @@
           "flying": false
         },
         {
-          "x": 30.26,
+          "x": 30.245,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1887,7 +1901,7 @@
           "flying": false
         },
         {
-          "x": 30.354,
+          "x": 30.336,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1895,7 +1909,7 @@
           "flying": false
         },
         {
-          "x": 30.443,
+          "x": 30.429,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1903,7 +1917,7 @@
           "flying": false
         },
         {
-          "x": 30.539,
+          "x": 30.521,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1911,7 +1925,7 @@
           "flying": false
         },
         {
-          "x": 30.629,
+          "x": 30.616,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1919,7 +1933,7 @@
           "flying": false
         },
         {
-          "x": 30.718,
+          "x": 30.71,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1927,7 +1941,7 @@
           "flying": false
         },
         {
-          "x": 30.814,
+          "x": 30.811,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1935,7 +1949,7 @@
           "flying": false
         },
         {
-          "x": 30.904,
+          "x": 30.906,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1943,7 +1957,7 @@
           "flying": false
         },
         {
-          "x": 31.003,
+          "x": 31.007,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1951,7 +1965,7 @@
           "flying": false
         },
         {
-          "x": 31.093,
+          "x": 31.096,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1967,7 +1981,7 @@
           "flying": false
         },
         {
-          "x": 31.283,
+          "x": 31.296,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1975,7 +1989,7 @@
           "flying": false
         },
         {
-          "x": 31.378,
+          "x": 31.381,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1983,7 +1997,7 @@
           "flying": false
         },
         {
-          "x": 31.473,
+          "x": 31.46,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1991,7 +2005,7 @@
           "flying": false
         },
         {
-          "x": 31.559,
+          "x": 31.548,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -1999,7 +2013,7 @@
           "flying": false
         },
         {
-          "x": 31.651,
+          "x": 31.645,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2007,7 +2021,7 @@
           "flying": false
         },
         {
-          "x": 31.746,
+          "x": 31.744,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2015,7 +2029,7 @@
           "flying": false
         },
         {
-          "x": 31.839,
+          "x": 31.832,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2023,7 +2037,7 @@
           "flying": false
         },
         {
-          "x": 31.932,
+          "x": 31.926,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2031,7 +2045,7 @@
           "flying": false
         },
         {
-          "x": 32.033,
+          "x": 32.021,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2039,7 +2053,7 @@
           "flying": false
         },
         {
-          "x": 32.117,
+          "x": 32.11,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2047,7 +2061,7 @@
           "flying": false
         },
         {
-          "x": 32.218,
+          "x": 32.201,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2055,7 +2069,7 @@
           "flying": false
         },
         {
-          "x": 32.308,
+          "x": 32.291,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2063,7 +2077,7 @@
           "flying": false
         },
         {
-          "x": 32.397,
+          "x": 32.387,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2071,7 +2085,7 @@
           "flying": false
         },
         {
-          "x": 32.494,
+          "x": 32.48,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2079,7 +2093,7 @@
           "flying": false
         },
         {
-          "x": 32.585,
+          "x": 32.575,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2087,7 +2101,7 @@
           "flying": false
         },
         {
-          "x": 32.683,
+          "x": 32.668,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2095,7 +2109,7 @@
           "flying": false
         },
         {
-          "x": 32.775,
+          "x": 32.758,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2103,7 +2117,7 @@
           "flying": false
         },
         {
-          "x": 32.864,
+          "x": 32.855,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2111,7 +2125,7 @@
           "flying": false
         },
         {
-          "x": 32.963,
+          "x": 32.945,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2119,7 +2133,7 @@
           "flying": false
         },
         {
-          "x": 33.051,
+          "x": 33.041,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2127,7 +2141,7 @@
           "flying": false
         },
         {
-          "x": 33.151,
+          "x": 33.135,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2135,7 +2149,7 @@
           "flying": false
         },
         {
-          "x": 33.246,
+          "x": 33.225,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2143,7 +2157,7 @@
           "flying": false
         },
         {
-          "x": 33.336,
+          "x": 33.321,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2151,7 +2165,7 @@
           "flying": false
         },
         {
-          "x": 33.432,
+          "x": 33.415,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2159,7 +2173,7 @@
           "flying": false
         },
         {
-          "x": 33.526,
+          "x": 33.506,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2167,7 +2181,7 @@
           "flying": false
         },
         {
-          "x": 33.616,
+          "x": 33.602,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2175,7 +2189,7 @@
           "flying": false
         },
         {
-          "x": 33.706,
+          "x": 33.695,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2183,7 +2197,7 @@
           "flying": false
         },
         {
-          "x": 33.807,
+          "x": 33.787,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2191,7 +2205,7 @@
           "flying": false
         },
         {
-          "x": 33.899,
+          "x": 33.879,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2199,7 +2213,7 @@
           "flying": false
         },
         {
-          "x": 33.983,
+          "x": 33.981,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2207,7 +2221,7 @@
           "flying": false
         },
         {
-          "x": 34.079,
+          "x": 34.074,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2215,7 +2229,7 @@
           "flying": false
         },
         {
-          "x": 34.172,
+          "x": 34.161,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2223,7 +2237,7 @@
           "flying": false
         },
         {
-          "x": 34.266,
+          "x": 34.251,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2231,7 +2245,7 @@
           "flying": false
         },
         {
-          "x": 34.367,
+          "x": 34.35,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2239,7 +2253,7 @@
           "flying": false
         },
         {
-          "x": 34.451,
+          "x": 34.441,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2247,7 +2261,7 @@
           "flying": false
         },
         {
-          "x": 34.552,
+          "x": 34.536,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2255,7 +2269,7 @@
           "flying": false
         },
         {
-          "x": 34.642,
+          "x": 34.628,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2263,7 +2277,7 @@
           "flying": false
         },
         {
-          "x": 34.731,
+          "x": 34.721,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2271,7 +2285,7 @@
           "flying": false
         },
         {
-          "x": 34.827,
+          "x": 34.816,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2279,7 +2293,7 @@
           "flying": false
         },
         {
-          "x": 34.927,
+          "x": 34.906,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2287,7 +2301,7 @@
           "flying": false
         },
         {
-          "x": 35.012,
+          "x": 35.001,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2295,7 +2309,7 @@
           "flying": false
         },
         {
-          "x": 35.107,
+          "x": 35.095,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2303,7 +2317,7 @@
           "flying": false
         },
         {
-          "x": 35.199,
+          "x": 35.185,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2311,7 +2325,7 @@
           "flying": false
         },
         {
-          "x": 35.292,
+          "x": 35.281,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2319,7 +2333,7 @@
           "flying": false
         },
         {
-          "x": 35.387,
+          "x": 35.376,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2327,7 +2341,7 @@
           "flying": false
         },
         {
-          "x": 35.477,
+          "x": 35.466,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2335,7 +2349,7 @@
           "flying": false
         },
         {
-          "x": 35.572,
+          "x": 35.567,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2343,7 +2357,7 @@
           "flying": false
         },
         {
-          "x": 35.663,
+          "x": 35.652,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2351,7 +2365,7 @@
           "flying": false
         },
         {
-          "x": 35.757,
+          "x": 35.753,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2359,7 +2373,7 @@
           "flying": false
         },
         {
-          "x": 35.852,
+          "x": 35.842,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2367,7 +2381,7 @@
           "flying": false
         },
         {
-          "x": 35.953,
+          "x": 35.932,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2375,7 +2389,7 @@
           "flying": false
         },
         {
-          "x": 36.043,
+          "x": 36.028,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2383,7 +2397,7 @@
           "flying": false
         },
         {
-          "x": 36.138,
+          "x": 36.121,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2391,7 +2405,7 @@
           "flying": false
         },
         {
-          "x": 36.233,
+          "x": 36.211,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2399,7 +2413,7 @@
           "flying": false
         },
         {
-          "x": 36.322,
+          "x": 36.305,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2407,7 +2421,7 @@
           "flying": false
         },
         {
-          "x": 36.418,
+          "x": 36.407,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2415,7 +2429,7 @@
           "flying": false
         },
         {
-          "x": 36.505,
+          "x": 36.496,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2423,7 +2437,7 @@
           "flying": false
         },
         {
-          "x": 36.603,
+          "x": 36.593,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2431,7 +2445,7 @@
           "flying": false
         },
         {
-          "x": 36.692,
+          "x": 36.681,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2439,7 +2453,7 @@
           "flying": false
         },
         {
-          "x": 36.786,
+          "x": 36.776,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2447,7 +2461,7 @@
           "flying": false
         },
         {
-          "x": 36.882,
+          "x": 36.865,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2455,7 +2469,7 @@
           "flying": false
         },
         {
-          "x": 36.975,
+          "x": 36.964,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2463,7 +2477,7 @@
           "flying": false
         },
         {
-          "x": 37.064,
+          "x": 37.06,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2471,7 +2485,7 @@
           "flying": false
         },
         {
-          "x": 37.159,
+          "x": 37.152,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2479,7 +2493,7 @@
           "flying": false
         },
         {
-          "x": 37.255,
+          "x": 37.237,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2487,7 +2501,7 @@
           "flying": false
         },
         {
-          "x": 37.348,
+          "x": 37.34,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2495,7 +2509,7 @@
           "flying": false
         },
         {
-          "x": 37.437,
+          "x": 37.432,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2503,7 +2517,7 @@
           "flying": false
         },
         {
-          "x": 37.532,
+          "x": 37.524,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2511,7 +2525,7 @@
           "flying": false
         },
         {
-          "x": 37.627,
+          "x": 37.614,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2519,7 +2533,7 @@
           "flying": false
         },
         {
-          "x": 37.717,
+          "x": 37.703,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2527,7 +2541,7 @@
           "flying": false
         },
         {
-          "x": 37.812,
+          "x": 37.804,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2535,7 +2549,7 @@
           "flying": false
         },
         {
-          "x": 37.907,
+          "x": 37.897,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2543,7 +2557,7 @@
           "flying": false
         },
         {
-          "x": 37.997,
+          "x": 37.987,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2551,7 +2565,7 @@
           "flying": false
         },
         {
-          "x": 38.092,
+          "x": 38.077,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2559,7 +2573,7 @@
           "flying": false
         },
         {
-          "x": 38.184,
+          "x": 38.173,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2567,7 +2581,7 @@
           "flying": false
         },
         {
-          "x": 38.277,
+          "x": 38.265,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2575,7 +2589,7 @@
           "flying": false
         },
         {
-          "x": 38.375,
+          "x": 38.366,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2583,7 +2597,7 @@
           "flying": false
         },
         {
-          "x": 38.464,
+          "x": 38.454,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2591,7 +2605,7 @@
           "flying": false
         },
         {
-          "x": 38.563,
+          "x": 38.547,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2599,7 +2613,7 @@
           "flying": false
         },
         {
-          "x": 38.656,
+          "x": 38.647,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2607,7 +2621,7 @@
           "flying": false
         },
         {
-          "x": 38.748,
+          "x": 38.736,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2615,7 +2629,7 @@
           "flying": false
         },
         {
-          "x": 38.841,
+          "x": 38.831,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2623,7 +2637,7 @@
           "flying": false
         },
         {
-          "x": 38.936,
+          "x": 38.921,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2631,7 +2645,7 @@
           "flying": false
         },
         {
-          "x": 39.026,
+          "x": 39.013,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2639,7 +2653,7 @@
           "flying": false
         },
         {
-          "x": 39.121,
+          "x": 39.105,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2647,7 +2661,7 @@
           "flying": false
         },
         {
-          "x": 39.216,
+          "x": 39.202,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2655,7 +2669,7 @@
           "flying": false
         },
         {
-          "x": 39.306,
+          "x": 39.3,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2663,7 +2677,7 @@
           "flying": false
         },
         {
-          "x": 39.398,
+          "x": 39.384,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2671,7 +2685,7 @@
           "flying": false
         },
         {
-          "x": 39.492,
+          "x": 39.48,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2679,7 +2693,7 @@
           "flying": false
         },
         {
-          "x": 39.593,
+          "x": 39.581,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2687,7 +2701,7 @@
           "flying": false
         },
         {
-          "x": 39.677,
+          "x": 39.664,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2695,7 +2709,7 @@
           "flying": false
         },
         {
-          "x": 39.772,
+          "x": 39.764,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2703,7 +2717,7 @@
           "flying": false
         },
         {
-          "x": 39.873,
+          "x": 39.856,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2711,7 +2725,7 @@
           "flying": false
         },
         {
-          "x": 39.958,
+          "x": 39.952,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2719,7 +2733,7 @@
           "flying": false
         },
         {
-          "x": 40.055,
+          "x": 40.046,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2727,7 +2741,7 @@
           "flying": false
         },
         {
-          "x": 40.15,
+          "x": 40.133,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2735,7 +2749,7 @@
           "flying": false
         },
         {
-          "x": 40.241,
+          "x": 40.223,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2743,7 +2757,7 @@
           "flying": false
         },
         {
-          "x": 40.33,
+          "x": 40.322,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2751,7 +2765,7 @@
           "flying": false
         },
         {
-          "x": 40.431,
+          "x": 40.414,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2759,7 +2773,7 @@
           "flying": false
         },
         {
-          "x": 40.516,
+          "x": 40.503,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2767,7 +2781,7 @@
           "flying": false
         },
         {
-          "x": 40.612,
+          "x": 40.606,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2775,7 +2789,7 @@
           "flying": false
         },
         {
-          "x": 40.712,
+          "x": 40.695,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2783,7 +2797,7 @@
           "flying": false
         },
         {
-          "x": 40.799,
+          "x": 40.793,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2791,7 +2805,7 @@
           "flying": false
         },
         {
-          "x": 40.892,
+          "x": 40.881,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2799,7 +2813,7 @@
           "flying": false
         },
         {
-          "x": 40.993,
+          "x": 40.975,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2807,7 +2821,7 @@
           "flying": false
         },
         {
-          "x": 41.077,
+          "x": 41.067,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2815,7 +2829,7 @@
           "flying": false
         },
         {
-          "x": 41.172,
+          "x": 41.161,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2823,7 +2837,7 @@
           "flying": false
         },
         {
-          "x": 41.273,
+          "x": 41.254,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2831,7 +2845,7 @@
           "flying": false
         },
         {
-          "x": 41.363,
+          "x": 41.346,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2839,7 +2853,7 @@
           "flying": false
         },
         {
-          "x": 41.452,
+          "x": 41.442,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2847,7 +2861,7 @@
           "flying": false
         },
         {
-          "x": 41.547,
+          "x": 41.534,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2863,7 +2877,7 @@
           "flying": false
         },
         {
-          "x": 41.732,
+          "x": 41.745,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2884,6 +2898,14 @@
           "flying": false
         },
         {
+          "x": 21.2,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
           "x": 21.292,
           "y": -35.5,
           "z": 0.14,
@@ -2892,7 +2914,7 @@
           "flying": false
         },
         {
-          "x": 21.393,
+          "x": 21.381,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2900,7 +2922,7 @@
           "flying": false
         },
         {
-          "x": 21.482,
+          "x": 21.469,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2908,7 +2930,7 @@
           "flying": false
         },
         {
-          "x": 21.577,
+          "x": 21.568,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2916,7 +2938,7 @@
           "flying": false
         },
         {
-          "x": 21.667,
+          "x": 21.658,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2924,7 +2946,7 @@
           "flying": false
         },
         {
-          "x": 21.759,
+          "x": 21.752,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2932,7 +2954,7 @@
           "flying": false
         },
         {
-          "x": 21.852,
+          "x": 21.842,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2940,7 +2962,7 @@
           "flying": false
         },
         {
-          "x": 21.953,
+          "x": 21.932,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2948,7 +2970,7 @@
           "flying": false
         },
         {
-          "x": 22.037,
+          "x": 22.032,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2956,7 +2978,7 @@
           "flying": false
         },
         {
-          "x": 22.134,
+          "x": 22.128,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2964,7 +2986,7 @@
           "flying": false
         },
         {
-          "x": 22.228,
+          "x": 22.225,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2972,7 +2994,7 @@
           "flying": false
         },
         {
-          "x": 22.318,
+          "x": 22.314,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2980,7 +3002,7 @@
           "flying": false
         },
         {
-          "x": 22.413,
+          "x": 22.4,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2988,7 +3010,7 @@
           "flying": false
         },
         {
-          "x": 22.508,
+          "x": 22.5,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -2996,7 +3018,7 @@
           "flying": false
         },
         {
-          "x": 22.597,
+          "x": 22.613,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3004,7 +3026,7 @@
           "flying": false
         },
         {
-          "x": 22.694,
+          "x": 22.706,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3012,7 +3034,7 @@
           "flying": false
         },
         {
-          "x": 22.789,
+          "x": 22.797,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3020,7 +3042,7 @@
           "flying": false
         },
         {
-          "x": 22.879,
+          "x": 22.892,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3028,7 +3050,7 @@
           "flying": false
         },
         {
-          "x": 22.98,
+          "x": 22.982,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3036,7 +3058,7 @@
           "flying": false
         },
         {
-          "x": 23.069,
+          "x": 23.076,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3044,7 +3066,7 @@
           "flying": false
         },
         {
-          "x": 23.164,
+          "x": 23.187,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3052,7 +3074,7 @@
           "flying": false
         },
         {
-          "x": 23.254,
+          "x": 23.284,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3060,7 +3082,7 @@
           "flying": false
         },
         {
-          "x": 23.344,
+          "x": 23.373,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3068,7 +3090,7 @@
           "flying": false
         },
         {
-          "x": 23.439,
+          "x": 23.462,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3076,7 +3098,7 @@
           "flying": false
         },
         {
-          "x": 23.54,
+          "x": 23.547,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3084,7 +3106,7 @@
           "flying": false
         },
         {
-          "x": 23.624,
+          "x": 23.637,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3092,7 +3114,7 @@
           "flying": false
         },
         {
-          "x": 23.719,
+          "x": 23.74,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3100,7 +3122,7 @@
           "flying": false
         },
         {
-          "x": 23.815,
+          "x": 23.842,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3108,7 +3130,7 @@
           "flying": false
         },
         {
-          "x": 23.91,
+          "x": 23.941,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3116,7 +3138,7 @@
           "flying": false
         },
         {
-          "x": 24.003,
+          "x": 24.036,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3124,7 +3146,7 @@
           "flying": false
         },
         {
-          "x": 24.096,
+          "x": 24.127,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3132,7 +3154,7 @@
           "flying": false
         },
         {
-          "x": 24.192,
+          "x": 24.217,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3140,7 +3162,7 @@
           "flying": false
         },
         {
-          "x": 24.287,
+          "x": 24.312,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3148,7 +3170,7 @@
           "flying": false
         },
         {
-          "x": 24.371,
+          "x": 24.405,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3156,7 +3178,7 @@
           "flying": false
         },
         {
-          "x": 24.469,
+          "x": 24.492,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3164,7 +3186,7 @@
           "flying": false
         },
         {
-          "x": 24.562,
+          "x": 24.571,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3172,7 +3194,7 @@
           "flying": false
         },
         {
-          "x": 24.651,
+          "x": 24.65,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3180,7 +3202,7 @@
           "flying": false
         },
         {
-          "x": 24.746,
+          "x": 24.739,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3188,7 +3210,7 @@
           "flying": false
         },
         {
-          "x": 24.841,
+          "x": 24.854,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3196,7 +3218,7 @@
           "flying": false
         },
         {
-          "x": 24.934,
+          "x": 24.962,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3204,7 +3226,7 @@
           "flying": false
         },
         {
-          "x": 25.029,
+          "x": 25.067,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3212,7 +3234,7 @@
           "flying": false
         },
         {
-          "x": 25.124,
+          "x": 25.154,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3220,7 +3242,7 @@
           "flying": false
         },
         {
-          "x": 25.214,
+          "x": 25.26,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3228,7 +3250,7 @@
           "flying": false
         },
         {
-          "x": 25.304,
+          "x": 25.348,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3236,7 +3258,7 @@
           "flying": false
         },
         {
-          "x": 25.399,
+          "x": 25.447,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3244,7 +3266,7 @@
           "flying": false
         },
         {
-          "x": 25.495,
+          "x": 25.543,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3252,7 +3274,7 @@
           "flying": false
         },
         {
-          "x": 25.59,
+          "x": 25.639,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3260,7 +3282,7 @@
           "flying": false
         },
         {
-          "x": 25.685,
+          "x": 25.73,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3268,7 +3290,7 @@
           "flying": false
         },
         {
-          "x": 25.779,
+          "x": 25.822,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3276,7 +3298,7 @@
           "flying": false
         },
         {
-          "x": 25.873,
+          "x": 25.918,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3284,7 +3306,7 @@
           "flying": false
         },
         {
-          "x": 25.958,
+          "x": 26.012,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3292,7 +3314,7 @@
           "flying": false
         },
         {
-          "x": 26.053,
+          "x": 26.106,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3300,7 +3322,7 @@
           "flying": false
         },
         {
-          "x": 26.146,
+          "x": 26.201,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3308,7 +3330,7 @@
           "flying": false
         },
         {
-          "x": 26.238,
+          "x": 26.287,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3316,7 +3338,7 @@
           "flying": false
         },
         {
-          "x": 26.337,
+          "x": 26.374,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3324,7 +3346,7 @@
           "flying": false
         },
         {
-          "x": 26.424,
+          "x": 26.47,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3332,7 +3354,7 @@
           "flying": false
         },
         {
-          "x": 26.527,
+          "x": 26.57,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3340,7 +3362,7 @@
           "flying": false
         },
         {
-          "x": 26.62,
+          "x": 26.658,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3348,7 +3370,7 @@
           "flying": false
         },
         {
-          "x": 26.713,
+          "x": 26.75,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3356,7 +3378,7 @@
           "flying": false
         },
         {
-          "x": 26.799,
+          "x": 26.837,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3364,7 +3386,7 @@
           "flying": false
         },
         {
-          "x": 26.89,
+          "x": 26.928,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3372,7 +3394,7 @@
           "flying": false
         },
         {
-          "x": 26.991,
+          "x": 27.02,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3380,7 +3402,7 @@
           "flying": false
         },
         {
-          "x": 27.077,
+          "x": 27.115,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3388,7 +3410,7 @@
           "flying": false
         },
         {
-          "x": 27.174,
+          "x": 27.208,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3396,7 +3418,7 @@
           "flying": false
         },
         {
-          "x": 27.268,
+          "x": 27.298,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3404,7 +3426,7 @@
           "flying": false
         },
         {
-          "x": 27.361,
+          "x": 27.385,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3412,7 +3434,7 @@
           "flying": false
         },
         {
-          "x": 27.454,
+          "x": 27.474,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3420,7 +3442,7 @@
           "flying": false
         },
         {
-          "x": 27.544,
+          "x": 27.568,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3428,7 +3450,7 @@
           "flying": false
         },
         {
-          "x": 27.639,
+          "x": 27.658,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3436,7 +3458,7 @@
           "flying": false
         },
         {
-          "x": 27.734,
+          "x": 27.76,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3444,7 +3466,7 @@
           "flying": false
         },
         {
-          "x": 27.829,
+          "x": 27.862,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3452,7 +3474,7 @@
           "flying": false
         },
         {
-          "x": 27.919,
+          "x": 27.968,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3460,7 +3482,7 @@
           "flying": false
         },
         {
-          "x": 28.014,
+          "x": 28.073,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3468,7 +3490,7 @@
           "flying": false
         },
         {
-          "x": 28.104,
+          "x": 28.173,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3476,7 +3498,7 @@
           "flying": false
         },
         {
-          "x": 28.199,
+          "x": 28.274,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3484,7 +3506,7 @@
           "flying": false
         },
         {
-          "x": 28.295,
+          "x": 28.374,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3492,7 +3514,7 @@
           "flying": false
         },
         {
-          "x": 28.386,
+          "x": 28.478,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3500,7 +3522,7 @@
           "flying": false
         },
         {
-          "x": 28.477,
+          "x": 28.576,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3508,7 +3530,7 @@
           "flying": false
         },
         {
-          "x": 28.578,
+          "x": 28.678,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3516,7 +3538,7 @@
           "flying": false
         },
         {
-          "x": 28.667,
+          "x": 28.773,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3524,7 +3546,7 @@
           "flying": false
         },
         {
-          "x": 28.757,
+          "x": 28.861,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3532,7 +3554,7 @@
           "flying": false
         },
         {
-          "x": 28.852,
+          "x": 28.95,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3540,7 +3562,7 @@
           "flying": false
         },
         {
-          "x": 28.953,
+          "x": 29.038,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3548,7 +3570,7 @@
           "flying": false
         },
         {
-          "x": 29.042,
+          "x": 29.125,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3556,7 +3578,7 @@
           "flying": false
         },
         {
-          "x": 29.132,
+          "x": 29.225,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3564,7 +3586,7 @@
           "flying": false
         },
         {
-          "x": 29.227,
+          "x": 29.312,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3572,7 +3594,7 @@
           "flying": false
         },
         {
-          "x": 29.317,
+          "x": 29.436,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3580,7 +3602,7 @@
           "flying": false
         },
         {
-          "x": 29.412,
+          "x": 29.55,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3588,7 +3610,7 @@
           "flying": false
         },
         {
-          "x": 29.513,
+          "x": 29.634,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3596,7 +3618,7 @@
           "flying": false
         },
         {
-          "x": 29.599,
+          "x": 29.716,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3604,7 +3626,7 @@
           "flying": false
         },
         {
-          "x": 29.692,
+          "x": 29.799,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3612,7 +3634,7 @@
           "flying": false
         },
         {
-          "x": 29.787,
+          "x": 29.89,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3620,7 +3642,7 @@
           "flying": false
         },
         {
-          "x": 29.877,
+          "x": 29.979,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3628,7 +3650,7 @@
           "flying": false
         },
         {
-          "x": 29.972,
+          "x": 30.069,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3636,7 +3658,7 @@
           "flying": false
         },
         {
-          "x": 30.073,
+          "x": 30.154,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3644,7 +3666,7 @@
           "flying": false
         },
         {
-          "x": 30.158,
+          "x": 30.245,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3652,7 +3674,7 @@
           "flying": false
         },
         {
-          "x": 30.26,
+          "x": 30.336,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3660,7 +3682,7 @@
           "flying": false
         },
         {
-          "x": 30.354,
+          "x": 30.429,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3668,7 +3690,7 @@
           "flying": false
         },
         {
-          "x": 30.443,
+          "x": 30.521,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3676,7 +3698,7 @@
           "flying": false
         },
         {
-          "x": 30.539,
+          "x": 30.616,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3684,7 +3706,7 @@
           "flying": false
         },
         {
-          "x": 30.629,
+          "x": 30.71,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3692,7 +3714,7 @@
           "flying": false
         },
         {
-          "x": 30.718,
+          "x": 30.811,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3700,7 +3722,7 @@
           "flying": false
         },
         {
-          "x": 30.814,
+          "x": 30.906,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3708,7 +3730,7 @@
           "flying": false
         },
         {
-          "x": 30.904,
+          "x": 31.007,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3716,15 +3738,7 @@
           "flying": false
         },
         {
-          "x": 31.003,
-          "y": -35.5,
-          "z": 0.14,
-          "grounded": true,
-          "mode": "fps",
-          "flying": false
-        },
-        {
-          "x": 31.093,
+          "x": 31.096,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3740,7 +3754,7 @@
           "flying": false
         },
         {
-          "x": 31.283,
+          "x": 31.296,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3748,7 +3762,7 @@
           "flying": false
         },
         {
-          "x": 31.378,
+          "x": 31.381,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3756,7 +3770,7 @@
           "flying": false
         },
         {
-          "x": 31.473,
+          "x": 31.46,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3764,7 +3778,7 @@
           "flying": false
         },
         {
-          "x": 31.559,
+          "x": 31.548,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3772,7 +3786,7 @@
           "flying": false
         },
         {
-          "x": 31.651,
+          "x": 31.645,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3780,7 +3794,7 @@
           "flying": false
         },
         {
-          "x": 31.746,
+          "x": 31.744,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3788,7 +3802,7 @@
           "flying": false
         },
         {
-          "x": 31.839,
+          "x": 31.832,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3796,7 +3810,7 @@
           "flying": false
         },
         {
-          "x": 31.932,
+          "x": 31.926,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3804,7 +3818,7 @@
           "flying": false
         },
         {
-          "x": 32.033,
+          "x": 32.021,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3812,7 +3826,7 @@
           "flying": false
         },
         {
-          "x": 32.117,
+          "x": 32.11,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3820,7 +3834,7 @@
           "flying": false
         },
         {
-          "x": 32.218,
+          "x": 32.201,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3828,7 +3842,7 @@
           "flying": false
         },
         {
-          "x": 32.308,
+          "x": 32.291,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3836,7 +3850,7 @@
           "flying": false
         },
         {
-          "x": 32.397,
+          "x": 32.387,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3844,7 +3858,7 @@
           "flying": false
         },
         {
-          "x": 32.494,
+          "x": 32.48,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3852,7 +3866,7 @@
           "flying": false
         },
         {
-          "x": 32.585,
+          "x": 32.575,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3860,7 +3874,7 @@
           "flying": false
         },
         {
-          "x": 32.683,
+          "x": 32.668,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3868,7 +3882,7 @@
           "flying": false
         },
         {
-          "x": 32.775,
+          "x": 32.758,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3876,7 +3890,7 @@
           "flying": false
         },
         {
-          "x": 32.864,
+          "x": 32.855,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3884,7 +3898,7 @@
           "flying": false
         },
         {
-          "x": 32.963,
+          "x": 32.945,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3892,7 +3906,7 @@
           "flying": false
         },
         {
-          "x": 33.051,
+          "x": 33.041,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3900,7 +3914,7 @@
           "flying": false
         },
         {
-          "x": 33.151,
+          "x": 33.135,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3908,7 +3922,7 @@
           "flying": false
         },
         {
-          "x": 33.246,
+          "x": 33.225,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3916,7 +3930,7 @@
           "flying": false
         },
         {
-          "x": 33.336,
+          "x": 33.321,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3924,7 +3938,7 @@
           "flying": false
         },
         {
-          "x": 33.432,
+          "x": 33.415,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3932,7 +3946,7 @@
           "flying": false
         },
         {
-          "x": 33.526,
+          "x": 33.506,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3940,7 +3954,7 @@
           "flying": false
         },
         {
-          "x": 33.616,
+          "x": 33.602,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3948,7 +3962,7 @@
           "flying": false
         },
         {
-          "x": 33.706,
+          "x": 33.695,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3956,7 +3970,7 @@
           "flying": false
         },
         {
-          "x": 33.807,
+          "x": 33.787,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3964,7 +3978,7 @@
           "flying": false
         },
         {
-          "x": 33.899,
+          "x": 33.879,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3972,7 +3986,7 @@
           "flying": false
         },
         {
-          "x": 33.983,
+          "x": 33.981,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3980,7 +3994,7 @@
           "flying": false
         },
         {
-          "x": 34.079,
+          "x": 34.074,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3988,7 +4002,7 @@
           "flying": false
         },
         {
-          "x": 34.172,
+          "x": 34.161,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -3996,7 +4010,7 @@
           "flying": false
         },
         {
-          "x": 34.266,
+          "x": 34.251,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4004,7 +4018,7 @@
           "flying": false
         },
         {
-          "x": 34.367,
+          "x": 34.35,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4012,7 +4026,7 @@
           "flying": false
         },
         {
-          "x": 34.451,
+          "x": 34.441,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4020,7 +4034,7 @@
           "flying": false
         },
         {
-          "x": 34.552,
+          "x": 34.536,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4028,7 +4042,7 @@
           "flying": false
         },
         {
-          "x": 34.642,
+          "x": 34.628,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4036,7 +4050,7 @@
           "flying": false
         },
         {
-          "x": 34.731,
+          "x": 34.721,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4044,7 +4058,7 @@
           "flying": false
         },
         {
-          "x": 34.827,
+          "x": 34.816,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4052,7 +4066,7 @@
           "flying": false
         },
         {
-          "x": 34.927,
+          "x": 34.906,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4060,7 +4074,7 @@
           "flying": false
         },
         {
-          "x": 35.012,
+          "x": 35.001,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4068,7 +4082,7 @@
           "flying": false
         },
         {
-          "x": 35.107,
+          "x": 35.095,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4076,7 +4090,7 @@
           "flying": false
         },
         {
-          "x": 35.199,
+          "x": 35.185,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4084,7 +4098,7 @@
           "flying": false
         },
         {
-          "x": 35.292,
+          "x": 35.281,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4092,7 +4106,7 @@
           "flying": false
         },
         {
-          "x": 35.387,
+          "x": 35.376,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4100,7 +4114,7 @@
           "flying": false
         },
         {
-          "x": 35.477,
+          "x": 35.466,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4108,7 +4122,7 @@
           "flying": false
         },
         {
-          "x": 35.572,
+          "x": 35.567,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4116,7 +4130,7 @@
           "flying": false
         },
         {
-          "x": 35.663,
+          "x": 35.652,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4124,7 +4138,7 @@
           "flying": false
         },
         {
-          "x": 35.757,
+          "x": 35.753,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4132,7 +4146,7 @@
           "flying": false
         },
         {
-          "x": 35.852,
+          "x": 35.842,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4140,7 +4154,7 @@
           "flying": false
         },
         {
-          "x": 35.953,
+          "x": 35.932,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4148,7 +4162,7 @@
           "flying": false
         },
         {
-          "x": 36.043,
+          "x": 36.028,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4156,7 +4170,7 @@
           "flying": false
         },
         {
-          "x": 36.138,
+          "x": 36.121,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4164,7 +4178,7 @@
           "flying": false
         },
         {
-          "x": 36.233,
+          "x": 36.211,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4172,7 +4186,7 @@
           "flying": false
         },
         {
-          "x": 36.322,
+          "x": 36.305,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4180,7 +4194,7 @@
           "flying": false
         },
         {
-          "x": 36.418,
+          "x": 36.407,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4188,7 +4202,7 @@
           "flying": false
         },
         {
-          "x": 36.505,
+          "x": 36.496,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4196,7 +4210,7 @@
           "flying": false
         },
         {
-          "x": 36.603,
+          "x": 36.593,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4204,7 +4218,7 @@
           "flying": false
         },
         {
-          "x": 36.692,
+          "x": 36.681,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4212,7 +4226,7 @@
           "flying": false
         },
         {
-          "x": 36.786,
+          "x": 36.776,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4220,7 +4234,7 @@
           "flying": false
         },
         {
-          "x": 36.882,
+          "x": 36.865,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4228,7 +4242,7 @@
           "flying": false
         },
         {
-          "x": 36.975,
+          "x": 36.964,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4236,7 +4250,7 @@
           "flying": false
         },
         {
-          "x": 37.064,
+          "x": 37.06,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4244,7 +4258,7 @@
           "flying": false
         },
         {
-          "x": 37.159,
+          "x": 37.152,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4252,7 +4266,7 @@
           "flying": false
         },
         {
-          "x": 37.255,
+          "x": 37.237,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4260,7 +4274,7 @@
           "flying": false
         },
         {
-          "x": 37.348,
+          "x": 37.34,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4268,7 +4282,7 @@
           "flying": false
         },
         {
-          "x": 37.437,
+          "x": 37.432,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4276,7 +4290,7 @@
           "flying": false
         },
         {
-          "x": 37.532,
+          "x": 37.524,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4284,7 +4298,7 @@
           "flying": false
         },
         {
-          "x": 37.627,
+          "x": 37.614,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4292,7 +4306,7 @@
           "flying": false
         },
         {
-          "x": 37.717,
+          "x": 37.703,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4300,7 +4314,7 @@
           "flying": false
         },
         {
-          "x": 37.812,
+          "x": 37.804,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4308,7 +4322,7 @@
           "flying": false
         },
         {
-          "x": 37.907,
+          "x": 37.897,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4316,7 +4330,7 @@
           "flying": false
         },
         {
-          "x": 37.997,
+          "x": 37.987,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4324,7 +4338,7 @@
           "flying": false
         },
         {
-          "x": 38.092,
+          "x": 38.077,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4332,7 +4346,7 @@
           "flying": false
         },
         {
-          "x": 38.184,
+          "x": 38.173,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4340,7 +4354,7 @@
           "flying": false
         },
         {
-          "x": 38.277,
+          "x": 38.265,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4348,7 +4362,7 @@
           "flying": false
         },
         {
-          "x": 38.375,
+          "x": 38.366,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4356,7 +4370,7 @@
           "flying": false
         },
         {
-          "x": 38.464,
+          "x": 38.454,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4364,7 +4378,7 @@
           "flying": false
         },
         {
-          "x": 38.563,
+          "x": 38.547,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4372,7 +4386,7 @@
           "flying": false
         },
         {
-          "x": 38.656,
+          "x": 38.647,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4380,7 +4394,7 @@
           "flying": false
         },
         {
-          "x": 38.748,
+          "x": 38.736,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4388,7 +4402,7 @@
           "flying": false
         },
         {
-          "x": 38.841,
+          "x": 38.831,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4396,7 +4410,7 @@
           "flying": false
         },
         {
-          "x": 38.936,
+          "x": 38.921,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4404,7 +4418,7 @@
           "flying": false
         },
         {
-          "x": 39.026,
+          "x": 39.013,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4412,7 +4426,7 @@
           "flying": false
         },
         {
-          "x": 39.121,
+          "x": 39.105,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4420,7 +4434,7 @@
           "flying": false
         },
         {
-          "x": 39.216,
+          "x": 39.202,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4428,7 +4442,7 @@
           "flying": false
         },
         {
-          "x": 39.306,
+          "x": 39.3,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4436,7 +4450,7 @@
           "flying": false
         },
         {
-          "x": 39.398,
+          "x": 39.384,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4444,7 +4458,7 @@
           "flying": false
         },
         {
-          "x": 39.492,
+          "x": 39.48,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4452,7 +4466,7 @@
           "flying": false
         },
         {
-          "x": 39.593,
+          "x": 39.581,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4460,7 +4474,7 @@
           "flying": false
         },
         {
-          "x": 39.677,
+          "x": 39.664,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4468,7 +4482,7 @@
           "flying": false
         },
         {
-          "x": 39.772,
+          "x": 39.764,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4476,7 +4490,7 @@
           "flying": false
         },
         {
-          "x": 39.873,
+          "x": 39.856,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4484,7 +4498,7 @@
           "flying": false
         },
         {
-          "x": 39.958,
+          "x": 39.952,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4492,7 +4506,7 @@
           "flying": false
         },
         {
-          "x": 40.055,
+          "x": 40.046,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4500,7 +4514,7 @@
           "flying": false
         },
         {
-          "x": 40.15,
+          "x": 40.133,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4508,7 +4522,7 @@
           "flying": false
         },
         {
-          "x": 40.241,
+          "x": 40.223,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4516,7 +4530,7 @@
           "flying": false
         },
         {
-          "x": 40.33,
+          "x": 40.322,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4524,7 +4538,7 @@
           "flying": false
         },
         {
-          "x": 40.431,
+          "x": 40.414,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4532,7 +4546,7 @@
           "flying": false
         },
         {
-          "x": 40.516,
+          "x": 40.503,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4540,7 +4554,7 @@
           "flying": false
         },
         {
-          "x": 40.612,
+          "x": 40.606,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4548,7 +4562,7 @@
           "flying": false
         },
         {
-          "x": 40.712,
+          "x": 40.695,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4556,7 +4570,7 @@
           "flying": false
         },
         {
-          "x": 40.799,
+          "x": 40.793,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4564,7 +4578,7 @@
           "flying": false
         },
         {
-          "x": 40.892,
+          "x": 40.881,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4572,7 +4586,7 @@
           "flying": false
         },
         {
-          "x": 40.993,
+          "x": 40.975,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4580,7 +4594,7 @@
           "flying": false
         },
         {
-          "x": 41.077,
+          "x": 41.067,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4588,7 +4602,7 @@
           "flying": false
         },
         {
-          "x": 41.172,
+          "x": 41.161,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4596,7 +4610,7 @@
           "flying": false
         },
         {
-          "x": 41.273,
+          "x": 41.254,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4604,7 +4618,7 @@
           "flying": false
         },
         {
-          "x": 41.363,
+          "x": 41.346,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4612,7 +4626,7 @@
           "flying": false
         },
         {
-          "x": 41.452,
+          "x": 41.442,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4620,7 +4634,7 @@
           "flying": false
         },
         {
-          "x": 41.547,
+          "x": 41.534,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4636,7 +4650,7 @@
           "flying": false
         },
         {
-          "x": 41.732,
+          "x": 41.745,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4644,7 +4658,7 @@
           "flying": false
         },
         {
-          "x": 41.827,
+          "x": 41.83,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4652,7 +4666,7 @@
           "flying": false
         },
         {
-          "x": 41.917,
+          "x": 41.91,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4660,7 +4674,7 @@
           "flying": false
         },
         {
-          "x": 42.015,
+          "x": 41.997,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4668,7 +4682,7 @@
           "flying": false
         },
         {
-          "x": 42.108,
+          "x": 42.092,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4676,7 +4690,7 @@
           "flying": false
         },
         {
-          "x": 42.201,
+          "x": 42.188,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4684,7 +4698,15 @@
           "flying": false
         },
         {
-          "x": 42.295,
+          "x": 42.283,
+          "y": -35.5,
+          "z": 0.14,
+          "grounded": true,
+          "mode": "fps",
+          "flying": false
+        },
+        {
+          "x": 42.283,
           "y": -35.5,
           "z": 0.14,
           "grounded": true,
@@ -4718,10 +4740,10 @@
         "approachWalk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.338,
+          "finalDist": 0.246,
           "last": {
             "playerBlender": [
-              25.162,
+              25.254,
               -10.5,
               0.14
             ],
@@ -4741,7 +4763,7 @@
           },
           "afterWalk": {
             "playerBlender": [
-              25.162,
+              25.345,
               -10.5,
               0.14
             ],
@@ -4810,10 +4832,10 @@
         "approachWalkAgain": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.436,
+          "finalDist": 0.157,
           "last": {
             "playerBlender": [
-              25.064,
+              25.343,
               -10.5,
               0.14
             ],
@@ -4833,7 +4855,7 @@
           },
           "afterWalk": {
             "playerBlender": [
-              25.064,
+              25.343,
               -10.5,
               0.14
             ],
@@ -4923,11 +4945,11 @@
         "approachWalk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.431,
+          "finalDist": 0.435,
           "last": {
             "playerBlender": [
               36,
-              -53.569,
+              -53.565,
               0
             ],
             "grounded": true,
@@ -4947,7 +4969,7 @@
           "afterWalk": {
             "playerBlender": [
               36,
-              -53.569,
+              -53.63,
               0
             ],
             "grounded": true,
@@ -5015,11 +5037,11 @@
         "approachWalkAgain": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.54,
+          "finalDist": 0.437,
           "last": {
             "playerBlender": [
               36,
-              -53.46,
+              -53.563,
               0
             ],
             "grounded": true,
@@ -5039,7 +5061,7 @@
           "afterWalk": {
             "playerBlender": [
               36,
-              -53.46,
+              -53.563,
               0
             ],
             "grounded": true,
@@ -5112,7 +5134,7 @@
         "name": "v2_s2m2_web_gate_sign.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_gate_sign.png",
         "relativePath": "screenshots/v2_s2m2_web_gate_sign.png",
-        "bytes": 1215902,
+        "bytes": 1412849,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5132,7 +5154,7 @@
         "name": "v2_s2m2_web_guard_turnstiles.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_guard_turnstiles.png",
         "relativePath": "screenshots/v2_s2m2_web_guard_turnstiles.png",
-        "bytes": 1131399,
+        "bytes": 1268494,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5152,7 +5174,7 @@
         "name": "v2_s2m2_web_pond_nozzle.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_nozzle.png",
         "relativePath": "screenshots/v2_s2m2_web_pond_nozzle.png",
-        "bytes": 667583,
+        "bytes": 709989,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5172,7 +5194,7 @@
         "name": "v2_s2m2_web_motto_curb.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_motto_curb.png",
         "relativePath": "screenshots/v2_s2m2_web_motto_curb.png",
-        "bytes": 1038739,
+        "bytes": 1187033,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5192,7 +5214,7 @@
         "name": "v2_s2m2_web_pond_dusk.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_dusk.png",
         "relativePath": "screenshots/v2_s2m2_web_pond_dusk.png",
-        "bytes": 969669,
+        "bytes": 1027880,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5235,19 +5257,19 @@
           "reached": true,
           "final": [
             -10.3,
-            -82.759,
+            -82.848,
             0.05
           ],
-          "samples": 101
+          "samples": 99
         },
         "south": {
           "reached": true,
           "final": [
             -10.3,
-            -91.811,
+            -91.905,
             0.005
           ],
-          "samples": 101
+          "samples": 100
         }
       },
       "boothBay": {
@@ -5275,19 +5297,19 @@
           "reached": true,
           "final": [
             -13.75,
-            -82.936,
+            -82.563,
             0.05
           ],
-          "samples": 68
+          "samples": 71
         },
         "south": {
           "reached": true,
           "final": [
             -13.75,
-            -88.81,
+            -89.004,
             0.05
           ],
-          "samples": 67
+          "samples": 139
         }
       }
     },
@@ -5316,18 +5338,18 @@
         },
         "stalled": true,
         "blockedFinal": [
-          -16.969,
+          -16.971,
           -88.048,
           0.05
         ],
-        "stallSamples": 53,
-        "stallMinY": -88.349,
+        "stallSamples": 55,
+        "stallMinY": -88.344,
         "stallMaxY": -88.048,
         "backedOut": {
           "reached": true,
           "final": [
-            -16.984,
-            -88.619,
+            -16.983,
+            -88.623,
             0.05
           ],
           "samples": 8
@@ -5361,17 +5383,17 @@
           -88.819,
           0.05
         ],
-        "stallSamples": 52,
-        "stallMinY": -88.819,
+        "stallSamples": 55,
+        "stallMinY": -88.85,
         "stallMaxY": -88.819,
         "backedOut": {
           "reached": true,
           "final": [
             -12.6,
-            -89.657,
+            -89.47,
             0.005
           ],
-          "samples": 11
+          "samples": 9
         }
       },
       "gate_scissor": {
@@ -5402,17 +5424,17 @@
           -90.666,
           0.005
         ],
-        "stallSamples": 54,
-        "stallMinY": -91.34,
+        "stallSamples": 55,
+        "stallMinY": -91.343,
         "stallMaxY": -90.666,
         "backedOut": {
           "reached": true,
           "final": [
             -0.0,
-            -91.42,
+            -91.318,
             0.005
           ],
-          "samples": 12
+          "samples": 8
         }
       }
     },
@@ -5536,11 +5558,11 @@
         "width": 400,
         "height": 330,
         "totalPixels": 132000,
-        "changedPixels": 7657,
-        "strongChangedPixels": 3616,
-        "changedFraction": 0.05801,
-        "strongFraction": 0.02739,
-        "meanMaxChannelDiff": 3.608,
+        "changedPixels": 9254,
+        "strongChangedPixels": 811,
+        "changedFraction": 0.07011,
+        "strongFraction": 0.00614,
+        "meanMaxChannelDiff": 3.376,
         "identicalPngBytes": false
       }
     },
@@ -5569,10 +5591,10 @@
         "reached": true,
         "final": [
           1.5,
-          -71.38,
+          -71.442,
           0.06
         ],
-        "samples": 54,
+        "samples": 50,
         "minZ": 0.05,
         "maxZ": 0.141,
         "maxConsecutiveUngrounded": 1
@@ -5600,11 +5622,11 @@
         },
         "reached": true,
         "final": [
-          5.39,
+          5.01,
           -64.0,
           0.06
         ],
-        "samples": 41,
+        "samples": 45,
         "minZ": 0.05,
         "maxZ": 0.141,
         "maxConsecutiveUngrounded": 1
@@ -5646,7 +5668,7 @@
         "name": "v2_s2m3_web_north_gate.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_north_gate.png",
         "relativePath": "screenshots/v2_s2m3_web_north_gate.png",
-        "bytes": 1243643,
+        "bytes": 1319948,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5666,7 +5688,7 @@
         "name": "v2_s2m3_web_stone_canopy.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_stone_canopy.png",
         "relativePath": "screenshots/v2_s2m3_web_stone_canopy.png",
-        "bytes": 1133206,
+        "bytes": 1243693,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5686,7 +5708,7 @@
         "name": "v2_s2m3_web_spine.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_spine.png",
         "relativePath": "screenshots/v2_s2m3_web_spine.png",
-        "bytes": 1308314,
+        "bytes": 1448342,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5706,7 +5728,7 @@
         "name": "v2_s2m3_web_gallery.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_gallery.png",
         "relativePath": "screenshots/v2_s2m3_web_gallery.png",
-        "bytes": 966821,
+        "bytes": 1043662,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -5726,7 +5748,7 @@
         "name": "v2_s2m3_web_back_inner.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_back_inner.png",
         "relativePath": "screenshots/v2_s2m3_web_back_inner.png",
-        "bytes": 1050301,
+        "bytes": 1153578,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6061,17 +6083,17 @@
           "reached": true,
           "final": [
             74.6,
-            -37.11,
+            -37.387,
             0.05
           ],
           "maxLateralDrift": 0.0,
-          "samples": 168
+          "samples": 164
         },
         "S3": {
           "reached": true,
           "final": [
             74.6,
-            13.097,
+            13.009,
             0.05
           ],
           "maxLateralDrift": 0.0,
@@ -6141,7 +6163,7 @@
     },
     "ehallDoors": {
       "auditorium": {
-        "approachDist": 0.076,
+        "approachDist": 0.168,
         "enterOk": true,
         "exitOk": true,
         "returnPlayer": [
@@ -6151,7 +6173,7 @@
         "atReturn": true
       },
       "art_studio": {
-        "approachDist": 0.176,
+        "approachDist": 0.363,
         "enterOk": true,
         "exitOk": true,
         "returnPlayer": [
@@ -6166,10 +6188,10 @@
         "reached": true,
         "final": [
           7.1,
-          84.677,
+          84.865,
           0.04
         ],
-        "samples": 169
+        "samples": 171
       },
       "checkin": {
         "count": 1,
@@ -6222,14 +6244,14 @@
         "stalled": true,
         "blockedFinal": [
           -6.2,
-          80.732,
+          80.739,
           0.11
         ],
         "backedOut": {
           "reached": true,
           "final": [
             -6.2,
-            81.508,
+            81.393,
             0.11
           ]
         }
@@ -6578,7 +6600,7 @@
         "name": "v2_s2m4_web_pavilion_detail.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_pavilion_detail.png",
         "relativePath": "screenshots/v2_s2m4_web_pavilion_detail.png",
-        "bytes": 1389961,
+        "bytes": 1558430,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6598,7 +6620,7 @@
         "name": "v2_s2m4_web_rostrum_canopy.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_canopy.png",
         "relativePath": "screenshots/v2_s2m4_web_rostrum_canopy.png",
-        "bytes": 877756,
+        "bytes": 858740,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6618,7 +6640,7 @@
         "name": "v2_s2m4_web_rostrum_truss.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_truss.png",
         "relativePath": "screenshots/v2_s2m4_web_rostrum_truss.png",
-        "bytes": 884456,
+        "bytes": 955961,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6638,7 +6660,7 @@
         "name": "v2_s2m4_web_flagpole_dais.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_flagpole_dais.png",
         "relativePath": "screenshots/v2_s2m4_web_flagpole_dais.png",
-        "bytes": 758649,
+        "bytes": 878634,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6658,7 +6680,7 @@
         "name": "v2_s2m4_web_rostrum_bleachers.png",
         "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_bleachers.png",
         "relativePath": "screenshots/v2_s2m4_web_rostrum_bleachers.png",
-        "bytes": 888926,
+        "bytes": 881734,
         "cameraSet": true,
         "camera": {
           "pos": [
@@ -6725,7 +6747,7 @@
         "reached": true,
         "final": [
           91.2,
-          -28.953,
+          -29.149,
           0.16
         ],
         "zLevels": [
@@ -6765,11 +6787,9 @@
           0.16,
           0.16,
           0.16,
-          0.16,
-          0.16,
           0.16
         ],
-        "samples": 39
+        "samples": 37
       },
       "checkinWalk": {
         "count": 1,
@@ -6787,10 +6807,10 @@
         "reached": true,
         "settled": [
           91.2,
-          -24.265,
+          -24.449,
           0.0
         ],
-        "samples": 42
+        "samples": 39
       },
       "checkinTeleport": {
         "count": 1,
@@ -6896,7 +6916,7 @@
             -2.1,
             4.34
           ],
-          "samples": 17,
+          "samples": 18,
           "zMin": 0.926,
           "zMax": 4.34,
           "simulatedStepMs": 80.0,
@@ -6911,11 +6931,11 @@
           ],
           "reached": true,
           "final": [
-            -99.32,
+            -99.768,
             -21.9,
             4.34
           ],
-          "samples": 16,
+          "samples": 18,
           "zMin": 0.926,
           "zMax": 4.34,
           "simulatedStepMs": 80.0,
@@ -6932,13 +6952,13 @@
           ],
           "reached": true,
           "final": [
-            -100.075,
+            -100.06,
             5.8,
             2.94
           ],
           "samples": 81,
           "zMin": 0.926,
-          "zMax": 2.952
+          "zMax": 2.94
         },
         "south": {
           "start": [
@@ -6948,11 +6968,11 @@
           ],
           "reached": true,
           "final": [
-            -100.07,
+            -100.164,
             -29.8,
             2.94
           ],
-          "samples": 81,
+          "samples": 83,
           "zMin": 0.926,
           "zMax": 2.952
         }
@@ -7114,7 +7134,7 @@
         "reached": true,
         "final": [
           -57.6,
-          -52.231,
+          -52.138,
           1.63
         ],
         "zLevels": [
@@ -7124,6 +7144,7 @@
           0.948,
           0.948,
           0.948,
+          0.948,
           0.933,
           0.933,
           0.933,
@@ -7146,7 +7167,6 @@
           1.35,
           1.35,
           1.35,
-          1.63,
           1.63,
           1.63,
           1.63,
@@ -7178,10 +7198,10 @@
         "reached": true,
         "settled": [
           -57.6,
-          -48.961,
+          -48.587,
           0.948
         ],
-        "samples": 41
+        "samples": 44
       },
       "southParapetApproach": {
         "start": [
@@ -7191,8 +7211,8 @@
         ],
         "stalled": true,
         "final": [
-          -57.599,
-          -54.346,
+          -57.598,
+          -54.326,
           1.35
         ],
         "samples": 38
@@ -7243,7 +7263,7 @@
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 989265,
+      "bytes": 1058018,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7263,7 +7283,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 853975,
+      "bytes": 888376,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7283,7 +7303,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1376833,
+      "bytes": 1549941,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7303,7 +7323,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1252652,
+      "bytes": 1357410,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7323,7 +7343,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1378151,
+      "bytes": 1568370,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7343,7 +7363,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1188825,
+      "bytes": 1327100,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -7445,12 +7465,12 @@
         "ballBlender": [
           -59,
           -14,
-          1.237
+          1.235
         ],
         "velBlender": [
           0,
           0,
-          -0.575
+          -0.609
         ],
         "score": 0,
         "southGoals": 0,
@@ -7463,7 +7483,7 @@
           "ballBlender": [
             -59,
             -14,
-            1.237
+            1.235
           ],
           "velBlender": [
             0,
@@ -7479,13 +7499,13 @@
       "postKick": {
         "ballBlender": [
           -59,
-          -12.805,
-          1.455
+          -12.946,
+          1.45
         ],
         "velBlender": [
           0,
-          7.904,
-          0.218
+          7.916,
+          0.547
         ],
         "score": 0,
         "southGoals": 0,
@@ -7562,7 +7582,7 @@
       "badResponses": [],
       "debugErrorCount": 0,
       "debugErrors": [],
-      "totalRequests": 54,
+      "totalRequests": 64,
       "forbiddenIssues": [],
       "finalStatsSubset": {
         "packageName": "campus_exterior.glb",
@@ -7570,10 +7590,10 @@
         "groundProxyCount": 0,
         "instanceCount": 9035,
         "avatarSource": "procedural",
-        "activeTextureCount": 126,
-        "triangles": 283222,
-        "drawCalls": 899,
-        "activeMeshes": 1094,
+        "activeTextureCount": 157,
+        "triangles": 286906,
+        "drawCalls": 904,
+        "activeMeshes": 1099,
         "grounded": true,
         "mode": "fps",
         "perspective": "first",
@@ -7613,7 +7633,7 @@
         "groundProxyCount": 1
       },
       "requestPaths": [
-        "/assets/loadInterior-BIbZZ5Bd.js",
+        "/assets/loadInterior-2JaNVvhP.js",
         "/models/interiors/canteen.glb",
         "/models/interiors/gym.glb",
         "/draco/draco_wasm_wrapper_gltf.js",
@@ -7666,7 +7686,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60227/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63861/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -7686,7 +7706,7 @@
         "grounded": true,
         "collisionProxyCount": 256,
         "groundProxyCount": 1,
-        "activeTextureCount": 146
+        "activeTextureCount": 177
       },
       "requestPaths": [
         "/models/interiors/office.glb"
@@ -7698,7 +7718,7 @@
     "faultPagePageErrors": [],
     "faultPageBadResponses": [
       {
-        "url": "http://127.0.0.1:60227/models/interiors/office.glb",
+        "url": "http://127.0.0.1:63861/models/interiors/office.glb",
         "status": 404
       }
     ]
@@ -7728,10 +7748,10 @@
       "detail": {
         "paths": [
           "/",
-          "/assets/index-BKuiSmDH.js",
-          "/assets/babylon-core-DDY_9ouw.js",
-          "/assets/babylon-loaders-_Q2Nxzrs.js",
-          "/assets/index-BHHgN90m.css",
+          "/assets/index-BDIj6niI.js",
+          "/assets/babylon-core-CPYcuS55.js",
+          "/assets/babylon-loaders-C9nYMEq6.js",
+          "/assets/index-DXhuez1V.css",
           "/env/campus_sky.hdr",
           "/models/campus_exterior.glb",
           "/draco/draco_decoder_gltf.wasm",
@@ -7739,7 +7759,9 @@
           "/draco/draco_wasm_wrapper_gltf.js",
           "/draco/draco_wasm_wrapper_gltf.js",
           "/draco/draco_wasm_wrapper_gltf.js",
-          "/assets/sandbox-Ux82273N.js"
+          "/assets/sandbox-DPhdnxnM.js",
+          "/assets/vendor-DcNkTjQ3.js",
+          "/assets/sandbox-CAFkKyWo.css"
         ]
       }
     },
@@ -7844,7 +7866,7 @@
           "/models/interiors/auditorium.glb"
         ],
         "allRequests": [
-          "/assets/loadInterior-BIbZZ5Bd.js",
+          "/assets/loadInterior-2JaNVvhP.js",
           "/models/interiors/auditorium.glb",
           "/draco/draco_wasm_wrapper_gltf.js",
           "/draco/draco_wasm_wrapper_gltf.js",
@@ -7895,14 +7917,14 @@
       "name": "screenshot:v2_int_auditorium.png",
       "pass": true,
       "detail": {
-        "bytes": 488002
+        "bytes": 498252
       }
     },
     {
       "name": "screenshot:v2_int_auditorium_piano.png",
       "pass": true,
       "detail": {
-        "bytes": 580977,
+        "bytes": 638398,
         "cameraSet": true
       }
     },
@@ -8266,7 +8288,7 @@
       "name": "screenshot:v2_int_art_studio_stools.png",
       "pass": true,
       "detail": {
-        "bytes": 486250,
+        "bytes": 458477,
         "cameraSet": true
       }
     },
@@ -8362,7 +8384,7 @@
       "name": "screenshot:v2_int_classroom_desks.png",
       "pass": true,
       "detail": {
-        "bytes": 632967,
+        "bytes": 652943,
         "cameraSet": true
       }
     },
@@ -8462,7 +8484,7 @@
       "name": "screenshot:v2_int_office_furniture.png",
       "pass": true,
       "detail": {
-        "bytes": 714137,
+        "bytes": 745508,
         "cameraSet": true
       }
     },
@@ -8513,7 +8535,7 @@
         "grounded": true,
         "collisionProxyCount": 256,
         "groundProxyCount": 1,
-        "activeTextureCount": 148,
+        "activeTextureCount": 179,
         "activeMeshes": 19,
         "triangles": 2508
       }
@@ -8526,7 +8548,7 @@
         "packageName": "campus_exterior.glb",
         "collisionProxyCount": 256,
         "groundProxyCount": 0,
-        "activeTextureCount": 126,
+        "activeTextureCount": 157,
         "activeMeshes": 634,
         "triangles": 157163
       }
@@ -8541,7 +8563,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -8551,7 +8573,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         }
@@ -8566,14 +8588,14 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         },
         "baseline": {
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 379
         }
       }
@@ -8592,7 +8614,7 @@
         "grounded": true,
         "collisionProxyCount": 256,
         "groundProxyCount": 1,
-        "activeTextureCount": 148,
+        "activeTextureCount": 179,
         "activeMeshes": 19,
         "triangles": 2508
       }
@@ -8605,7 +8627,7 @@
         "packageName": "campus_exterior.glb",
         "collisionProxyCount": 256,
         "groundProxyCount": 0,
-        "activeTextureCount": 126,
+        "activeTextureCount": 157,
         "activeMeshes": 634,
         "triangles": 157163
       }
@@ -8620,7 +8642,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -8630,7 +8652,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         }
@@ -8645,14 +8667,14 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         },
         "baseline": {
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 379
         }
       }
@@ -8671,7 +8693,7 @@
         "grounded": true,
         "collisionProxyCount": 256,
         "groundProxyCount": 1,
-        "activeTextureCount": 148,
+        "activeTextureCount": 179,
         "activeMeshes": 19,
         "triangles": 2508
       }
@@ -8684,7 +8706,7 @@
         "packageName": "campus_exterior.glb",
         "collisionProxyCount": 256,
         "groundProxyCount": 0,
-        "activeTextureCount": 126,
+        "activeTextureCount": 157,
         "activeMeshes": 634,
         "triangles": 157163
       }
@@ -8699,7 +8721,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         },
@@ -8709,7 +8731,7 @@
           "grounded": true,
           "collisionProxyCount": 256,
           "groundProxyCount": 1,
-          "activeTextureCount": 148,
+          "activeTextureCount": 179,
           "activeMeshes": 19,
           "triangles": 2508
         }
@@ -8724,14 +8746,14 @@
           "packageName": "campus_exterior.glb",
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 634,
           "triangles": 157163
         },
         "baseline": {
           "collisionProxyCount": 256,
           "groundProxyCount": 0,
-          "activeTextureCount": 126,
+          "activeTextureCount": 157,
           "activeMeshes": 379
         }
       }
@@ -8740,7 +8762,7 @@
       "name": "screenshot:v2_s2m1_web_b5_rail.png",
       "pass": true,
       "detail": {
-        "bytes": 952900,
+        "bytes": 1067268,
         "cameraSet": true
       }
     },
@@ -8748,7 +8770,7 @@
       "name": "screenshot:v2_s2m1_web_b5_sill.png",
       "pass": true,
       "detail": {
-        "bytes": 1188288,
+        "bytes": 1339555,
         "cameraSet": true
       }
     },
@@ -8756,7 +8778,7 @@
       "name": "screenshot:v2_s2m1_web_b5_portal.png",
       "pass": true,
       "detail": {
-        "bytes": 1140006,
+        "bytes": 1251672,
         "cameraSet": true
       }
     },
@@ -8764,7 +8786,7 @@
       "name": "screenshot:v2_s2m1_web_b6_lobby.png",
       "pass": true,
       "detail": {
-        "bytes": 1120895,
+        "bytes": 1183945,
         "cameraSet": true
       }
     },
@@ -8772,7 +8794,7 @@
       "name": "screenshot:v2_s2m1_web_b5_walk.png",
       "pass": true,
       "detail": {
-        "bytes": 732651,
+        "bytes": 815795,
         "cameraSet": true
       }
     },
@@ -8792,10 +8814,10 @@
           "groundProxyCount": 0,
           "instanceCount": 9035,
           "avatarSource": "procedural",
-          "activeTextureCount": 126,
-          "triangles": 300915,
-          "drawCalls": 938,
-          "activeMeshes": 1111,
+          "activeTextureCount": 157,
+          "triangles": 304599,
+          "drawCalls": 943,
+          "activeMeshes": 1116,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -9325,7 +9347,7 @@
         "reached": true,
         "last": {
           "playerBlender": [
-            42.201,
+            42.283,
             -35.5,
             0.14
           ],
@@ -9343,7 +9365,7 @@
             "error": null
           }
         },
-        "samples": 227
+        "samples": 228
       }
     },
     {
@@ -9360,7 +9382,7 @@
       "name": "s2m1_walk_b5:never_airborne_during_walk",
       "pass": true,
       "detail": {
-        "sampleCount": 227,
+        "sampleCount": 228,
         "ungroundedSamples": []
       }
     },
@@ -9368,9 +9390,9 @@
       "name": "s2m1_walk_b5:smooth_no_snag",
       "pass": true,
       "detail": {
-        "movingSamples": 221,
+        "movingSamples": 220,
         "maxStepDz": 0.0,
-        "maxForwardDx": 0.103,
+        "maxForwardDx": 0.124,
         "maxBackwardDx": 0.0,
         "maxStallRun": 0
       }
@@ -9382,10 +9404,10 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.338,
+          "finalDist": 0.246,
           "last": {
             "playerBlender": [
-              25.162,
+              25.254,
               -10.5,
               0.14
             ],
@@ -9406,7 +9428,7 @@
         },
         "afterWalk": {
           "playerBlender": [
-            25.162,
+            25.345,
             -10.5,
             0.14
           ],
@@ -9513,10 +9535,10 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.436,
+          "finalDist": 0.157,
           "last": {
             "playerBlender": [
-              25.064,
+              25.343,
               -10.5,
               0.14
             ],
@@ -9537,7 +9559,7 @@
         },
         "afterWalk": {
           "playerBlender": [
-            25.064,
+            25.343,
             -10.5,
             0.14
           ],
@@ -9612,11 +9634,11 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.431,
+          "finalDist": 0.435,
           "last": {
             "playerBlender": [
               36,
-              -53.569,
+              -53.565,
               0
             ],
             "grounded": true,
@@ -9637,7 +9659,7 @@
         "afterWalk": {
           "playerBlender": [
             36,
-            -53.569,
+            -53.63,
             0
           ],
           "grounded": true,
@@ -9743,11 +9765,11 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.54,
+          "finalDist": 0.437,
           "last": {
             "playerBlender": [
               36,
-              -53.46,
+              -53.563,
               0
             ],
             "grounded": true,
@@ -9768,7 +9790,7 @@
         "afterWalk": {
           "playerBlender": [
             36,
-            -53.46,
+            -53.563,
             0
           ],
           "grounded": true,
@@ -9839,7 +9861,7 @@
       "name": "screenshot:v2_s2m2_web_gate_sign.png",
       "pass": true,
       "detail": {
-        "bytes": 1215902,
+        "bytes": 1412849,
         "cameraSet": true
       }
     },
@@ -9847,7 +9869,7 @@
       "name": "screenshot:v2_s2m2_web_guard_turnstiles.png",
       "pass": true,
       "detail": {
-        "bytes": 1131399,
+        "bytes": 1268494,
         "cameraSet": true
       }
     },
@@ -9855,7 +9877,7 @@
       "name": "screenshot:v2_s2m2_web_pond_nozzle.png",
       "pass": true,
       "detail": {
-        "bytes": 667583,
+        "bytes": 709989,
         "cameraSet": true
       }
     },
@@ -9863,7 +9885,7 @@
       "name": "screenshot:v2_s2m2_web_motto_curb.png",
       "pass": true,
       "detail": {
-        "bytes": 1038739,
+        "bytes": 1187033,
         "cameraSet": true
       }
     },
@@ -9871,7 +9893,7 @@
       "name": "screenshot:v2_s2m2_web_pond_dusk.png",
       "pass": true,
       "detail": {
-        "bytes": 969669,
+        "bytes": 1027880,
         "cameraSet": true
       }
     },
@@ -9908,10 +9930,10 @@
           "groundProxyCount": 0,
           "instanceCount": 9035,
           "avatarSource": "procedural",
-          "activeTextureCount": 126,
-          "triangles": 300915,
-          "drawCalls": 939,
-          "activeMeshes": 1111,
+          "activeTextureCount": 157,
+          "triangles": 304599,
+          "drawCalls": 944,
+          "activeMeshes": 1116,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -9953,12 +9975,12 @@
         "reached": true,
         "final": [
           -10.3,
-          -82.759,
+          -82.848,
           0.05
         ],
-        "sampleCount": 101,
+        "sampleCount": 99,
         "minY": -92.0,
-        "maxY": -82.663,
+        "maxY": -82.848,
         "grounded": [
           true,
           true,
@@ -10010,12 +10032,12 @@
         "reached": true,
         "final": [
           -10.3,
-          -91.811,
+          -91.905,
           0.005
         ],
-        "sampleCount": 101,
-        "minY": -91.906,
-        "maxY": -82.663
+        "sampleCount": 100,
+        "minY": -91.998,
+        "maxY": -82.848
       }
     },
     {
@@ -10049,13 +10071,13 @@
         "reached": true,
         "final": [
           -13.75,
-          -82.936,
+          -82.563,
           0.05
         ],
-        "sampleCount": 68,
+        "sampleCount": 71,
         "insideSamples": true,
         "minY": -89.0,
-        "maxY": -82.84
+        "maxY": -82.563
       }
     },
     {
@@ -10065,12 +10087,12 @@
         "reached": true,
         "final": [
           -13.75,
-          -88.81,
+          -89.004,
           0.05
         ],
-        "sampleCount": 67,
-        "minY": -88.903,
-        "maxY": -82.84
+        "sampleCount": 139,
+        "minY": -89.004,
+        "maxY": -82.563
       }
     },
     {
@@ -10080,14 +10102,14 @@
         "label": "guard booth duty office",
         "stalled": true,
         "final": [
-          -16.969,
+          -16.971,
           -88.048,
           0.05
         ],
         "limitY": -87.7,
         "startY": -89.0,
-        "sampleCount": 53,
-        "minY": -88.349,
+        "sampleCount": 55,
+        "minY": -88.344,
         "maxY": -88.048
       }
     },
@@ -10097,7 +10119,7 @@
       "detail": {
         "stalled": true,
         "maxY": -88.048,
-        "minY": -88.349,
+        "minY": -88.344,
         "tailMaxY": -88.048,
         "tailMinY": -88.048,
         "tailCount": 5,
@@ -10111,8 +10133,8 @@
         "reached": true,
         "blockedFinalY": -88.048,
         "backedOutFinal": [
-          -16.984,
-          -88.619,
+          -16.983,
+          -88.623,
           0.05
         ],
         "sampleCount": 8
@@ -10131,8 +10153,8 @@
         ],
         "limitY": -88.42,
         "startY": -89.5,
-        "sampleCount": 52,
-        "minY": -88.819,
+        "sampleCount": 55,
+        "minY": -88.85,
         "maxY": -88.819
       }
     },
@@ -10142,7 +10164,7 @@
       "detail": {
         "stalled": true,
         "maxY": -88.819,
-        "minY": -88.819,
+        "minY": -88.85,
         "tailMaxY": -88.819,
         "tailMinY": -88.819,
         "tailCount": 5,
@@ -10157,10 +10179,10 @@
         "blockedFinalY": -88.819,
         "backedOutFinal": [
           -12.6,
-          -89.657,
+          -89.47,
           0.005
         ],
-        "sampleCount": 11
+        "sampleCount": 9
       }
     },
     {
@@ -10176,8 +10198,8 @@
         ],
         "limitY": -90.33,
         "startY": -92.0,
-        "sampleCount": 54,
-        "minY": -91.34,
+        "sampleCount": 55,
+        "minY": -91.343,
         "maxY": -90.666
       }
     },
@@ -10187,7 +10209,7 @@
       "detail": {
         "stalled": true,
         "maxY": -90.666,
-        "minY": -91.34,
+        "minY": -91.343,
         "tailMaxY": -90.666,
         "tailMinY": -90.666,
         "tailCount": 5,
@@ -10202,10 +10224,10 @@
         "blockedFinalY": -90.666,
         "backedOutFinal": [
           -0.0,
-          -91.42,
+          -91.318,
           0.005
         ],
-        "sampleCount": 12
+        "sampleCount": 8
       }
     },
     {
@@ -10439,11 +10461,11 @@
         "width": 400,
         "height": 330,
         "totalPixels": 132000,
-        "changedPixels": 7657,
-        "strongChangedPixels": 3616,
-        "changedFraction": 0.05801,
-        "strongFraction": 0.02739,
-        "meanMaxChannelDiff": 3.608,
+        "changedPixels": 9254,
+        "strongChangedPixels": 811,
+        "changedFraction": 0.07011,
+        "strongFraction": 0.00614,
+        "meanMaxChannelDiff": 3.376,
         "identicalPngBytes": false
       }
     },
@@ -10478,10 +10500,10 @@
         "reached": true,
         "final": [
           1.5,
-          -71.38,
+          -71.442,
           0.06
         ],
-        "sampleCount": 54,
+        "sampleCount": 50,
         "minZ": 0.05,
         "maxZ": 0.141,
         "maxConsecutiveUngrounded": 1
@@ -10517,11 +10539,11 @@
       "detail": {
         "reached": true,
         "final": [
-          5.39,
+          5.01,
           -64.0,
           0.06
         ],
-        "sampleCount": 41,
+        "sampleCount": 45,
         "minZ": 0.05,
         "maxZ": 0.141,
         "maxConsecutiveUngrounded": 1
@@ -10582,7 +10604,7 @@
       "name": "screenshot:v2_s2m3_web_north_gate.png",
       "pass": true,
       "detail": {
-        "bytes": 1243643,
+        "bytes": 1319948,
         "cameraSet": true
       }
     },
@@ -10590,7 +10612,7 @@
       "name": "screenshot:v2_s2m3_web_stone_canopy.png",
       "pass": true,
       "detail": {
-        "bytes": 1133206,
+        "bytes": 1243693,
         "cameraSet": true
       }
     },
@@ -10598,7 +10620,7 @@
       "name": "screenshot:v2_s2m3_web_spine.png",
       "pass": true,
       "detail": {
-        "bytes": 1308314,
+        "bytes": 1448342,
         "cameraSet": true
       }
     },
@@ -10606,7 +10628,7 @@
       "name": "screenshot:v2_s2m3_web_gallery.png",
       "pass": true,
       "detail": {
-        "bytes": 966821,
+        "bytes": 1043662,
         "cameraSet": true
       }
     },
@@ -10614,7 +10636,7 @@
       "name": "screenshot:v2_s2m3_web_back_inner.png",
       "pass": true,
       "detail": {
-        "bytes": 1050301,
+        "bytes": 1153578,
         "cameraSet": true
       }
     },
@@ -10635,10 +10657,10 @@
           "groundProxyCount": 0,
           "instanceCount": 9035,
           "avatarSource": "procedural",
-          "activeTextureCount": 126,
-          "triangles": 300907,
-          "drawCalls": 937,
-          "activeMeshes": 1110,
+          "activeTextureCount": 157,
+          "triangles": 304591,
+          "drawCalls": 942,
+          "activeMeshes": 1115,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -11015,11 +11037,11 @@
         ],
         "final": [
           74.6,
-          -37.11,
+          -37.387,
           0.05
         ],
         "maxLateralDrift": 0.0,
-        "sampleCount": 168,
+        "sampleCount": 164,
         "ungrounded": []
       }
     },
@@ -11035,7 +11057,7 @@
         ],
         "final": [
           74.6,
-          13.097,
+          13.009,
           0.05
         ],
         "maxLateralDrift": 0.0,
@@ -11098,10 +11120,10 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.076,
+          "finalDist": 0.168,
           "last": {
             "playerBlender": [
-              78.424,
+              78.332,
               19,
               0.05
             ],
@@ -11122,7 +11144,7 @@
         },
         "afterWalk": {
           "playerBlender": [
-            78.424,
+            78.332,
             19,
             0.05
           ],
@@ -11204,10 +11226,10 @@
         "walk": {
           "reached": true,
           "stoppedByWall": false,
-          "finalDist": 0.176,
+          "finalDist": 0.363,
           "last": {
             "playerBlender": [
-              78.424,
+              78.237,
               26,
               0.05
             ],
@@ -11228,7 +11250,7 @@
         },
         "afterWalk": {
           "playerBlender": [
-            78.424,
+            78.237,
             26,
             0.05
           ],
@@ -11315,10 +11337,10 @@
         ],
         "final": [
           7.1,
-          84.677,
+          84.865,
           0.04
         ],
-        "sampleCount": 169,
+        "sampleCount": 171,
         "ungrounded": []
       }
     },
@@ -11388,12 +11410,12 @@
         "stalled": true,
         "final": [
           -6.2,
-          80.732,
+          80.739,
           0.11
         ],
-        "sampleCount": 54,
-        "minY": 80.732,
-        "maxY": 82.751
+        "sampleCount": 56,
+        "minY": 80.739,
+        "maxY": 82.862
       }
     },
     {
@@ -11401,8 +11423,8 @@
       "pass": true,
       "detail": {
         "stalled": true,
-        "tailMinY": 80.732,
-        "tailMaxY": 80.732
+        "tailMinY": 80.739,
+        "tailMaxY": 80.739
       }
     },
     {
@@ -11410,14 +11432,14 @@
       "pass": true,
       "detail": {
         "reached": true,
-        "blockedFinalY": 80.732,
+        "blockedFinalY": 80.739,
         "backedOutFinal": [
           -6.2,
-          81.508,
+          81.393,
           0.11
         ],
-        "sampleCount": 12,
-        "ungroundedSamples": 2
+        "sampleCount": 9,
+        "ungroundedSamples": 0
       }
     },
     {
@@ -11430,7 +11452,7 @@
           88.95,
           0.044
         ],
-        "sampleCount": 50
+        "sampleCount": 51
       }
     },
     {
@@ -11787,7 +11809,7 @@
       "name": "screenshot:v2_s2m4_web_pavilion_detail.png",
       "pass": true,
       "detail": {
-        "bytes": 1389961,
+        "bytes": 1558430,
         "cameraSet": true
       }
     },
@@ -11795,7 +11817,7 @@
       "name": "screenshot:v2_s2m4_web_rostrum_canopy.png",
       "pass": true,
       "detail": {
-        "bytes": 877756,
+        "bytes": 858740,
         "cameraSet": true
       }
     },
@@ -11803,7 +11825,7 @@
       "name": "screenshot:v2_s2m4_web_rostrum_truss.png",
       "pass": true,
       "detail": {
-        "bytes": 884456,
+        "bytes": 955961,
         "cameraSet": true
       }
     },
@@ -11811,7 +11833,7 @@
       "name": "screenshot:v2_s2m4_web_flagpole_dais.png",
       "pass": true,
       "detail": {
-        "bytes": 758649,
+        "bytes": 878634,
         "cameraSet": true
       }
     },
@@ -11819,7 +11841,7 @@
       "name": "screenshot:v2_s2m4_web_rostrum_bleachers.png",
       "pass": true,
       "detail": {
-        "bytes": 888926,
+        "bytes": 881734,
         "cameraSet": true
       }
     },
@@ -11841,10 +11863,10 @@
           "groundProxyCount": 0,
           "instanceCount": 9035,
           "avatarSource": "procedural",
-          "activeTextureCount": 126,
-          "triangles": 300923,
-          "drawCalls": 939,
-          "activeMeshes": 1112,
+          "activeTextureCount": 157,
+          "triangles": 304607,
+          "drawCalls": 944,
+          "activeMeshes": 1117,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -11915,7 +11937,7 @@
         "reached": true,
         "final": [
           91.2,
-          -28.953,
+          -29.149,
           0.16
         ],
         "zLevels": [
@@ -11955,11 +11977,9 @@
           0.16,
           0.16,
           0.16,
-          0.16,
-          0.16,
           0.16
         ],
-        "sampleCount": 39
+        "sampleCount": 37
       }
     },
     {
@@ -11985,15 +12005,15 @@
         "reached": true,
         "last": [
           91.2,
-          -24.265,
+          -24.449,
           0.0
         ],
         "settled": [
           91.2,
-          -24.265,
+          -24.449,
           0.0
         ],
-        "sampleCount": 42
+        "sampleCount": 39
       }
     },
     {
@@ -12117,9 +12137,9 @@
         "maxLateralDrift": 0.0,
         "zMin": 0.926,
         "zMax": 4.34,
-        "sampleCount": 17,
+        "sampleCount": 18,
         "xSteps": [
-          -0.448,
+          0.0,
           -0.448,
           -0.448
         ],
@@ -12141,16 +12161,16 @@
         ],
         "reached": true,
         "final": [
-          -99.32,
+          -99.768,
           -21.9,
           4.34
         ],
         "maxLateralDrift": 0.0,
         "zMin": 0.926,
         "zMax": 4.34,
-        "sampleCount": 16,
+        "sampleCount": 18,
         "xSteps": [
-          -0.448,
+          0.0,
           -0.448,
           -0.448
         ],
@@ -12247,13 +12267,13 @@
         ],
         "reached": true,
         "final": [
-          -100.075,
+          -100.06,
           5.8,
           2.94
         ],
         "maxLateralDrift": 0.0,
         "zMin": 0.926,
-        "zMax": 2.952,
+        "zMax": 2.94,
         "sampleCount": 81
       }
     },
@@ -12268,14 +12288,14 @@
         ],
         "reached": true,
         "final": [
-          -100.07,
+          -100.164,
           -29.8,
           2.94
         ],
         "maxLateralDrift": 0.0,
         "zMin": 0.926,
         "zMax": 2.952,
-        "sampleCount": 81
+        "sampleCount": 83
       }
     },
     {
@@ -12384,7 +12404,7 @@
         "reached": true,
         "final": [
           -57.6,
-          -52.231,
+          -52.138,
           1.63
         ],
         "zLevels": [
@@ -12394,6 +12414,7 @@
           0.948,
           0.948,
           0.948,
+          0.948,
           0.933,
           0.933,
           0.933,
@@ -12416,7 +12437,6 @@
           1.35,
           1.35,
           1.35,
-          1.63,
           1.63,
           1.63,
           1.63,
@@ -12456,15 +12476,15 @@
         "reached": true,
         "last": [
           -57.6,
-          -48.961,
+          -48.678,
           0.948
         ],
         "settled": [
           -57.6,
-          -48.961,
+          -48.587,
           0.948
         ],
-        "sampleCount": 41,
+        "sampleCount": 44,
         "ungroundedSamples": 16
       }
     },
@@ -12480,8 +12500,8 @@
         ],
         "stalled": true,
         "final": [
-          -57.599,
-          -54.346,
+          -57.598,
+          -54.326,
           1.35
         ],
         "sampleCount": 38
@@ -12549,10 +12569,10 @@
           "groundProxyCount": 0,
           "instanceCount": 9035,
           "avatarSource": "procedural",
-          "activeTextureCount": 126,
-          "triangles": 300931,
-          "drawCalls": 941,
-          "activeMeshes": 1113,
+          "activeTextureCount": 157,
+          "triangles": 304615,
+          "drawCalls": 946,
+          "activeMeshes": 1118,
           "grounded": true,
           "mode": "fps",
           "perspective": "first",
@@ -12567,7 +12587,7 @@
       "name": "screenshot:v2_spawn_trees_lamps.png",
       "pass": true,
       "detail": {
-        "bytes": 989265,
+        "bytes": 1058018,
         "cameraSet": true
       }
     },
@@ -12575,7 +12595,7 @@
       "name": "screenshot:v2_bike_shed_closeup.png",
       "pass": true,
       "detail": {
-        "bytes": 853975,
+        "bytes": 888376,
         "cameraSet": true
       }
     },
@@ -12583,7 +12603,7 @@
       "name": "screenshot:v2_deer_garden_maples.png",
       "pass": true,
       "detail": {
-        "bytes": 1376833,
+        "bytes": 1549941,
         "cameraSet": true
       }
     },
@@ -12591,7 +12611,7 @@
       "name": "screenshot:v2_confucius_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1252652,
+        "bytes": 1357410,
         "cameraSet": true
       }
     },
@@ -12599,7 +12619,7 @@
       "name": "screenshot:v2_east_pergola_benches.png",
       "pass": true,
       "detail": {
-        "bytes": 1378151,
+        "bytes": 1568370,
         "cameraSet": true
       }
     },
@@ -12607,7 +12627,7 @@
       "name": "screenshot:v2_aerial_overview.png",
       "pass": true,
       "detail": {
-        "bytes": 1188825,
+        "bytes": 1327100,
         "cameraSet": true
       }
     },
@@ -12750,7 +12770,7 @@
           "ballBlender": [
             -59,
             -14,
-            1.237
+            1.235
           ],
           "velBlender": [
             0,
@@ -12768,17 +12788,17 @@
       "name": "a6:football_kick_moves_ball",
       "pass": true,
       "detail": {
-        "movedNorth": 1.195,
-        "movedDist": 1.215,
+        "movedNorth": 1.054,
+        "movedDist": 1.076,
         "pre": [
           -59,
           -14,
-          1.237
+          1.235
         ],
         "post": [
           -59,
-          -12.805,
-          1.455
+          -12.946,
+          1.45
         ]
       }
     },
@@ -12941,7 +12961,7 @@
       "name": "a4_race:canteen_requested_and_delayed",
       "pass": true,
       "detail": [
-        "/assets/loadInterior-BIbZZ5Bd.js",
+        "/assets/loadInterior-2JaNVvhP.js",
         "/models/interiors/canteen.glb",
         "/models/interiors/gym.glb",
         "/draco/draco_wasm_wrapper_gltf.js",
@@ -13085,7 +13105,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60227/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63861/models/interiors/office.glb: Not Found"
         },
         "packageName": "campus_exterior.glb",
         "grounded": true
@@ -13103,7 +13123,7 @@
         "active": null,
         "pending": null,
         "epoch": 6,
-        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60227/models/interiors/office.glb: Not Found"
+        "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63861/models/interiors/office.glb: Not Found"
       }
     },
     {
@@ -13116,7 +13136,7 @@
           "active": null,
           "pending": null,
           "epoch": 6,
-          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:60227/models/interiors/office.glb: Not Found"
+          "error": "Failed to load interior \"office\" (interiors/office.glb): Unable to load from http://127.0.0.1:63861/models/interiors/office.glb: Not Found"
         }
       }
     },
@@ -13136,7 +13156,7 @@
         "grounded": true,
         "collisionProxyCount": 256,
         "groundProxyCount": 1,
-        "activeTextureCount": 146
+        "activeTextureCount": 177
       }
     },
     {
@@ -13176,13 +13196,13 @@
       "name": "v2_int_auditorium.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium.png",
       "relativePath": "screenshots/v2_int_auditorium.png",
-      "bytes": 488002
+      "bytes": 498252
     },
     "v2_int_auditorium_piano.png": {
       "name": "v2_int_auditorium_piano.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_auditorium_piano.png",
       "relativePath": "screenshots/v2_int_auditorium_piano.png",
-      "bytes": 580977,
+      "bytes": 638398,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13202,7 +13222,7 @@
       "name": "v2_int_art_studio_stools.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_art_studio_stools.png",
       "relativePath": "screenshots/v2_int_art_studio_stools.png",
-      "bytes": 486250,
+      "bytes": 458477,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13222,7 +13242,7 @@
       "name": "v2_int_classroom_desks.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_classroom_desks.png",
       "relativePath": "screenshots/v2_int_classroom_desks.png",
-      "bytes": 632967,
+      "bytes": 652943,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13242,7 +13262,7 @@
       "name": "v2_int_office_furniture.png",
       "path": "D:\\lsmxh\\screenshots\\v2_int_office_furniture.png",
       "relativePath": "screenshots/v2_int_office_furniture.png",
-      "bytes": 714137,
+      "bytes": 745508,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13262,7 +13282,7 @@
       "name": "v2_s2m1_web_b5_rail.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_rail.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_rail.png",
-      "bytes": 952900,
+      "bytes": 1067268,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13282,7 +13302,7 @@
       "name": "v2_s2m1_web_b5_sill.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_sill.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_sill.png",
-      "bytes": 1188288,
+      "bytes": 1339555,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13302,7 +13322,7 @@
       "name": "v2_s2m1_web_b5_portal.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_portal.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_portal.png",
-      "bytes": 1140006,
+      "bytes": 1251672,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13322,7 +13342,7 @@
       "name": "v2_s2m1_web_b6_lobby.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b6_lobby.png",
       "relativePath": "screenshots/v2_s2m1_web_b6_lobby.png",
-      "bytes": 1120895,
+      "bytes": 1183945,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13342,7 +13362,7 @@
       "name": "v2_s2m1_web_b5_walk.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m1_web_b5_walk.png",
       "relativePath": "screenshots/v2_s2m1_web_b5_walk.png",
-      "bytes": 732651,
+      "bytes": 815795,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13362,7 +13382,7 @@
       "name": "v2_s2m2_web_gate_sign.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_gate_sign.png",
       "relativePath": "screenshots/v2_s2m2_web_gate_sign.png",
-      "bytes": 1215902,
+      "bytes": 1412849,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13382,7 +13402,7 @@
       "name": "v2_s2m2_web_guard_turnstiles.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_guard_turnstiles.png",
       "relativePath": "screenshots/v2_s2m2_web_guard_turnstiles.png",
-      "bytes": 1131399,
+      "bytes": 1268494,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13402,7 +13422,7 @@
       "name": "v2_s2m2_web_pond_nozzle.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_nozzle.png",
       "relativePath": "screenshots/v2_s2m2_web_pond_nozzle.png",
-      "bytes": 667583,
+      "bytes": 709989,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13422,7 +13442,7 @@
       "name": "v2_s2m2_web_motto_curb.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_motto_curb.png",
       "relativePath": "screenshots/v2_s2m2_web_motto_curb.png",
-      "bytes": 1038739,
+      "bytes": 1187033,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13442,7 +13462,7 @@
       "name": "v2_s2m2_web_pond_dusk.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m2_web_pond_dusk.png",
       "relativePath": "screenshots/v2_s2m2_web_pond_dusk.png",
-      "bytes": 969669,
+      "bytes": 1027880,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13462,7 +13482,7 @@
       "name": "v2_s2m3_web_north_gate.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_north_gate.png",
       "relativePath": "screenshots/v2_s2m3_web_north_gate.png",
-      "bytes": 1243643,
+      "bytes": 1319948,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13482,7 +13502,7 @@
       "name": "v2_s2m3_web_stone_canopy.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_stone_canopy.png",
       "relativePath": "screenshots/v2_s2m3_web_stone_canopy.png",
-      "bytes": 1133206,
+      "bytes": 1243693,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13502,7 +13522,7 @@
       "name": "v2_s2m3_web_spine.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_spine.png",
       "relativePath": "screenshots/v2_s2m3_web_spine.png",
-      "bytes": 1308314,
+      "bytes": 1448342,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13522,7 +13542,7 @@
       "name": "v2_s2m3_web_gallery.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_gallery.png",
       "relativePath": "screenshots/v2_s2m3_web_gallery.png",
-      "bytes": 966821,
+      "bytes": 1043662,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13542,7 +13562,7 @@
       "name": "v2_s2m3_web_back_inner.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m3_web_back_inner.png",
       "relativePath": "screenshots/v2_s2m3_web_back_inner.png",
-      "bytes": 1050301,
+      "bytes": 1153578,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13562,7 +13582,7 @@
       "name": "v2_s2m4_web_pavilion_detail.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_pavilion_detail.png",
       "relativePath": "screenshots/v2_s2m4_web_pavilion_detail.png",
-      "bytes": 1389961,
+      "bytes": 1558430,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13582,7 +13602,7 @@
       "name": "v2_s2m4_web_rostrum_canopy.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_canopy.png",
       "relativePath": "screenshots/v2_s2m4_web_rostrum_canopy.png",
-      "bytes": 877756,
+      "bytes": 858740,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13602,7 +13622,7 @@
       "name": "v2_s2m4_web_rostrum_truss.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_truss.png",
       "relativePath": "screenshots/v2_s2m4_web_rostrum_truss.png",
-      "bytes": 884456,
+      "bytes": 955961,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13622,7 +13642,7 @@
       "name": "v2_s2m4_web_flagpole_dais.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_flagpole_dais.png",
       "relativePath": "screenshots/v2_s2m4_web_flagpole_dais.png",
-      "bytes": 758649,
+      "bytes": 878634,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13642,7 +13662,7 @@
       "name": "v2_s2m4_web_rostrum_bleachers.png",
       "path": "D:\\lsmxh\\screenshots\\v2_s2m4_web_rostrum_bleachers.png",
       "relativePath": "screenshots/v2_s2m4_web_rostrum_bleachers.png",
-      "bytes": 888926,
+      "bytes": 881734,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13662,7 +13682,7 @@
       "name": "v2_spawn_trees_lamps.png",
       "path": "D:\\lsmxh\\screenshots\\v2_spawn_trees_lamps.png",
       "relativePath": "screenshots/v2_spawn_trees_lamps.png",
-      "bytes": 989265,
+      "bytes": 1058018,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13682,7 +13702,7 @@
       "name": "v2_bike_shed_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v2_bike_shed_closeup.png",
       "relativePath": "screenshots/v2_bike_shed_closeup.png",
-      "bytes": 853975,
+      "bytes": 888376,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13702,7 +13722,7 @@
       "name": "v2_deer_garden_maples.png",
       "path": "D:\\lsmxh\\screenshots\\v2_deer_garden_maples.png",
       "relativePath": "screenshots/v2_deer_garden_maples.png",
-      "bytes": 1376833,
+      "bytes": 1549941,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13722,7 +13742,7 @@
       "name": "v2_confucius_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_confucius_benches.png",
       "relativePath": "screenshots/v2_confucius_benches.png",
-      "bytes": 1252652,
+      "bytes": 1357410,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13742,7 +13762,7 @@
       "name": "v2_east_pergola_benches.png",
       "path": "D:\\lsmxh\\screenshots\\v2_east_pergola_benches.png",
       "relativePath": "screenshots/v2_east_pergola_benches.png",
-      "bytes": 1378151,
+      "bytes": 1568370,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13762,7 +13782,7 @@
       "name": "v2_aerial_overview.png",
       "path": "D:\\lsmxh\\screenshots\\v2_aerial_overview.png",
       "relativePath": "screenshots/v2_aerial_overview.png",
-      "bytes": 1188825,
+      "bytes": 1327100,
       "cameraSet": true,
       "camera": {
         "pos": [
@@ -13786,7 +13806,7 @@
     "totalChecks": 315,
     "failures": [],
     "fatalError": null,
-    "durationSec": 141.9,
+    "durationSec": 142.9,
     "screenshots": {
       "v2_int_auditorium.png": "screenshots/v2_int_auditorium.png",
       "v2_int_auditorium_piano.png": "screenshots/v2_int_auditorium_piano.png",

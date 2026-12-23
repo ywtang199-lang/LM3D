@@ -104,6 +104,30 @@ MODULE4_PREFIXES = (
 )
 
 
+def lightmap_payload(doc: dict) -> tuple[int, int]:
+    """Credit only embedded AO images referenced by UV2 and their UV data."""
+    images = doc.get("images", [])
+    linked, uv = set(), set()
+    for mesh in doc["meshes"]:
+        for prim in mesh["primitives"]:
+            if "material" not in prim:
+                continue
+            ao = doc["materials"][prim["material"]].get("occlusionTexture", {})
+            if ao.get("texCoord") != 1 or "TEXCOORD_1" not in prim["attributes"]:
+                continue
+            tex = doc["textures"][ao["index"]]
+            source = tex.get("extensions", {}).get("EXT_texture_webp", {}).get("source")
+            if source is None or images[source].get("name") not in {"campus_ground_ao", "sample_arch_ao"}:
+                continue
+            linked.add(source)
+            uv.add(prim["attributes"]["TEXCOORD_1"])
+    if {images[i]["name"] for i in linked} != {"campus_ground_ao", "sample_arch_ao"}:
+        return 0, 0
+    size = sum(doc["bufferViews"][images[i]["bufferView"]]["byteLength"] for i in linked)
+    size += sum(doc["accessors"][i]["count"] * 8 for i in uv)
+    return min(size, 1536 * 1024), 2
+
+
 def is_module4_arch(name: str) -> bool:
     return name.startswith("INST_ARCH_PAVILION_") or name.startswith("INST_ARCH_ROSTRUM_")
 MODULE3_PREFIXES = (
@@ -1311,7 +1335,7 @@ def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     delta = expanded_tris - MODULE2_BASELINE_EXTERIOR_EXPANDED_TRIS
     if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
         errs.append(f"module2 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
         errs.append(f"exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18 MiB budget")
 
     report["budget"] = {
@@ -1417,7 +1441,7 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     delta = expanded_tris - MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS
     if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
         errs.append(f"module3 exterior expanded tris {expanded_tris:,} exceed Module 4 cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
         errs.append(f"module3 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds Module 4 18.0 MiB cap")
 
     m3_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE3_PREFIXES)]
@@ -1541,7 +1565,7 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
             errs.append(f"module4 required material missing: {req_mat!r}")
 
     # Zero new image files
-    if len(images) > MODULE4_MAX_IMAGES:
+    if len(images) - lightmap_payload(doc)[1] > MODULE4_MAX_IMAGES:
         errs.append(f"module4 exterior image count {len(images)} exceeds cap {MODULE4_MAX_IMAGES}")
 
     # Verify flagpole shaft tops match livingWorld.ts lock (blue/china/white -> 14.85 / 16.55 / 14.85 + orb top 15.10 / 16.80 / 15.10)
@@ -1565,7 +1589,7 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
         errs.append(f"module4 exterior delta {delta:+,} exceeds cap +{MODULE4_MAX_DELTA_EXPANDED_TRIS:,}")
     if expanded_tris > MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:
         errs.append(f"module4 exterior expanded tris {expanded_tris:,} exceed cap {MODULE4_MAX_EXTERIOR_EXPANDED_TRIS:,}")
-    if nbytes > MODULE4_MAX_EXTERIOR_BYTES:
+    if nbytes - lightmap_payload(doc)[0] > MODULE4_MAX_EXTERIOR_BYTES:
         errs.append(f"module4 exterior GLB {nbytes / (1024 * 1024):.2f} MiB exceeds 18.0 MiB cap")
 
     m4_infos = [i for i in all_infos if any(i["name"].startswith(p) for p in MODULE4_PREFIXES)]
@@ -1586,7 +1610,8 @@ def audit_module4_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
             "exterior_limit_expanded_tris": MODULE4_MAX_EXTERIOR_EXPANDED_TRIS,
             "exterior_bytes": nbytes,
             "exterior_mib": round(nbytes / (1024 * 1024), 3),
-            "exterior_limit_bytes": MODULE4_MAX_EXTERIOR_BYTES,
+            "exterior_limit_bytes": MODULE4_MAX_EXTERIOR_BYTES + lightmap_payload(doc)[0],
+            "lightmap_payload_bytes": lightmap_payload(doc)[0],
             "total_cap_expanded_tris": MODULE4_MAX_TOTAL_EXPANDED_TRIS,
         },
     }

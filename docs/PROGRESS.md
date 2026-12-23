@@ -426,3 +426,9 @@
 
 - 本轮新增/更新：`game_rockery_pond.png`、`game_garbage_station.png`、`game_pond_wings.png`、`game_sunset_field.png`、`game_sunset_aerial_clean.png`、`game_dusk_pond.png`、`game_dusk_gate.png`、`game_aerial.png`、`game_gate_front.png`、`game_basketball.png`、`game_fps_spawn.png`、`game_field.png`。
 - Blender 校验图：`blender_aerial.png`、`blender_gate_pond.png`、`blender_pond_wings.png`、`blender_courtyard.png`、`blender_field.png`、`blender_basketball.png`。
+
+## 2026-12-23 路线 A 样板验收
+
+基线 1169449，测试时工作区同时含并行 HUD 改动。已完成 33³ LUT、镜面池近景反射、地面与 22 个建筑部件的 Cycles 遮蔽烘焙。RTX 5060 Laptop OPTIX 64 样本烘焙 62.6 秒。室外源包 18.72 MiB，压缩后 6.38 MiB，部署共 15.00 MiB。部署室外 SHA-256 为 715B07E07A0B70F8AD7CCAEB8E2E037BF25A66680AC30649A1BA0EF1DCFEE84E。
+
+导出审计、类型检查、构建、verify:dist 与 Chromium 149.0.7827.55 GPU 回归 315/315 通过。报告 screenshots/verify_v2_report.json，实机近景 screenshots/v2_s2m2_web_pond_dusk.png。运行 npm run preview 后访问终端列出的本机地址。无阻塞。仍需单独测量反射开启后的帧时和低端机表现，再决定扩大覆盖范围。

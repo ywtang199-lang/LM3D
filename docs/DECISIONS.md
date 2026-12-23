@@ -55,3 +55,20 @@
   - B 组 Phase 1 聚焦 3 大招牌：报告厅黑钢琴（自动演奏 + 手弹 + 隔墙低通余韵）、体育馆 2F + 室外球场篮球投篮与计分牌、海鸥翼主席台 PA 广播点歌；
   - A 组 Phase 1 聚焦《再来一次就走》3 节点高光闭环（足球分身传球、鹿苑定时自拍让半步、报告厅乱弹钢琴 → 22:17 静默归途南门八音盒收尾），同时活跃分身硬上限 ≤ 5。
 - **拒绝过度设计**：Shared Core 仅保留 6 个轻量核心模块（`contracts`、`modeHost`、`ballPhysics`、`screenBus`、`audioBus`、`memoryBridge`），实景锚点统一固化至 `docs/V3_ANCHOR_SURVEY.json`，严格保留 V2 八包拆包、七室懒加载与 `window.__campusDebug` 全量旧签名。
+
+## 2026-12-23 路线 A 光照样板
+
+保留 Babylon.js 和分包部署。Cycles 使用中性天空漫反射烘焙，把结果作为 glTF 遮蔽贴图使用，太阳方向、阴影和三时段仍由运行时控制。地面使用世界坐标映射，校门、池沿、校训石及 B4–B6 共 22 个部件使用独立 UV2 图集。地面强度 0.55，建筑强度 0.42。源包原 18 MiB / 111 张图预算单独扣除两张指定 WebP 与关联 UV2 的实际载荷，额外额度最多 1.5 MiB。保留 32 MiB 传输目标。
+
+重新生成时先确保 campus_v2.blend 与当前生成器相符。在仓库根目录执行以下 PowerShell 命令。第二步会替换室外源包，先检查第一步的缓存结果。系统 Python 需要 NumPy 和 Pillow。
+
+```powershell
+& D:/modify/Blender-5.3.0/blender.exe -b --factory-startup --python-exit-code 1 -P blender/scripts/bake_lightmaps.py
+node scripts/pack_lightmaps.mjs
+python blender/scripts/verify_exports.py
+npm run build
+npm run verify:dist
+python -u tests/verify_v2.py --gpu
+```
+
+缓存位置为 .cache/campus/lightmap_preview/。高画质室外距池心 55 米内使用 512 像素平面反射，反射列表限天空与池心 95 米内相交的室外网格。33³ 调色表由本地生成，无外部请求。

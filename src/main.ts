@@ -1,3 +1,4 @@
+import { installDaylight } from "./world/daylight";
 import "./style.css";
 import { Vector3, Ray } from "@babylonjs/core";
 import { createEngineAndScene } from "./engine/createScene";
@@ -344,6 +345,7 @@ async function startLoad(): Promise<void> {
 
     interiors.setExteriorProbes(result.probeMeshes);
     quality.setShadowCasters(result.alwaysCasters, result.highOnlyCasters);
+    installDaylight(scene, result, skyMesh, () => quality.getLevel() === "high" && !interiors.getActive());
     atmosphere.bindWater(result.water);
     atmosphere.bindStaticMaterials(result.staticMaterials);
     atmosphere.refresh();
