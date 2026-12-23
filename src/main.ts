@@ -4,7 +4,7 @@ import { Vector3, Ray } from "@babylonjs/core";
 import { createEngineAndScene } from "./engine/createScene";
 import { applyTextureAnisotropy, loadCampus, type CampusLoadResult } from "./world/loadCampus";
 import { resolveCampusZone } from "./world/zones";
-import { blenderToBabylon } from "./world/coords";
+import { blenderToBabylon, yawPitchFromDirection } from "./world/coords";
 import { FpsController } from "./player/fpsController";
 import { QualityManager } from "./systems/quality";
 import {
@@ -20,7 +20,7 @@ import { CampusSoundscape } from "./systems/soundscape";
 import { FootballGame } from "./systems/football";
 import { InteriorManager } from "./systems/interiors";
 import { getActiveAvatarSource } from "./player/loadAvatar";
-import { Hud } from "./ui/hud";
+import { Hud, type QuickDestination } from "./ui/hud";
 import { exposeDebugApi, installErrorTracking } from "./systems/debugApi";
 import { MemoryBridge } from "./kernel/memoryBridge";
 import { ModeHost } from "./kernel/modeHost";
@@ -217,6 +217,34 @@ function sampleGroundZBlender(bx: number, by: number): number {
   return 0;
 }
 
+function navigateQuickDestination(dest: QuickDestination): void {
+  if (dest.interiorId) {
+    enterInterior(dest.interiorId);
+    return;
+  }
+  if (!dest.posB) return;
+  interiors.cancelPending();
+  if (interiors.getActive()) exitInterior();
+  const [bx, by, bz] = dest.posB;
+  const feetBab = blenderToBabylon([bx, by, bz]);
+  let yaw = controller.getYaw();
+  let pitch = 0;
+  if (dest.lookAtB) {
+    const eyeBab = new Vector3(feetBab.x, feetBab.y + EYE_HEIGHT, feetBab.z);
+    const targetBab = blenderToBabylon(dest.lookAtB);
+    const dir = targetBab.subtract(eyeBab);
+    if (dir.lengthSquared() > 1e-6) {
+      const yp = yawPitchFromDirection(dir);
+      yaw = yp.yaw;
+      pitch = yp.pitch;
+    }
+  }
+  controller.teleportFeet(feetBab, yaw, pitch);
+  hud?.setMode("fps");
+  setActiveViewpoint(null);
+  hud?.showStatusToast("快捷导航", `已抵达 · ${dest.label}`, "点右上角「地图」可随时前往全校各处");
+}
+
 function teleportFromMinimap(bx: number, by: number): [number, number, number] {
   interiors.cancelPending();
   if (interiors.getActive()) exitInterior();
@@ -405,6 +433,14 @@ hud = new Hud(
     onMinimapTeleport: (x, y) => {
       teleportFromMinimap(x, y);
     },
+    onQuickDestination: (dest) => {
+      navigateQuickDestination(dest);
+    },
+    onOverlayChange: (open) => {
+      if (open) {
+        controller.exitPointerLock();
+      }
+    },
     onAudioToggle: () => {
       toggleAudio();
     },
@@ -586,6 +622,9 @@ window.addEventListener("keydown", (e) => {
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   }
   if (!introVisible && loaded && modeHost.handleKeyDown(e, buildWorldFrame(0))) {
+    return;
+  }
+  if (e.code === "Escape" && hudInstance.closeOverlays()) {
     return;
   }
   switch (e.code) {

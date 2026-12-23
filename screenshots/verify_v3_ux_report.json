@@ -1,0 +1,109 @@
+{
+  "passed": true,
+  "checks": {
+    "desktop_clean_permanent_hud": {
+      "ok": true,
+      "detail": {
+        "noViewpointBar": true,
+        "noKeyHints": true,
+        "menuHidden": true,
+        "mapHidden": true,
+        "menuBtn": true,
+        "mapBtn": true
+      }
+    },
+    "desktop_menu_drawer": {
+      "ok": true,
+      "detail": {
+        "open": true,
+        "guideCards": 3,
+        "hasQuality": true,
+        "overlayAttr": "true"
+      }
+    },
+    "desktop_interactive_map_destinations": {
+      "ok": true,
+      "detail": {
+        "mapOpen": true,
+        "menuClosed": true,
+        "activities": 6,
+        "interiors": 7,
+        "viewpoints": 7
+      }
+    },
+    "map_quick_dest_rostrum_deck": {
+      "ok": true,
+      "detail": {
+        "mapClosed": true,
+        "pos": [
+          -94.6,
+          -17,
+          4.34
+        ]
+      }
+    },
+    "map_enter_auditorium_and_exit_btn": {
+      "ok": true,
+      "detail": {
+        "state": {
+          "active": "auditorium",
+          "exitVisible": true,
+          "debugErrors": 0
+        },
+        "errors": []
+      }
+    },
+    "landscape_intro_fits_viewport": {
+      "ok": true,
+      "detail": {
+        "x": 360.1875,
+        "y": 249.71875,
+        "width": 123.609375,
+        "height": 40
+      }
+    },
+    "landscape_roam_ergonomics": {
+      "ok": true,
+      "detail": {
+        "quality": "low",
+        "joyBottom": 370,
+        "joyTop": 268,
+        "actsBottom": 370,
+        "topHeight": 42
+      }
+    },
+    "landscape_map_two_col_and_hides_touch": {
+      "ok": true,
+      "detail": {
+        "touchHidden": true,
+        "panelH": 374,
+        "canvasW": 336,
+        "canvasH": 280
+      }
+    },
+    "landscape_piano_dock_compact": {
+      "ok": true,
+      "detail": {
+        "state": {
+          "dockTop": 219,
+          "dockH": 163,
+          "dockBottom": 382,
+          "debugErrors": 0
+        },
+        "errors": []
+      }
+    },
+    "portrait_clean_and_map_overlay": {
+      "ok": true,
+      "detail": {
+        "state": {
+          "open": true,
+          "touchHidden": true,
+          "panelH": 600,
+          "debugErrors": 0
+        },
+        "errors": []
+      }
+    }
+  }
+}

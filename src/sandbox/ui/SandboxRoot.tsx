@@ -30,6 +30,7 @@ export function SandboxRoot({
   const [broadcastState, setBroadcastState] = useState(() => broadcast.getUiState());
   const [hudCtx, setHudCtx] = useState(() => getHudContext());
   const [coarsePointer, setCoarsePointer] = useState(() => isCoarsePointerDevice());
+  const [hudOverlayOpen, setHudOverlayOpen] = useState(false);
 
   useEffect(() => {
     setPianoState(piano.getUiState());
@@ -59,9 +60,19 @@ export function SandboxRoot({
     return () => mq.removeEventListener?.("change", update);
   }, []);
 
+  useEffect(() => {
+    const hudEl = document.getElementById("campus-hud");
+    if (!hudEl) return;
+    const sync = () => setHudOverlayOpen(hudEl.dataset.overlayOpen === "true");
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(hudEl, { attributes: true, attributeFilter: ["data-overlay-open"] });
+    return () => obs.disconnect();
+  }, []);
+
   if (hudCtx.introVisible) return null;
 
-  const modalOpen = pianoState.panelOpen || broadcastState.panelOpen;
+  const modalOpen = pianoState.panelOpen || broadcastState.panelOpen || hudOverlayOpen;
   const triggerInteract = () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "e", bubbles: true }));
   };

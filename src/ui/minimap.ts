@@ -468,6 +468,33 @@ function drawBuildings(ctx: CanvasRenderingContext2D): void {
   }
 }
 
+function drawActivityPins(ctx: CanvasRenderingContext2D): void {
+  const pins: Array<{ x: number; y: number; label: string; color: string }> = [
+    { x: 86, y: 7, label: "琴", color: "#d99b38" },       // Auditorium piano (clear of building label)
+    { x: -75, y: 66, label: "馆", color: "#c9582d" },     // Gym 2F basketball (clear of building label)
+    { x: -15.2, y: -34, label: "篮", color: "#2d7ab8" },  // Outdoor basketball
+    { x: -94, y: -12, label: "播", color: "#a6402b" },    // Gull-wing rostrum broadcast
+  ];
+  for (const p of pins) {
+    const px = mapX(p.x);
+    const py = mapY(p.y);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.strokeStyle = "#fff9f1";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = "#fff9f1";
+    ctx.font = `700 10.5px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.label, px, py + 0.5);
+    ctx.restore();
+  }
+}
+
 function buildBaseCanvas(): HTMLCanvasElement {
   const base = document.createElement("canvas");
   base.width = W;
@@ -500,6 +527,7 @@ function buildBaseCanvas(): HTMLCanvasElement {
   drawPond(ctx);
   drawLandmarks(ctx);
   drawBuildings(ctx);
+  drawActivityPins(ctx);
 
   const border = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78);
   border.addColorStop(0, "rgba(31,41,51,0)");
