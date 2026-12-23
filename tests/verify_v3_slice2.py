@@ -188,16 +188,38 @@ def run_verify() -> int:
             )
 
             # -------- 3. Gull-Wing Rostrum PA Broadcast + Giant LED Marquee --------
-            # Move to rostrum host lectern, open broadcast console, play bell & update custom LED text
+            # Move to rostrum host lectern, open broadcast console, play MiniMax voice announcement & verify lazy load
             page.evaluate("""() => {
               window.__campusDebug.setCameraBlender([-94.5, -17.0, 5.99], [-80.0, -12.0, 4.0], false);
               const b = window.__campusDebug.extensions.broadcast;
               b.openPanel();
+              b.playTrack('voice_welcome');
+            }""")
+            page.wait_for_timeout(900)
+            page.evaluate(JS_WAIT_FRAMES, 15)
+            bc_voice = page.evaluate("""() => ({
+              dockVisible: Boolean(document.querySelector('.v3-broadcast-dock')),
+              state: window.__campusDebug.extensions.broadcast.getState(),
+            })""")
+            check(
+                "rostrum_minimax_voice_broadcast",
+                bc_voice["dockVisible"] and bc_voice["state"]["loadedClipCount"] >= 1,
+                {
+                    "loadedClipCount": bc_voice["state"]["loadedClipCount"],
+                    "track": bc_voice["state"]["activeTrackTitle"],
+                    "playing": bc_voice["state"]["playing"],
+                },
+            )
+            page.screenshot(path=str(SHOTS / "v3_slice2_rostrum_console.png"))
+
+            # Switch to song + custom LED text and verify giant LED view from field
+            page.evaluate("""() => {
+              const b = window.__campusDebug.extensions.broadcast;
               b.setMarqueeText('麓山梅溪湖 · 自由校园广播站 测试播送中！');
               b.playTrack('luming');
             }""")
-            time.sleep(0.6)
-            page.evaluate(JS_WAIT_FRAMES, 15)
+            page.wait_for_timeout(500)
+            page.evaluate(JS_WAIT_FRAMES, 12)
             bc_open = page.evaluate("""() => ({
               dockVisible: Boolean(document.querySelector('.v3-broadcast-dock')),
               state: window.__campusDebug.extensions.broadcast.getState(),
@@ -217,7 +239,6 @@ def run_verify() -> int:
                     "overrides": bc_open["overrides"],
                 },
             )
-            page.screenshot(path=str(SHOTS / "v3_slice2_rostrum_console.png"))
 
             # Close console & view giant gull-wing rostrum LED banner from the track/field side!
             page.keyboard.press("Escape")

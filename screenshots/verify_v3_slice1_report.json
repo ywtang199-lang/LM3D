@@ -14,7 +14,7 @@
       "detail": {
         "mode": "free",
         "hasPiano": true,
-        "tex": 126,
+        "tex": 164,
         "quality": "high"
       }
     },
@@ -30,18 +30,18 @@
       "ok": true,
       "detail": {
         "chipVisible": true,
-        "ledUpdates": 3,
+        "ledUpdates": 2,
         "screenOverrides": 1
       }
     },
-    "auto_play_row5": {
+    "auto_play_row5_and_lazy_piano_samples": {
       "ok": true,
       "detail": {
         "playing": true,
         "seatedRow5": true,
-        "ledUpdates": 26,
-        "track": "鹿鸣·校园晨曲",
-        "activeMidis": []
+        "ledUpdates": 24,
+        "sampleCount": 7,
+        "track": "鹿鸣·校园晨曲"
       }
     },
     "manual_play_record_and_keycapture": {
@@ -70,8 +70,8 @@
     "exterior_bleed_and_zero_tex_leak": {
       "ok": true,
       "detail": {
-        "tex": 126,
-        "base_tex": 126,
+        "tex": 164,
+        "base_tex": 164,
         "screenOverrides": 0,
         "bleedPillVisible": true,
         "bleedDist": 2.5

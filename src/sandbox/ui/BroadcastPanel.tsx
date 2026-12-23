@@ -44,8 +44,9 @@ export function BroadcastPanel({
     );
   }
 
+  const voices = state.tracks.filter((t) => t.kind === "voice");
   const chimes = state.tracks.filter((t) => t.kind === "chime");
-  const musicTracks = state.tracks.filter((t) => t.kind !== "chime");
+  const musicTracks = state.tracks.filter((t) => t.kind === "song" || t.kind === "recording");
 
   return (
     <div class="v3-broadcast-dock">
@@ -73,6 +74,24 @@ export function BroadcastPanel({
           </button>
         </div>
       </div>
+
+      {voices.length > 0 ? (
+        <>
+          <div class="v3-broadcast-section-label">校园之声 · 真人语音广播</div>
+          <div class="v3-broadcast-chimes">
+            {voices.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                class={`v3-chime-btn${state.selectedTrackId === t.id ? " is-active" : ""}`}
+                onClick={() => activity.playTrack(t.id)}
+              >
+                <span>{t.title}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <div class="v3-broadcast-section-label">校园钟声与铃声</div>
       <div class="v3-broadcast-chimes">

@@ -1,0 +1,69 @@
+[
+  {
+    "path": "assets/audio/broadcast/welcome.mp3",
+    "source": "MiniMax Multimodal API (speech-2.8-hd)",
+    "size": 101939,
+    "sha256": "295fd35dfe38b33b540b19f336eadb3622417d72bb35f1695f07e4feaeb251ef"
+  },
+  {
+    "path": "assets/audio/broadcast/break_time.mp3",
+    "source": "MiniMax Multimodal API (speech-2.8-hd)",
+    "size": 81395,
+    "sha256": "853235045bda1f305029f637a724792cbdb19892c06ccc6116557e6ca5c7f1be"
+  },
+  {
+    "path": "assets/audio/broadcast/evening.mp3",
+    "source": "MiniMax Multimodal API (speech-2.8-hd)",
+    "size": 78323,
+    "sha256": "744be90524960e896640964fc82a682eb0d816a86bf9eac5e46a571c23f1aec3"
+  },
+  {
+    "path": "assets/audio/piano/c2.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/C2.mp3",
+    "midi": 36,
+    "size": 20797,
+    "sha256": "ee35d3567bd5a0097dbaef2a479b18f8c962c3ad7f2a1ac2e61879a76c0dcb3a"
+  },
+  {
+    "path": "assets/audio/piano/a2.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/A2.mp3",
+    "midi": 45,
+    "size": 20797,
+    "sha256": "b4bd213d60855199a52fe44cd4171f90c4d693eef7bd4f17441621a8af0d1911"
+  },
+  {
+    "path": "assets/audio/piano/fs3.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/Fs3.mp3",
+    "midi": 54,
+    "size": 20797,
+    "sha256": "331b8b763a080317a818922a862297acfc77f43ab2f6d7c59c8b4dd1a9f3d2e9"
+  },
+  {
+    "path": "assets/audio/piano/ds4.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/Ds4.mp3",
+    "midi": 63,
+    "size": 20797,
+    "sha256": "774018f0ca2824d9046126cfb8cb4fd4a0d96f5ef6f6c963057ec57b353fb1bd"
+  },
+  {
+    "path": "assets/audio/piano/c5.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/C5.mp3",
+    "midi": 72,
+    "size": 20797,
+    "sha256": "5053f0686a63217fb69445fa512202442c9b88af44b19dba57059b211f3a38b3"
+  },
+  {
+    "path": "assets/audio/piano/a5.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/A5.mp3",
+    "midi": 81,
+    "size": 20797,
+    "sha256": "8b532796b5338f669ac6ec21000e5d1cd6a4bd9346133fd9728c76c27a63e224"
+  },
+  {
+    "path": "assets/audio/piano/fs6.mp3",
+    "source": "Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0) https://tonejs.github.io/audio/salamander/Fs6.mp3",
+    "midi": 90,
+    "size": 20796,
+    "sha256": "9aa57fd3e3b34f4784931987ec53d4f2eaec0a5504287add50ca7c1380bd7a02"
+  }
+]

@@ -6,6 +6,39 @@ export interface BroadcastPresetMessage {
   readonly text: string;
 }
 
+export interface BroadcastVoiceClip {
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly url: string;
+  readonly marqueeText: string;
+}
+
+/** Lazy-loaded MiniMax speech-2.8-hd Chinese campus radio announcements (0 cold-start requests). */
+export const BROADCAST_VOICE_CLIPS: readonly BroadcastVoiceClip[] = [
+  {
+    id: "voice_welcome",
+    title: "欢迎播报 · 校园之声",
+    subtitle: "MiniMax 真人校园广播播音",
+    url: "./audio/broadcast/welcome.mp3",
+    marqueeText: "麓山梅溪湖实验中学 · 校园之声广播站 欢迎漫游校园",
+  },
+  {
+    id: "voice_break",
+    title: "阳光大课间广播",
+    subtitle: "MiniMax 真人校园广播播音",
+    url: "./audio/broadcast/break_time.mp3",
+    marqueeText: "阳光大课间时间到了，请同学们有序前往田径场与篮球场活动",
+  },
+  {
+    id: "voice_evening",
+    title: "晚风放学播报",
+    subtitle: "MiniMax 真人校园广播播音",
+    url: "./audio/broadcast/evening.mp3",
+    marqueeText: "晚风轻拂麓山红砖，祝同学们放学平安、明天见",
+  },
+];
+
 function n(beat: number, midi: number, dur: number, vel = 0.8): PianoNoteEvent {
   return { beat, midi, dur, vel };
 }

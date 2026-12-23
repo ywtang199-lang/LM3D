@@ -21,12 +21,18 @@ function midiToHz(midi: number): number {
 export class BroadcastPaAudio {
   private ctx: AudioContext | null = null;
   private inputGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private analyserBuf = new Uint8Array(64);
   private hpFilter: BiquadFilterNode | null = null;
   private lpFilter: BiquadFilterNode | null = null;
   private shaper: WaveShaperNode | null = null;
   private delay: DelayNode | null = null;
   private delayGain: GainNode | null = null;
   private outGain: GainNode | null = null;
+
+  private readonly clipCache = new Map<string, AudioBuffer>();
+  private activeClipSource: AudioBufferSourceNode | null = null;
+  private activeClipToken = 0;
 
   private energy = 0;
   private distanceM = 0;
@@ -44,6 +50,83 @@ export class BroadcastPaAudio {
 
   getDistanceM(): number {
     return this.distanceM;
+  }
+
+  getLoadedClipCount(): number {
+    return this.clipCache.size;
+  }
+
+  stopClip(): void {
+    this.activeClipToken++;
+    if (this.activeClipSource) {
+      try {
+        this.activeClipSource.onended = null;
+        this.activeClipSource.stop();
+        this.activeClipSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.activeClipSource = null;
+    }
+  }
+
+  /** Lazily fetch, decode and play a real MP3 announcement through the PA horn + echo bus. */
+  async playVoiceClip(url: string, onEnded?: () => void): Promise<boolean> {
+    if (this.disposed) return false;
+    this.stopClip();
+    const token = this.activeClipToken;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.inputGain) return false;
+    if (ctx.state === "suspended" && !this.isMuted()) {
+      void ctx.resume?.().catch(() => {});
+    }
+
+    let buffer = this.clipCache.get(url);
+    if (!buffer) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok || this.disposed || token !== this.activeClipToken) return false;
+        const arr = await resp.arrayBuffer();
+        if (this.disposed || token !== this.activeClipToken) return false;
+        buffer = await ctx.decodeAudioData(arr);
+        if (this.disposed) return false;
+        this.clipCache.set(url, buffer);
+      } catch {
+        return false;
+      }
+    }
+
+    if (this.disposed || token !== this.activeClipToken || !this.inputGain) return false;
+
+    // Gentle 2-tone campus broadcast pre-chime (G5 -> C6) right before voice announcement
+    this.playNote(79, 0.58, 0.28, true);
+    const startDelay = 0.34;
+    const now = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const clipGain = ctx.createGain();
+    clipGain.gain.value = 1.15;
+    src.connect(clipGain);
+    clipGain.connect(this.inputGain);
+    src.start(now + startDelay);
+    this.activeClipSource = src;
+    this.energy = 0.55;
+
+    src.onended = () => {
+      if (this.activeClipSource === src) {
+        this.activeClipSource = null;
+      }
+      try {
+        clipGain.disconnect();
+      } catch {
+        // ignore
+      }
+      if (token === this.activeClipToken) {
+        onEnded?.();
+      }
+    };
+    return true;
   }
 
   prime(): void {
@@ -132,16 +215,30 @@ export class BroadcastPaAudio {
 
   update(dt: number): void {
     const clamped = Math.max(0, Math.min(0.1, dt));
-    this.energy *= Math.exp(-clamped * 4.8);
-    if (this.energy < 0.005) this.energy = 0;
+    if (this.activeClipSource && this.analyser) {
+      this.analyser.getByteTimeDomainData(this.analyserBuf);
+      let sumSq = 0;
+      for (let i = 0; i < this.analyserBuf.length; i++) {
+        const v = (this.analyserBuf[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / this.analyserBuf.length);
+      const voiceEnergy = Math.min(1, rms * 3.8 + (this.isMuted() ? 0.25 : 0));
+      this.energy = Math.max(voiceEnergy, this.energy * Math.exp(-clamped * 5.0));
+    } else {
+      this.energy *= Math.exp(-clamped * 4.8);
+      if (this.energy < 0.005) this.energy = 0;
+    }
     this.applySpatialMix();
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopClip();
     try {
       this.inputGain?.disconnect();
+      this.analyser?.disconnect();
       this.hpFilter?.disconnect();
       this.lpFilter?.disconnect();
       this.shaper?.disconnect();
@@ -152,12 +249,14 @@ export class BroadcastPaAudio {
       // ignore
     }
     this.inputGain = null;
+    this.analyser = null;
     this.hpFilter = null;
     this.lpFilter = null;
     this.shaper = null;
     this.delay = null;
     this.delayGain = null;
     this.outGain = null;
+    this.clipCache.clear();
   }
 
   private ensureGraph(): AudioContext | null {
@@ -168,6 +267,9 @@ export class BroadcastPaAudio {
 
     const input = ctx.createGain();
     input.gain.value = 1.0;
+
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
 
     // PA horn bandpass: 380 Hz - 3100 Hz
     const hp = ctx.createBiquadFilter();
@@ -194,7 +296,8 @@ export class BroadcastPaAudio {
     const out = ctx.createGain();
     out.gain.value = 0.65;
 
-    input.connect(hp);
+    input.connect(analyser);
+    analyser.connect(hp);
     hp.connect(lp);
     lp.connect(shaper);
     shaper.connect(out);
@@ -204,6 +307,7 @@ export class BroadcastPaAudio {
     out.connect(ctx.destination);
 
     this.inputGain = input;
+    this.analyser = analyser;
     this.hpFilter = hp;
     this.lpFilter = lp;
     this.shaper = shaper;

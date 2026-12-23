@@ -63,3 +63,20 @@
 ## 4. 现有 V1 资源（沿用）
 
 砖石/铺装/路面/草坪/树皮/岩石 PBR 贴图、晴空 HDRI 与程序化贴图/植物透贴的来源与许可见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。
+
+## 5. V3 按需懒加载音频资源（`assets/audio/` → `dist/audio/`，首屏 0 请求）
+
+> 生成与拉取脚本见 `scripts/generate_minimax_audio.py`，原始元数据清单见 `data/audio-provenance.json`。
+
+| 资源路径 | 来源 / 作者 | 许可 / 权利说明 | 获取日期 (UTC) | 体积 | SHA-256 | 加工说明 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `assets/audio/broadcast/welcome.mp3` | MiniMax Multimodal API (`speech-2.8-hd`, `female-shaonv`) | 项目自有文案由用户自有 MiniMax API Key 离线合成 | 2026-12-23 | 99.5 KiB | `295fd35dfe38b33b540b19f336eadb3622417d72bb35f1695f07e4feaeb251ef` | ffmpeg loudnorm (-16 LUFS), 24 kHz 单声道 64 kbps MP3；运行时经 PA 380–3100 Hz 带通 + 135ms 操场回声播放 |
+| `assets/audio/broadcast/break_time.mp3` | MiniMax Multimodal API (`speech-2.8-hd`, `female-shaonv`) | 同上 | 2026-12-23 | 79.5 KiB | `853235045bda1f305029f637a724792cbdb19892c06ccc6116557e6ca5c7f1be` | 同上（阳光大课间广播） |
+| `assets/audio/broadcast/evening.mp3` | MiniMax Multimodal API (`speech-2.8-hd`, `female-shaonv`) | 同上 | 2026-12-23 | 76.5 KiB | `744be90524960e896640964fc82a682eb0d816a86bf9eac5e46a571c23f1aec3` | 同上（晚风放学播报） |
+| `assets/audio/piano/c2.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/C2.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `ee35d3567bd5a0097dbaef2a479b18f8c962c3ad7f2a1ac2e61879a76c0dcb3a` | Yamaha C5 采样锚点 MIDI 36；ffmpeg 裁切 2.5s + 淡出 + 32 kHz 单声道 64 kbps MP3 |
+| `assets/audio/piano/a2.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/A2.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `b4bd213d60855199a52fe44cd4171f90c4d693eef7bd4f17441621a8af0d1911` | Yamaha C5 采样锚点 MIDI 45；同上 |
+| `assets/audio/piano/fs3.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/Fs3.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `331b8b763a080317a818922a862297acfc77f43ab2f6d7c59c8b4dd1a9f3d2e9` | Yamaha C5 采样锚点 MIDI 54；同上 |
+| `assets/audio/piano/ds4.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/Ds4.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `774018f0ca2824d9046126cfb8cb4fd4a0d96f5ef6f6c963057ec57b353fb1bd` | Yamaha C5 采样锚点 MIDI 63；同上 |
+| `assets/audio/piano/c5.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/C5.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `5053f0686a63217fb69445fa512202442c9b88af44b19dba57059b211f3a38b3` | Yamaha C5 采样锚点 MIDI 72；同上 |
+| `assets/audio/piano/a5.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/A5.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `8b532796b5338f669ac6ec21000e5d1cd6a4bd9346133fd9728c76c27a63e224` | Yamaha C5 采样锚点 MIDI 81；同上 |
+| `assets/audio/piano/fs6.mp3` | Alexander Holm · [Salamander Grand Piano V3](https://tonejs.github.io/audio/salamander/Fs6.mp3) | CC-BY 3.0 | 2026-12-23 | 20.3 KiB | `9aa57fd3e3b34f4784931987ec53d4f2eaec0a5504287add50ca7c1380bd7a02` | Yamaha C5 采样锚点 MIDI 90；同上 |

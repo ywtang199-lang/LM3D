@@ -4,11 +4,19 @@ export interface PianoSampleZone {
 }
 
 /**
- * Same-origin lazy piano sample zones (placed under assets/audio/piano/ -> dist/audio/piano/).
- * Intentionally empty until offline CC0 or MiniMax multimodal audio assets are generated,
- * preventing cold-start requests and 404 noise while keeping playbackRate pitch-shifting ready.
+ * Same-origin lazy Yamaha C5 piano sample anchors (copied from assets/audio/piano/ -> dist/audio/piano/).
+ * Loaded strictly on demand inside prime() (0 requests on cold start or passive room visits),
+ * pitch-shifted via native AudioBufferSourceNode.playbackRate across all 88 keys.
  */
-export const PIANO_SAMPLE_ZONES: readonly PianoSampleZone[] = [];
+export const PIANO_SAMPLE_ZONES: readonly PianoSampleZone[] = [
+  { midi: 36, url: "./audio/piano/c2.mp3" },
+  { midi: 45, url: "./audio/piano/a2.mp3" },
+  { midi: 54, url: "./audio/piano/fs3.mp3" },
+  { midi: 63, url: "./audio/piano/ds4.mp3" },
+  { midi: 72, url: "./audio/piano/c5.mp3" },
+  { midi: 81, url: "./audio/piano/a5.mp3" },
+  { midi: 90, url: "./audio/piano/fs6.mp3" },
+];
 
 export type PianoAcousticSpace = "interior" | "exterior";
 
@@ -362,17 +370,24 @@ export class PianoSynth {
     src.buffer = buffer;
     src.playbackRate.value = Math.pow(2, (midi - anchorMidi) / 12);
 
+    // Velocity-sensitive tone filter for authentic acoustic piano touch dynamics
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 1800 + velocity * 7800;
+
     const gain = ctx.createGain();
-    const peak = velocity * 0.48;
+    const peak = velocity * 0.54;
+    const holdDur = Math.min(durationSec, 2.15);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.004);
-    gain.gain.setValueAtTime(peak, now + durationSec);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.24);
+    gain.gain.setValueAtTime(peak, now + holdDur);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + holdDur + 0.24);
 
-    src.connect(gain);
+    src.connect(tone);
+    tone.connect(gain);
     gain.connect(this.busInput!);
     src.start(now);
-    src.stop(now + durationSec + 0.28);
+    src.stop(now + holdDur + 0.28);
 
     let stopped = false;
     const voice: ActiveVoice = {
@@ -385,8 +400,8 @@ export class PianoSynth {
         try {
           gain.gain.cancelScheduledValues(t);
           gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-          src.stop(t + 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          src.stop(t + 0.18);
         } catch {
           // ignore
         }
@@ -397,6 +412,7 @@ export class PianoSynth {
       const idx = this.voices.indexOf(voice);
       if (idx >= 0) this.voices.splice(idx, 1);
       try {
+        tone.disconnect();
         gain.disconnect();
       } catch {
         // ignore

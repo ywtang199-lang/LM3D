@@ -137,14 +137,17 @@ def run_verify() -> int:
             page.evaluate(JS_WAIT_FRAMES, 25)
             row5_state = page.evaluate("() => window.__campusDebug.extensions.piano.getState()")
             check(
-                "auto_play_row5",
-                row5_state["playing"] and row5_state["seatedRow5"] and row5_state["ledUpdates"] >= 2,
+                "auto_play_row5_and_lazy_piano_samples",
+                row5_state["playing"]
+                and row5_state["seatedRow5"]
+                and row5_state["ledUpdates"] >= 2
+                and row5_state["sampleCount"] == 7,
                 {
                     "playing": row5_state["playing"],
                     "seatedRow5": row5_state["seatedRow5"],
                     "ledUpdates": row5_state["ledUpdates"],
+                    "sampleCount": row5_state["sampleCount"],
                     "track": row5_state["activeTrackTitle"],
-                    "activeMidis": row5_state["activeMidis"],
                 },
             )
             page.screenshot(path=str(SHOTS / "v3_slice1_auditorium_row5.png"))

@@ -13,14 +13,18 @@ import {
   type PianoSong,
 } from "../piano/songs";
 import { BroadcastPaAudio } from "./broadcastAudio";
-import { BROADCAST_PRESET_MESSAGES, CAMPUS_BROADCAST_CHIMES } from "./chimes";
+import {
+  BROADCAST_PRESET_MESSAGES,
+  BROADCAST_VOICE_CLIPS,
+  CAMPUS_BROADCAST_CHIMES,
+} from "./chimes";
 import { drawRostrumLed } from "./rostrumLedRenderer";
 
 export interface BroadcastTrackItem {
   readonly id: string;
   readonly title: string;
   readonly subtitle: string;
-  readonly kind: "chime" | "song" | "recording";
+  readonly kind: "voice" | "chime" | "song" | "recording";
 }
 
 export interface BroadcastUiState {
@@ -111,12 +115,13 @@ export class BroadcastActivity implements FreeActivityPlugin {
   private nearLectern = false;
   private playing = false;
   private inInterior = false;
-  private selectedTrackId = CAMPUS_BROADCAST_CHIMES[0]?.id ?? "bell_class";
+  private selectedTrackId = BROADCAST_VOICE_CLIPS[0]?.id ?? CAMPUS_BROADCAST_CHIMES[0]?.id ?? "bell_class";
   private marqueeText =
     BROADCAST_PRESET_MESSAGES[0]?.text ?? "麓山梅溪湖实验中学 · 校园之声广播站 欢迎漫游校园";
   private customLedActive = false;
 
   private activeTrack: CompiledPaTrack | null = null;
+  private activeVoiceTitle: string | null = null;
   private playheadSec = 0;
   private nextNoteIndex = 0;
 
@@ -290,6 +295,37 @@ export class BroadcastActivity implements FreeActivityPlugin {
 
   playTrack(id: string): void {
     this.paAudio?.prime();
+    const voice = BROADCAST_VOICE_CLIPS.find((v) => v.id === id);
+    if (voice) {
+      this.selectedTrackId = voice.id;
+      this.activeTrack = null;
+      this.activeVoiceTitle = voice.title;
+      this.playing = true;
+      this.playheadSec = 0;
+      this.nextNoteIndex = 0;
+      this.marqueeText = voice.marqueeText;
+      this.customLedActive = true;
+      if (!this.inInterior) {
+        this.redrawRostrumLed(performance.now());
+      }
+      void this.paAudio?.playVoiceClip(voice.url, () => {
+        if (this.selectedTrackId === voice.id && this.activeVoiceTitle === voice.title) {
+          this.playing = false;
+          this.activeVoiceTitle = null;
+          this.emitChange();
+        }
+      });
+      this.services?.hud.showStatusToast(
+        "校园广播播报",
+        `《${voice.title}》正在通过主席台双塔 PA 音响播送`,
+        "操场、跑道与教学楼外廊均可听到真实校园广播声",
+      );
+      this.emitChange();
+      return;
+    }
+
+    this.paAudio?.stopClip();
+    this.activeVoiceTitle = null;
     const compiled = this.resolveTrack(id);
     if (!compiled) return;
     this.selectedTrackId = compiled.id;
@@ -318,6 +354,8 @@ export class BroadcastActivity implements FreeActivityPlugin {
   }
 
   stopBroadcast(): void {
+    this.paAudio?.stopClip();
+    this.activeVoiceTitle = null;
     this.playing = false;
     this.playheadSec = 0;
     this.nextNoteIndex = 0;
@@ -344,6 +382,12 @@ export class BroadcastActivity implements FreeActivityPlugin {
   private listTracks(): BroadcastTrackItem[] {
     const recs = this.services ? loadPianoRecordings(this.services.memory) : [];
     return [
+      ...BROADCAST_VOICE_CLIPS.map((v) => ({
+        id: v.id,
+        title: v.title,
+        subtitle: v.subtitle,
+        kind: "voice" as const,
+      })),
       ...CAMPUS_BROADCAST_CHIMES.map((c) => ({
         id: c.id,
         title: c.title,
@@ -409,7 +453,9 @@ export class BroadcastActivity implements FreeActivityPlugin {
   private redrawRostrumLed(nowMs: number): void {
     if (!this.services || this.inInterior) return;
     this.lastLedDrawMs = nowMs;
-    const trackTitle = this.playing && this.activeTrack ? this.activeTrack.title : "";
+    const trackTitle = this.playing
+      ? (this.activeVoiceTitle ?? this.activeTrack?.title ?? "")
+      : "";
     const energy = this.paAudio?.getEnergy() ?? 0;
 
     const handle = this.services.screenBus.overrideMaterial(
@@ -455,6 +501,7 @@ export class BroadcastActivity implements FreeActivityPlugin {
         ...this.getUiState(),
         ledUpdates: this.ledUpdates,
         energy: this.paAudio?.getEnergy() ?? 0,
+        loadedClipCount: this.paAudio?.getLoadedClipCount() ?? 0,
       }),
       openPanel: () => this.openPanel(),
       closePanel: () => this.closePanel(),
