@@ -1,17 +1,17 @@
 # 项目进度（PROGRESS.md）
 
-- **当前阶段**：**V3.0 自由模式匠心质感、去塑料感 PBR 道具与丝滑场景转场打磨全面完成并通过 228/228 RTX 5060 全量 GPU 验收！**
-  - **丝滑切换与手感**：新增麓山暖石松烟墨非阻塞建筑转场幕布（[transitionCurtain.ts](file:///D:/lsmxh/src/ui/transitionCurtain.ts)），彻底消除进出室与 A→B 切室 1 帧闪白；控制器新增第 0 帧逻辑落位 + 可打断阻尼视觉滑行（`glideToFeet` / 坐姿眼高平滑起伏）与单车第一人称转向压弯（`±3°`）+ 8 字踏频呼吸；全弹窗/玩法 Dock 统一弹性动效。
-  - **去塑料感 PBR 与玩法建模精细化**：
-    - 食堂：304 拉丝不锈钢卷边五格凹槽餐盘 + 格底 AO + 青白瓷釉汤碗 + 共享 512×512 湘菜图集与圆润浇头 + 20 段三簇暖白米饭 + 赤陶釉筷架与焙竹筷 + 7 片近盘羽化热气（`1,686 tris`）。
-    - 单车：18° 后掠铝合金弯把 + 鹅颈把立内六角顶盖 + 压纹鞍棕红皮握把 + 30° 前倾双银刹把/黑线管 + 按 `G` 物理双击敲击的抛光黄铜车铃 + 露角铁丝前筐/帆布袋/蓝卷本（`2,146 tris`）。
-    - 晨池/鹿苑：羽化双波峰水波纹 + 抛洒鱼食颗粒与水滴；镜头前景五裂秋枫叶与暖金散景流萤。
-    - 篮球：512×256 8 瓣凹槽荔枝皮纹 PBR 自旋篮球（仰视蓄力持球入画）+ 球底柔影 + 动态可形变菱格编织尼龙篮网（空心翻花 / 暴扣下拽 / 打铁微颤 + 筐环脉冲），动态 `courtVisualScope` 离场归零卸载。
-    - 教室/报告厅：西窗三槽内玻贴面冷岩靛蓝雨痕 + 窗畔暖琥珀浮尘；报告厅 3D+2D 双琴键同步绕轴前倾下沉与双粒琥珀音尘。
-  - **全量 GPU 回归**：`dist/` **16.72 MiB**（`sandbox` `67.85 kB` gzip，首屏 0 音频/0 室内请求）；`verify_v3_craftsmanship.py`（15/15）+ Slice 1（12/12）+ Slice 2（10/10）+ Slice 3（11/11）+ UX 横竖屏（10/10）+ `verify_v2.py --gpu --only a2,a3,gameplay,a4`（170/170）全部 **PASS**，7 室及全部玩法退场后 `activeTextureCount` 精确归回基线（`delta = 0`），0 报错。
+- **当前阶段**：**V3.0 全 6 间有窗室内「真景深视差窗景与立体窗框」+ 匠心质感/丝滑转场全部落地并通过 RTX 5060 全量 GPU 验收！**
+  - **室内真景深视差窗景（0 纹理、0 GLB 改动）**：针对 `classroom`（3 窗+窗帘杆）、`canteen`（北 6 窗+东 3 无框窗补齐）、`gym`（东 4 + 西 3 窗+卷帘配重底杆，跳过西大屏遮挡窗）、`art_studio`（3 窗）、`office`（3.62m 三分格宽景窗）及 `dorm`（保留真敞开阳台门与栏杆，升级外侧无玻璃全幅远景天幕），新增深炭灰阳极氧化铝内凹窗套 + 倒角暖白窗台石 + 推拉中梃执手 + 0 纹理 5 层 GLSL 视差门户（天空流云/梅溪湖天际线万家灯火/麓山红砖教学楼晚自习亮灯/微风摇曳香樟叶簇/Schlick 菲涅尔玻璃反射与深框 AO）+ 柔和体积阳光束；横移真实三维视差，实时联动上午/夕阳/黄昏与教室细雨（雨丝严格收束在 6 个净玻璃子窗格内零穿梃）。
+  - **全量验证**：`dist/` **16.99 MiB**（`addedTextures = 0`，最大单室 `canteen` 仅 `1,026 tris`），[verify_v3_windows.py](file:///D:/lsmxh/tests/verify_v3_windows.py) + `verify_v3_craftsmanship.py` + `verify_v3_slice3.py` + `verify_v2.py --gpu --only a2,a3,gameplay,a4` 全部 **100% PASS**，7 室退出 `activeTextureCount` 精确归零（`delta = 0`），0 报错。
 - **更新时间**：2026-12-23
 
-## V3.0 B 组自由模式匠心质感升级（`carbon high` 方案与审片 + `he xhigh` 实现 + `he medium` 全量验收）
+## V3.0 室内真景深视差窗景与立体窗框（`carbon high` 方案与 10 图终审 + `he xhigh` 实现 + `he medium` 验收）
+
+- **方案与 10 图终审（`carbon high`）**：产出 [V3_WINDOW_VISTA_PLAN.md](file:///D:/lsmxh/docs/V3_WINDOW_VISTA_PLAN.md)，并完成 10 张全室多时段实景图复审，精准收口寝室阳台底沿延伸至 `-2.30m`、打散压低远景塔楼消除接待室上亮子条纹感与收紧近景香樟叶簇边缘锐度。
+- **实现与接入（`he xhigh`）**：新增 `src/sandbox/activities/windows/{windowRegistry,windowVistaShader,windowHardwareBuilder,windowVistaActivity}.ts`，接入 [index.ts](file:///D:/lsmxh/src/sandbox/index.ts)，并微调 [classroomAtmosphere.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/classroomAtmosphere.ts) 6 子窗格雨丝精确避梃。
+- **全量 GPU 验收（`he medium`）**：新增 [verify_v3_windows.py](file:///D:/lsmxh/tests/verify_v3_windows.py)（采集 10 张覆盖 6 室 + 早/夕阳/黄昏/细雨 + 1.8m 横移视差图，含 `classroom -> office` 直接 A→B 切室与 `auditorium` 跳过检查），全套回归 100% PASS。
+
+## V3.0 B 组自由模式匠心质感升级（`f6059a8`）
 
 - **架构方案与严苛审片（`carbon high`）**：产出 [V3_CRAFTSMANSHIP_PLAN.md](file:///D:/lsmxh/docs/V3_CRAFTSMANSHIP_PLAN.md)，并完成 9 张首轮 GPU 实机图逐像素复核与 6 项精准数值收口（含教室不透明西窗内玻三槽定位、鹿苑镜头前景 `ALPHA_COMBINE` 高对比红枫流萤、钢琴凳 3D 琴键精准落在 2D 面板正上方、单车降筐与 30° 外露刹把、食堂赤陶釉筷架与圆润米饭、篮球仰视蓄力持球前景锚定）。
 - **三轨并行实现 + 精修收口（`he xhigh`）**：

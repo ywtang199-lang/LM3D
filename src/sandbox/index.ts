@@ -16,6 +16,7 @@ import { CanteenActivity } from "./activities/canteen/canteenActivity";
 import { ClassroomActivity } from "./activities/classroom/classroomActivity";
 import { PhotoActivity } from "./activities/photo/photoActivity";
 import { AuditoriumPianoActivity } from "./activities/piano/pianoActivity";
+import { WindowVistaActivity } from "./activities/windows/windowVistaActivity";
 import { SandboxRoot } from "./ui/SandboxRoot";
 import "./ui/sandbox.css";
 
@@ -36,6 +37,7 @@ export class FreeCampusMode implements CampusModeLifecycle {
   private readonly classroom = new ClassroomActivity();
   private readonly canteen = new CanteenActivity();
   private readonly campusLife = new CampusLifeActivity();
+  private readonly windows = new WindowVistaActivity(() => this.classroom.getUiState().rainOn);
   private readonly plugins: FreeActivityPlugin[];
   private readonly mounted = new Map<string, { plugin: FreeActivityPlugin; scope: ResourceScope }>();
   private readonly hudCtxListeners = new Set<() => void>();
@@ -53,6 +55,7 @@ export class FreeCampusMode implements CampusModeLifecycle {
       this.classroom,
       this.canteen,
       this.campusLife,
+      this.windows,
       ...extraPlugins,
     ];
   }

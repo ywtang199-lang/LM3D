@@ -13,17 +13,21 @@ export interface ClassroomAtmosphere {
   update(dt: number, nowMs: number, rainOn: boolean): void;
 }
 
-// Classroom west inner glass window rain zone (Blender Z-up meters, glass at X = 555.78, Z in [1.025, 2.975])
+// Classroom west inner glass window rain zone (Blender Z-up meters, new portal glass at X = 555.788, Z in [1.02, 2.98])
+// Split into 6 clear sub-panes avoiding center sliding meeting stiles (cy ± 0.055) and side navy curtains.
 const WINDOW_PANES_Y = [
-  [256.56, 258.24],
-  [259.96, 261.64],
-  [262.76, 264.44],
+  [256.58, 257.33],
+  [257.47, 258.22],
+  [259.98, 260.73],
+  [260.87, 261.62],
+  [262.78, 263.53],
+  [263.67, 264.42],
 ] as const;
 const RAIN_COUNT = 54;
-const RAIN_MIN_X = 555.794;
-const RAIN_MAX_X = 555.812;
-const RAIN_MIN_Z = 1.24;
-const RAIN_MAX_Z = 2.76;
+const RAIN_MIN_X = 555.800;
+const RAIN_MAX_X = 555.806;
+const RAIN_MIN_Z = 1.12;
+const RAIN_MAX_Z = 2.46;
 const RAIN_SLANT_RAD = (11 * Math.PI) / 180;
 const RAIN_COS = Math.cos(RAIN_SLANT_RAD);
 const RAIN_SIN = Math.sin(RAIN_SLANT_RAD);
@@ -114,7 +118,7 @@ function createDustMoteTexture(scene: Scene, scope: ResourceScope): DynamicTextu
 }
 
 /**
- * Classroom inner window rain streaks (54 thin instances = 108 tris, 18 per glass pane) +
+ * Classroom inner window rain streaks (54 thin instances = 108 tris, 9 per clear sub-pane) +
  * sunlit desk zone floating warm amber dust motes (40 thin instances = 80 tris).
  * Uses exactly 2 tiny DynamicTextures (64x128 & 64x64), both registered via `scope.own(...)`.
  */
