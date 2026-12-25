@@ -13,7 +13,7 @@
   "buildings": [
     {
       "id": "B6_SOUTH_MAIN",
-      "name": "麓山楼（办公楼）",
+      "name": "麓山楼（1# 办公楼）",
       "type": "landmark_teaching",
       "center": [60.0, -62.0, 0.0],
       "size": [72.0, 16.0, 0.0],
@@ -43,7 +43,7 @@
     },
     {
       "id": "B5_TEACHING",
-      "name": "麓辩楼（教学楼）",
+      "name": "麓学楼（2# 教学楼）",
       "type": "teaching_wing",
       "center": [47.0, -31.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -59,11 +59,11 @@
       "roofType": "flat_parapet_hvac",
       "material": "brickWarm",
       "refs": ["teaching_facade_sunset.webp", "teaching_wings_pond_day.jpg", "field_turf_twilight.webp", "aerial_real_oblique.jpg"],
-      "uncertain": ["楼栋确切中文名称", "北侧窗户开间细节"]
+      "uncertain": ["据官方总图 P005765/P022485 及实景蓝竖牌 P006618 确认为 2# 麓学楼（待下次 Blender 重建同步更新外墙竖牌）", "北侧窗户开间细节"]
     },
     {
       "id": "B4_TEACHING",
-      "name": "麓学楼（教学楼）",
+      "name": "麓问楼（3# 教学楼）",
       "type": "teaching_wing",
       "center": [47.0, -6.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -79,11 +79,11 @@
       "roofType": "flat_parapet_hvac",
       "material": "brickWarm",
       "refs": ["teaching_facade_sunset.webp", "field_view_north_buildings.webp", "field_turf_twilight.webp", "aerial_real_oblique.jpg"],
-      "uncertain": ["楼栋确切中文名称"]
+      "uncertain": ["据官方总图 P005765/P022485 及实景门牌 P015894/P007548 确认为 3# 麓问楼（待下次 Blender 重建同步更新外墙竖牌）"]
     },
     {
       "id": "B3_TEACHING",
-      "name": "麓问楼（教学楼）",
+      "name": "麓思楼（4# 教学楼）",
       "type": "teaching_wing",
       "center": [47.0, 19.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -99,11 +99,11 @@
       "roofType": "flat_parapet_hvac",
       "material": "brickWarm",
       "refs": ["teaching_facade_sunset.webp", "field_view_north_buildings.webp", "aerial_real_oblique.jpg"],
-      "uncertain": ["楼栋确切中文名称"]
+      "uncertain": ["据官方总图 P005765/P022485 及实景门牌 P015895 确认为 4# 麓思楼（待下次 Blender 重建补增 4# 麓思楼外墙竖牌）"]
     },
     {
       "id": "B2_TEACHING",
-      "name": "麓行楼（教学楼）",
+      "name": "麓辨楼（5# 教学楼）",
       "type": "teaching_wing",
       "center": [47.0, 44.0, 0.0],
       "size": [46.0, 13.5, 0.0],
@@ -119,11 +119,11 @@
       "roofType": "flat_parapet_hvac",
       "material": "brickWarm",
       "refs": ["supp_04.gif", "teaching_facade_sunset.webp", "aerial_real_oblique.jpg", "aerial_topdown.jpg"],
-      "uncertain": ["据 supp_04.gif 末帧蓝牌匾确认楼名为“麓行楼”"]
+      "uncertain": ["据官方总图 P005765/P022485 与特长生示意图 P014879 确认为 5# 麓辨楼（官牌用字“辨”；待下次 Blender 重建同步更新外墙竖牌）"]
     },
     {
       "id": "B1_NORTH_LONG",
-      "name": "寝室楼",
+      "name": "麓知楼（6# 寝室楼）",
       "type": "dormitory",
       "center": [56.0, 72.0, 0.0],
       "size": [64.0, 15.0, 0.0],
@@ -142,7 +142,7 @@
     },
     {
       "id": "NW_COMPLEX",
-      "name": "体育馆·食堂（1F食堂 / 2F体育馆）",
+      "name": "麓行楼（7# 1F食堂 / 2F体育馆）",
       "type": "folded_roof_hall",
       "center": [-52.0, 77.5, 1.1],
       "size": [68.0, 20.5, 0.0],
@@ -158,7 +158,7 @@
     },
     {
       "id": "E_HALL",
-      "name": "艺术馆·报告厅（1F–2F贯通报告厅）",
+      "name": "麓艺楼（8# 艺术馆·报告厅）",
       "type": "hall_block",
       "center": [91.0, 19.0, 0.0],
       "size": [22.0, 48.0, 0.0],

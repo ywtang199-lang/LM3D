@@ -10,7 +10,19 @@
   - **重大底层渲染修复（`0` 额外三角面、`0` 额外体积）**：
     - 在 [loadCampus.ts](file:///D:/lsmxh/src/world/loadCampus.ts) 新增 `unshareThinInstanceGeometries(container)`，根治 `@babylonjs/loaders@7.54.3` 中 `KHR_draco_mesh_compression` 共享缓存 `Geometry` 与 `EXT_mesh_gpu_instancing` 多分块互覆 `world0..world3` 的底层缺陷，一键恢复全校 **58 个网格 / 2,032 个实例**（广场柚木长椅、户外美术展廊绿篱、孔子像竹芋、B3–B5 外廊栏杆/木门/花箱/灌木）全部归位！
   - **台账与全量 GPU 验收**：修复 [fetch_cc0.py](file:///D:/lsmxh/blender/scripts/fetch_cc0.py) 保护 [V2_ASSET_LICENSES.md](file:///D:/lsmxh/docs/V2_ASSET_LICENSES.md) 第 5 节 12 条 V3 音频 SHA-256 不被覆写并自动渲染第 4 节 19 套 CC0 贴图台账；`--only-exterior` 重导 + OptiX Cycles RGB GI 重烘保持 **7 个室内 GLB SHA-256 100% 不变**；`dist/models/campus_exterior.glb` Draco-16 **`7.72 MiB`**（`<= 12 MiB`）、整站 `dist/` **`17.60 MiB`**；室外展开面 **`889,804 / 1,050,000`**（八包 `946,597 / 1,500,000`）；`VERIFY_EXPORTS: PASS`、`verify_rgb_lightmaps: PASS`、`verify_v3_slice1/2/3: ALL PASS`（零纹理泄漏 `tex=250`）、`bench_pond` 实测满帧 **`60 / 60 / 60 / 59.5 FPS`**（p95 `16.7–16.8 ms`）、`verify_p4s2_shots` 0 console/GL/page 错误；**`Gemini Carbon (High)`** 审阅 9 张高清实机图正式签发 **`PASS`**。
-- **更新时间**：2026-12-23
+- **更新时间**：2026-12-25
+
+## V3.0 参考素材精筛入库与 1#–8# 官方楼名全量纠偏（方案 B：`he medium` 探查与 GPU 验收）
+
+- **1,907 张新增原始照片只读探查与 A 级精筛入库（`raw/` 零改动）**：
+  - 编写可复现脚本 [import_references_v2.py](file:///D:/lsmxh/scripts/import_references_v2.py)，只读扫描 `raw/校园建模参考素材/`（`1,907` 个 `P-ID`，总计 `1,931` 文件保持原样），去重并精选 **116 张高价值 A 级参考图（`24.49 MiB`）** 无损入库至本地 `references/{plans(12), aerial(6), buildings(21), interiors(48), environment(29)}/`（统一 `v2_<Pxxxxxx>_<slug>.<ext>` 命名，零覆盖既有文件）。
+  - 自动处理 3 张特殊媒体（提取 49 帧建筑线稿 GIF `P016269` 与西北后附楼 GIF `P023360` 末帧为 PNG，平铺 `P015885` 透明通道白底）及 1 张伪 `.png` JPEG（`P022468`），生成完整来源与 SHA-256 溯源清单 [references-manifest.json](file:///D:/lsmxh/data/references-manifest.json)（标注 `hdUpgradeOf` 与含人物本地参考标记 `localReferenceOnly`）。
+- **1#–8# 官方楼名全量纠偏（据官方总图 `P005765/P022485`、手绘图 `P014879` 及蓝竖牌实证 `P011351/P006618/P007548/P015894/P015895/P011614`）**：
+  - 正式锚定全校 8 栋建筑：`B6_SOUTH_MAIN` = **1# 麓山楼（办公楼）**、`B5_TEACHING` = **2# 麓学楼**、`B4_TEACHING` = **3# 麓问楼（含标准教室）**、`B3_TEACHING` = **4# 麓思楼**、`B2_TEACHING` = **5# 麓辨楼**、`B1_NORTH_LONG` = **6# 麓知楼（寝室楼）**、`NW_COMPLEX` = **7# 麓行楼（体育馆·食堂）**、`E_HALL` = **8# 麓艺楼（艺术馆·报告厅）**。
+  - 全量更新 [buildings.json](file:///D:/lsmxh/data/buildings.json)（保留全部既有 building ID 与 `verticalSign` 键确保 Blender 兼容）、[interiors.json](file:///D:/lsmxh/data/interiors.json)、[campus-layout.json](file:///D:/lsmxh/data/campus-layout.json)、[minimap.ts](file:///D:/lsmxh/src/ui/minimap.ts)（含 `麓行楼 / 体育馆·食堂`、`麓艺楼 / 报告厅`、`麓知楼 · 寝室` 双行自适应排布）、[zones.ts](file:///D:/lsmxh/src/world/zones.ts)、[checkin.ts](file:///D:/lsmxh/src/systems/checkin.ts)、[hud.ts](file:///D:/lsmxh/src/ui/hud.ts)、[classroomActivity.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/classroomActivity.ts)、[smartboardRenderer.ts](file:///D:/lsmxh/src/sandbox/activities/classroom/smartboardRenderer.ts) 与 [ClassroomPanel.tsx](file:///D:/lsmxh/src/sandbox/ui/ClassroomPanel.tsx)。
+- **构建与全量 GPU 回归验收（`he medium`）**：
+  - `npm run typecheck && npm run build && npm run verify:dist` 全通（`dist/` `17.60 MiB`）；
+  - 串行通过 `verify_v3_ux_landscape.py`（**10/10**）、`verify_v3_slice3.py`（**11/11**）、`verify_v3_windows.py`（**18/18**）与 `verify_v2.py --gpu --only a2,a3,gameplay,a4`（**170/170**），合计 **209/209 PASS**，`activeTextureCount` 全程退室 `delta = 0`，0 报错，且复核桌面/横屏互动地图与教室黑板高清实机截图零截断、零重叠。
 
 ## Route A · Phase 4 · Stage 2：增量纯 CC0 PBR 贴图、校园道具与 Draco+ThinInstance 修复（`carbon high` 方案与三轮终审 + `he xhigh` / 主控落地与复验）
 

@@ -3,7 +3,7 @@
     {
       "id": "auditorium",
       "label": "报告厅",
-      "building": "艺术馆·报告厅（1F–2F）",
+      "building": "麓艺楼 · 报告厅（1F–2F）",
       "origin": [310.0, 260.0, 0.0],
       "roomSize": [20.0, 26.0, 9.2],
       "bounds": { "minX": 300.6, "maxX": 319.4, "minY": 247.8, "maxY": 270.0 },
@@ -27,7 +27,7 @@
     {
       "id": "canteen",
       "label": "一楼食堂",
-      "building": "体育馆·食堂（1F）",
+      "building": "麓行楼 · 食堂（1F）",
       "origin": [365.0, 260.0, 0.0],
       "roomSize": [28.0, 22.0, 4.4],
       "bounds": { "minX": 351.8, "maxX": 378.2, "minY": 249.8, "maxY": 270.2 },
@@ -51,7 +51,7 @@
     {
       "id": "gym",
       "label": "二楼体育馆",
-      "building": "体育馆·食堂（2F）",
+      "building": "麓行楼 · 体育馆（2F）",
       "origin": [425.0, 260.0, 0.0],
       "roomSize": [28.0, 24.0, 10.5],
       "bounds": { "minX": 411.8, "maxX": 438.2, "minY": 248.8, "maxY": 271.2 },
@@ -75,7 +75,7 @@
     {
       "id": "dorm",
       "label": "学生寝室",
-      "building": "寝室楼（B1 标准四人间）",
+      "building": "麓知楼 · 寝室（6# 标准四人间）",
       "origin": [480.0, 260.0, 0.0],
       "roomSize": [4.2, 6.4, 3.15],
       "bounds": { "minX": 478.25, "maxX": 481.75, "minY": 257.25, "maxY": 262.7 },
@@ -99,7 +99,7 @@
     {
       "id": "art_studio",
       "label": "画室",
-      "building": "艺术馆·报告厅（2F 美术画室）",
+      "building": "麓艺楼 · 美术画室（2F）",
       "origin": [520.0, 260.0, 0.0],
       "roomSize": [11.0, 12.0, 3.8],
       "bounds": { "minX": 515.1, "maxX": 524.9, "minY": 254.6, "maxY": 265.4 },
@@ -123,7 +123,7 @@
     {
       "id": "classroom",
       "label": "教室",
-      "building": "麓学楼（2F 标准教室）",
+      "building": "麓问楼 · 标准教室（2F）",
       "origin": [560.0, 260.0, 0.0],
       "roomSize": [8.6, 10.8, 3.55],
       "bounds": { "minX": 556.3, "maxX": 563.7, "minY": 255.2, "maxY": 264.8 },
@@ -147,7 +147,7 @@
     {
       "id": "office",
       "label": "接待室",
-      "building": "麓山楼（2F 行政接待室）",
+      "building": "麓山楼 · 行政接待室（2F）",
       "origin": [600.0, 260.0, 0.0],
       "roomSize": [9.0, 7.6, 3.45],
       "bounds": { "minX": 596.1, "maxX": 603.9, "minY": 256.8, "maxY": 263.2 },

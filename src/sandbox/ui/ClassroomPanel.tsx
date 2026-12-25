@@ -49,7 +49,7 @@ export function ClassroomPanel({
     return (
       <div class="v3-class-chip">
         <div class="v3-chip-copy">
-          <strong>麓学楼 2F 教室</strong>
+          <strong>麓问楼 2F 教室</strong>
           <span>{subtitle}</span>
         </div>
         <div class="v3-chip-actions">
@@ -154,7 +154,7 @@ export function ClassroomPanel({
   return (
     <div class="v3-class-dock">
       <div class="v3-dock-head">
-        <strong>麓学楼 2F 教室 · 黑板与自习</strong>
+        <strong>麓问楼 2F 教室 · 黑板与自习</strong>
         <button
           type="button"
           class="v3-btn is-ghost"

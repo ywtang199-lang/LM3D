@@ -46,7 +46,7 @@ export const CHECKIN_LANDMARKS: CheckinLandmark[] = [
   },
   {
     id: "auditorium_door",
-    label: "艺术馆·报告厅",
+    label: "麓艺楼·报告厅",
     desc: "门前按 E 键走进 1F–2F 贯通报告厅",
     pos: [78.5, 19.0, 0.0],
     radius: 8.5,
@@ -67,7 +67,7 @@ export const CHECKIN_LANDMARKS: CheckinLandmark[] = [
   },
   {
     id: "nw_complex_door",
-    label: "体育馆·食堂",
+    label: "麓行楼·体育馆食堂",
     desc: "门前按 E 键进入一楼食堂或二楼体育馆",
     pos: [-51.5, 61.6, 0.9],
     radius: 10.5,
@@ -75,7 +75,7 @@ export const CHECKIN_LANDMARKS: CheckinLandmark[] = [
   {
     id: "confucius_plaza",
     label: "孔子像广场",
-    desc: "操场与麓学/麓问楼间草坪的孔子铜像与石书卷",
+    desc: "操场与麓问/麓思楼间草坪的孔子铜像与石书卷",
     pos: [6.8, 6.5, 0.0],
     radius: 8.5,
   },

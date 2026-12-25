@@ -187,7 +187,7 @@ const HUD_TEMPLATE = `
                   <div class="guide-item"><kbd>广播</kbd><span>海鸥翼主席台讲台按 E 点歌、播校园钟声、改巨幅 LED 标语</span></div>
                   <div class="guide-item"><kbd>足球</kbd><span>绿茵场靠近带球，G 射门 / Shift+G 抽射 / B 回中圈</span></div>
                   <div class="guide-item"><kbd>P 拍照</kbd><span>随时打开校园明信片相机，4 款胶片滤镜加盖校徽邮戳并保存相册</span></div>
-                  <div class="guide-item"><kbd>教室</kbd><span>麓学楼 2F 教室可在黑板涂鸦留言、开番茄钟与窗外轻雨白噪声</span></div>
+                  <div class="guide-item"><kbd>教室</kbd><span>麓问楼 2F 教室可在黑板涂鸦留言、开番茄钟与窗外轻雨白噪声</span></div>
                   <div class="guide-item"><kbd>食堂</kbd><span>一楼湘味窗口选菜打饭，端上不锈钢餐盘并在热气腾腾的餐桌入座</span></div>
                   <div class="guide-item"><kbd>慢生活</kbd><span>晨池按 E 喂锦鲤、鹿苑投喂鹿饼抽签、单车棚按 E 推车骑行（G 按铃）</span></div>
                 </div>

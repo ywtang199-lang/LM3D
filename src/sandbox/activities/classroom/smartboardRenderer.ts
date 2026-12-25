@@ -57,7 +57,7 @@ export function drawClassroomSmartboard(
   label("值日生", 1303, 48, 42, gold);
   label("擦黑板 · 关灯关窗", 1303, 117, 31, cream);
   label("学会生存 · 学会关心", 1303, 264, 34, cream);
-  label("麓学楼 2F", 1303, 313, 32, mint);
+  label("麓问楼 2F", 1303, 313, 32, mint);
   ctx.font = '600 31px ' + chalk;
   const lines = [""];
   for (const char of state.blackboardNote.replace(/\r/g, "")) {

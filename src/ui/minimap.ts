@@ -41,13 +41,13 @@ const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans S
 
 const BUILDING_LABELS: Record<string, string> = {
   B6_SOUTH_MAIN: "麓山楼",
-  B5_TEACHING: "麓辩楼",
-  B4_TEACHING: "麓学楼",
-  B3_TEACHING: "麓问楼",
-  B2_TEACHING: "麓行楼",
-  B1_NORTH_LONG: "寝室楼",
-  NW_COMPLEX: "体育馆·食堂",
-  E_HALL: "艺术馆·报告厅",
+  B5_TEACHING: "麓学楼",
+  B4_TEACHING: "麓问楼",
+  B3_TEACHING: "麓思楼",
+  B2_TEACHING: "麓辨楼",
+  B1_NORTH_LONG: "麓知楼 · 寝室",
+  NW_COMPLEX: "麓行楼",
+  E_HALL: "麓艺楼",
 };
 
 const SX = W / (MAP_MAX_X - MAP_MIN_X);
@@ -456,11 +456,20 @@ function drawBuildings(ctx: CanvasRenderingContext2D): void {
     ctx.shadowColor = "rgba(60,20,10,0.35)";
     ctx.shadowBlur = 2;
     if (building.id === "E_HALL") {
-      ctx.font = `700 12px ${FONT}`;
-      ctx.fillText("艺术馆", x + w / 2, y + h / 2 - 8);
+      ctx.font = `700 13px ${FONT}`;
+      ctx.fillText("麓艺楼", x + w / 2, y + h / 2 - 8);
+      ctx.font = `600 10px ${FONT}`;
       ctx.fillText("报告厅", x + w / 2, y + h / 2 + 8);
+    } else if (building.id === "NW_COMPLEX") {
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText("麓行楼", x + w / 2, y + h / 2 - 6);
+      ctx.font = `600 10.5px ${FONT}`;
+      ctx.fillText("体育馆·食堂", x + w / 2, y + h / 2 + 9);
+    } else if (building.id === "B1_NORTH_LONG") {
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
     } else {
-      const fSize = building.id === "NW_COMPLEX" ? 13 : label.length > 2 ? 16 : 19;
+      const fSize = label.length > 2 ? 16 : 19;
       ctx.font = `700 ${fSize}px ${FONT}`;
       ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
     }

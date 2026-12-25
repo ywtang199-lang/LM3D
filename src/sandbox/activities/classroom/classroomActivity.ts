@@ -90,7 +90,7 @@ function sanitizeStrokes(raw: unknown): ChalkStroke[] {
 
 export class ClassroomActivity implements FreeActivityPlugin {
   readonly id = "free/classroom" as const;
-  readonly label = "麓学楼智慧黑板与自习";
+  readonly label = "麓问楼智慧黑板与自习";
   readonly zones = ["classroom"] as const;
 
   private services: CampusServices | null = null;
@@ -317,7 +317,7 @@ export class ClassroomActivity implements FreeActivityPlugin {
     this.seatedDesk = true;
     this.services.hud.showStatusToast(
       "窗边自习座位",
-      "已落座麓学楼 2F 窗边课桌",
+      "已落座麓问楼 2F 窗边课桌",
       "可开启窗外细雨与番茄钟 · WASD 随时起身",
     );
     this.emitChange();
