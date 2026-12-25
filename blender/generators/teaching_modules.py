@@ -440,11 +440,10 @@ def _make_vestibule_door(kit: "TeachingKit", key: str, tri_limit: int = 200) -> 
 # West U-portal / staggered balcony masters
 # ---------------------------------------------------------------------------
 
-def _make_portal_slit(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy.types.Mesh:
+def _make_portal_slit_sized(kit: "TeachingKit", key: str, W: float, H: float, tri_limit: int) -> bpy.types.Mesh:
     m = kit.mats
     brick, stone, metal, glass = m["brick_warm"], m["stone_light"], m["metal_dark"], m["glass_blue"]
     am = ArchMesh(f"ARCH_{key}", (brick, stone, metal, glass))
-    W, H = 1.94, 0.56
     am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.16, brick, bevel=0.010)
     # Sloped stone sill (50 mm, projecting 50 mm, small drip bevel).
     hw = W * 0.5
@@ -454,6 +453,20 @@ def _make_portal_slit(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy
     am.sweep([(-hw, 0.0, 0.0), (hw, 0.0, 0.0), (hw, 0.0, H), (-hw, 0.0, H)], sec, (0.0, 1.0, 0.0), metal, closed=True, caps=False, tile=1.0)
     am.quad((-(hw - 0.04), 0.148, 0.02), (hw - 0.04, 0.148, 0.02), (hw - 0.04, 0.148, H - 0.02), (-(hw - 0.04), 0.148, H - 0.02), glass)
     return am.finish(tri_limit=tri_limit)
+
+
+def _make_portal_slit(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy.types.Mesh:
+    return _make_portal_slit_sized(kit, key, 1.94, 0.56, tri_limit)
+
+
+def _make_portal_slit_long(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy.types.Mesh:
+    """Long horizontal slot window (1.34 m) of the west portal slit band."""
+    return _make_portal_slit_sized(kit, key, 1.34, 0.56, tri_limit)
+
+
+def _make_portal_slit_short(kit: "TeachingKit", key: str, tri_limit: int = 140) -> bpy.types.Mesh:
+    """Short horizontal slot window (0.50 m) — asymmetric companion of the long slit."""
+    return _make_portal_slit_sized(kit, key, 0.50, 0.56, tri_limit)
 
 
 def _make_portal_liner(kit: "TeachingKit", key: str, variant: str, tri_limit: int = 60) -> bpy.types.Mesh:
@@ -782,16 +795,36 @@ def _make_b6_curtain_grid(kit: "TeachingKit", key: str, variant: str | None, tri
     return am.finish(tri_limit=tri_limit)
 
 
-def _make_b6_lobby_interior(kit: "TeachingKit", key: str, tri_limit: int = 900) -> bpy.types.Mesh:
-    """Finished 5.3 m double-height lobby interior (terrazzo floor, cream plaster walls, columns, LEDs)."""
+def _make_b6_lobby_interior(kit: "TeachingKit", key: str, tri_limit: int = 2600) -> bpy.types.Mesh:
+    """Finished 5.3 m double-height lobby interior (striped marble floor, warm walnut
+    reception backdrop, high-mounted LED wall, blue-white emblem, cream walls, LEDs)."""
     m = kit.mats
     white, stone_w, stone = m["int_wall_white"], m["stone_warm"], m["stone_light"]
     conc, tile_m, led, mw = m["concrete_dark"], m["int_tile_floor"], m["int_led_panel"], m["metal_white"]
     metal, glass, steel = m["metal_dark"], m["glass_blue"], m["int_steel"]
-    am = ArchMesh(f"ARCH_{key}", (white, stone_w, stone, conc, tile_m, led, mw, metal, glass, steel))
+    walnut = m["lobby_walnut"]
+    desk_white = m["lobby_desk_white"]
+    em_blue, em_white = m["emblem_blue"], m["emblem_white"]
+    marb_l, marb_d = m["lobby_marble_light"], m["lobby_marble_dark"]
+    lobby_led = m["lobby_led"]
+    pot, leaf = m["brick_dark"], m["leaf_canna"]
+    am = ArchMesh(
+        f"ARCH_{key}",
+        (white, stone_w, stone, conc, tile_m, led, mw, metal, glass, steel,
+         walnut, desk_white, em_blue, em_white, marb_l, marb_d, lobby_led, pot, leaf),
+    )
 
-    # Polished terrazzo floor (local cube: x 0.45..10.52, y 0.44..11.15).
-    am.extrude_x(0.45, 10.52, [(0.44, 0.13), (11.15, 0.13), (11.15, 0.16), (0.44, 0.16)], tile_m, caps=True, tile=3.2)
+    # V3 Phase E1: striped polished marble floor instead of a flat white terrazzo sheet.
+    n_strip = 8
+    strip_w = (11.15 - 0.44) / n_strip
+    for i in range(n_strip):
+        ya = 0.44 + i * strip_w
+        yb = ya + strip_w
+        am.extrude_x(
+            0.45, 10.52,
+            [(ya, 0.13), (yb, 0.13), (yb, 0.16), (ya, 0.16)],
+            marb_l if i % 2 == 0 else marb_d, caps=True, tile=2.4,
+        )
 
     # Back East wall (x = 10.34..10.52, y = 0.44..11.15, z = 0.16..5.10) with cream plaster + stone dado + baseboard.
     am.extrude_y(0.44, 11.15, [(10.34, 1.25), (10.52, 1.25), (10.52, 5.10), (10.34, 5.10)], white, caps=True)
@@ -829,6 +862,54 @@ def _make_b6_lobby_interior(kit: "TeachingKit", key: str, tri_limit: int = 900) 
     for x_led in (2.80, 5.40, 8.00):
         am.solid((x_led - 0.11, 1.60, 5.055), (x_led + 0.11, 9.80, 5.085), mw, bevel=0.004)
         am.quad((x_led - 0.07, 1.70, 5.053), (x_led - 0.07, 9.70, 5.053), (x_led + 0.07, 9.70, 5.053), (x_led + 0.07, 1.70, 5.053), led)
+
+    # ------------------------------------------------------------------
+    # V3 Phase E1 · 麓山楼挑高大厅 (v2_P014968 double-height lobby LED)
+    # ------------------------------------------------------------------
+    # High-mounted black-framed wide LED wall on the back east wall (Z = 3.05..4.90).
+    led_y0, led_y1 = 2.90, 8.50
+    led_z0, led_z1 = 3.05, 4.90
+    am.quad(
+        (10.325, led_y1, led_z0), (10.325, led_y0, led_z0),
+        (10.325, led_y0, led_z1), (10.325, led_y1, led_z1),
+        lobby_led, uv=[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
+    )
+    # Black aluminium surround (70 mm face, 60 mm proud of the wall).
+    for (fz0, fz1) in ((led_z0 - 0.07, led_z0), (led_z1, led_z1 + 0.07)):
+        am.extrude_x(
+            10.30, 10.37,
+            [(led_y0 - 0.07, fz0), (led_y1 + 0.07, fz0), (led_y1 + 0.07, fz1), (led_y0 - 0.07, fz1)],
+            metal, caps=True,
+        )
+    for (fy0, fy1) in ((led_y0 - 0.07, led_y0), (led_y1, led_y1 + 0.07)):
+        am.extrude_x(
+            10.30, 10.37,
+            [(fy0, led_z0 - 0.07), (fy1, led_z0 - 0.07), (fy1, led_z1 + 0.07), (fy0, led_z1 + 0.07)],
+            metal, caps=True,
+        )
+    # Warm walnut reception backdrop wall on both sides of the interior doorway.
+    for (wy0, wy1) in ((1.10, 4.40), (7.20, 10.30)):
+        am.solid((10.16, wy0, 0.30), (10.22, wy1, 2.70), walnut, bevel=0.014)
+    # White reception service counter + pale stone counter top.
+    am.solid((9.30, 2.55, 0.16), (9.92, 4.15, 1.02), desk_white, bevel=0.016)
+    am.solid((9.24, 2.48, 1.02), (9.98, 4.22, 1.10), stone, bevel=0.012)
+    # Blue-and-white school emblem relief on the walnut backdrop.
+    am.cylinder((10.08, 3.35, 1.86), (10.10, 3.35, 1.86), 0.36, 0.36, em_white, segments=24, cap=True, smooth=True)
+    am.cylinder((10.06, 3.35, 1.86), (10.08, 3.35, 1.86), 0.28, 0.28, em_blue, segments=24, cap=True, smooth=True)
+    # Two CC0-style potted plants flanking the interior columns.
+    for (px_p, py_p) in ((4.55, 3.60), (6.25, 8.20)):
+        am.cylinder((px_p, py_p, 0.16), (px_p, py_p, 0.60), 0.22, 0.26, pot, segments=10, cap=True, smooth=True)
+        am.cylinder((px_p, py_p, 0.58), (px_p, py_p, 0.64), 0.28, 0.28, pot, segments=10, cap=True, smooth=True)
+        for k in range(3):
+            a = 2.0 * math.pi * k / 3.0 + 0.5
+            dx, dy = math.cos(a), math.sin(a)
+            am.quad(
+                (px_p - dx * 0.30, py_p - dy * 0.30, 0.62),
+                (px_p + dx * 0.30, py_p + dy * 0.30, 0.62),
+                (px_p + dx * 0.30, py_p + dy * 0.30, 1.56),
+                (px_p - dx * 0.30, py_p - dy * 0.30, 1.56),
+                leaf,
+            )
     return am.finish(tri_limit=tri_limit)
 
 
@@ -1245,6 +1326,8 @@ _BUILDERS: dict[str, Callable[["TeachingKit", str | None], bpy.types.Mesh]] = {
     "DIRECTORY_BOARD": lambda k, v: _make_directory_board(k, "DIRECTORY_BOARD"),
     "VESTIBULE_DOOR": lambda k, v: _make_vestibule_door(k, "VESTIBULE_DOOR"),
     "PORTAL_SLIT": lambda k, v: _make_portal_slit(k, "PORTAL_SLIT"),
+    "PORTAL_SLIT_LONG": lambda k, v: _make_portal_slit_long(k, "PORTAL_SLIT_LONG"),
+    "PORTAL_SLIT_SHORT": lambda k, v: _make_portal_slit_short(k, "PORTAL_SLIT_SHORT"),
     "PORTAL_LINER": lambda k, v: _make_portal_liner(k, "PORTAL_LINER", v or "3.50x0.14x20.32"),
     "PORTAL_RAFTER": lambda k, v: _make_rafter(k, "PORTAL_RAFTER", v),
     "PORTAL_RAFTER_CAP": lambda k, v: _make_rafter_cap(k, "PORTAL_RAFTER_CAP"),

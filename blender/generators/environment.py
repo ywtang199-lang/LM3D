@@ -6,7 +6,9 @@ import random
 from typing import Any
 import bpy
 from .common import MeshBuilder, get_or_create_collection
+from .arch_profiles import ArchMesh
 from .asset_library import AssetLibrary
+from .buildings import _build_3d_vertical_sign
 from .gate_pond_modules import GatePondKit, build_gate_module, build_pond_module
 from .backgate_corridor_modules import (
     BGATE_BOOTH_X1,
@@ -143,8 +145,14 @@ def _add_bike_shed(
     col: bpy.types.Collection | None = None,
 ) -> None:
     """Modern steel-and-translucent-polycarbonate campus bicycle shelter with parked bikes."""
-    # Concrete base pad
-    mb_decor.add_box((cx, cy, 0.03), (length_x + 0.8, depth_y + 0.6, 0.08), mats["paving_courtyard"], 3.5)
+    # V3 Phase E1: dark fine-asphalt pad with crisp white parking-bay lines (v2_P020498).
+    mb_decor.add_box((cx, cy, 0.03), (length_x + 0.8, depth_y + 0.6, 0.08), mats["asphalt"], 3.5)
+    n_lanes = max(2, int((length_x - 1.0) / 1.05))
+    lane_x0 = cx - (n_lanes - 1) * 0.525 - 0.525
+    for k_l in range(n_lanes + 1):
+        mb_decor.add_box(
+            (lane_x0 + k_l * 1.05, cy, 0.078), (0.07, depth_y - 0.5, 0.012), mats["road_line"], 1.0,
+        )
     n_bays = max(3, int(round(length_x / 4.2)))
     x0 = cx - length_x * 0.5
     dx = length_x / n_bays
@@ -355,6 +363,10 @@ def build_environment(
     mb_gnd.add_box_bounds(-19.8, 37.0, -94.0, -88.98, -0.04, 0.004, mats["paving_courtyard"], 4.5)
     mb_gnd.add_box_bounds(-112.0, -19.8, -94.0, -90.0, -0.04, 0.004, mats["paving_courtyard"], 4.5)
     mb_gnd.add_box_bounds(37.0, 116.0, -94.0, -90.0, -0.04, 0.004, mats["paving_courtyard"], 4.5)
+    # V3 Phase E1: continuous pale-granite footway outside the north back gate — kills the
+    # exposed pale-green ground patch seen in v2_s2m3_web_north_gate.png.
+    mb_gnd.add_box_bounds(-32.0, 116.0, 92.0, 96.0, -0.02, 0.042, mats["paving_courtyard"], 4.5)
+    mb_gnd.add_box_bounds(-32.0, 116.0, 95.78, 96.12, -0.02, 0.152, mats["stone_light"], 3.0)
 
     # Crisp concrete curbs & subtle dashed markings along East & North internal service roads!
     mb_gnd.add_box_bounds(104.8, 105.05, -77.2, 82.0, -0.01, 0.085, mats["stone_light"], 3.0)
@@ -433,9 +445,18 @@ def build_environment(
             (-0.22, 0.42, 2.02, (1.48, 1.28, 1.32), "danxia_rock"),
             (0.72, 0.12, 2.42, (1.12, 0.96, 1.22), "danxia_rock"),
             (-0.92, -0.35, 1.62, (1.02, 0.90, 0.95), "rock_grey"),
+            # V3 Phase E1: extra angular stepped boulders give the rockery a craggy,
+            # terraced Danxia silhouette instead of one smooth rounded blob.
+            (-2.05, -0.85, 0.52, (1.05, 0.92, 0.78), "danxia_rock"),
+            (1.95, 0.78, 0.62, (0.96, 0.84, 0.72), "danxia_rock"),
+            (-1.05, 1.25, 1.28, (0.88, 0.76, 0.80), "rock_grey"),
+            (1.05, 1.35, 0.96, (0.80, 0.70, 0.66), "danxia_rock"),
+            (0.15, -1.35, 0.46, (0.92, 0.80, 0.62), "danxia_rock"),
         ]
         # Always consume the 6 legacy rot_z RNG draws, even when a custom rockery override replaces the peaks.
-        peak_rots = [rng_mp.uniform(0, math.pi) for _ in peak_specs]
+        # (Extra V3 boulders use fixed angles so the legacy RNG stream stays byte-identical.)
+        peak_rots = [rng_mp.uniform(0, math.pi) for _ in peak_specs[:6]]
+        peak_rots += [0.37 * i + 0.71 for i in range(len(peak_specs) - 6)]
         rockery_placed = None
         if asset_lib is not None:
             rockery_placed = asset_lib.place_custom_slot(
@@ -447,15 +468,22 @@ def build_environment(
                     (rx0 + ox, ry0 + oy, oz), rad, 2, mats[rkey], seed=300 + idx_r * 13,
                     rot_z=peak_rots[idx_r], tile_size=2.5, smooth=True,
                 )
-        # 3-tier natural split cascading waterfall ribbons + soft aerated foam puffs (supp_04.gif!)
+        # V3 Phase E1: 3-tier thin translucent falling-water sheets hugging the rock
+        # steps (no more milky-white plastic ice pillars) + a fine foam ring at the base.
         for (wx_c, wy_c, wz_c, ww_c, wh_c, rot_w) in [
             (rx0 - 0.35, ry0 - 1.15, 2.06, 0.54, 0.82, 0.58),
             (rx0 - 0.62, ry0 - 1.75, 1.30, 0.72, 0.86, 0.50),
             (rx0 - 0.42, ry0 - 2.38, 0.56, 0.92, 0.84, 0.42),
         ]:
-            for dx_s, sc_s in [(-0.26, 0.34), (0.0, 0.44), (0.26, 0.32)]:
-                mb_decor.add_icosphere((wx_c + dx_s * ww_c, wy_c - 0.04, wz_c), (ww_c * sc_s * 0.55, 0.11, wh_c * 0.52), 1, mats["water_spray"], smooth=True)
-            mb_decor.add_icosphere((wx_c, wy_c - 0.32, wz_c - wh_c * 0.36), (ww_c * 0.72, 0.34, 0.10), 1, mats["water_spray"], smooth=True)
+            mb_decor.add_box(
+                (wx_c, wy_c - 0.10, wz_c - wh_c * 0.44),
+                (ww_c * 0.88, 0.05, wh_c * 0.92),
+                mats["water_film"], 1.5, rot_x=0.22,
+            )
+            mb_decor.add_box(
+                (wx_c, wy_c - 0.28, wz_c - wh_c * 0.90),
+                (ww_c * 0.66, 0.26, 0.05), mats["water_spray"], 1.0,
+            )
         # Lush alpha-cutout arching canna lily fans (美人蕉) planted cleanly ON the grassy shoreline!
         for (cx_l, cy_l) in [(mcx - 4.8, mcy - 6.8), (mcx - 5.4, mcy - 2.2), (mcx + 4.4, mcy - 6.5)]:
             for da in (0.0, 0.78, 1.57, 2.35):
@@ -463,9 +491,37 @@ def build_environment(
                     (cx_l + rng_mp.uniform(-0.18, 0.18), cy_l + rng_mp.uniform(-0.18, 0.18), 0.0),
                     1.35, 1.45, mats["leaf_canna"], rot_z=da + rng_mp.uniform(-0.2, 0.2), rot_x=rng_mp.uniform(-0.12, 0.12), bend=0.18, anchor_bottom=True,
                 )
-        # Subtle orange koi swimming in Morning Pond
-        for (kx, ky, ka) in [(mcx - 1.6, mcy - 1.5, 0.4), (mcx + 0.8, mcy - 3.0, 1.3), (mcx - 0.6, mcy + 0.4, -0.8)]:
-            mb_decor.add_box((kx, ky, 0.095), (0.42, 0.12, 0.03), mats["koi_orange"], 1.0, rot_z=ka)
+        # V3 Phase E1: 3-segment streamlined spindle koi (red-white / gold-orange).
+        for (kx, ky, ka, ks) in [
+            (mcx - 1.6, mcy - 1.5, 0.4, 1.00),
+            (mcx + 0.8, mcy - 3.0, 1.3, 0.88),
+            (mcx - 0.6, mcy + 0.4, -0.8, 0.94),
+        ]:
+            ca_k, sa_k = math.cos(ka), math.sin(ka)
+            for seg_i, (dx_s, half_w, seg_mat) in enumerate((
+                (-0.15, 0.075, mats["koi_orange"]),
+                (0.01, 0.085, mats["int_wall_white"]),
+                (0.16, 0.038, mats["koi_orange"]),
+            )):
+                mb_decor.add_box(
+                    (kx + dx_s * ka * 0.0 + dx_s * ca_k, ky + dx_s * sa_k, 0.105),
+                    (0.17 * ks, half_w * 2.0 * ks, 0.032),
+                    seg_mat, 1.0, rot_z=ka,
+                )
+        # Natural ochre landscape stone with carved vermilion "沁园" calligraphy.
+        qx_q, qy_q = 0.6, 39.2
+        mb_decor.add_sculpted_rock(
+            (qx_q, qy_q, 0.92), (1.32, 0.92, 1.24), 2, mats["danxia_rock"],
+            seed=511, rot_z=0.22, tile_size=2.5, smooth=True,
+        )
+        qin_am = ArchMesh("DECOR_QINYUAN_SIGN", ())
+        _build_3d_vertical_sign(
+            qin_am, "沁园", "-Y", qx_q, qy_q - 0.86, 1.66, 0.50, 0.58, mats, col,
+            face_mat=mats["qinyuan_red"], side_mat=mats["qinyuan_red"],
+        )
+        qin_mesh = qin_am.finish(tri_limit=3600)
+        qin_mesh.name = "DECOR_QINYUAN_SIGN"
+        col.objects.link(bpy.data.objects.new("DECOR_QINYUAN_SIGN", qin_mesh))
         # Lush framing shrubs overhanging Danxia rocks (instanced Poly Haven CC0 shrub masters)
         _place_shrub_bed(asset_lib, col, mcx - 4.2, mcy - 7.5, 4.0, rng_mp, mats, mb_fallback=mb_decor)
         _place_shrub_bed(asset_lib, col, mcx + 3.2, mcy + 7.2, 4.2, rng_mp, mats, mb_fallback=mb_decor)
@@ -570,7 +626,7 @@ def build_environment(
     if gs_cfg:
         gbx, gby = gs_cfg["center"]
         gbw, gbd, gbh = gs_cfg["size"]
-        mb_gate.add_box((gbx, gby, terrace_z + gbh * 0.5), (gbw, gbd, gbh), mats["brick_warm"], 3.2)
+        mb_gate.add_box((gbx, gby, terrace_z + gbh * 0.5), (gbw, gbd, gbh), mats["brick_warm"], 2.2)
         mb_gate.add_box((gbx, gby, terrace_z + gbh + 0.20), (gbw + 0.85, gbd + 0.85, 0.40), mats["roof_dark"], 3.5)
         mb_decor.add_box((gbx, gby - gbd * 0.5 - 1.6, terrace_z + 0.03), (gbw + 1.4, 3.2, 0.06), mats["concrete_dark"], 3.0)
         for dx_s in (-2.0, 2.0):
@@ -586,75 +642,81 @@ def build_environment(
     fy = float(mg["fenceY"])
     objs.extend(build_gate_module(layout, mats, col, gp_kit, asset_lib=asset_lib))
 
-    # Perimeter Campus Fence (brick piers + low base; East road next to Deer Garden uses white diagonal louver fence from supp_01.webp!)
-    def add_fence_run(x_a: float, y_a: float, x_b: float, y_b: float, white_diag: bool = False) -> None:
+    # V3 Phase E1: the opaque black steel fence panels are gone.  Every perimeter run is
+    # now a 0.84 m red-brick dwarf wall with a pale stone coping strip, topped by an
+    # open 45-degree iron grille (south/west deep charcoal, north/east light silver).
+    mb_fence_proxy = MeshBuilder("COLLIDE_PROXY_FENCE_UPPER", col, mat_list)
+
+    def add_fence_run(x_a: float, y_a: float, x_b: float, y_b: float, light: bool = False) -> None:
         dist = math.hypot(x_b - x_a, y_b - y_a)
         steps = max(1, int(round(dist / 6.0)))
         dx, dy = (x_b - x_a) / steps, (y_b - y_a) / steps
         ang = math.atan2(dy, dx)
+        seg = dist / steps
+        ca_f, sa_f = math.cos(ang), math.sin(ang)
+        iron = mats["metal_white"] if light else mats["metal_dark"]
         for i in range(steps):
             mx = x_a + (i + 0.5) * dx
             my = y_a + (i + 0.5) * dy
-            seg = dist / steps
-            mb_gate.add_box((mx, my, 0.42), (seg, 0.34, 0.84), mats["brick_warm"], 3.0, rot_z=ang)
-            if white_diag:
-                # Crisp white 45-deg diagonal-louver steel fence clipped cleanly inside the clear bay between brick piers
-                mb_decor.add_box((mx, my, 2.05), (seg, 0.06, 0.08), mats["metal_white"], 2.0, rot_z=ang)
-                mb_decor.add_box((mx, my, 0.92), (seg, 0.06, 0.08), mats["metal_white"], 2.0, rot_z=ang)
-                slat_len = (2.05 - 0.92) / math.cos(math.pi * 0.25)  # exact 1.598 m rail-to-rail
-                ca_f, sa_f = math.cos(ang), math.sin(ang)
-                slat_foot = 0.055 * math.cos(math.pi * 0.25) + slat_len * math.sin(math.pi * 0.25)  # 1.169 m along fence
-                clear_half = seg * 0.5 - 0.24  # brick pier half-width 0.24
-                off_max = max(0.12, clear_half - slat_foot * 0.5 - 0.06)
-                n_slats = 10
-                for kd in range(n_slats):
-                    off_l = -off_max + kd * (2.0 * off_max / (n_slats - 1))
-                    mb_decor.add_box(
-                        (mx + off_l * ca_f, my + off_l * sa_f, 1.485),
-                        (0.055, 0.045, slat_len),
-                        mats["metal_white"],
-                        1.0,
-                        rot_z=ang,
-                        rot_y=math.pi * 0.25,
-                    )
-                # Slim white vertical stiles framing the louver panel beside each brick pier
-                for st_side in (-1.0, 1.0):
-                    st_off = st_side * (clear_half - 0.045)
-                    mb_decor.add_box(
-                        (mx + st_off * ca_f, my + st_off * sa_f, 1.485),
-                        (0.06, 0.06, 1.21),
-                        mats["metal_white"],
-                        1.0,
-                        rot_z=ang,
-                    )
-            else:
-                mb_gate.add_box((mx, my, 1.45), (seg, 0.10, 1.25), mats["metal_dark"], 3.0, rot_z=ang)
+            # Brick dwarf wall + pale stone coping strip.
+            mb_gate.add_box((mx, my, 0.42), (seg, 0.34, 0.84), mats["brick_warm"], 2.2, rot_z=ang)
+            mb_gate.add_box((mx, my, 0.88), (seg + 0.06, 0.42, 0.06), mats["stone_light"], 3.0, rot_z=ang)
+            # Open 45-degree grille panel (Z = 0.90 .. 2.12) clipped inside the clear bay.
+            clear_half = max(0.30, seg * 0.5 - 0.30)
+            n_slats = 9
+            slat_len = 1.30 / math.cos(math.pi * 0.25)
+            for kd in range(n_slats):
+                off_l = -clear_half + kd * (2.0 * clear_half / (n_slats - 1))
+                mb_decor.add_box(
+                    (mx + off_l * ca_f, my + off_l * sa_f, 1.51),
+                    (0.048, 0.048, slat_len),
+                    iron,
+                    1.0,
+                    rot_z=ang,
+                    rot_y=math.pi * 0.25,
+                )
+            # Bottom & top rails plus slim vertical stiles framing the grille bay.
+            mb_decor.add_box((mx, my, 0.94), (seg - 0.48, 0.07, 0.07), iron, 2.0, rot_z=ang)
+            mb_decor.add_box((mx, my, 2.08), (seg - 0.48, 0.07, 0.07), iron, 2.0, rot_z=ang)
+            for st_side in (-1.0, 1.0):
+                st_off = st_side * (clear_half + 0.03)
+                mb_decor.add_box(
+                    (mx + st_off * ca_f, my + st_off * sa_f, 1.51),
+                    (0.06, 0.06, 1.20),
+                    iron,
+                    1.0,
+                    rot_z=ang,
+                )
+            # Hidden collision shell so nobody walks through the open grille.
+            mb_fence_proxy.add_box(
+                (mx, my, 1.51), (seg - 0.30, 0.12, 1.30), mats["concrete_dark"], 1.0, rot_z=ang
+            )
+            # Brick pier with a chamfered pale stone cap.
             px = x_a + i * dx
             py = y_a + i * dy
-            mb_gate.add_box((px, py, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.5)
-            if white_diag:
-                mb_gate.add_box((px, py, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
-        mb_gate.add_box((x_b, y_b, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.5)
-        if white_diag:
-            mb_gate.add_box((x_b, y_b, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
+            mb_gate.add_box((px, py, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.2)
+            mb_gate.add_box((px, py, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
+        mb_gate.add_box((x_b, y_b, 1.2), (0.48, 0.48, 2.4), mats["brick_warm"], 2.2)
+        mb_gate.add_box((x_b, y_b, 2.43), (0.58, 0.58, 0.06), mats["stone_light"], 2.0)
 
     fx0, fx1, fy0, fy1 = fence["minX"], fence["maxX"], fence["minY"], fence["maxY"]
-    add_fence_run(fx0, fy0, gx0 - 7.8, fy0)  # South-West
+    add_fence_run(fx0, fy0, gx0 - 7.8, fy0)  # South-West (deep charcoal ironwork)
     add_fence_run(36.25, fy0, fx1, fy0)  # South-East (clears tilted Fin 4 at x = 35.95)
     # North perimeter fence split around the Back Gate (后门) centered between 体育馆·食堂(-18) & 寝室楼(+24)!
     bg = layout["landmarks"].get("backGate")
     if bg:
         by_f = float(bg["fenceY"])
         # Clean cut around open-sky back gate & east-side guard booth (x = -3.78 .. 14.35)
-        add_fence_run(fx0, by_f, BGATE_WEST_PIER_X, by_f)
-        add_fence_run(BGATE_BOOTH_X1, by_f, fx1, by_f)
+        add_fence_run(fx0, by_f, BGATE_WEST_PIER_X, by_f, light=True)
+        add_fence_run(BGATE_BOOTH_X1, by_f, fx1, by_f, light=True)
         objs.extend(build_back_gate(layout, mats, col, asset_lib, bc_kit))
     else:
-        add_fence_run(fx0, fy1, fx1, fy1)  # North
-    add_fence_run(fx0, fy0, fx0, fy1)  # West
-    add_fence_run(fx1, fy0, fx1, fy1, white_diag=True)  # East road white diagonal-louver fence (supp_01.webp!)
+        add_fence_run(fx0, fy1, fx1, fy1, light=True)  # North
+    add_fence_run(fx0, fy0, fx0, fy1)  # West (deep charcoal ironwork)
+    add_fence_run(fx1, fy0, fx1, fy1, light=True)  # East road (light silver-white grille, supp_01.webp!)
 
     objs.append(mb_gate.build())
+    objs.append(mb_fence_proxy.build())
 
     # 5. "做豪迈的中国人" Royal-Blue & Crimson Honor Showcase Gantry (right lawn between 麓山楼 & 麓辩楼, v3_013128_17.jpg!)
     mw = layout["landmarks"].get("mottoWall")
@@ -750,8 +812,17 @@ def build_environment(
         tz_g = ground_z_at(tx, ty)
         h_trunk = 3.1 * scale
         if with_pit:
-            mb_trees.add_box((tx, ty, tz_g + 0.08), (1.75 * scale, 1.75 * scale, 0.16), mats["stone_light"], 2.0)
-            mb_trees.add_box((tx, ty, tz_g + 0.14), (1.42 * scale, 1.42 * scale, 0.08), mats["lawn"], 2.0)
+            # V3 Phase E1: low flat chamfered pale-granite pit edging (50 mm proud) filled
+            # with dark gravel / bark mulch instead of a raised bright-green turf block.
+            for (ox_p, oy_p, sx_p, sy_p) in (
+                (0.0, 0.79, 1.72, 0.14), (0.0, -0.79, 1.72, 0.14),
+                (0.79, 0.0, 0.14, 1.72), (-0.79, 0.0, 0.14, 1.72),
+            ):
+                mb_trees.add_box(
+                    (tx + ox_p * scale, ty + oy_p * scale, tz_g + 0.025),
+                    (sx_p * scale, sy_p * scale, 0.05), mats["stone_light"], 2.0,
+                )
+            mb_trees.add_box((tx, ty, tz_g + 0.02), (1.44 * scale, 1.44 * scale, 0.04), mats["gravel_dark"], 2.0)
         if with_stakes:
             # Subtle green-painted wooden tripod support stakes (teaching_facade_sunset.webp!)
             for a_st in (0.0, 2.094, 4.188):
@@ -1032,13 +1103,26 @@ def build_environment(
         mb_decor.add_cylinder((blx, bly, 0.68), 0.082, 0.082, 0.14, 6, mats["lamp_glow"])
 
     # Campus Notice Boards (校园宣传栏 — facing South plaza & East wide boulevard, clear of trees & lamps!)
-    for (nbx, nby, nrot) in [(21.0, -75.8, 0.0), (11.4, -15.5, math.pi * 0.5)]:
+    # V3 Phase E1: the old half-cropped board that blocked the very first frame in front of
+    # the 麓山楼 south entrance is moved clear to the plaza's south-east green edge.
+    for (nbx, nby, nrot) in [(26.2, -74.2, 0.0), (11.4, -15.5, math.pi * 0.5)]:
         mb_decor.add_box((nbx, nby, 1.25), (3.4, 0.26, 1.9), mats["metal_dark"], 2.0, rot_z=nrot)
-        mb_decor.add_box((nbx, nby, 2.28), (3.7, 0.55, 0.16), mats["brick_warm"], 2.0, rot_z=nrot)
+        mb_decor.add_box((nbx, nby, 2.28), (3.7, 0.55, 0.16), mats["brick_warm"], 2.2, rot_z=nrot)
         if nrot == 0.0:
             mb_decor.add_textured_panel_y(nbx - 1.55, nbx + 1.55, nby - 0.15, 0.42, 2.05, mats["notice_board"], facing="-Y")
         else:
             mb_decor.add_textured_panel_x(nbx + 0.15, nby - 1.55, nby + 1.55, 0.42, 2.05, mats["notice_board"], facing="+X")
+
+    # V3 Phase E1: 4-unit boulevard board row east of the central axis (v2_P018498) —
+    # deep marine-blue posts, sloped blue canopy, warm orange-red inner frame.
+    for nby_b in (-42.0, -32.0, -22.0, -12.0):
+        bx_b = 10.6
+        for py_p in (nby_b - 1.35, nby_b + 1.35):
+            mb_decor.add_box((bx_b - 0.14, py_p, 1.22), (0.22, 0.22, 1.86), mats["banner_blue"], 1.5)
+        mb_decor.add_box((bx_b - 0.02, nby_b, 1.22), (0.10, 3.10, 1.62), mats["banner_red"], 1.5)
+        mb_decor.add_textured_panel_x(bx_b + 0.035, nby_b - 1.48, nby_b + 1.48, 0.46, 1.98, mats["notice_board"], facing="+X")
+        mb_decor.add_box((bx_b + 0.08, nby_b, 2.38), (0.78, 3.36, 0.10), mats["banner_blue"], 1.5, rot_y=-0.18)
+        mb_decor.add_box((bx_b - 0.08, nby_b, 0.10), (0.46, 3.20, 0.20), mats["stone_light"], 1.5)
 
     # Dual Bicycle Parking Sheds EAST of main gate sign wall — BOTH inside & outside campus fence!
     bs_cfg = layout["landmarks"].get("bikeSheds")
@@ -1336,34 +1420,38 @@ def build_environment(
         _add_rbox(cx, cy, 0.0, 0.0, h * 0.16, sx + 0.8, sy + 0.8, h * 0.32, rot, base_curt, 14.0)
         _add_rbox(cx, cy, 0.0, 0.0, h + 0.7, sx + 1.0, sy + 1.0, 1.4, rot, mats["metal_dark"], 14.0)
 
-    # 22 rotated towers strictly inside R = 146..196 m (zero collision with ROAD_OUTER_* or Ring 1 r_in=204 m!)
+    # V3 Phase E1: all 22 rotated towers are pushed out to R = 195..250 m so they stop
+    # crowding the campus edge, the three towers hugging the Deer Garden are pushed past
+    # X = 215 m and rebuilt as pale warm-beige residential blocks, and the 128 m
+    # skyscrapers are pulled back to a 108 m ceiling.
     skyline_specs = [
-        # Type A (4) — Meixihu CBD landmark skyscrapers (pulled cleanly inside r_in=204 m!)
-        ("A", -42, 174, 28, 22, 128, 18),
-        ("A", 56, 176, 30, 22, 118, -14),
-        ("A", 174, 56, 26, 24, 112, 22),
-        ("A", -174, 52, 28, 20, 102, -24),
-        # Type B (8) — North / NW / NE Changsha sandstone & slate twin-wing residential clusters
-        ("B", -114, 148, 34, 18, 86, 15),
-        ("B", -78, 158, 32, 18, 92, 19),
-        ("B", -10, 156, 36, 18, 78, -12),
-        ("B", 24, 162, 34, 18, 88, -18),
-        ("B", 94, 152, 34, 18, 82, 24),
-        ("B", 130, 140, 30, 18, 74, 28),
-        ("B", 158, 102, 32, 18, 84, 16),
-        ("B", 172, -8, 32, 18, 72, -16),
-        # Type C (6) — West / SW / SE stepped slate apartment towers
-        ("C", -166, 14, 28, 20, 76, 12),
-        ("C", -164, -42, 26, 20, 68, -20),
-        ("C", -156, -92, 26, 18, 60, 26),
-        ("C", -94, -152, 28, 20, 58, -15),
-        ("C", 164, -64, 28, 20, 66, 18),
-        ("C", 118, -148, 30, 20, 56, -22),
-        # Type D (4) — Mid-rise foreground retail/civic connectors
-        ("D", 148, 26, 26, 18, 28, 10),
-        ("D", -148, 86, 26, 18, 32, -14),
-        ("D", 14, 146, 32, 18, 26, 8),
-        ("D", 72, 144, 28, 18, 34, -10),
+        # Type A (3) — Meixihu CBD landmark skyscrapers (deep blue curtain wall)
+        ("A", -54, 226, 28, 22, 108, 18),
+        ("A", 69, 215, 30, 22, 108, -14),
+        ("A", -228, 68, 28, 20, 102, -24),
+        # Type B (9) — Changsha twin-wing residential clusters in soft warm limestone
+        ("B", 232, 75, 26, 24, 108, 22),
+        ("B", -125, 163, 34, 18, 86, 15),
+        ("B", -97, 195, 32, 18, 92, 19),
+        ("B", -15, 240, 36, 18, 78, -12),
+        ("B", 31, 210, 34, 18, 88, -18),
+        ("B", 130, 210, 34, 18, 82, 24),
+        ("B", 135, 145, 30, 18, 74, 28),
+        ("B", 198, 128, 32, 18, 84, 16),
+        ("B", 250, -12, 32, 18, 72, -16),
+        # Type C (5) — West / SW / SE stepped slate apartment towers
+        ("C", -195, 16, 28, 20, 76, 12),
+        ("C", -217, -56, 26, 20, 68, -20),
+        ("C", -209, -123, 26, 18, 60, 26),
+        ("C", -108, -175, 28, 20, 58, -15),
+        ("C", 138, -173, 30, 20, 56, -22),
+        # Type D (3) — Mid-rise foreground retail/civic connectors
+        ("D", -176, 102, 26, 18, 32, -14),
+        ("D", 20, 209, 32, 18, 26, 8),
+        ("D", 110, 220, 28, 18, 34, -10),
+        # Deer-Garden side low-rise residential (pale warm beige, X >= 215 m)
+        ("B", 233, -91, 28, 20, 66, 18),
+        ("B", 219, 38, 26, 18, 46, 10),
     ]
     for idx_s, (arch, scx, scy, ssx, ssy, ssh, srot) in enumerate(skyline_specs):
         if arch == "A":
@@ -1407,15 +1495,17 @@ def build_environment(
                     co = lp.vert.co
                     lp[uv_r].uv = (co.x * 0.02, co.y * 0.02)
 
-    # Ring 1: Near deep-green forest ridge BEHIND towers (204..262 m, peak 18..28 m)
+    # V3 Phase E1: the three continuous ridge rings are pushed outward as well, so the
+    # skyline towers never spear into the mountains any more.
+    # Ring 1: Near deep-green forest ridge BEHIND towers (262..320 m, peak 18..28 m)
     _add_ridge_ring(
-        204.0, 232.0, 262.0, -3.0,
+        262.0, 290.0, 320.0, -3.0,
         lambda a: 23.0 + 3.1 * math.sin(a * 5.0 + 0.3) + 1.9 * math.cos(a * 9.0 - 0.8),
         mats["hill_forest"], segs=72,
     )
-    # Ring 2: Mid-distance Xiangbiwo / Yuelu foothill ridge (255..330 m, peak 34..48 m)
+    # Ring 2: Mid-distance Xiangbiwo / Yuelu foothill ridge (315..390 m, peak 34..48 m)
     _add_ridge_ring(
-        255.0, 290.0, 330.0, -5.0,
+        315.0, 350.0, 390.0, -5.0,
         lambda a: (
             38.8
             + 4.5 * math.sin(a * 4.0 + 0.9)
@@ -1424,9 +1514,9 @@ def build_environment(
         ),
         mats["mountain_mid"], segs=72,
     )
-    # Ring 3: Far Xiangjiang / Yuelu atmospheric slate-blue mountain ring (320..405 m, peak 52..68 m)
+    # Ring 3: Far Xiangjiang / Yuelu atmospheric slate-blue mountain ring (380..465 m, peak 52..68 m)
     _add_ridge_ring(
-        320.0, 360.0, 405.0, -6.0,
+        380.0, 420.0, 465.0, -6.0,
         lambda a: (
             57.5
             + 5.2 * math.sin(a * 3.0 + 0.5)

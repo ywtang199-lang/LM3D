@@ -42,7 +42,10 @@ Vec2 = tuple[float, float]
 Vec3 = tuple[float, float, float]
 
 # Metric box-projection tiles per material family (metres per texture repeat).
-BRICK_TILE = 4.2
+# V3 Phase E1: the brick tile now matches the new modern split-face facing brick
+# (one 2.0 m tile = 32 courses x 8 stretchers), so a wall never shows fat
+# European farm-shed blocks any more.
+BRICK_TILE = 2.2
 STONE_TILE = 3.5
 
 _BRICK_MATS = {"mat_brick_warm", "mat_brick_dark", "brick_warm", "brick_dark"}

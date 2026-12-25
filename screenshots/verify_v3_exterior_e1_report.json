@@ -1,0 +1,1508 @@
+{
+  "suite": "verify_v3_exterior_e1",
+  "startedAt": "2026-12-26T03:37:06+09:00",
+  "gitCommit": "007a1522d50498cd8d86ae47fa7a1050c944bd6f",
+  "python": "3.13.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "browserArgs": [
+    "--use-gl=angle",
+    "--use-angle=d3d11",
+    "--enable-webgl",
+    "--ignore-gpu-blocklist",
+    "--disable-dev-shm-usage",
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-renderer-backgrounding"
+  ],
+  "cameraModel": {
+    "fovVerticalRad": 1.0,
+    "halfFovVerticalDeg": 28.648,
+    "halfFovHorizontalDeg": 44.163,
+    "pxPerDegHorizontal": 14.492
+  },
+  "passed": true,
+  "checks": {
+    "cold_start_zero_audio": {
+      "ok": true,
+      "detail": {
+        "count": 0,
+        "urls": []
+      }
+    },
+    "cold_start_zero_interiors": {
+      "ok": true,
+      "detail": {
+        "count": 0,
+        "urls": []
+      }
+    },
+    "cold_start_zero_external": {
+      "ok": true,
+      "detail": {
+        "count": 0,
+        "urls": []
+      }
+    },
+    "cold_start_zero_http_errors": {
+      "ok": true,
+      "detail": {
+        "responses": []
+      }
+    },
+    "cold_start_zero_console_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "cold_start_zero_page_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "cold_start_zero_debug_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "cold_start_exterior_only": {
+      "ok": true,
+      "detail": {
+        "requested": true
+      }
+    },
+    "cold_start_webgl_renderer": {
+      "ok": true,
+      "detail": {
+        "available": true,
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "shadingLanguageVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "maxTextureSize": 16384
+      }
+    },
+    "shooting_setup_clean": {
+      "ok": true,
+      "detail": {
+        "introVisible": false,
+        "hudVisible": false,
+        "quality": "high",
+        "mood": "morning",
+        "mode": "fps",
+        "activeTextureCount": 243
+      }
+    },
+    "shot:v3_e1_01_spawn_first_frame.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1206989,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_02_main_gate_lushan.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1103270,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {
+          "B6_SOUTH_MAIN": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              12.0,
+              43.9
+            ],
+            "distM": 51.81
+          }
+        }
+      }
+    },
+    "shot:v3_e1_03_teaching_plaques_windows.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 976249,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {
+          "B5_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              31.2,
+              113.9
+            ],
+            "distM": 19.93
+          },
+          "B4_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              16.0,
+              58.3
+            ],
+            "distM": 38.99
+          },
+          "B3_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              10.0,
+              36.5
+            ],
+            "distM": 62.39
+          },
+          "B2_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              7.2,
+              26.2
+            ],
+            "distM": 86.7
+          }
+        }
+      }
+    },
+    "shot:v3_e1_04_b6_lobby_closeup.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1131691,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_05_aerial_roofs_skyline.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1271745,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_06_north_gate_fence.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1048856,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_07_east_corridor.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1047501,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_07b_boulevard_boards.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1138527,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {
+          "B3_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              10.2,
+              37.4
+            ],
+            "distM": 60.89
+          }
+        }
+      }
+    },
+    "shot:v3_e1_08_qinyuan_pond.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1542765,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {
+          "NW_COMPLEX": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              12.6,
+              46.3
+            ],
+            "distM": 43.99
+          },
+          "B1_NORTH_LONG": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              13.3,
+              48.5
+            ],
+            "distM": 42.29
+          },
+          "QINYUAN": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              38.0,
+              88.8
+            ],
+            "distM": 7.21
+          }
+        }
+      }
+    },
+    "shot:v3_e1_08b_bikeshed.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 831106,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_08c_flagpole.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1347282,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_08d_deer_garden.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1354679,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_09_sunset_glow_clouds.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 991245,
+        "fresh": true,
+        "mood": "sunset",
+        "plaque": {}
+      }
+    },
+    "shot:v3_e1_10_dusk_study_lights.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 1168395,
+        "fresh": true,
+        "mood": "dusk",
+        "plaque": {
+          "B5_TEACHING": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              19.4,
+              71.0
+            ],
+            "distM": 32.03
+          }
+        }
+      }
+    },
+    "shot:v3_e1_03b_luyi_plaque.png": {
+      "ok": true,
+      "detail": {
+        "bytes": 832951,
+        "fresh": true,
+        "mood": "morning",
+        "plaque": {
+          "E_HALL": {
+            "inFrame": true,
+            "frontFacing": true,
+            "px": [
+              60.5,
+              218.3
+            ],
+            "distM": 9.33
+          }
+        }
+      }
+    },
+    "plaque_covered:B6_SOUTH_MAIN": {
+      "ok": true,
+      "detail": {
+        "label": "1# 麓山楼",
+        "shots": [
+          "v3_e1_02_main_gate_lushan.png"
+        ],
+        "bestWidthPx": 12.0,
+        "bestDistanceM": 51.81
+      }
+    },
+    "plaque_covered:B5_TEACHING": {
+      "ok": true,
+      "detail": {
+        "label": "2# 麓学楼",
+        "shots": [
+          "v3_e1_03_teaching_plaques_windows.png",
+          "v3_e1_10_dusk_study_lights.png"
+        ],
+        "bestWidthPx": 31.2,
+        "bestDistanceM": 19.93
+      }
+    },
+    "plaque_covered:B4_TEACHING": {
+      "ok": true,
+      "detail": {
+        "label": "3# 麓问楼",
+        "shots": [
+          "v3_e1_03_teaching_plaques_windows.png"
+        ],
+        "bestWidthPx": 16.0,
+        "bestDistanceM": 38.99
+      }
+    },
+    "plaque_covered:B3_TEACHING": {
+      "ok": true,
+      "detail": {
+        "label": "4# 麓思楼",
+        "shots": [
+          "v3_e1_03_teaching_plaques_windows.png",
+          "v3_e1_07b_boulevard_boards.png"
+        ],
+        "bestWidthPx": 10.2,
+        "bestDistanceM": 60.89
+      }
+    },
+    "plaque_covered:B2_TEACHING": {
+      "ok": true,
+      "detail": {
+        "label": "5# 麓辨楼",
+        "shots": [
+          "v3_e1_03_teaching_plaques_windows.png"
+        ],
+        "bestWidthPx": 7.2,
+        "bestDistanceM": 86.7
+      }
+    },
+    "plaque_covered:B1_NORTH_LONG": {
+      "ok": true,
+      "detail": {
+        "label": "6# 麓知楼",
+        "shots": [
+          "v3_e1_08_qinyuan_pond.png"
+        ],
+        "bestWidthPx": 13.3,
+        "bestDistanceM": 42.29
+      }
+    },
+    "plaque_covered:NW_COMPLEX": {
+      "ok": true,
+      "detail": {
+        "label": "7# 麓行楼",
+        "shots": [
+          "v3_e1_08_qinyuan_pond.png"
+        ],
+        "bestWidthPx": 12.6,
+        "bestDistanceM": 43.99
+      }
+    },
+    "plaque_covered:E_HALL": {
+      "ok": true,
+      "detail": {
+        "label": "8# 麓艺楼",
+        "shots": [
+          "v3_e1_03b_luyi_plaque.png"
+        ],
+        "bestWidthPx": 60.5,
+        "bestDistanceM": 9.33
+      }
+    },
+    "zero_console_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "zero_page_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "zero_debug_errors": {
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    "zero_http_errors": {
+      "ok": true,
+      "detail": {
+        "responses": []
+      }
+    },
+    "zero_failed_requests": {
+      "ok": true,
+      "detail": {
+        "requests": []
+      }
+    },
+    "zero_shader_warnings": {
+      "ok": true,
+      "detail": {
+        "warnings": []
+      }
+    },
+    "zero_external_requests": {
+      "ok": true,
+      "detail": {
+        "urls": []
+      }
+    },
+    "zero_texture_leak_delta": {
+      "ok": true,
+      "detail": {
+        "delta": 0,
+        "base": 243,
+        "final": 243
+      }
+    },
+    "all_15_screenshots_written": {
+      "ok": true,
+      "detail": {
+        "count": 15
+      }
+    },
+    "all_screenshots_fresh": {
+      "ok": true,
+      "detail": {
+        "stale": []
+      }
+    }
+  },
+  "coldStart": {
+    "url": "http://127.0.0.1:58427/",
+    "webgl": {
+      "available": true,
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "shadingLanguageVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "maxTextureSize": 16384
+    },
+    "stats": {
+      "quality": "high",
+      "activeTextureCount": 243,
+      "packageName": "campus_exterior.glb",
+      "triangles": 429166,
+      "instanceCount": 9859,
+      "collisionProxyCount": 260,
+      "meshCounts": {
+        "COLLIDE": 260,
+        "GROUND": 40,
+        "WATER": 1,
+        "INST": 1549,
+        "DECOR": 189,
+        "INTERIOR": 0,
+        "OTHER": 1
+      },
+      "fps": 46.8,
+      "introVisible": true,
+      "hudVisible": true,
+      "mode": "fps",
+      "mood": "morning",
+      "errorCount": 0,
+      "errors": []
+    },
+    "audioRequests": 0,
+    "interiorRequests": 0,
+    "externalRequests": 0,
+    "badResponses": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "debugErrors": 0,
+    "totalRequests": 177,
+    "baseActiveTextureCount": 243,
+    "exteriorModelRequested": true
+  },
+  "shots": [
+    {
+      "name": "v3_e1_01_spawn_first_frame.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_01_spawn_first_frame.png",
+      "relativePath": "screenshots/v3_e1_01_spawn_first_frame.png",
+      "bytes": 1206989,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        13.5,
+        -83.0,
+        1.68
+      ],
+      "cameraTargetBlender": [
+        5.5,
+        -44.0,
+        4.5
+      ],
+      "cameraReportedBlender": [
+        13.5,
+        -83,
+        1.68
+      ],
+      "note": "计划机位 1（严格玩家出生第一帧），未调整",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_02_main_gate_lushan.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_02_main_gate_lushan.png",
+      "relativePath": "screenshots/v3_e1_02_main_gate_lushan.png",
+      "bytes": 1103270,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        10.0,
+        -108.0,
+        1.9
+      ],
+      "cameraTargetBlender": [
+        18.5,
+        -72.0,
+        6.2
+      ],
+      "cameraReportedBlender": [
+        10,
+        -108,
+        1.9
+      ],
+      "note": "计划机位 2（主校门 + 麟山楼），未调整；同帧含 1# 麟山楼 3D 蓝字远证",
+      "plaqueProof": {
+        "B6_SOUTH_MAIN": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.914,
+          "distanceM": 51.81,
+          "yawOffsetDeg": 0.16,
+          "pitchOffsetDeg": 13.35,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 12.0,
+          "plaqueHeightPx": 43.9
+        }
+      }
+    },
+    {
+      "name": "v3_e1_03_teaching_plaques_windows.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_03_teaching_plaques_windows.png",
+      "relativePath": "screenshots/v3_e1_03_teaching_plaques_windows.png",
+      "bytes": 976249,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        6.0,
+        -48.0,
+        11.0
+      ],
+      "cameraTargetBlender": [
+        22.0,
+        -24.0,
+        20.0
+      ],
+      "cameraReportedBlender": [
+        6,
+        -48,
+        11
+      ],
+      "note": "计划机位 3；相机 (8,-48,5.8)->(32,-18,11.5) 调整为 (6,-48,11)->(22,-24,20)，抬升到树冠之上并抬高视轴，使 2#-5# 四栋 3D 钴蓝立体楼牌同时清晰入画（默认机位下 2#/3# 楼牌顶完全落在垂直视场外）",
+      "plaqueProof": {
+        "B5_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.5,
+          "distanceM": 19.93,
+          "yawOffsetDeg": 23.28,
+          "pitchOffsetDeg": 6.18,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 31.2,
+          "plaqueHeightPx": 113.9
+        },
+        "B4_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.897,
+          "distanceM": 38.99,
+          "yawOffsetDeg": -10.03,
+          "pitchOffsetDeg": -5.56,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 16.0,
+          "plaqueHeightPx": 58.3
+        },
+        "B3_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.961,
+          "distanceM": 62.39,
+          "yawOffsetDeg": -19.36,
+          "pitchOffsetDeg": -10.01,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 10.0,
+          "plaqueHeightPx": 36.5
+        },
+        "B2_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.98,
+          "distanceM": 86.7,
+          "yawOffsetDeg": -23.47,
+          "pitchOffsetDeg": -12.07,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 7.2,
+          "plaqueHeightPx": 26.2
+        }
+      }
+    },
+    {
+      "name": "v3_e1_04_b6_lobby_closeup.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_04_b6_lobby_closeup.png",
+      "relativePath": "screenshots/v3_e1_04_b6_lobby_closeup.png",
+      "bytes": 1131691,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        14.8,
+        -76.5,
+        2.2
+      ],
+      "cameraTargetBlender": [
+        26.8,
+        -66.8,
+        3.6
+      ],
+      "cameraReportedBlender": [
+        14.8,
+        -76.5,
+        2.2
+      ],
+      "note": "计划机位 4（严格采用，未调整）：麓山楼挑高大厅内 LED 大屏 / 暖木前台 / 条纹抛光石地砖（1# 麓山楼 3D 蓝字与大厅在几何上无法同框，其近证由 02 号远证 + 03b 号 8# 特写互补）",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_05_aerial_roofs_skyline.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_05_aerial_roofs_skyline.png",
+      "relativePath": "screenshots/v3_e1_05_aerial_roofs_skyline.png",
+      "bytes": 1271745,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        -115.0,
+        -135.0,
+        92.0
+      ],
+      "cameraTargetBlender": [
+        8.0,
+        -2.0,
+        4.0
+      ],
+      "cameraReportedBlender": [
+        -115,
+        -135,
+        92
+      ],
+      "note": "计划机位 5（鸟稽屋面 + 天际线），未调整",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_06_north_gate_fence.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_06_north_gate_fence.png",
+      "relativePath": "screenshots/v3_e1_06_north_gate_fence.png",
+      "bytes": 1048856,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        26.0,
+        95.0,
+        2.2
+      ],
+      "cameraTargetBlender": [
+        2.0,
+        91.0,
+        1.6
+      ],
+      "cameraReportedBlender": [
+        26,
+        95,
+        2.2
+      ],
+      "note": "计划机位 6；相机 (3,99,2.05)->(8.5,91,1.6) 调整为 (26,95,2.2)->(2,91,1.6)，沿北围墙由东向西平推，使浅灰 45° 通透斜格栅围栏 + 连续花岗岩人行道 + 北后门砖柱一次入画",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_07_east_corridor.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_07_east_corridor.png",
+      "relativePath": "screenshots/v3_e1_07_east_corridor.png",
+      "bytes": 1047501,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        74.6,
+        -51.5,
+        1.85
+      ],
+      "cameraTargetBlender": [
+        74.6,
+        -15.0,
+        2.6
+      ],
+      "cameraReportedBlender": [
+        74.6,
+        -51.5,
+        1.85
+      ],
+      "note": "计划机位 7（东连廊密排红棕铝方通），未调整",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_07b_boulevard_boards.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_07b_boulevard_boards.png",
+      "relativePath": "screenshots/v3_e1_07b_boulevard_boards.png",
+      "bytes": 1138527,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        14.2,
+        -46.0,
+        1.7
+      ],
+      "cameraTargetBlender": [
+        11.5,
+        -18.0,
+        2.6
+      ],
+      "cameraReportedBlender": [
+        14.2,
+        -46,
+        1.7
+      ],
+      "note": "计划机位 7 加拍（中轴林蔽大道 4 联宣传栏）；target z 从 1.9 抬至 2.6 以将 4# 麟思楼 3D 蓝字纳入画面",
+      "plaqueProof": {
+        "B3_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.952,
+          "distanceM": 60.89,
+          "yawOffsetDeg": 12.51,
+          "pitchOffsetDeg": 14.62,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 10.2,
+          "plaqueHeightPx": 37.4
+        }
+      }
+    },
+    {
+      "name": "v3_e1_08_qinyuan_pond.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_08_qinyuan_pond.png",
+      "relativePath": "screenshots/v3_e1_08_qinyuan_pond.png",
+      "bytes": 1542765,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        4.0,
+        32.0,
+        2.2
+      ],
+      "cameraTargetBlender": [
+        4.9,
+        52.0,
+        3.5
+      ],
+      "cameraReportedBlender": [
+        4,
+        32,
+        2.2
+      ],
+      "note": "计划机位 8；相机 (0.5,35.8,1.85)->(5.8,47.2,1.35) 调为 (4,32,2.2)->(4.9,52,3.5)，视线由东北 az=+25° 改为正北 az=+2.6°，以满足验收矩阵「远处 7# 东墙可见 3D 蓝字麟行楼」并纳入 6# 麟知楼 3D 蓝字；沈湖叠石假山/瀑布/沈湖红字景石仍完整在画",
+      "plaqueProof": {
+        "NW_COMPLEX": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.499,
+          "distanceM": 43.99,
+          "yawOffsetDeg": -32.83,
+          "pitchOffsetDeg": 4.03,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 12.6,
+          "plaqueHeightPx": 46.3
+        },
+        "B1_NORTH_LONG": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.768,
+          "distanceM": 42.29,
+          "yawOffsetDeg": 30.88,
+          "pitchOffsetDeg": 19.37,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 13.3,
+          "plaqueHeightPx": 48.5
+        },
+        "QINYUAN": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.874,
+          "distanceM": 7.21,
+          "yawOffsetDeg": -30.93,
+          "pitchOffsetDeg": -10.57,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 38.0,
+          "plaqueHeightPx": 88.8
+        }
+      }
+    },
+    {
+      "name": "v3_e1_08b_bikeshed.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_08b_bikeshed.png",
+      "relativePath": "screenshots/v3_e1_08b_bikeshed.png",
+      "bytes": 831106,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        52.5,
+        -79.0,
+        1.55
+      ],
+      "cameraTargetBlender": [
+        52.5,
+        -85.4,
+        1.0
+      ],
+      "cameraReportedBlender": [
+        52.5,
+        -79,
+        1.55
+      ],
+      "note": "单车棚：采用 tests/verify_v2.py 中 v2_bike_shed_closeup 的精确机位（内棚 center=(52.5,-85.4), size=26.0x4.6x2.75）",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_08c_flagpole.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_08c_flagpole.png",
+      "relativePath": "screenshots/v3_e1_08c_flagpole.png",
+      "bytes": 1347282,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        -55.0,
+        -57.5,
+        4.5
+      ],
+      "cameraTargetBlender": [
+        -59.0,
+        -54.0,
+        1.4
+      ],
+      "cameraReportedBlender": [
+        -55,
+        -57.5,
+        4.5
+      ],
+      "note": "旗台：由任务指定正南机位改为东南高位 (-55,-57.5,4.5)->(-59,-54,1.4)，以完整拍到三级深红花岗岩台阶 +旗台台基 + 三支旗杆；注：DECOR_FLAG_PLAQUE 铭牌网格位于台阶实体内部（见报告 issues 段）任何机位均不可见",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_08d_deer_garden.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_08d_deer_garden.png",
+      "relativePath": "screenshots/v3_e1_08d_deer_garden.png",
+      "bytes": 1354679,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        80.0,
+        -40.0,
+        2.1
+      ],
+      "cameraTargetBlender": [
+        91.5,
+        -28.0,
+        2.4
+      ],
+      "cameraReportedBlender": [
+        80,
+        -40,
+        2.1
+      ],
+      "note": "鹿苑：任务指定机位（鹿群 DECOR_DEER_SCULPTURES @(90.6,-35.9)、方亭 @(91.2,-28.0)）",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_09_sunset_glow_clouds.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_09_sunset_glow_clouds.png",
+      "relativePath": "screenshots/v3_e1_09_sunset_glow_clouds.png",
+      "bytes": 991245,
+      "freshlyWritten": true,
+      "moodRequested": "sunset",
+      "moodApplied": "sunset",
+      "moodCurrent": "sunset",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        -28.0,
+        -52.0,
+        4.8
+      ],
+      "cameraTargetBlender": [
+        31.8,
+        -57.2,
+        11.0
+      ],
+      "cameraReportedBlender": [
+        -28,
+        -52,
+        4.8
+      ],
+      "note": "计划机位 9；target 由 (36,-18,10.5) 改为 (31.8,-57.2,11)，视线转向东南偏东，把长沙夕阳方位（Babylon sunDir 0.696/-0.342/-0.63 ≈ 方位 132°）与紫粉晚霞天空纳入画面",
+      "plaqueProof": {}
+    },
+    {
+      "name": "v3_e1_10_dusk_study_lights.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_10_dusk_study_lights.png",
+      "relativePath": "screenshots/v3_e1_10_dusk_study_lights.png",
+      "bytes": 1168395,
+      "freshlyWritten": true,
+      "moodRequested": "dusk",
+      "moodApplied": "dusk",
+      "moodCurrent": "dusk",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        2.0,
+        -58.0,
+        3.0
+      ],
+      "cameraTargetBlender": [
+        36.0,
+        -18.0,
+        10.0
+      ],
+      "cameraReportedBlender": [
+        2,
+        -58,
+        3
+      ],
+      "note": "计划机位 10；相机 (8.5,-62,3.2)->(34,-16,9.5) 调整为 (2,-58,3)->(36,-18,10)，移出原机位所在的树冠内部，同时纳入 2# 麓学楼 3D 蓝字与镜面水池暖灯倒影",
+      "plaqueProof": {
+        "B5_TEACHING": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.623,
+          "distanceM": 32.03,
+          "yawOffsetDeg": 3.7,
+          "pitchOffsetDeg": 22.27,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 19.4,
+          "plaqueHeightPx": 71.0
+        }
+      }
+    },
+    {
+      "name": "v3_e1_03b_luyi_plaque.png",
+      "path": "D:\\lsmxh\\screenshots\\v3_e1_03b_luyi_plaque.png",
+      "relativePath": "screenshots/v3_e1_03b_luyi_plaque.png",
+      "bytes": 832951,
+      "freshlyWritten": true,
+      "moodRequested": "morning",
+      "moodApplied": "morning",
+      "moodCurrent": "morning",
+      "cameraSet": true,
+      "cameraPosBlender": [
+        71.0,
+        -4.5,
+        9.5
+      ],
+      "cameraTargetBlender": [
+        79.96,
+        -2.0,
+        10.18
+      ],
+      "cameraReportedBlender": [
+        71,
+        -4.5,
+        9.5
+      ],
+      "note": "另加 1 张：8# 麓艺楼西立面 3D 蓝字特写；相机 (64,2,4.2)->(85,10,12) 调整为 (71,-4.5,9.5)->(79.96,-2,10.18)，正对楼牌法线（-X），使三枚钴蓝立体字居中清晰可读",
+      "plaqueProof": {
+        "E_HALL": {
+          "inFrame": true,
+          "inFrameHorizontally": true,
+          "inFrameVertically": true,
+          "frontFacing": true,
+          "frontFacingDot": 0.961,
+          "distanceM": 9.33,
+          "yawOffsetDeg": 0.0,
+          "pitchOffsetDeg": 0.0,
+          "halfFovH": 44.16,
+          "halfFovV": 28.65,
+          "plaqueWidthPx": 60.5,
+          "plaqueHeightPx": 218.3
+        }
+      }
+    }
+  ],
+  "plaqueCoverage": {
+    "B6_SOUTH_MAIN": {
+      "label": "1# 麓山楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_02_main_gate_lushan.png",
+          "distanceM": 51.81,
+          "plaqueWidthPx": 12.0,
+          "plaqueHeightPx": 43.9,
+          "frontFacingDot": 0.914
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 12.0,
+      "bestDistanceM": 51.81
+    },
+    "B5_TEACHING": {
+      "label": "2# 麓学楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_03_teaching_plaques_windows.png",
+          "distanceM": 19.93,
+          "plaqueWidthPx": 31.2,
+          "plaqueHeightPx": 113.9,
+          "frontFacingDot": 0.5
+        },
+        {
+          "shot": "v3_e1_10_dusk_study_lights.png",
+          "distanceM": 32.03,
+          "plaqueWidthPx": 19.4,
+          "plaqueHeightPx": 71.0,
+          "frontFacingDot": 0.623
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 31.2,
+      "bestDistanceM": 19.93
+    },
+    "B4_TEACHING": {
+      "label": "3# 麓问楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_03_teaching_plaques_windows.png",
+          "distanceM": 38.99,
+          "plaqueWidthPx": 16.0,
+          "plaqueHeightPx": 58.3,
+          "frontFacingDot": 0.897
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 16.0,
+      "bestDistanceM": 38.99
+    },
+    "B3_TEACHING": {
+      "label": "4# 麓思楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_03_teaching_plaques_windows.png",
+          "distanceM": 62.39,
+          "plaqueWidthPx": 10.0,
+          "plaqueHeightPx": 36.5,
+          "frontFacingDot": 0.961
+        },
+        {
+          "shot": "v3_e1_07b_boulevard_boards.png",
+          "distanceM": 60.89,
+          "plaqueWidthPx": 10.2,
+          "plaqueHeightPx": 37.4,
+          "frontFacingDot": 0.952
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 10.2,
+      "bestDistanceM": 60.89
+    },
+    "B2_TEACHING": {
+      "label": "5# 麓辨楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_03_teaching_plaques_windows.png",
+          "distanceM": 86.7,
+          "plaqueWidthPx": 7.2,
+          "plaqueHeightPx": 26.2,
+          "frontFacingDot": 0.98
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 7.2,
+      "bestDistanceM": 86.7
+    },
+    "B1_NORTH_LONG": {
+      "label": "6# 麓知楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_08_qinyuan_pond.png",
+          "distanceM": 42.29,
+          "plaqueWidthPx": 13.3,
+          "plaqueHeightPx": 48.5,
+          "frontFacingDot": 0.768
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 13.3,
+      "bestDistanceM": 42.29
+    },
+    "NW_COMPLEX": {
+      "label": "7# 麓行楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_08_qinyuan_pond.png",
+          "distanceM": 43.99,
+          "plaqueWidthPx": 12.6,
+          "plaqueHeightPx": 46.3,
+          "frontFacingDot": 0.499
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 12.6,
+      "bestDistanceM": 43.99
+    },
+    "E_HALL": {
+      "label": "8# 麓艺楼",
+      "official": true,
+      "shots": [
+        {
+          "shot": "v3_e1_03b_luyi_plaque.png",
+          "distanceM": 9.33,
+          "plaqueWidthPx": 60.5,
+          "plaqueHeightPx": 218.3,
+          "frontFacingDot": 0.961
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 60.5,
+      "bestDistanceM": 9.33
+    },
+    "QINYUAN": {
+      "label": "沁园红字景石",
+      "official": false,
+      "shots": [
+        {
+          "shot": "v3_e1_08_qinyuan_pond.png",
+          "distanceM": 7.21,
+          "plaqueWidthPx": 38.0,
+          "plaqueHeightPx": 88.8,
+          "frontFacingDot": 0.874
+        }
+      ],
+      "covered": true,
+      "bestWidthPx": 38.0,
+      "bestDistanceM": 7.21
+    }
+  },
+  "errors": {
+    "consoleErrors": [],
+    "consoleWarnings": [
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor."
+    ],
+    "shaderWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "debugErrors": [],
+    "debugErrorCount": 0,
+    "externalRequests": [],
+    "audioRequests": [],
+    "interiorRequests": []
+  },
+  "textureDelta": {
+    "baseColdStart": 243,
+    "baseAfterQualityHigh": 243,
+    "final": 243,
+    "delta": 0,
+    "note": "本套件全程未进入室内，delta 必须为 0（退室泄漏 = 0）"
+  },
+  "screenshots": [
+    "D:\\lsmxh\\screenshots\\v3_e1_01_spawn_first_frame.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_02_main_gate_lushan.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_03_teaching_plaques_windows.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_04_b6_lobby_closeup.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_05_aerial_roofs_skyline.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_06_north_gate_fence.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_07_east_corridor.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_07b_boulevard_boards.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_08_qinyuan_pond.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_08b_bikeshed.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_08c_flagpole.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_08d_deer_garden.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_09_sunset_glow_clouds.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_10_dusk_study_lights.png",
+    "D:\\lsmxh\\screenshots\\v3_e1_03b_luyi_plaque.png"
+  ],
+  "issues": [
+    {
+      "id": "FLAGPOLE_PLAQUE_BURIED",
+      "severity": "minor",
+      "asset": "DECOR_FLAG_PLAQUE",
+      "summary": "旗台校徽铭牌在当前 GLB 中不可见",
+      "detail": "DECOR_FLAG_PLAQUE 的世界包围盒为 Blender x[-59.8,-58.2] y[-54.5,-54.2] z[1.1,1.3]，完全落在 GROUND_FLAG_PLATFORM (y[-54.8,-50.2] z[0.9,1.6]) / DECOR_FLAG_PLATFORM (y[-54.3,-50.7] z[1.3,2.4]) 旗台台阶实体体积内部，因此任何机位（正南、东南高位、近距特写）都无法拍到该铭牌。已定位为 Track A 资产层问题；测试代理不修改 blender/ 与 assets/，仅如实记录。"
+    },
+    {
+      "id": "SKYLINE_AERIAL_HAZE_OK",
+      "severity": "info",
+      "asset": "SkylineAerialHazePlugin (Track B)",
+      "summary": "鸟瞰机位下校外远景已按计划外推并融入青蓝空气透视",
+      "detail": "远处高楼与远山已变为浅好米灰且带蓝灰空气透视，无贴脸压境感；校内 0-130 m 内仍保持绝对透明。"
+    },
+    {
+      "id": "DEER_MATTE_ORANGE",
+      "severity": "info",
+      "asset": "mat_deer_tangerine",
+      "summary": "鹿苑 4 鹿雕塑仍偏鲜橙色",
+      "detail": "依计划 A5.5 应校准为温润哑光陶橙 (0.48,0.115,0.025)/roughness 0.58，实拍仍呈鲜橙。属跟踪项，测试代理不修改资产。"
+    }
+  ],
+  "finalStats": {
+    "activeTextureCount": 243,
+    "errorCount": 0,
+    "errors": [],
+    "fps": 59.4,
+    "quality": "high",
+    "mood": "morning",
+    "triangles": 81007,
+    "drawCalls": 133
+  },
+  "durationSec": 66.1,
+  "finishedAt": "2026-12-26T03:38:12+09:00"
+}

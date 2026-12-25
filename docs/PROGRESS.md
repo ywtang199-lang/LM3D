@@ -10,7 +10,23 @@
   - **重大底层渲染修复（`0` 额外三角面、`0` 额外体积）**：
     - 在 [loadCampus.ts](file:///D:/lsmxh/src/world/loadCampus.ts) 新增 `unshareThinInstanceGeometries(container)`，根治 `@babylonjs/loaders@7.54.3` 中 `KHR_draco_mesh_compression` 共享缓存 `Geometry` 与 `EXT_mesh_gpu_instancing` 多分块互覆 `world0..world3` 的底层缺陷，一键恢复全校 **58 个网格 / 2,032 个实例**（广场柚木长椅、户外美术展廊绿篱、孔子像竹芋、B3–B5 外廊栏杆/木门/花箱/灌木）全部归位！
   - **台账与全量 GPU 验收**：修复 [fetch_cc0.py](file:///D:/lsmxh/blender/scripts/fetch_cc0.py) 保护 [V2_ASSET_LICENSES.md](file:///D:/lsmxh/docs/V2_ASSET_LICENSES.md) 第 5 节 12 条 V3 音频 SHA-256 不被覆写并自动渲染第 4 节 19 套 CC0 贴图台账；`--only-exterior` 重导 + OptiX Cycles RGB GI 重烘保持 **7 个室内 GLB SHA-256 100% 不变**；`dist/models/campus_exterior.glb` Draco-16 **`7.72 MiB`**（`<= 12 MiB`）、整站 `dist/` **`17.60 MiB`**；室外展开面 **`889,804 / 1,050,000`**（八包 `946,597 / 1,500,000`）；`VERIFY_EXPORTS: PASS`、`verify_rgb_lightmaps: PASS`、`verify_v3_slice1/2/3: ALL PASS`（零纹理泄漏 `tex=250`）、`bench_pond` 实测满帧 **`60 / 60 / 60 / 59.5 FPS`**（p95 `16.7–16.8 ms`）、`verify_p4s2_shots` 0 console/GL/page 错误；**`Gemini Carbon (High)`** 审阅 9 张高清实机图正式签发 **`PASS`**。
-- **更新时间**：2026-12-25
+- **更新时间**：2026-12-26
+
+## V3.0 外景长相跃升 · Phase E1（`neon high` 实景对标蓝图 + `MiniMax-M3.1-Flash (high)` 双轨并行落地与 GPU 实拍验收）
+
+- **实景对标审美审计与蓝图（`neon high`）**：逐张比对 12 张外景实机截图 × 25 张新入库高清实景照，产出 [V3_EXTERIOR_LOOK_UPGRADE_PLAN.md](file:///D:/lsmxh/docs/V3_EXTERIOR_LOOK_UPGRADE_PLAN.md)，精准定位并拆解 6 项 P0 + 5 项 P1 + 关键光影天空升级为双轨零冲突方案。
+- **Track A · Blender 建筑外立面、真 3D 钴蓝楼牌、材质与 Cycles RGB GI 重烘（`MiniMax-M3.1-Flash high`）**：
+  - **1#–8# 全量真 3D 钴蓝立体金属字**：[buildings.json](file:///D:/lsmxh/data/buildings.json) 与 [buildings.py](file:///D:/lsmxh/blender/generators/buildings.py) 全面纠偏并废弃旧红底黑框贴纸，改为无边框 3D 挤出深钴蓝立体汉字直贴红砖墙（1# 麓山楼、2# 麓学楼、3# 麓问楼、4# 麓思楼、5# 麓辨楼、6# 麓知楼、7# 麓行楼、8# 麓艺楼），净省 5 张图像；
+  - **现代细条陶土砖 + 明朗双色花岗岩广场 + 去绿平屋面**：[generate_textures.py](file:///D:/lsmxh/blender/scripts/generate_textures.py)、[materials.py](file:///D:/lsmxh/blender/generators/materials.py)、[arch_profiles.py](file:///D:/lsmxh/blender/generators/arch_profiles.py) 换装 `1024²` 现代细条陶土劈开砖（`BRICK_TILE 4.2 -> 2.2`）与明亮银灰/米白条纹拼花花岗岩广场；移除教学楼虚构荧光绿屋顶草坪改浅暖灰防水平屋面；
+  - **围墙、大厅与地标实景精修**：[environment.py](file:///D:/lsmxh/blender/generators/environment.py)、[teaching_modules.py](file:///D:/lsmxh/blender/generators/teaching_modules.py)、[backgate_corridor_modules.py](file:///D:/lsmxh/blender/generators/backgate_corridor_modules.py)、[pavilion_rostrum_modules.py](file:///D:/lsmxh/blender/generators/pavilion_rostrum_modules.py) —— 南/北/西围墙去死黑板改 45° 通透斜格栅；麓山楼挑高大厅补齐高挂 LED 屏（`school_sign_lobby.png`）、暖木前台与条纹大理石地砖，教学楼西门框补不对称横槽窗；东连廊改密排红棕铝方通（`0.30 m` 间距）+ 纵贯白光 LED；中轴移位右下角旧板并增 4 联排蓝红弧顶宣传栏；沁园叠石假山 + 薄透水流帘 + 3D 红字“沁园”景石；北后门补齐连续人行道消露底绿块；单车棚深灰沥青白车位线；旗台深红花岗岩台阶 + 倾斜校徽铭牌（`school_sign_flagpole.png`）；鹿苑 4 鹿降饱和至哑光陶橙；天际线高楼外推至 `R=195..250 m` 与三环山脊外推降噪；
+  - **重导与严格审计**：`--only-exterior` + Cycles RGB GI 重烘（`34` 建筑 + `17` 地面）完整通过 `verify_exports.py`（室外展开面 **`968,810 / 1,050,000`**，非光图降至 **`156 / 162`**，新增贴图 100% `2^n` 且命中 Stage 3 `TIER3_TEXT_LINE_RE`，**7 室 GLB SHA-256 7/7 原样未动**）。
+- **Track B · Babylon.js WebGL 物理玻璃、空气透视、双池分化与晚霞/LUT（`MiniMax-M3.1-Flash high`）**：
+  - 新建 [windowGlassPlugin.ts](file:///D:/lsmxh/src/systems/windowGlassPlugin.ts)（priority `192`，0 贴图 0 面数，物理菲涅尔 + 教室单元视差纵深 + 黄昏 70% 错落自习灯海，并调低 `mat_glass_rail` 雾度释放麓山楼大厅通透感）与 [aerialHazePlugin.ts](file:///D:/lsmxh/src/systems/aerialHazePlugin.ts)（priority `196`，校内 0–130 m 绝对锐利，仅对校外天际线与远山叠加瑞利空气透视）；
+  - 更新 [loadCampus.ts](file:///D:/lsmxh/src/world/loadCampus.ts)（零触碰 `loadGlbContainer` 保 Stage 3 KTX2 零冲突）、[pondWaterPlugin.ts](file:///D:/lsmxh/src/world/pondWaterPlugin.ts)（南校门深墨玄武岩镜面静水 + 丝绢涟漪 vs 北沁园浅翡翠褐倒影双池分化）、[daylight.ts](file:///D:/lsmxh/src/world/daylight.ts)（独显 `MirrorTexture 768` + 收敛荧光绿的 33³ LUT）、[createScene.ts](file:///D:/lsmxh/src/engine/createScene.ts)（长沙紫粉/熔金双层晚霞云）与 [atmosphere.ts](file:///D:/lsmxh/src/systems/atmosphere.ts)、[main.ts](file:///D:/lsmxh/src/main.ts)。
+- **构建与 GPU 实拍验收**：
+  - `npm run typecheck && npm run build && npm run verify:dist` 全绿（`dist/models/campus_exterior.glb` **`8.18 MiB`** `<= 12 MiB`，整站 `dist/` **`18.08 MiB`**）；
+  - 新增 [verify_v3_exterior_e1.py](file:///D:/lsmxh/tests/verify_v3_exterior_e1.py) 实拍 15 张 RTX 5060 GPU 对比图（`43/43 PASS`，0 console/page/debug/HTTP 错误，冷启动 0 音频/室内请求）；`verify_rgb_lightmaps.py` **PASS**；`verify_v3_windows.py`（18/18）与 `verify_v3_slice3.py`（11/11）全绿（退室 `activeTextureCount 243 -> 243`，`delta = 0`）；`verify_v2.py --gpu` **313/315 PASS**（0 报错、`leakFree=true`，仅 2 项北侧 `s2m3_boulder` 路缘石退离微抖待后续微调）。
+  - **后续优化备忘（透明记录）**：`bench_pond.py` 实测 Draw Calls 增至 `942–1,264`（`pond 46.8 / walking 46.8 / gate 38.7 / aerial 32.3 FPS`），下轮外景精修/Stage 3 可优先合并围墙斜栅栏批次与评估 `MirrorTexture 512/768` 权衡以回拉 60 FPS，并顺手核查旗台铭牌朝向与 `s2m3_boulder` 路缘探测。
 
 ## V3.0 参考素材精筛入库与 1#–8# 官方楼名全量纠偏（方案 B：`he medium` 探查与 GPU 验收）
 

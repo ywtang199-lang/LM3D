@@ -39,8 +39,10 @@ function buildClearDaylightLut(scene: Scene): RawTexture3D {
         // 1. Filmic micro S-curve around neutral midpoint (crisp daylight clarity, no crushed blacks)
         const sCurve = (v: number): number => {
           const smooth = v * v * (3 - 2 * v);
-          // Slight highlight openness + gentle shadow contrast
-          return clamp01(v + (smooth - v) * 0.22);
+          // Slight highlight openness + gentle shadow contrast.
+          // V3 Track B: 0.22 -> 0.18, a softer photographic S-curve that keeps the
+          // cool blue shadow separation without crushing the terracotta brick.
+          return clamp01(v + (smooth - v) * 0.18);
         };
         let r = sCurve(r0);
         let g = sCurve(g0);
@@ -65,11 +67,15 @@ function buildClearDaylightLut(scene: Scene): RawTexture3D {
         b -= highWeight * 0.010;
         b += shadowWeight * 0.024;
 
-        // 4. Clean foliage & sky separation (nudge olive-green slightly fresher, sky slightly clearer)
+        // 4. Clean foliage & sky separation.
+        // V3 Track B: the old +0.06 green boost turned lawns and camphor crowns into
+        // fluorescent toy green. Compress the pure green saturation instead and add
+        // a touch of sunlit warm yellow, giving a deep southern evergreen tone.
         const greenDom = Math.max(0, g - Math.max(r, b));
         if (greenDom > 0.01) {
-          g += greenDom * 0.06 * midMask;
-          b -= greenDom * 0.025 * midMask;
+          g -= greenDom * 0.035 * midMask;
+          b -= greenDom * 0.012 * midMask;
+          r += greenDom * 0.022 * midMask;
         }
         const blueDom = Math.max(0, b - Math.max(r, g));
         if (blueDom > 0.01) {
@@ -109,12 +115,23 @@ interface PondMirrorZone {
   candidates: AbstractMesh[];
 }
 
+function clampMirrorSize(value: number): number {
+  if (!Number.isFinite(value)) return 512;
+  return Math.max(256, Math.min(1024, Math.round(value)));
+}
+
 export function installDaylight(
   scene: Scene,
   campus: CampusLoadResult,
   sky: AbstractMesh,
   enabled: () => boolean,
   getMinRefreshMs: () => number = () => 28,
+  /**
+   * V3 Track B: discrete GPUs render the pond mirror at 768 px for a visibly
+   * sharper architectural reflection; low quality and integrated GPUs stay at
+   * 512 px to keep the 60 FPS budget safe.
+   */
+  getMirrorResolution: () => number = () => 512,
 ) {
   if (scene.getEngine().version < 2) return;
 
@@ -168,7 +185,8 @@ export function installDaylight(
     },
   ];
 
-  const mirror = new MirrorTexture("GatePondReflection", 512, scene, false);
+  let currentMirrorSize = clampMirrorSize(getMirrorResolution());
+  const mirror = new MirrorTexture("GatePondReflection", currentMirrorSize, scene, false);
   mirror.mirrorPlane = new Plane(0, -1, 0, zones[0].waterY);
   mirror.level = 1.15;
   mirror.renderList = zones[0].candidates;
@@ -205,6 +223,20 @@ export function installDaylight(
 
   scene.onBeforeRenderObservable.add(() => {
     const camera = scene.activeCamera;
+
+    // V3 Track B: follow the quality manager - discrete GPUs get the 768 px
+    // mirror, low quality / integrated GPUs fall back to 512 px.
+    const desiredMirrorSize = clampMirrorSize(getMirrorResolution());
+    if (desiredMirrorSize !== currentMirrorSize) {
+      try {
+        mirror.resize(desiredMirrorSize);
+        currentMirrorSize = mirror.getSize().width;
+        mirror.resetRefreshCounter();
+      } catch {
+        currentMirrorSize = desiredMirrorSize;
+      }
+    }
+
     let chosenIdx = -1;
     if (enabled() && camera) {
       const camPos = camera.globalPosition;
@@ -254,7 +286,9 @@ export function installDaylight(
     if (mirrorWasActive !== near) {
       mirrorWasActive = near;
       campus.water!.setMirror(mirror, near);
-      campus.water!.normalMap.level = near ? 0.46 : 0.36;
+      // V3 Track B: a much gentler normal amplitude keeps the south gate pool a
+      // razor sharp mirror while the analytic silk ripple keeps it alive.
+      campus.water!.normalMap.level = near ? 0.24 : 0.18;
     }
   });
 }

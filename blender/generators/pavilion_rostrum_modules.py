@@ -89,7 +89,8 @@ def ensure_module4_materials(mats: dict) -> dict:
 
     ensure_module3_materials(mats)
     additions = {
-        "deer_tangerine": ("mat_deer_tangerine", (0.76, 0.12, 0.012), 0.30, 0.0),
+        # V3 P1-5: desaturated warm matte tangerine (was glaring fluorescent orange plastic).
+        "deer_tangerine": ("mat_deer_tangerine", (0.48, 0.115, 0.025), 0.58, 0.0),
         "deer_shin_charcoal": ("mat_deer_shin_charcoal", (0.042, 0.045, 0.050), 0.52, 0.0),
         "deer_cream": ("mat_deer_cream", (0.88, 0.84, 0.76), 0.46, 0.0),
         "deer_antler": ("mat_deer_antler", (0.48, 0.36, 0.24), 0.62, 0.0),
@@ -98,7 +99,8 @@ def ensure_module4_materials(mats: dict) -> dict:
         "rock_damp_slate": ("mat_rock_damp_slate", (0.11, 0.12, 0.13), 0.62, 0.0),
         "bleacher_olive": ("mat_bleacher_olive", (0.036, 0.072, 0.040), 0.68, 0.0),
         "bleacher_burgundy": ("mat_bleacher_burgundy", (0.18, 0.020, 0.022), 0.68, 0.0),
-        "pavilion_cedar": ("mat_pavilion_cedar", (0.068, 0.033, 0.023), 0.74, 0.0),
+        # V3 A5: brighten the hexagonal pavilion cedar so the roof no longer reads as dead black.
+        "pavilion_cedar": ("mat_pavilion_cedar", (0.11, 0.055, 0.036), 0.74, 0.0),
         "pavilion_cedar_alt": ("mat_pavilion_cedar_alt", (0.052, 0.025, 0.017), 0.76, 0.0),
         "pavilion_timber_dark": ("mat_pavilion_timber_dark", (0.042, 0.020, 0.014), 0.68, 0.0),
         "stainless_brushed": ("mat_stainless_brushed", (0.76, 0.78, 0.80), 0.24, 0.88),
@@ -1403,25 +1405,25 @@ def build_gullwing_rostrum(
     # Concrete base trim (0.12 m H)
     am_pod.solid((px0 - 0.02, py0 - 0.02, tz - 0.02), (px1 + 0.02, py1 + 0.02, tz + 0.12), mats["concrete_dark"], bevel=0.008, tile=3.0)
     # Main podium shell (leaving 160 mm recessed east wall cavity for 4 awning windows)
-    am_pod.solid((px0, py0, tz + 0.12), (px1 - 0.16, py1, tz + ROSTRUM_PODIUM_H), mats["brick_warm"], bevel=0.012, tile=2.6)
+    am_pod.solid((px0, py0, tz + 0.12), (px1 - 0.16, py1, tz + ROSTRUM_PODIUM_H), mats["brick_warm"], bevel=0.012, tile=2.2)
     # East brick piers & spandrels forming 4 real 160 mm recessed window bays (Y=-19.8..-4.2, 3.50 x 0.66 m, h=1.46..2.12)
     win_centers = (-17.85, -13.95, -10.05, -6.15)
     win_hw = 1.75
     win_z0, win_z1 = tz + 1.46, tz + 2.12
     # Lower east brick band (h=0.12..1.46)
-    am_pod.solid((px1 - 0.16, py0, tz + 0.12), (px1, py1, win_z0), mats["brick_warm"], bevel=0.008, tile=2.6)
+    am_pod.solid((px1 - 0.16, py0, tz + 0.12), (px1, py1, win_z0), mats["brick_warm"], bevel=0.008, tile=2.2)
     # Upper east brick band (h=2.12..3.20)
-    am_pod.solid((px1 - 0.16, py0, win_z1), (px1, py1, tz + ROSTRUM_PODIUM_H), mats["brick_warm"], bevel=0.008, tile=2.6)
+    am_pod.solid((px1 - 0.16, py0, win_z1), (px1, py1, tz + ROSTRUM_PODIUM_H), mats["brick_warm"], bevel=0.008, tile=2.2)
     # Brick piers between windows
     cur_y = py0
     for wy in win_centers:
         if wy - win_hw > cur_y + 0.01:
-            am_pod.solid((px1 - 0.16, cur_y, win_z0), (px1, wy - win_hw, win_z1), mats["brick_warm"], bevel=0.006, tile=2.6)
+            am_pod.solid((px1 - 0.16, cur_y, win_z0), (px1, wy - win_hw, win_z1), mats["brick_warm"], bevel=0.006, tile=2.2)
         # Sloped pale-stone sill
         am_pod.solid((px1 - 0.18, wy - win_hw - 0.03, win_z0 - 0.045), (px1 + 0.03, wy + win_hw + 0.03, win_z0 + 0.01), mats["stone_light"], bevel=0.006)
         cur_y = wy + win_hw
     if cur_y < py1 - 0.01:
-        am_pod.solid((px1 - 0.16, cur_y, win_z0), (px1, py1, win_z1), mats["brick_warm"], bevel=0.006, tile=2.6)
+        am_pod.solid((px1 - 0.16, cur_y, win_z0), (px1, py1, win_z1), mats["brick_warm"], bevel=0.006, tile=2.2)
     objs.append(_finish_obj(am_pod, "COLLIDE_ROSTRUM_PODIUM", col, tri_limit=2200))
 
     # Podium proxy (leaves stair top openings clear)
@@ -1757,7 +1759,7 @@ def build_gullwing_rostrum(
         am_st.solid((-100.40, ya, tz), (-99.134, yb, dz0), mats["stone_light"], bevel=0.010, tile=2.5)
         # Outer triangular brick cheek wall (spandrel) + sloped stone coping + 5 stanchions + inclined handrail
         y_wall_c = y_out - sgn * 0.12
-        am_st.solid((-99.15, y_wall_c - 0.12, tz), (-93.05, y_wall_c + 0.12, tz + 0.55), mats["brick_warm"], bevel=0.008, tile=2.6)
+        am_st.solid((-99.15, y_wall_c - 0.12, tz), (-93.05, y_wall_c + 0.12, tz + 0.55), mats["brick_warm"], bevel=0.008, tile=2.2)
         # Sloped coping beam along stair pitch
         p_bot = Vector((-93.05, y_wall_c, tz + 0.55))
         p_top = Vector((-99.15, y_wall_c, dz0 + 0.10))
@@ -1828,12 +1830,43 @@ def build_flagpole_plaza(
     tz = float(terrace_z)
     fx, fy = FLAG_CX, FLAG_CY
 
-    # 1. Walkable 3-level pale-granite dais (GROUND_FLAG_PLATFORM; risers 0.225 / 0.225 / 0.28 m <= 0.42 m!)
+    # 1. Walkable 3-level deep-crimson polished granite dais (GROUND_FLAG_PLATFORM; risers 0.225 / 0.225 / 0.28 m <= 0.42 m!)
+    # V3 A5 / P1-5: the old pale-granite dais read as a blank white slab; deep-red granite restores the
+    # ceremonial look of v2_P011149 and gives the tilted school-name plaque a dark, contrasty host.
     am_dais = ArchMesh("GROUND_FLAG_PLATFORM", ())
-    am_dais.solid((fx - 5.70, fy - 2.30, tz - 0.02), (fx + 5.70, fy + 2.30, tz + 0.225), mats["stone_light"], bevel=0.012, tile=2.5)
-    am_dais.solid((fx - 5.20, fy - 2.00, tz + 0.225), (fx + 5.20, fy + 2.00, tz + 0.450), mats["stone_light"], bevel=0.012, tile=2.5)
-    am_dais.solid((fx - 4.20, fy - 1.44, tz + 0.450), (fx + 4.20, fy + 1.44, tz + 0.730), mats["stone_light"], bevel=0.012, tile=2.5)
+    am_dais.solid((fx - 5.70, fy - 2.30, tz - 0.02), (fx + 5.70, fy + 2.30, tz + 0.225), mats["crimson_pedestal"], bevel=0.012, tile=2.5)
+    am_dais.solid((fx - 5.20, fy - 2.00, tz + 0.225), (fx + 5.20, fy + 2.00, tz + 0.450), mats["crimson_pedestal"], bevel=0.012, tile=2.5)
+    am_dais.solid((fx - 4.20, fy - 1.44, tz + 0.450), (fx + 4.20, fy + 1.44, tz + 0.730), mats["crimson_pedestal"], bevel=0.012, tile=2.5)
     objs.append(_finish_obj(am_dais, "GROUND_FLAG_PLATFORM", col, tri_limit=480))
+
+    # 1b. Tilted 35 deg emblem + school-name plaque inset into the middle ceremonial step
+    #     (school_sign_flagpole.png 512x128 -> mat_flagpole_plaque, hits TIER3_TEXT_LINE_RE "school_sign*").
+    am_plq = ArchMesh("DECOR_FLAG_PLAQUE", ())
+    _tilt = math.radians(35.0)
+    _sdir = Vector((0.0, math.cos(_tilt), math.sin(_tilt)))   # up-slope direction (north + up)
+    _ndir = Vector((0.0, -math.sin(_tilt), math.cos(_tilt)))  # outward face normal (south + up)
+    _ex = Vector((1.0, 0.0, 0.0))
+    _half_w = 0.80      # 1.60 m wide plaque (4:1 -> matches the 512x128 artwork)
+    _slope_len = 0.38   # 0.38 m along the slope
+    _thick = 0.045
+    # Lower edge is seated 30 mm into the middle-step tread; the upper edge lands right under the
+    # white parapet base, so the plate reads as leaning on the step instead of floating.
+    _lower = Vector((fx, fy - 2.00, tz + 0.225 - 0.030))
+    _c = _lower + _sdir * (_slope_len * 0.5)
+    _pf = [
+        _c - _ex * _half_w - _sdir * (_slope_len * 0.5),
+        _c + _ex * _half_w - _sdir * (_slope_len * 0.5),
+        _c + _ex * _half_w + _sdir * (_slope_len * 0.5),
+        _c - _ex * _half_w + _sdir * (_slope_len * 0.5),
+    ]
+    _pb = [p - _ndir * _thick for p in _pf]
+    am_plq.quad(_pf[0], _pf[1], _pf[2], _pf[3], mats["flagpole_plaque"],
+                uv=[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+    am_plq.quad(_pb[3], _pb[2], _pb[1], _pb[0], mats["stainless_brushed"])
+    for _i in range(4):
+        _j = (_i + 1) % 4
+        am_plq.quad(_pf[_i], _pb[_i], _pb[_j], _pf[_j], mats["stainless_brushed"])
+    objs.append(_finish_obj(am_plq, "DECOR_FLAG_PLAQUE", col, tri_limit=64))
 
     # 2. Winged white ceremonial parapet + 4 non-clipping corner bollards
     am_par = ArchMesh("DECOR_FLAG_PLATFORM", ())

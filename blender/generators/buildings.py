@@ -8,6 +8,139 @@ import bpy
 from .arch_profiles import ArchMesh
 from .common import MeshBuilder, get_or_create_collection
 from .teaching_modules import TeachingKit
+from mathutils import Matrix, Vector
+
+# ---------------------------------------------------------------------------
+# V3 Phase E1 · official 1#-8# building names (data/buildings.json "verticalSign")
+# ---------------------------------------------------------------------------
+VERTICAL_SIGN_TEXT = {
+    "lushan_lou": "麓山楼",   # 1# 麓山楼 (landmark_teaching)
+    "luxue_lou": "麓学楼",    # 2# 教学楼
+    "luwen_lou": "麓问楼",    # 3# 教学楼
+    "lusi_lou": "麓思楼",     # 4# 教学楼
+    "lubian_lou": "麓辨楼",   # 5# 教学楼 (official plaque uses 辨, not 辩)
+    "luzhi_lou": "麓知楼",    # 6# 寝室楼
+    "luxing_lou": "麓行楼",   # 7# 1F 食堂 / 2F 体育馆
+    "luyi_lou": "麓艺楼",     # 8# 艺术馆 · 报告厅
+}
+
+# Real Chinese typefaces present on the build machine.  STKAITI (华文楷体) is the
+# closest match to the school's heavy 楷体 / 行楷 vertical plaques.
+_SIGN_FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\STKAITI.TTF",
+    r"C:\Windows\Fonts\simkai.ttf",
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+)
+
+
+def _load_sign_font():
+    for cand in _SIGN_FONT_CANDIDATES:
+        try:
+            return bpy.data.fonts.load(cand, check_existing=True)
+        except Exception:
+            continue
+    return None
+
+
+def _build_3d_vertical_sign(
+    am: ArchMesh,
+    text: str,
+    face: str,
+    across: float,
+    face_coord: float,
+    z_top: float,
+    char_size: float,
+    line_spacing: float,
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+    face_mat: bpy.types.Material | None = None,
+    side_mat: bpy.types.Material | None = None,
+) -> None:
+    """Extrude the official building name as borderless 3D cobalt-metal characters.
+
+    The glyphs are pushed 8 mm into the brick face and stand 82 mm proud of it, so
+    the sign reads as solid metal lettering bolted straight onto the wall — no
+    black frame and no red backdrop panel any more.
+    """
+    font = _load_sign_font()
+    idx_face = am._mi(face_mat if face_mat is not None else mats["plaque_blue_face"])
+    idx_side = am._mi(side_mat if side_mat is not None else mats["plaque_blue_side"])
+    rot = {
+        "-Y": Matrix(((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))),
+        "+X": Matrix(((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))),
+        "-X": Matrix(((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))),
+    }[face]
+    outward = {
+        "-Y": Vector((0.0, -1.0, 0.0)),
+        "+X": Vector((1.0, 0.0, 0.0)),
+        "-X": Vector((-1.0, 0.0, 0.0)),
+    }[face]
+    depth_offset = 0.037
+    before = set(am.bm.faces)
+    for gi, ch in enumerate(text):
+        curve = bpy.data.curves.new(name=f"_tmp_sign_{gi}", type="FONT")
+        curve.body = ch
+        if font is not None:
+            curve.font = font
+        curve.align_x = "CENTER"
+        curve.align_y = "CENTER"
+        curve.size = float(char_size)
+        curve.extrude = 0.045
+        curve.bevel_depth = 0.006
+        curve.bevel_resolution = 0
+        curve.resolution_u = 2
+        tmp = bpy.data.objects.new(f"_tmp_sign_{gi}", curve)
+        col.objects.link(tmp)
+        zc = z_top - gi * line_spacing
+        if face == "-Y":
+            tmp.location = (across, face_coord - depth_offset, zc)
+        elif face == "+X":
+            tmp.location = (face_coord + depth_offset, across, zc)
+        else:
+            tmp.location = (face_coord - depth_offset, across, zc)
+        tmp.rotation_euler = rot.to_euler()
+        bpy.context.view_layer.update()
+        eval_obj = tmp.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m = bpy.data.meshes.new_from_object(eval_obj)
+        m.transform(tmp.matrix_world)
+        am.bm.from_mesh(m)
+        bpy.data.meshes.remove(m, do_unlink=True)
+        bpy.data.objects.remove(tmp, do_unlink=True)
+        bpy.data.curves.remove(curve, do_unlink=True)
+    new_faces = {f for f in (set(am.bm.faces) - before) if f.is_valid}
+    am.bm.normal_update()
+    for f in new_faces:
+        # Front caps catch the sky and read as bright cobalt; the deep extruded
+        # side folds fall into shadow and read as dark navy.
+        f.material_index = idx_face if f.normal.dot(outward) > 0.7 else idx_side
+        f.smooth = False
+    am._box_uv_faces(new_faces, 1.0)
+
+
+def _make_vertical_sign_object(
+    col: bpy.types.Collection,
+    obj_name: str,
+    text: str,
+    face: str,
+    across: float,
+    face_coord: float,
+    z_top: float,
+    char_size: float,
+    line_spacing: float,
+    mats: dict[str, bpy.types.Material],
+    tri_limit: int = 20000,
+) -> bpy.types.Object:
+    """Build the standalone DECOR_*_SIGN object for one official building name."""
+    am = ArchMesh(obj_name, ())
+    _build_3d_vertical_sign(
+        am, text, face, across, face_coord, z_top, char_size, line_spacing, mats, col
+    )
+    mesh = am.finish(tri_limit=tri_limit)
+    mesh.name = obj_name
+    obj = bpy.data.objects.new(obj_name, mesh)
+    col.objects.link(obj)
+    return obj
 
 
 def _add_recessed_window_y(
@@ -50,7 +183,7 @@ def _add_recessed_window_y(
     # Subtle brick lintel reveal depth line above window
     yl0 = min(y_wall, y_wall + side * depth * 0.55)
     yl1 = max(y_wall, y_wall + side * depth * 0.55)
-    mb.add_box_bounds(x_center - hw - 0.06, x_center + hw + 0.06, yl0, yl1, z_sill + win_h, z_sill + win_h + 0.14, mats["brick_dark"], 2.5)
+    mb.add_box_bounds(x_center - hw - 0.06, x_center + hw + 0.06, yl0, yl1, z_sill + win_h, z_sill + win_h + 0.14, mats["brick_dark"], 2.2)
 
 
 def _add_recessed_window_x(
@@ -95,10 +228,10 @@ def _add_rooftop_details(
 ) -> None:
     pw = 0.45
     # Parapet walls
-    mb.add_box_bounds(x0, x1, y0, y0 + pw, z_roof, z_roof + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x0, x1, y1 - pw, y1, z_roof, z_roof + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x0, x0 + pw, y0 + pw, y1 - pw, z_roof, z_roof + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x1 - pw, x1, y0 + pw, y1 - pw, z_roof, z_roof + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x0, x1, y0, y0 + pw, z_roof, z_roof + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x0, x1, y1 - pw, y1, z_roof, z_roof + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x0, x0 + pw, y0 + pw, y1 - pw, z_roof, z_roof + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x1 - pw, x1, y0 + pw, y1 - pw, z_roof, z_roof + parapet_h, wall_mat, 2.2)
     # Stone coping cap
     cap_h = 0.14
     mb.add_box_bounds(x0 - 0.08, x1 + 0.08, y0 - 0.08, y0 + pw + 0.08, z_roof + parapet_h, z_roof + parapet_h + cap_h, mats["stone_light"], 3.0)
@@ -108,24 +241,21 @@ def _add_rooftop_details(
     # Roof slab
     mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, z_roof - 0.2, z_roof + 0.05, mats["roof_slab"], 8.0)
 
-    # Real rooftop gardens visible in aerial drone photo (green planted lawn beds + cross stone walkways!)
+    # V3 Phase E1: a real light warm-grey waterproof concrete roof deck with pale
+    # expansion-joint strips — the fictional fluorescent-green lawn beds and the
+    # blocky fake shrubs are gone for good.
     cx = 0.5 * (x0 + x1)
     cy = 0.5 * (y0 + y1)
     length = x1 - x0
     if length > 26:
-        mb.add_box_bounds(x0 + pw + 0.6, x1 - pw - 0.6, y0 + pw + 0.6, y1 - pw - 0.6, z_roof + 0.05, z_roof + 0.16, mats["lawn"], 6.0)
-        # Cross stone garden walkways dividing rooftop into crisp green beds
-        mb.add_box_bounds(x0 + 10.6, x1 - 11.6, cy - 0.85, cy + 0.85, z_roof + 0.14, z_roof + 0.21, mats["paving_courtyard"], 3.5)
-        for wx_r in (x0 + 18.0, cx, x1 - 18.0):
-            if x0 + 11.5 < wx_r < x1 - 12.5:
-                mb.add_box_bounds(wx_r - 0.65, wx_r + 0.65, y0 + pw + 0.6, y1 - pw - 0.6, z_roof + 0.14, z_roof + 0.21, mats["paving_courtyard"], 3.0)
-        # Low rooftop shrub clusters flanking walkways
-        for sx_g in range(int(x0 + 13.0), int(x1 - 13.0), 6):
-            mb.add_box((sx_g + 1.2, y0 + pw + 2.0, z_roof + 0.42), (1.8, 1.2, 0.52), mats["shrub"], 2.0)
-            mb.add_box((sx_g + 2.2, y1 - pw - 2.0, z_roof + 0.40), (1.6, 1.1, 0.48), mats["foliage_b"], 2.0)
-        mb.add_box_bounds(x0 + 4.0, x0 + 10.5, cy - 3.2, cy + 3.2, z_roof, z_roof + 2.6, wall_mat, 4.0)
+        mb.add_box_bounds(x0 + pw + 0.35, x1 - pw - 0.35, y0 + pw + 0.35, y1 - pw - 0.35, z_roof + 0.05, z_roof + 0.14, mats["roof_slab"], 8.0)
+        for jx_r in (x0 + 12.0, cx, x1 - 12.0):
+            if x0 + pw + 1.6 < jx_r < x1 - pw - 1.6:
+                mb.add_box_bounds(jx_r - 0.09, jx_r + 0.09, y0 + pw + 0.35, y1 - pw - 0.35, z_roof + 0.14, z_roof + 0.175, mats["stone_light"], 3.0)
+        mb.add_box_bounds(x0 + pw + 0.35, x1 - pw - 0.35, cy - 0.09, cy + 0.09, z_roof + 0.14, z_roof + 0.175, mats["stone_light"], 3.0)
+        mb.add_box_bounds(x0 + 4.0, x0 + 10.5, cy - 3.2, cy + 3.2, z_roof, z_roof + 2.6, wall_mat, 2.2)
         mb.add_box_bounds(x0 + 3.8, x0 + 10.7, cy - 3.4, cy + 3.4, z_roof + 2.6, z_roof + 2.85, mats["stone_light"], 3.0)
-        mb.add_box_bounds(x1 - 11.5, x1 - 5.5, cy - 2.8, cy + 2.8, z_roof, z_roof + 2.3, wall_mat, 4.0)
+        mb.add_box_bounds(x1 - 11.5, x1 - 5.5, cy - 2.8, cy + 2.8, z_roof, z_roof + 2.3, wall_mat, 2.2)
         mb.add_box_bounds(x1 - 11.7, x1 - 5.3, cy - 3.0, cy + 3.0, z_roof + 2.3, z_roof + 2.55, mats["stone_light"], 3.0)
         # Mechanical condenser boxes tucked neatly along north service edge
         for off in (-6.0, 2.0, 9.0):
@@ -719,13 +849,16 @@ def build_teaching_building(
     shell.solid((x1 - pw, y0 + pw, roof_z), (x1, y1 - pw, top_parapet), wall_mat, bevel=0.014)
     shell.extrude_x(x0 + pw, x1 - pw, [(y0 + pw, roof_z - 0.14), (y1 - pw, roof_z - 0.14), (y1 - pw, roof_z + 0.05), (y0 + pw, roof_z + 0.05)], roof_slab, caps=True)
     if w > 26:
-        rw_x0, rw_x1 = x0 + pw + 0.6, x1 - pw - 0.6
-        rw_y0, rw_y1 = y0 + pw + 0.6, y1 - pw - 0.6
-        shell.extrude_x(rw_x0, rw_x1, [(rw_y0, roof_z + 0.05), (rw_y1, roof_z + 0.05), (rw_y1, roof_z + 0.13), (rw_y0, roof_z + 0.13)], mats["lawn"], caps=True)
-        shell.extrude_x(x0 + 10.6, x1 - 11.6, [(cy - 0.85, roof_z + 0.13), (cy + 0.85, roof_z + 0.13), (cy + 0.85, roof_z + 0.19), (cy - 0.85, roof_z + 0.19)], mats["paving_courtyard"], caps=True)
-        for wx_r in (x0 + 18.0, cx, x1 - 18.0):
-            if x0 + 11.5 < wx_r < x1 - 12.5:
-                shell.extrude_y(rw_y0, rw_y1, [(wx_r - 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.13), (wx_r + 0.65, roof_z + 0.19), (wx_r - 0.65, roof_z + 0.19)], mats["paving_courtyard"], caps=True)
+        # V3 Phase E1: the fictional fluorescent-green rooftop lawn is gone.  The deck
+        # is now a real light warm-grey waterproof concrete slab divided by pale
+        # expansion-joint strips, with an orderly row of HVAC louvre units.
+        rw_x0, rw_x1 = x0 + pw + 0.35, x1 - pw - 0.35
+        rw_y0, rw_y1 = y0 + pw + 0.35, y1 - pw - 0.35
+        shell.extrude_x(rw_x0, rw_x1, [(rw_y0, roof_z + 0.05), (rw_y1, roof_z + 0.05), (rw_y1, roof_z + 0.11), (rw_y0, roof_z + 0.11)], mats["roof_slab"], caps=True)
+        for jx_r in (x0 + 12.0, cx, x1 - 12.0):
+            if rw_x0 + 1.2 < jx_r < rw_x1 - 1.2:
+                shell.extrude_y(rw_y0, rw_y1, [(jx_r - 0.09, roof_z + 0.11), (jx_r + 0.09, roof_z + 0.11), (jx_r + 0.09, roof_z + 0.145), (jx_r - 0.09, roof_z + 0.145)], mats["stone_light"], caps=True)
+        shell.extrude_x(rw_x0, rw_x1, [(cy - 0.09, roof_z + 0.11), (cy + 0.09, roof_z + 0.11), (cy + 0.09, roof_z + 0.145), (cy - 0.09, roof_z + 0.145)], mats["stone_light"], caps=True)
         # Staircase penthouses with beveled overhanging stone caps + rooftop fire doors & clerestory louvers.
         if has_cube:
             ph_boxes = [(41.2, 46.2, cy - 3.2, cy + 3.2, 2.70), (83.2, 88.2, cy - 3.2, cy + 3.2, 2.70)]
@@ -739,7 +872,7 @@ def build_teaching_building(
         shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y0 + pw + 0.3, top_parapet), (y0 + pw + 0.38, top_parapet), (y0 + pw + 0.38, top_parapet + 0.40), (y0 + pw + 0.3, top_parapet + 0.40)], mats["metal_dark"], caps=True)
         shell.extrude_x(x0 + pw + 0.4, x1 - pw - 0.4, [(y1 - pw - 0.38, top_parapet), (y1 - pw - 0.3, top_parapet), (y1 - pw - 0.3, top_parapet + 0.40), (y1 - pw - 0.38, top_parapet + 0.40)], mats["metal_dark"], caps=True)
         for off in (-6.0, 2.0, 9.0):
-            place("AC_LOUVER_UNIT", None, (cx + off, cy + 2.6, roof_z + 0.13), 0.0)
+            place("AC_LOUVER_UNIT", None, (cx + off, cy + 2.6, roof_z + 0.11), 0.0)
 
     # =====================================================================
     # COLLIDE_<bid>_PIERS — brick columns, corridor piers, north pilasters
@@ -798,10 +931,15 @@ def build_teaching_building(
             portal.solid((x0 - pf_d, y0 - 0.25, cz), (slit_x0, y0 + 0.80, cz + pf_h), brick, bevel=0.018)
             portal.solid((slit_x1, y0 - 0.25, cz), (x0, y0 + 0.80, cz + pf_h), brick, bevel=0.018)
             cur = cz
+            # V3 Phase E1: the slit band is split by a slim brick pier into an
+            # asymmetric long + short horizontal slot pair on every floor.
+            pier_x0 = slit_x0 + 1.34
+            pier_x1 = pier_x0 + 0.104
             for f in range(1, floors):
                 zs = floor_z(f) + 1.25
                 if zs > cur + 0.02:
                     portal.extrude_x(slit_x0, slit_x1, [(y0 - 0.25, cur), (y0 + 0.80, cur), (y0 + 0.80, zs), (y0 - 0.25, zs)], brick, caps=True)
+                portal.extrude_x(pier_x0, pier_x1, [(y0 - 0.25, zs), (y0 + 0.80, zs), (y0 + 0.80, zs + 0.56), (y0 - 0.25, zs + 0.56)], brick, caps=True)
                 cur = zs + 0.56
             if cur < cz + pf_h:
                 portal.extrude_x(slit_x0, slit_x1, [(y0 - 0.25, cur), (y0 + 0.80, cur), (y0 + 0.80, cz + pf_h), (y0 - 0.25, cz + pf_h)], brick, caps=True)
@@ -813,7 +951,9 @@ def build_teaching_building(
             place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, y1 - 0.94, cz + 0.14), 0.0)
             place("PORTAL_LINER", f"3.50x{span_y:.2f}x0.14", (x0 - pf_d + 0.10, y0 + 0.94, cz + pf_h - 1.29), 0.0)
             for f in range(1, floors):
-                place("PORTAL_SLIT", None, (slit_xc, y0 - 0.25, floor_z(f) + 1.25), 0.0)
+                # V3 Phase E1: asymmetric long + short horizontal slot pair per floor.
+                place("PORTAL_SLIT_LONG", None, (slit_x0 + 0.67, y0 - 0.25, floor_z(f) + 1.25), 0.0)
+                place("PORTAL_SLIT_SHORT", None, (slit_x1 - 0.25, y0 - 0.25, floor_z(f) + 1.25), 0.0)
         finish_obj(portal, f"COLLIDE_{bid}_PORTAL", 20000)
 
     # =====================================================================
@@ -1130,21 +1270,31 @@ def build_teaching_building(
         finish_obj(canopy, f"DECOR_{bid}_CANOPY", 4000)
 
     # =====================================================================
-    # DECOR_<bid>_SIGN — standoff-mounted 3D framed building name plaque
+    # DECOR_<bid>_SIGN — borderless 3D cobalt-metal official building name
     # =====================================================================
     vsign = cfg.get("verticalSign")
-    if has_portal and vsign and vsign in mats:
+    sign_text = VERTICAL_SIGN_TEXT.get(vsign or "")
+    if has_portal and sign_text:
         sign_am = ArchMesh(f"DECOR_{bid}_SIGN", ())
         if has_cube:
-            pf_y0_s = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
-            z0_s, z1_s = cz + pf_h - 4.9, cz + pf_h - 1.15
-            _add_sign_panel(sign_am, "-Y", 0.0, pf_y0_s, x0 - pf_d + 0.90, z0_s, z1_s, 1.28, mats[vsign], mats["metal_dark"], mats["navy_accent"])
-            _add_sign_panel(sign_am, "-X", x0 - pf_d, 0.0, pf_y0_s + pf_t * 0.5, z0_s, z1_s, 0.94, mats[vsign], mats["metal_dark"], mats["navy_accent"])
+            # B6: the west portal south brick face starts at the north edge of the
+            # glass cube, so the plaque hangs high above the curtain-wall crown.
+            sign_y = y0 + float(gc_cfg.get("offsetY", -1.8)) + float(gc_cfg["depth"])
         else:
-            z0_s, z1_s = cz + pf_h - 4.9, cz + pf_h - 1.15
-            _add_sign_panel(sign_am, "-Y", 0.0, y0 - 0.25, x0 - pf_d + 0.90, z0_s, z1_s, 1.28, mats[vsign], mats["metal_dark"], mats["navy_accent"])
-            _add_sign_panel(sign_am, "-X", x0 - pf_d, 0.0, y0 - 0.25 + pf_t * 0.5, z0_s, z1_s, 0.94, mats[vsign], mats["metal_dark"], mats["navy_accent"])
-        finish_obj(sign_am, f"DECOR_{bid}_SIGN", 1200)
+            sign_y = y0 - 0.25
+        _build_3d_vertical_sign(
+            sign_am,
+            sign_text,
+            "-Y",
+            x0 - pf_d + 0.92,
+            sign_y,
+            cz + pf_h - 1.55,
+            1.05,
+            1.22,
+            mats,
+            col,
+        )
+        finish_obj(sign_am, f"DECOR_{bid}_SIGN", 20000)
 
     # =====================================================================
     # COLLIDE_PROXY_<bid>_INFILL / _LOBBY — hidden single-material collision seals
@@ -1298,7 +1448,7 @@ def build_dorm_building(
     bal_y0 = y0 - 1.08
     for i in range(bays + 1):
         xp = bx_start + i * bay_w
-        mb.add_box_bounds(xp - 0.22, xp + 0.22, bal_y0 - 0.06, y0, cz + fh + 0.14, cz + total_h, wall_mat, 3.8)
+        mb.add_box_bounds(xp - 0.22, xp + 0.22, bal_y0 - 0.06, y0, cz + fh + 0.14, cz + total_h, wall_mat, 2.2)
         if i % 3 == 0:
             mb.add_cylinder((xp + 0.28, bal_y0 + 0.22, cz + fh + (total_h - fh) * 0.5), 0.05, 0.05, total_h - fh, 6, mats["metal_dark"], tile_size=2.0)
 
@@ -1363,10 +1513,10 @@ def build_dorm_building(
     # Dormitory rooftop: crisp light-stone trimmed parapet + stepped central stair penthouse + solar water-heater rows!
     pw = 0.48
     zr = cz + total_h
-    mb.add_box_bounds(x0, x1, y0, y0 + pw, zr, zr + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x0, x1, y1 - pw, y1, zr, zr + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x0, x0 + pw, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 4.0)
-    mb.add_box_bounds(x1 - pw, x1, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 4.0)
+    mb.add_box_bounds(x0, x1, y0, y0 + pw, zr, zr + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x0, x1, y1 - pw, y1, zr, zr + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x0, x0 + pw, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 2.2)
+    mb.add_box_bounds(x1 - pw, x1, y0 + pw, y1 - pw, zr, zr + parapet_h, wall_mat, 2.2)
     mb.add_box_bounds(x0 - 0.10, x1 + 0.10, y0 - 0.10, y0 + pw + 0.10, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
     mb.add_box_bounds(x0 - 0.10, x1 + 0.10, y1 - pw - 0.10, y1 + 0.10, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
     mb.add_box_bounds(x0 - 0.10, x0 + pw + 0.10, y0, y1, zr + parapet_h, zr + parapet_h + 0.18, trim_mat, 3.0)
@@ -1374,7 +1524,7 @@ def build_dorm_building(
     mb.add_box_bounds(x0 + pw, x1 - pw, y0 + pw, y1 - pw, zr - 0.18, zr + 0.05, mats["roof_slab"], 8.0)
 
     # Central elevated elevator/stair core penthouse (with south maintenance door + clerestory window!) + solar arrays
-    mb.add_box_bounds(cx - 5.2, cx + 5.2, cy - 3.6, cy + 3.6, zr, zr + 3.1, wall_mat, 3.8)
+    mb.add_box_bounds(cx - 5.2, cx + 5.2, cy - 3.6, cy + 3.6, zr, zr + 3.1, wall_mat, 2.2)
     mb.add_box_bounds(cx - 5.45, cx + 5.45, cy - 3.85, cy + 3.85, zr + 3.1, zr + 3.4, trim_mat, 3.0)
     mb.add_box_bounds(cx - 2.35, cx - 1.15, cy - 3.74, cy - 3.58, zr + 0.05, zr + 0.16, mats["concrete_dark"], 1.5)
     mb.add_box_bounds(cx - 2.25, cx - 1.25, cy - 3.67, cy - 3.59, zr + 0.16, zr + 2.26, mats["metal_dark"], 1.5)
@@ -1388,6 +1538,15 @@ def build_dorm_building(
             mb.add_box((wing_x, ry, zr + 0.85), (3.8, 1.9, 0.10), mats["solar_panel"], 2.0, rot_x=0.38)
             mb.add_box((wing_x, ry + 0.68, zr + 1.32), (2.7, 0.44, 0.44), mats["metal_white"], 1.5)
             mb.add_box((wing_x, ry + 0.32, zr + 0.42), (3.1, 0.12, 0.78), mats["metal_dark"], 1.5)
+
+    # 6# 麓知楼 — borderless 3D cobalt characters on the solid west end of the
+    # south facade (clear of the recessed private balcony bays).
+    sign_text = VERTICAL_SIGN_TEXT.get(cfg.get("verticalSign") or "")
+    if sign_text:
+        _make_vertical_sign_object(
+            col, f"DECOR_{bid}_SIGN", sign_text, "-Y",
+            x0 + 1.45, y0, cz + total_h - 1.4, 0.95, 1.10, mats,
+        )
 
     return [mb.build()]
 
@@ -1443,7 +1602,7 @@ def build_folded_roof_hall(
         px = x0 + (x1 - x0) * (i / (n_pts - 1))
         profile.append((px, cz + h))
     profile.append((x1, cz + 0.4))
-    mb.add_prism_y(profile, y0, y1, mats["brick_warm"], tile_size=4.5)
+    mb.add_prism_y(profile, y0, y1, mats["brick_warm"], tile_size=2.2)
 
     # Folded dark-grey overhanging metallic roof slabs matching each slope segment!
     over = 0.65
@@ -1497,10 +1656,10 @@ def build_folded_roof_hall(
     mb.add_box_bounds(st_x0 - 1.8, st_x0 + 0.05, st_y_out, st_y_in, cz - 0.04, cz + 0.14, mats["stone_light"], 3.0)
     # Solid tapered red-brick under-stair cheek wall supporting treads cleanly (no floating wedge!)
     stair_wall_prof = [(st_x0, cz), (st_x1, cz), (st_x1, ld_z - 0.36), (st_x0, cz + 0.14)]
-    mb.add_prism_y(stair_wall_prof, st_y_out + 0.14, st_y_in, mats["brick_warm"], tile_size=3.8)
+    mb.add_prism_y(stair_wall_prof, st_y_out + 0.14, st_y_in, mats["brick_warm"], tile_size=2.2)
     # Sloped red-brick outer parapet edge stringer (slim architectural profile)
     stringer_prof = [(st_x0, cz), (st_x0 + 0.32, cz), (st_x1, ld_z - 0.44), (st_x1, ld_z), (st_x0, cz + 0.30)]
-    mb.add_prism_y(stringer_prof, st_y_out, st_y_out + 0.22, mats["brick_warm"], tile_size=3.2)
+    mb.add_prism_y(stringer_prof, st_y_out, st_y_out + 0.22, mats["brick_warm"], tile_size=2.2)
     # 20 crisp pale-grey granite stair treads rising uniformly from cz+0.14 to ld_z
     n_treads = 20
     tread_w = (st_x1 - st_x0) / n_treads
@@ -1526,10 +1685,10 @@ def build_folded_roof_hall(
         mb.add_box_bounds(px - 0.03, px + 0.03, rail_y - 0.03, rail_y + 0.03, pz_base - 0.06, pz_base + 1.00, mats["metal_dark"], 1.5)
 
     # Upper landing platform (wide stone slab + red-brick fascia + 2 crisp support columns!)
-    mb.add_box_bounds(st_x1, ld_x1, st_y_out - 0.12, y0 - 0.02, ld_z - 0.42, ld_z - 0.08, mats["brick_warm"], 3.0)
+    mb.add_box_bounds(st_x1, ld_x1, st_y_out - 0.12, y0 - 0.02, ld_z - 0.42, ld_z - 0.08, mats["brick_warm"], 2.2)
     mb.add_box_bounds(st_x1 - 0.05, ld_x1 + 0.08, st_y_out - 0.18, y0, ld_z - 0.08, ld_z + 0.02, mats["stone_light"], 2.8)
     for col_x in (st_x1 + 0.28, ld_x1 - 0.32):
-        mb.add_box_bounds(col_x - 0.24, col_x + 0.24, st_y_out - 0.06, st_y_out + 0.42, cz - 0.04, ld_z - 0.42, mats["brick_warm"], 2.8)
+        mb.add_box_bounds(col_x - 0.24, col_x + 0.24, st_y_out - 0.06, st_y_out + 0.42, cz - 0.04, ld_z - 0.42, mats["brick_warm"], 2.2)
         mb.add_box_bounds(col_x - 0.28, col_x + 0.28, st_y_out - 0.10, st_y_out + 0.46, cz - 0.04, cz + 0.36, mats["concrete_dark"], 2.0)
 
     # Open wrap-around dark-metal safety railing along south front & east edge of upper landing
@@ -1589,15 +1748,24 @@ def build_folded_roof_hall(
 
     # East gable wall facing back-gate road (warm golden-ochre U-portal frame matching real back-gate photo!)
     mb.add_box_bounds(x1 - 0.05, x1 + 0.14, y0 - 0.05, y1 + 0.05, cz + 4.15, cz + 4.42, mats["stone_light"], 3.0)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1 - 7.3, cz + 0.35, cz + 8.6, mats["brick_warm"], 3.2)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 0.9, y1 + 0.0, cz + 0.35, cz + 8.6, mats["brick_warm"], 3.2)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1, cz + 7.9, cz + 8.6, mats["brick_warm"], 3.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1 - 7.3, cz + 0.35, cz + 8.6, mats["brick_warm"], 2.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 0.9, y1 + 0.0, cz + 0.35, cz + 8.6, mats["brick_warm"], 2.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1, cz + 7.9, cz + 8.6, mats["brick_warm"], 2.2)
     mb.add_box_bounds(x1 - 0.01, x1 + 0.08, y1 - 7.3, y1 - 0.9, cz + 4.4, cz + 7.9, mats["portal_ochre"], 3.0)
     mb.add_box_bounds(x1 + 0.35, x1 + 0.42, y1 - 7.2, y1 - 1.0, cz + 4.4, cz + 5.3, mats["glass_rail"], 2.0)
     mb.add_cylinder((x1 + 0.14, y1 - 1.2, cz + 4.5), 0.06, 0.06, 8.6, 6, mats["metal_dark"], tile_size=2.0)
     for wy_e in (cy - 6.0, cy, cy + 6.0):
         _add_recessed_window_x(mb, x1, wy_e, cz + 1.0, 2.4, 2.1, +1, mats)
         _add_recessed_window_x(mb, x1, wy_e, cz + 5.1, 2.4, 1.9, +1, mats)
+
+    # 7# 麓行楼 — borderless 3D cobalt characters on the south end of the east
+    # gable, tucked under the folded metal eave.
+    sign_text = VERTICAL_SIGN_TEXT.get(cfg.get("verticalSign") or "")
+    if sign_text:
+        _make_vertical_sign_object(
+            col, f"DECOR_{bid}_SIGN", sign_text, "+X",
+            y0 + 2.4, x1, cz + 8.15, 0.92, 1.10, mats,
+        )
 
     return [mb.build()]
 
@@ -1619,7 +1787,7 @@ def build_hall_block(
 
     mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
     mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y1 + 0.18, cz - 0.35, cz + 0.35, mats["concrete_dark"], 4.0)
-    mb.add_box_bounds(x0, x1, y0, y1, cz + 0.35, cz + h, mats["brick_dark"], 4.2)
+    mb.add_box_bounds(x0, x1, y0, y1, cz + 0.35, cz + h, mats["brick_dark"], 2.2)
     # Warm golden-ochre 1F accent band facing the east pergola & art exhibition lawn (v3_013128_10.jpg!)
     mb.add_box_bounds(x0 - 0.05, x0 + 0.02, y0 + 2.0, y1 - 2.0, cz + 0.38, cz + fh - 0.12, mats["portal_ochre"], 3.5)
     # Stone cornice + crisp horizontal waist belts between floors + dark sloped low roof
@@ -1629,8 +1797,8 @@ def build_hall_block(
         mb.add_box_bounds(x0 - 0.12, x1 + 0.12, y0 - 0.14, y1 + 0.14, z_belt - 0.12, z_belt + 0.12, mats["stone_light"], 3.5)
     # Subtle vertical brick pilasters framing south & north facades (elevates p7_deer_garden.png!)
     for xp_h in (x0 + 2.5, x0 + 8.0, x1 - 8.0, x1 - 2.5):
-        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y0 - 0.18, y0, cz + 0.35, cz + h, mats["brick_warm"], 3.5)
-        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y1, y1 + 0.18, cz + 0.35, cz + h, mats["brick_warm"], 3.5)
+        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y0 - 0.18, y0, cz + 0.35, cz + h, mats["brick_warm"], 2.2)
+        mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y1, y1 + 0.18, cz + 0.35, cz + h, mats["brick_warm"], 2.2)
     # Skylight bands
     for sy in (cy - 12.0, cy, cy + 12.0):
         mb.add_box_bounds(x0 + 4.0, x1 - 4.0, sy - 2.6, sy + 2.6, cz + h + 1.15, cz + h + 1.65, mats["glass_blue"], 3.5)
@@ -1646,4 +1814,13 @@ def build_hall_block(
             xc = (x0 + 2.5) + (i + 0.5) * ((w - 5.0) / 4)
             _add_recessed_window_y(mb, xc, y0, zf + 0.9, 2.5, 2.0, -1, mats)
             _add_recessed_window_y(mb, xc, y1, zf + 0.9, 2.5, 2.0, +1, mats)
+
+    # 8# 麓艺楼 — borderless 3D cobalt characters on the south end of the west
+    # facade upper edge, facing the east corridor and art promenade.
+    sign_text = VERTICAL_SIGN_TEXT.get(cfg.get("verticalSign") or "")
+    if sign_text:
+        _make_vertical_sign_object(
+            col, f"DECOR_{bid}_SIGN", sign_text, "-X",
+            y0 + 3.0, x0, cz + h - 1.15, 0.95, 1.10, mats,
+        )
     return [mb.build()]

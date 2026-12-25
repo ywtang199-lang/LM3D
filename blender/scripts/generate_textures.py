@@ -136,6 +136,117 @@ def make_brick_texture(
         )
 
 
+def make_modern_split_brick_texture(
+    filename: str,
+    normal_filename: str | None,
+    base_rgb: tuple[int, int, int],
+    mortar_rgb: tuple[int, int, int],
+    size: int = 1024,
+    normal_size: int = 512,
+    rows: int = 32,
+    cols: int = 8,
+    seed: int = 42,
+    variation: float = 7.0,
+) -> None:
+    """Modern slim split-face terracotta facing brick (245 x 60 mm module).
+
+    One tile covers 2.0 m x 2.0 m of wall: 32 courses of 62.5 mm and 8 stretchers of
+    250 mm, so a single brick reads as a refined slender unit instead of the old
+    52 cm European farm-shed block.  Joints stay a hairline warm 2 px (never a fat
+    black mortar), colour drift stays inside +/-7 levels and the split face carries a
+    faint vertical striation plus a soft per-course rain-wash gradient.
+    """
+    rng = np.random.default_rng(seed)
+    img = np.zeros((size, size, 3), dtype=np.float32)
+    img[:, :] = mortar_rgb
+    hmap = np.full((size, size), 0.12, dtype=np.float32)
+
+    row_h = size // rows
+    col_w = size // cols
+    mortar_y = 2
+    mortar_x = 2
+
+    for r in range(rows):
+        y0 = r * row_h + mortar_y
+        y1 = min(size, (r + 1) * row_h)
+        offset = (col_w // 2) if (r % 2 == 1) else 0
+        for c in range(-1, cols + 1):
+            x0 = c * col_w + offset + mortar_x
+            x1 = (c + 1) * col_w + offset
+            tone = float(rng.uniform(-variation, variation))
+            warm = float(rng.uniform(-4.0, 4.0))
+            brick_col = np.array(
+                [base_rgb[0] + tone + warm, base_rgb[1] + tone * 0.72, base_rgb[2] + tone * 0.58],
+                dtype=np.float32,
+            )
+            cx0, cx1 = max(0, x0), min(size, x1)
+            if cx1 > cx0 and y1 > y0:
+                img[y0:y1, cx0:cx1] = brick_col[None, None, :] + rng.normal(0, 1.5, (y1 - y0, cx1 - cx0, 3))
+                # Slightly recessed split face with a soft arris bevel around every brick.
+                hmap[y0:y1, cx0:cx1] = 0.80 + rng.normal(0, 0.018, (y1 - y0, cx1 - cx0))
+                hmap[y0:y1, cx0:cx1] += 0.018 * np.sin(np.linspace(0.0, math.pi, cx1 - cx0))[None, :]
+
+    hmap = hmap + rng.normal(0.0, 0.010, (size, size))
+    # Gentle per-course rain wash (a couple of levels, never a stripe pattern).
+    ys = np.linspace(0.0, 1.0, size, endpoint=False)
+    img = img + (np.sin(ys * 2 * math.pi * rows) * 1.5)[:, None, None]
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
+    if normal_filename:
+        height_to_normal(np.clip(hmap, 0, 1), strength=2.1).resize(
+            (normal_size, normal_size), Image.BILINEAR
+        ).save(OUT_DIR / normal_filename, optimize=True)
+
+
+def make_granite_paving_texture(
+    filename: str,
+    normal_filename: str | None,
+    base_rgb: tuple[int, int, int],
+    alt_rgb: tuple[int, int, int],
+    grout_rgb: tuple[int, int, int],
+    size: int = 1024,
+    normal_size: int = 512,
+    cols: int = 16,
+    rows: int = 16,
+    seed: int = 7,
+) -> None:
+    """Bright two-tone light-granite striped pavement (v2_P022479 / v2_P018498).
+
+    125 mm granite slabs laid in clean running-bond stripes: four cool silver-grey
+    bands alternating with four warm ivory bands, separated by a hairline 2 px grey
+    joint so the plaza never reads as a dark concrete grid again.
+    """
+    rng = np.random.default_rng(seed)
+    img = np.zeros((size, size, 3), dtype=np.float32)
+    img[:, :] = grout_rgb
+    hmap = np.full((size, size), 0.22, dtype=np.float32)
+    cw = size // cols
+    rh = size // rows
+    band = 4  # four slabs per tone band
+
+    for r in range(rows):
+        y0 = r * rh
+        y1 = min(size, (r + 1) * rh)
+        for c in range(cols):
+            x0 = c * cw
+            x1 = min(size, (c + 1) * cw)
+            tone_rgb = base_rgb if ((c // band) % 2 == 0) else alt_rgb
+            tone = float(rng.uniform(-4.0, 4.0))
+            slab = np.array(
+                [tone_rgb[0] + tone, tone_rgb[1] + tone * 0.95, tone_rgb[2] + tone * 0.88],
+                dtype=np.float32,
+            )
+            img[y0 + 2:y1, x0 + 2:x1] = slab[None, None, :] + rng.normal(0, 1.4, (y1 - y0 - 2, x1 - x0 - 2, 3))
+            hmap[y0 + 2:y1, x0 + 2:x1] = 0.84 + rng.normal(0, 0.012, (y1 - y0 - 2, x1 - x0 - 2))
+
+    # Fine granite speckle over the whole slab field.
+    img = img + rng.normal(0.0, 1.1, img.shape)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
+    if normal_filename:
+        height_to_normal(np.clip(hmap, 0, 1), strength=1.9).resize(
+            (normal_size, normal_size), Image.BILINEAR
+        ).save(OUT_DIR / normal_filename, optimize=True)
+
+
 def make_paving_texture(
     filename: str,
     normal_filename: str | None,
@@ -372,26 +483,104 @@ def make_motto_wall_texture(filename: str = "motto_wall.png", w: int = 768, h: i
     pil.save(OUT_DIR / filename, optimize=True)
 
 
-def make_notice_board_texture(filename: str = "notice_board.png", w: int = 512, h: int = 280) -> None:
-    pil = Image.new("RGB", (w, h), (242, 238, 230))
+def make_notice_board_texture(filename: str = "notice_board.png", w: int = 1024, h: int = 512) -> None:
+    """Campus boulevard notice board face (v2_P018498): deep-blue header, warm red-orange frame."""
+    rng = np.random.default_rng(311)
+    pil = Image.new("RGB", (w, h), (238, 240, 244))
     d = ImageDraw.Draw(pil)
-    # Header bar
-    d.rectangle([0, 0, w, 54], fill=(166, 64, 43))
-    f_h = load_cjk_font(26, bold=True)
-    d.text((22, 11), "校园宣传栏 · 青春芳华", font=f_h, fill=(252, 248, 240))
-    # Clean poster cards inside glass case
-    posters = [
-        (20, 72, 168, 258, (64, 118, 164), "田径运动会"),
-        (182, 72, 330, 258, (86, 142, 82), "校园艺术节"),
-        (344, 72, 492, 258, (194, 130, 62), "社团风采"),
+    # Deep marine-blue header band with the school motto line.
+    d.rectangle([0, 0, w, 96], fill=(23, 59, 120))
+    d.rectangle([0, 96, w, 104], fill=(200, 76, 40))
+    f_h = load_cjk_font(52, bold=True)
+    bbox_h = d.textbbox((0, 0), "校园宣传栏", font=f_h)
+    d.text(((w - (bbox_h[2] - bbox_h[0])) // 2, 18), "校园宣传栏", font=f_h, fill=(246, 248, 252))
+    f_s = load_cjk_font(24, bold=True)
+    bbox_s = d.textbbox((0, 0), "青春芳华 · 与时代同行", font=f_s)
+    d.text(((w - (bbox_s[2] - bbox_s[0])) // 2, 66), "青春芳华 · 与时代同行", font=f_s, fill=(186, 206, 234))
+    # Four clean poster cards inside the warm red-orange inner frame.
+    cards = [
+        (28, 128, 268, 486, (64, 118, 164), "田径运动会", "青春向阳"),
+        (282, 128, 522, 486, (86, 142, 82), "校园艺术节", "美美与共"),
+        (536, 128, 776, 486, (194, 130, 62), "社团风采", "百舸争流"),
+        (790, 128, 996, 486, (150, 78, 96), "志愿服务", "温暖同行"),
     ]
-    f_p = load_cjk_font(18, bold=True)
-    for x0, y0, x1, y1, col, label in posters:
-        d.rectangle([x0, y0, x1, y1], fill=(252, 250, 246), outline=(210, 206, 198), width=2)
-        d.rectangle([x0 + 8, y0 + 8, x1 - 8, y0 + 104], fill=col)
-        d.text((x0 + 20, y0 + 120), label, font=f_p, fill=(38, 48, 58))
-        for ly in (152, 164, 176):
-            d.line([(x0 + 14, y0 + ly), (x1 - 18, y0 + ly)], fill=(195, 198, 202), width=3)
+    f_p = load_cjk_font(26, bold=True)
+    f_q = load_cjk_font(19, bold=True)
+    for x0, y0, x1, y1, col, label, sub in cards:
+        d.rectangle([x0, y0, x1, y1], fill=(252, 250, 246), outline=(206, 204, 198), width=2)
+        d.rectangle([x0 + 10, y0 + 10, x1 - 10, y0 + 176], fill=col)
+        for i in range(5):
+            d.line(
+                [(x0 + 26, y0 + 40 + i * 28), (x1 - 34 - i * 16, y0 + 40 + i * 28)],
+                fill=tuple(min(255, c + 46) for c in col),
+                width=5,
+            )
+        d.text((x0 + 20, y0 + 196), label, font=f_p, fill=(38, 48, 58))
+        d.text((x0 + 20, y0 + 238), sub, font=f_q, fill=(146, 86, 58))
+        for ly in (292, 312, 332):
+            d.line([(x0 + 18, y0 + ly), (x1 - 22, y0 + ly)], fill=(198, 200, 204), width=4)
+    # Warm red-orange outer frame band.
+    d.rectangle([0, 0, w - 1, 10], fill=(200, 76, 40))
+    d.rectangle([0, h - 11, w - 1, h - 1], fill=(200, 76, 40))
+    d.rectangle([0, 0, 10, h - 1], fill=(200, 76, 40))
+    d.rectangle([w - 11, 0, w - 1, h - 1], fill=(200, 76, 40))
+    arr = np.asarray(pil, dtype=np.float32) + rng.normal(0, 1.0, (h, w, 3))
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(OUT_DIR / filename, optimize=True)
+
+
+def make_school_sign_lobby_texture(filename: str = "school_sign_lobby.png", w: int = 512, h: int = 256) -> None:
+    """Double-height B6 lobby LED wall: school emblem + motto on a deep-blue gradient."""
+    rng = np.random.default_rng(313)
+    yy = np.linspace(0.0, 1.0, h)[:, None, None]
+    xx = np.linspace(0.0, 1.0, w)[None, :, None]
+    img = np.zeros((h, w, 3), dtype=np.float32)
+    img[:, :, 0] = 14 + (1 - yy[:, :, 0]) * 26
+    img[:, :, 1] = 44 + (1 - yy[:, :, 0]) * 52
+    img[:, :, 2] = 104 + (1 - yy[:, :, 0]) * 96
+    glow = np.exp(-(((xx[:, :, 0] - 0.30) ** 2) / 0.09 + ((yy[:, :, 0] - 0.34) ** 2) / 0.05)) * 30.0
+    img = img + glow[:, :, None]
+    img = img + rng.normal(0, 1.2, img.shape)
+    pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    # Blue-and-white school emblem disc on the left.
+    cx, cy, r = 96, 128, 58
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(246, 248, 252), outline=(206, 214, 228), width=4)
+    d.ellipse([cx - r + 10, cy - r + 10, cx + r - 10, cy + r - 10], outline=(23, 59, 120), width=5)
+    for a in range(0, 360, 45):
+        import math as _m
+        ax = cx + _m.cos(_m.radians(a)) * 32
+        ay = cy + _m.sin(_m.radians(a)) * 32
+        d.ellipse([ax - 6, ay - 6, ax + 6, ay + 6], fill=(23, 59, 120))
+    d.rectangle([cx - 26, cy + 6, cx + 26, cy + 20], fill=(200, 76, 40))
+    # School name + motto.
+    f_title = load_cjk_font(42, bold=True)
+    f_sub = load_cjk_font(28, bold=True)
+    d.text((186, 62), "麓山梅溪湖实验中学", font=f_title, fill=(246, 248, 252))
+    d.text((188, 122), "学会生存  学会关心", font=f_sub, fill=(176, 206, 244))
+    d.text((188, 164), "LUSHAN MEIXIHU EXPERIMENTAL HIGH SCHOOL", font=load_latin_font(15, bold=True),
+           fill=(132, 166, 212))
+    d.rectangle([2, 2, w - 3, h - 3], outline=(12, 22, 40), width=4)
+    pil.save(OUT_DIR / filename, optimize=True)
+
+
+def make_school_sign_flagpole_texture(filename: str = "school_sign_flagpole.png", w: int = 512, h: int = 128) -> None:
+    """Flagpole dais plaque: blue-and-white emblem plus gilded school name."""
+    rng = np.random.default_rng(317)
+    base = np.full((h, w, 3), (26, 30, 38), dtype=np.float32) + rng.normal(0, 1.6, (h, w, 3))
+    pil = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    cx, cy, r = 58, 64, 42
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(244, 246, 250), outline=(198, 176, 118), width=3)
+    d.ellipse([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], outline=(23, 59, 120), width=4)
+    for a in range(0, 360, 45):
+        import math as _m
+        ax = cx + _m.cos(_m.radians(a)) * 23
+        ay = cy + _m.sin(_m.radians(a)) * 23
+        d.ellipse([ax - 4, ay - 4, ax + 4, ay + 4], fill=(23, 59, 120))
+    f = load_cjk_font(38, bold=True)
+    d.text((118, 26), "麓山梅溪湖实验中学", font=f, fill=(226, 200, 138))
+    d.text((120, 76), "LU SHAN MEI XI HU", font=load_latin_font(17, bold=True), fill=(168, 178, 196))
+    d.rectangle([2, 2, w - 3, h - 3], outline=(198, 176, 118), width=3)
     pil.save(OUT_DIR / filename, optimize=True)
 
 
@@ -576,29 +765,33 @@ def make_window_glass_texture(filename: str = "window_glass.png", size: int = 25
 
 
 def make_curtain_wall_b6_texture(filename: str = "curtain_b6.png", w: int = 512, h: int = 512) -> None:
-    """B6 iconic blue glass curtain wall showing crisp white classroom ceilings & bright interiors (main_gate_dusk.jpg)."""
+    """B6 clear blue-green Low-E curtain wall (v2_P022479): bright classroom ceilings read through the glass."""
     img = np.zeros((h, w, 3), dtype=np.float32)
     yy = np.linspace(0.0, 1.0, h)[:, None]
     xx = np.linspace(0.0, 1.0, w)[None, :]
-    sheen = np.exp(-((xx - 0.28 + (yy - 0.4) * 0.4) ** 2) / 0.05) * 28.0
-    img[:, :, 0] = 34 + (1 - yy) * 24 + sheen
-    img[:, :, 1] = 78 + (1 - yy) * 44 + sheen
-    img[:, :, 2] = 126 + (1 - yy) * 58 + sheen
+    sheen = np.exp(-((xx - 0.26 + (yy - 0.38) * 0.42) ** 2) / 0.045) * 30.0
+    # Clear cool blue-green Low-E tint, not the old heavy azure.
+    img[:, :, 0] = 52 + (1 - yy) * 26 + sheen
+    img[:, :, 1] = 104 + (1 - yy) * 44 + sheen
+    img[:, :, 2] = 124 + (1 - yy) * 54 + sheen
     pil = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(pil)
-    # 4 floor interior hints: bright ceiling strips + faint desk/wall sill shadows
+    # 4 floor interior hints: crisp white ceiling grid + bright linear luminaires behind the glass.
     fh = h // 4
     for f in range(4):
         y_top = f * fh
-        # Interior ceiling slab shadow
-        d.rectangle([0, y_top, w, y_top + 14], fill=(24, 48, 76))
-        # Subtle glowing ceiling strip lights visible behind glass
-        for lx in range(36, w - 36, 92):
-            d.rectangle([lx, y_top + 24, lx + 64, y_top + 32], fill=(168, 206, 232))
-        # Interior soft partition hint
-        d.rectangle([0, y_top + fh - 26, w, y_top + fh], fill=(28, 58, 92))
-        # Thin interior floor guardrail bar
-        d.line([(0, y_top + fh - 38), (w, y_top + fh - 38)], fill=(120, 158, 188), width=2)
+        # Thin structural spandrel shadow at the slab edge.
+        d.rectangle([0, y_top, w, y_top + 10], fill=(48, 84, 116))
+        # Bright white classroom ceiling field seen through the glass.
+        d.rectangle([0, y_top + 10, w, y_top + fh - 22], fill=(150, 186, 206))
+        for lx in range(20, w - 20, 76):
+            d.rectangle([lx, y_top + 26, lx + 52, y_top + 34], fill=(232, 242, 248))
+        for lx in range(56, w - 20, 76):
+            d.rectangle([lx, y_top + 26, lx + 52, y_top + 34], fill=(214, 232, 242))
+        # Faint interior window frame transom bar.
+        d.line([(0, y_top + fh - 46), (w, y_top + fh - 46)], fill=(110, 142, 166), width=2)
+        # Deep blue-grey floor slab occlusion band at the bottom of each storey.
+        d.rectangle([0, y_top + fh - 22, w, y_top + fh], fill=(34, 62, 92))
     pil.save(OUT_DIR / filename, optimize=True)
 
 
@@ -625,27 +818,6 @@ def make_motto_boulder_texture(filename: str = "motto_boulder.png", w: int = 768
     d.text((tx + 2, ty + 2), text, font=f, fill=(235, 240, 245))
     d.text((tx, ty), text, font=f, fill=(24, 72, 168))
     pil.save(OUT_DIR / filename, optimize=True)
-
-
-def make_vertical_building_plaque(filename: str, text: str, seed: int = 109, w: int = 128, h: int = 384) -> None:
-    """Vertical blue metallic building plaque on red-brick pier (supp_14.png / supp_15.png)."""
-    rng = np.random.default_rng(seed)
-    bg = np.full((h, w, 3), (170, 74, 52), dtype=np.float32) + rng.normal(0, 4.0, (h, w, 3))
-    pil = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(pil)
-    f = load_calligraphy_font(82)
-    for idx, ch in enumerate(text):
-        bbox = d.textbbox((0, 0), ch, font=f)
-        tw = bbox[2] - bbox[0]
-        tx = (w - tw) // 2
-        ty = 26 + idx * 114
-        d.text((tx + 3, ty + 3), ch, font=f, fill=(84, 34, 24))
-        d.text((tx, ty), ch, font=f, fill=(24, 62, 118))
-    pil.save(OUT_DIR / filename, optimize=True)
-
-
-def make_lushan_lou_texture(filename: str = "lushan_lou.png", w: int = 128, h: int = 384) -> None:
-    make_vertical_building_plaque(filename, "麓山楼", seed=109, w=w, h=h)
 
 
 def make_shutter_door_texture(filename: str = "shutter_door.png", w: int = 256, h: int = 256) -> None:
@@ -712,9 +884,18 @@ def make_solar_panel_texture(filename: str = "solar_panel.png", size: int = 256)
 
 
 def main() -> None:
-    make_brick_texture("brick_warm.png", "brick_warm_n.png", (174, 74, 52), (126, 56, 42), seed=42, variation=16.0)
-    make_brick_texture("brick_dark.png", "brick_dark_n.png", (138, 58, 42), (102, 46, 34), seed=45, variation=14.0)
-    make_paving_texture("paving_courtyard.png", "paving_courtyard_n.png", (196, 192, 184), (154, 150, 144), rows=10, cols=6, seed=7)
+    # V3 Phase E1: modern slim split-face terracotta brick (2.0 m tile, 245 x 60 mm unit).
+    make_modern_split_brick_texture(
+        "brick_lushan_warm.png", "brick_lushan_warm_n.png", (182, 77, 52), (148, 72, 56), seed=421, variation=7.0,
+    )
+    make_modern_split_brick_texture(
+        "brick_lushan_dark.png", "brick_lushan_dark_n.png", (143, 59, 41), (117, 52, 39), seed=451, variation=6.0,
+    )
+    # V3 Phase E1: bright two-tone light-granite striped courtyard paving.
+    make_granite_paving_texture(
+        "paving_courtyard.png", "paving_courtyard_n.png", (201, 205, 208), (219, 220, 216), (158, 163, 168),
+        size=1024, normal_size=512, cols=16, rows=16, seed=77,
+    )
     make_paving_texture("paving_red_brick.png", "paving_red_brick_n.png", (168, 108, 92), (196, 190, 180), rows=14, cols=8, seed=9)
     make_stone_panel_texture("stone_light.png", "stone_light_n.png", (222, 220, 214), (188, 186, 180), seed=11)
     make_stone_panel_texture("stone_warm.png", None, (212, 194, 162), (176, 160, 134), seed=13)
@@ -729,28 +910,29 @@ def main() -> None:
     make_notice_board_texture("notice_board.png")
     make_rostrum_led_texture("rostrum_led.png")
     make_china_flag_texture("flag_china.png")
+    # V3 Phase E1: desaturated, low-contrast Meixihu towers so they never fight the campus.
     make_tower_facade_texture(
         "tower_facade.png",
-        (201, 184, 158),  # Warm sandstone #C9B89E matching field_view_north_buildings.webp
-        (56, 74, 96),
-        band_rgb=(228, 219, 202),
-        balcony_rgb=(126, 142, 158),
+        (214, 206, 191),  # Soft warm Meixihu limestone #D6CEBF
+        (78, 92, 110),
+        band_rgb=(228, 224, 214),
+        balcony_rgb=(138, 150, 162),
         seed=71,
     )
     make_tower_facade_texture(
         "tower_facade_cool.png",
-        (184, 192, 200),  # Cool architectural slate-white #B8C0C8
-        (58, 70, 84),     # #3A4654 deep blue-grey glazing
-        band_rgb=(218, 224, 230),
-        balcony_rgb=(112, 128, 146),
+        (196, 204, 212),  # Pale cool grey #C4CCD4
+        (74, 86, 100),    # Low-saturation blue-grey glazing
+        band_rgb=(222, 228, 232),
+        balcony_rgb=(124, 138, 152),
         seed=79,
     )
     make_skyline_curtain_texture(
         "skyline_curtain_blue.png",
-        glass_rgb=(54, 98, 142),
-        spandrel_rgb=(28, 50, 74),
-        mullion_rgb=(162, 178, 196),
-        glow_rgb=(236, 222, 186),
+        glass_rgb=(88, 112, 136),
+        spandrel_rgb=(54, 70, 88),
+        mullion_rgb=(172, 184, 196),
+        glow_rgb=(236, 226, 200),
         seed=191,
     )
     make_skyline_curtain_texture(
@@ -765,12 +947,10 @@ def main() -> None:
     make_curtain_wall_b6_texture("curtain_b6.png")
     make_solar_panel_texture("solar_panel.png")
     make_motto_boulder_texture("motto_boulder.png")
-    make_lushan_lou_texture("lushan_lou.png")
-    make_vertical_building_plaque("lubian_lou.png", "麓辩楼", seed=111)
-    make_vertical_building_plaque("luxue_lou.png", "麓学楼", seed=113)
-    make_vertical_building_plaque("luwen_lou.png", "麓问楼", seed=115)
-    make_vertical_building_plaque("luxing_lou.png", "麓行楼", seed=117)
     make_shutter_door_texture("shutter_door.png")
+    # V3 Phase E1: double-height lobby LED wall + flagpole dais plaque (both hit TIER3_TEXT_LINE_RE).
+    make_school_sign_lobby_texture("school_sign_lobby.png")
+    make_school_sign_flagpole_texture("school_sign_flagpole.png")
     make_stone_fluted_texture("stone_fluted.png")
     make_corridor_gallery_texture("corridor_gallery.png")
 

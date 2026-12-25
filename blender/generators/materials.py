@@ -522,8 +522,9 @@ def shrink_image_datablock(img: bpy.types.Image, max_dim: int) -> bool:
 def create_material_library() -> dict[str, bpy.types.Material]:
     return {
         # Building masonry & stone — real CC0 Poly Haven 1K PBR sets (Albedo + Normal + Roughness)!
-        "brick_warm": make_cc0_pbr_mat("mat_brick_warm", "brick_warm", "brick_warm.png", "brick_warm_n.png", normal_strength=0.92),
-        "brick_dark": make_cc0_pbr_mat("mat_brick_dark", "brick_dark", "brick_dark.png", "brick_dark_n.png", normal_strength=0.90),
+        # V3 Phase E1: modern slim split-face terracotta facing brick (procedural 1024^2, 245 x 60 mm unit).
+        "brick_warm": make_textured_mat("mat_brick_warm", "brick_lushan_warm.png", roughness=0.78, normal_file="brick_lushan_warm_n.png", normal_strength=0.42),
+        "brick_dark": make_textured_mat("mat_brick_dark", "brick_lushan_dark.png", roughness=0.78, normal_file="brick_lushan_dark_n.png", normal_strength=0.42),
         "stone_light": make_cc0_pbr_mat("mat_stone_light", "stone_light", "stone_light.png", "stone_light_n.png", normal_strength=0.55, roughness_fallback=0.68),
         "stone_warm": make_cc0_pbr_mat("mat_stone_warm", "stone_warm", "stone_warm.png", None, normal_strength=0.58, roughness_fallback=0.72),
         "concrete_dark": make_cc0_pbr_mat("mat_concrete_dark", "concrete_clean", "stone_light.png", None, normal_strength=0.50, roughness_fallback=0.88),
@@ -542,7 +543,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "gate_slate": make_cc0_pbr_mat("mat_gate_slate", "basalt_slate", "stone_light.png", None, normal_strength=0.48, roughness_fallback=0.34, metallic=0.03),
         "solar_panel": make_textured_mat("mat_solar_panel", "solar_panel.png", roughness=0.14, metallic=0.65),
         # Ground, roads & landscape — real CC0 Poly Haven 1K PBR sets!
-        "paving_courtyard": make_cc0_pbr_mat("mat_paving_courtyard", "paving_courtyard", "paving_courtyard.png", "paving_courtyard_n.png", normal_strength=0.72),
+        # V3 Phase E1: bright two-tone light-granite striped courtyard paving (procedural 1024^2).
+        "paving_courtyard": make_textured_mat("mat_paving_courtyard", "paving_courtyard.png", roughness=0.66, normal_file="paving_courtyard_n.png", normal_strength=0.35),
         "paving_red": make_cc0_pbr_mat("mat_paving_red", "paving_red_brick", "paving_red_brick.png", "paving_red_brick_n.png", normal_strength=0.80),
         "asphalt": make_cc0_pbr_mat("mat_asphalt", "asphalt", "asphalt_road.png", None, normal_strength=0.85, roughness_fallback=0.90),
         "road_line": make_solid_mat("mat_road_line", (0.90, 0.90, 0.88), roughness=0.72),
@@ -555,7 +557,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "apron_blue": make_cc0_pbr_mat("mat_apron_blue", "track_epdm", "stone_light.png", None, normal_strength=0.42, roughness_fallback=0.68),
         "court_blue": make_textured_detail_pbr_mat("mat_court_blue", "basketball_court.png", "track_epdm", uv_scale=(32.0, 56.0), normal_strength=0.55, roughness_fallback=0.66),
         "bleacher_blue": make_solid_mat("mat_bleacher_blue", (0.12, 0.36, 0.72), roughness=0.42),
-        "canopy_white": make_solid_mat("mat_canopy_white", (0.94, 0.92, 0.87), roughness=0.55),
+        # V3 Phase E1: brightened translucent white tensile membrane for the gull-wing rostrum canopy.
+        "canopy_white": make_solid_mat("mat_canopy_white", (0.96, 0.95, 0.91), roughness=0.52, emission=(0.96, 0.95, 0.92), emission_strength=0.06),
         "hoop_green": make_solid_mat("mat_hoop_green", (0.14, 0.42, 0.24), roughness=0.36, metallic=0.45),
         "rim_orange": make_solid_mat("mat_rim_orange", (0.86, 0.32, 0.12), roughness=0.35, metallic=0.45),
         "backboard": make_textured_mat("mat_backboard", "backboard.png", roughness=0.14, metallic=0.15, alpha=0.88),
@@ -565,11 +568,9 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "motto_wall": make_textured_mat("mat_motto_wall", "motto_wall.png", roughness=0.58),
         "motto_boulder": make_textured_mat("mat_motto_boulder", "motto_boulder.png", roughness=0.86),
         "motto_ink": make_solid_mat("mat_motto_ink", (0.05, 0.22, 0.56), roughness=0.38, metallic=0.06),
-        "lushan_lou": make_textured_mat("mat_lushan_lou", "lushan_lou.png", roughness=0.68),
-        "lubian_lou": make_textured_mat("mat_lubian_lou", "lubian_lou.png", roughness=0.68),
-        "luxue_lou": make_textured_mat("mat_luxue_lou", "luxue_lou.png", roughness=0.68),
-        "luwen_lou": make_textured_mat("mat_luwen_lou", "luwen_lou.png", roughness=0.68),
-        "luxing_lou": make_textured_mat("mat_luxing_lou", "luxing_lou.png", roughness=0.68),
+        # V3 Phase E1: 3D extruded cobalt-metal official 1#-8# building plaques (no frame, no backdrop).
+        "plaque_blue_face": make_solid_mat("mat_plaque_blue_face", (0.012, 0.098, 0.485), roughness=0.26, metallic=0.35),
+        "plaque_blue_side": make_solid_mat("mat_plaque_blue_side", (0.004, 0.013, 0.034), roughness=0.45, metallic=0.45),
         "stone_fluted": make_textured_mat("mat_stone_fluted", "stone_fluted.png", roughness=0.60),
         "corridor_gallery": make_textured_mat("mat_corridor_gallery", "corridor_gallery.png", roughness=0.70),
         "shutter_door": make_textured_mat("mat_shutter_door", "shutter_door.png", roughness=0.38, metallic=0.68),
@@ -674,6 +675,28 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "piano_ivory": make_solid_mat("mat_piano_ivory", (0.95, 0.94, 0.89), roughness=0.18),
         "piano_ebony": make_solid_mat("mat_piano_ebony", (0.020, 0.020, 0.026), roughness=0.18),
         "piano_paper": make_solid_mat("mat_piano_paper", (0.95, 0.94, 0.89), roughness=0.65),
+        # ---- V3 Phase E1 · Track A additions (exterior look upgrade) ----
+        # East corridor dense red-brown baked-enamel aluminium square tube (sRGB #6E2C1E).
+        "pergola_red_grille": make_solid_mat("mat_pergola_red_grille", (0.156, 0.025, 0.013), roughness=0.34, metallic=0.38),
+        # Boulevard notice board: deep marine-blue posts (sRGB #173B78) + warm orange-red inner frame (sRGB #C84C28).
+        "banner_blue": make_solid_mat("mat_banner_blue", (0.0086, 0.0438, 0.1878), roughness=0.38, metallic=0.20),
+        "banner_red": make_solid_mat("mat_banner_red", (0.5775, 0.0722, 0.0212), roughness=0.40, metallic=0.12),
+        # Qinyuan carved vermilion landscape stone (sRGB #B81D18).
+        "qinyuan_red": make_solid_mat("mat_qinyuan_red", (0.479, 0.0123, 0.0091), roughness=0.42, metallic=0.05),
+        # Tree-pit gravel / bark mulch infill and low chamfered granite pit edging.
+        "gravel_dark": make_solid_mat("mat_gravel_dark", (0.085, 0.083, 0.078), roughness=0.94),
+        # B6 double-height lobby: warm walnut reception backdrop, white desk, blue-white emblem,
+        # striped polished marble floor and the high-mounted LED wall.
+        "lobby_walnut": make_solid_mat("mat_lobby_walnut", (0.105, 0.050, 0.022), roughness=0.42),
+        "lobby_desk_white": make_solid_mat("mat_lobby_desk_white", (0.90, 0.90, 0.88), roughness=0.26),
+        "emblem_blue": make_solid_mat("mat_emblem_blue", (0.0086, 0.0438, 0.1878), roughness=0.30, metallic=0.18),
+        "emblem_white": make_solid_mat("mat_emblem_white", (0.93, 0.93, 0.91), roughness=0.30),
+        "lobby_marble_light": make_solid_mat("mat_lobby_marble_light", (0.72, 0.72, 0.70), roughness=0.16, metallic=0.04),
+        "lobby_marble_dark": make_solid_mat("mat_lobby_marble_dark", (0.30, 0.31, 0.32), roughness=0.16, metallic=0.04),
+        "lobby_led": make_textured_mat("mat_lobby_led", "school_sign_lobby.png", roughness=0.22, emission_strength=0.65),
+        "flagpole_plaque": make_textured_mat("mat_flagpole_plaque", "school_sign_flagpole.png", roughness=0.32, metallic=0.35),
+        # Thin translucent falling-water sheet for the Qinyuan rockery (no more milk-white ice pillars).
+        "water_film": make_solid_mat("mat_water_film", (0.62, 0.78, 0.82), roughness=0.08, alpha=0.28, emission=(0.55, 0.72, 0.78), emission_strength=0.08),
     }
 
 

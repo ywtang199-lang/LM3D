@@ -24,6 +24,12 @@ import { type Vec3Tuple } from "./coords";
 import { resolveGlbLoadTarget, resolvePublicAssetUrl } from "./modelUrls";
 import { attachFoliageWind, type FoliageWindController } from "../systems/foliageWind";
 import { attachFoliageCanopy, type FoliageCanopyController } from "../systems/foliageCanopy";
+import { attachWindowGlass, type WindowGlassController } from "../systems/windowGlassPlugin";
+import {
+  attachAerialHaze,
+  type AerialHazeController,
+  type AerialHazeMaterialOptions,
+} from "../systems/aerialHazePlugin";
 import { createPondWaterState, PondWaterPlugin } from "./pondWaterPlugin";
 import type { MirrorTexture } from "@babylonjs/core";
 
@@ -32,11 +38,28 @@ export type MeshTag = "COLLIDE" | "GROUND" | "WATER" | "INST" | "DECOR" | "INTER
 export const EXTERIOR_PACKAGE_NAME = "campus_exterior.glb" as const;
 export const EXTERIOR_MODEL_PATH = "models/campus_exterior.glb";
 
+export interface WaterPalette {
+  albedo: Color3;
+  emissive: Color3;
+  envIntensity: number;
+  /** South Main Gate reflecting pool (Babylon z > 0). */
+  southShallow: Color3;
+  southDeep: Color3;
+  southRippleDistort: number;
+  southReflectionBoost: number;
+  /** North Qinyuan morning pond (Babylon z < 0). */
+  northShallow: Color3;
+  northDeep: Color3;
+  northRippleDistort: number;
+  northReflectionBoost: number;
+  shimmerStrength: number;
+}
+
 export interface WaterHandle {
   material: PBRMaterial;
   normalMap: DynamicTexture;
   update(dt: number): void;
-  setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void;
+  setPalette(palette: WaterPalette): void;
   setMirror(mirror: MirrorTexture | null, active: boolean): void;
 }
 
@@ -62,6 +85,8 @@ export interface CampusLoadResult {
   water: WaterHandle | null;
   foliageWind: FoliageWindController | null;
   foliageCanopy: FoliageCanopyController | null;
+  windowGlass: WindowGlassController | null;
+  aerialHaze: AerialHazeController | null;
   textures: Texture[];
   staticMaterials: Material[];
   instanceCount: number;
@@ -226,7 +251,7 @@ function createWaterMaterial(scene: Scene): WaterHandle {
   water.clearCoat.roughness = 0.03;
   water.needDepthPrePass = false;
   water.bumpTexture = normalMap;
-  normalMap.level = 0.48;
+  normalMap.level = 0.24;
 
   const pondState = createPondWaterState();
   new PondWaterPlugin(water, pondState);
@@ -245,21 +270,20 @@ function createWaterMaterial(scene: Scene): WaterHandle {
       if (offsetV > 1) offsetV -= 1;
       normalMap.uOffset = offsetU;
       normalMap.vOffset = offsetV;
+      pondState.time += step;
     },
-    setPalette(albedo: Color3, emissive: Color3, envIntensity: number): void {
-      water.albedoColor.copyFrom(albedo);
-      water.emissiveColor.copyFrom(emissive);
-      water.environmentIntensity = Math.min(envIntensity, 1.18);
-      pondState.shallowColor.set(
-        Math.min(1, albedo.r * 1.9 + emissive.r * 0.8 + 0.015),
-        Math.min(1, albedo.g * 1.7 + emissive.g * 0.8 + 0.020),
-        Math.min(1, albedo.b * 1.35 + emissive.b * 0.7 + 0.018),
-      );
-      pondState.deepColor.set(
-        albedo.r * 0.58 + emissive.r * 0.25,
-        albedo.g * 0.66 + emissive.g * 0.25,
-        albedo.b * 0.78 + emissive.b * 0.25,
-      );
+    setPalette(palette: WaterPalette): void {
+      water.albedoColor.copyFrom(palette.albedo);
+      water.emissiveColor.copyFrom(palette.emissive);
+      water.environmentIntensity = Math.min(palette.envIntensity, 1.18);
+      pondState.southShallowColor.copyFrom(palette.southShallow);
+      pondState.southDeepColor.copyFrom(palette.southDeep);
+      pondState.northShallowColor.copyFrom(palette.northShallow);
+      pondState.northDeepColor.copyFrom(palette.northDeep);
+      pondState.southRippleDistort = palette.southRippleDistort;
+      pondState.northRippleDistort = palette.northRippleDistort;
+      pondState.southReflectionBoost = palette.southReflectionBoost;
+      pondState.shimmerStrength = palette.shimmerStrength;
     },
     setMirror(mirror: MirrorTexture | null, active: boolean): void {
       pondState.mirrorTexture = mirror;
@@ -408,12 +432,23 @@ export function isLeafLikeMaterial(material: PBRMaterial): boolean {
   return alphaTest && foliageSourceName;
 }
 
+export interface V2MaterialRuleOptions {
+  /**
+   * Enable the V3 exterior architectural-glass calibration (exterior package only).
+   * Interior packages keep the legacy glass values so the 7 room GLBs stay untouched.
+   */
+  exteriorGlass?: boolean;
+}
+
 /**
  * V2 material rules applied ONLY to the supplied container materials (never scene.materials).
  * Leaf/foliage alpha masking is two-sided with source cutoff preserved (default 0.42),
  * without clamping UV wrap modes or touching glass/water alpha blending.
  */
-export function applyV2MaterialRules(materials: Material[]): void {
+export function applyV2MaterialRules(
+  materials: Material[],
+  options: V2MaterialRuleOptions = {},
+): void {
   for (const material of materials) {
     if (!(material instanceof PBRMaterial)) continue;
     const lower = material.name.toLowerCase();
@@ -448,11 +483,32 @@ export function applyV2MaterialRules(materials: Material[]): void {
     }
 
     if (lower.includes("mat_glass_blue") || lower.includes("mat_curtain_b6")) {
-      material.environmentIntensity = 1.45;
-      material.roughness = Math.min(material.roughness ?? 0.06, 0.06);
-      material.clearCoat.isEnabled = true;
-      material.clearCoat.intensity = 0.78;
-      material.clearCoat.roughness = 0.04;
+      if (options.exteriorGlass) {
+        // V3 Track B: real architectural Low-E glass instead of "dead blue plastic".
+        // metallic 0.55/0.50 was the root cause of the cheap metallic blue sheet.
+        material.metallic = 0.08;
+        material.roughness = 0.055;
+        material.environmentIntensity = 1.35;
+        material.clearCoat.isEnabled = true;
+        material.clearCoat.intensity = 0.85;
+        material.clearCoat.roughness = 0.03;
+      } else {
+        material.environmentIntensity = 1.45;
+        material.roughness = Math.min(material.roughness ?? 0.06, 0.06);
+        material.clearCoat.isEnabled = true;
+        material.clearCoat.intensity = 0.78;
+        material.clearCoat.roughness = 0.04;
+      }
+    } else if (lower.includes("mat_glass_rail")) {
+      if (options.exteriorGlass) {
+        // Clear low-iron glass for the Lushan Lou ground-floor lobby and the
+        // staggered balcony balustrades: the LED wall and timber desk stay visible.
+        material.albedoColor = Color3.FromHexString("#C8DCE8");
+        material.alpha = 0.16;
+        material.roughness = 0.04;
+        material.metallic = 0.05;
+        material.environmentIntensity = 1.25;
+      }
     } else if (lower.includes("mat_skyline_curtain_")) {
       material.environmentIntensity = 1.25;
       material.clearCoat.isEnabled = true;
@@ -643,7 +699,7 @@ export async function loadCampus(
   const waterHandle = createWaterMaterial(scene);
   let waterMaterialUsed = false;
 
-  applyV2MaterialRules(container.materials ?? []);
+  applyV2MaterialRules(container.materials ?? [], { exteriorGlass: true });
   for (const texture of collectMaterialTextures(container.materials ?? [])) {
     texture.anisotropicFilteringLevel = 4;
   }
@@ -825,6 +881,41 @@ export async function loadCampus(
   const foliageCanopy =
     exteriorLeafMaterials.length > 0 ? attachFoliageCanopy(exteriorLeafMaterials, 0.11) : null;
 
+  // V3 Track B: architectural window glass + off-campus aerial perspective.
+  // Both plugins MUST be attached BEFORE any mat.freeze() call below so the
+  // permanent defines are baked into the shader and the dynamic uniforms keep
+  // flowing through hardBindForSubMesh on frozen materials.
+  const windowGlassMaterials: PBRMaterial[] = [];
+  const backdropMaterials: Array<{ material: PBRMaterial; options: AerialHazeMaterialOptions }> = [];
+  for (const mat of container.materials ?? []) {
+    if (!(mat instanceof PBRMaterial)) continue;
+    const name = (mat.name || "").toLowerCase();
+    if (name.includes("mat_glass_blue") || name.includes("mat_curtain_b6")) {
+      windowGlassMaterials.push(mat);
+      continue;
+    }
+    // Strictly off-campus backdrop materials (shared material-name contract).
+    if (name.includes("mat_tower_facade")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.6 } });
+    } else if (name.includes("mat_skyline_curtain_")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.58 } });
+    } else if (name.includes("mat_tower_roof")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.52 } });
+    } else if (name.includes("mat_hill_forest")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.4 } });
+    } else if (name.includes("mat_mountain_mid")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.26 } });
+    } else if (name.includes("mat_mountain_haze")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.16 } });
+    } else if (name.includes("mat_outer_ground")) {
+      backdropMaterials.push({ material: mat, options: { keep: 0.3, outerGround: true } });
+    }
+  }
+  const windowGlass =
+    windowGlassMaterials.length > 0 ? attachWindowGlass(windowGlassMaterials, "morning") : null;
+  const aerialHaze =
+    backdropMaterials.length > 0 ? attachAerialHaze(backdropMaterials, "morning") : null;
+
   const staticMaterials: Material[] = [];
   const glowRe =
     /(mat_lamp_glow|mat_rostrum_led|mat_curtain_b6|mat_glass_blue|mat_stair_ceiling_glow|mat_stair_shaft_wall|mat_skyline_curtain_|mat_int_led_panel)/i;
@@ -858,6 +949,8 @@ export async function loadCampus(
     water: activeWater,
     foliageWind,
     foliageCanopy,
+    windowGlass,
+    aerialHaze,
     textures,
     staticMaterials,
     instanceCount,

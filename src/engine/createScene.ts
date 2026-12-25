@@ -135,6 +135,27 @@ void main(void) {
     col = mix(col, cloud, clamp(cover, 0.0, 0.88));
   }
 
+  // ---- V3 Track B: high altitude stretched cirrus / altocumulus streaks ----
+  // Changsha sunset signature: purple-pink cloud bases (#7A5672) with molten
+  // gold-orange crowns (#FFA858). Only 2 extra valueNoise taps (cheap).
+  if (h > 0.02) {
+    vec2 cp = d.xz / (h + 0.34) * 0.34;
+    cp = vec2(cp.x, cp.y * 0.28);
+    float drift2 = uTime * uCloudSpeed * 0.0032;
+    float streakA = valueNoise(cp * vec2(0.52, 2.45) + vec2(drift2, -drift2 * 0.42));
+    float streakB = valueNoise(cp * vec2(1.30, 4.60) + vec2(drift2 * 1.7, drift2 * 0.55));
+    float cirrus = smoothstep(0.50, 0.86, streakA * 0.68 + streakB * 0.32);
+    cirrus *= smoothstep(0.03, 0.30, h);
+    float sunsetBand = smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.28, 0.70, h));
+    vec3 cirrusBase = mix(uCloudColor, uCloudShadow, 0.35);
+    vec3 cirrusGold = vec3(1.0, 0.659, 0.345);
+    vec3 cirrusPurple = vec3(0.478, 0.337, 0.447);
+    float glowMix = clamp((uSunGlow - 0.9) / 0.7, 0.0, 1.0);
+    vec3 streakCol = mix(cirrusBase, mix(cirrusPurple, cirrusGold, 0.55), glowMix * sunsetBand);
+    streakCol = mix(streakCol, cirrusGold, glowMix * pow(max(az, 0.0), 3.0) * 0.62);
+    col = mix(col, streakCol, cirrus * mix(0.34, 0.74, glowMix));
+  }
+
   if (uStars > 0.001 && h > 0.06) {
     vec3 cell = floor(d * 260.0);
     float starSeed = hash21(cell.xy + vec2(cell.z * 17.3, cell.z * 5.1));
@@ -403,12 +424,14 @@ export function createEngineAndScene(
     defaultPipeline.samples = 1;
     defaultPipeline.fxaaEnabled = true;
     defaultPipeline.bloomEnabled = true;
-    defaultPipeline.bloomThreshold = 0.9;
-    defaultPipeline.bloomWeight = 0.16;
+    // V3 Track B: tighter bloom keeps white brick walls / the lobby from blooming out.
+    defaultPipeline.bloomThreshold = 0.94;
+    defaultPipeline.bloomWeight = 0.14;
     defaultPipeline.bloomKernel = 32;
     defaultPipeline.bloomScale = 0.5;
     defaultPipeline.sharpenEnabled = true;
-    defaultPipeline.sharpen.edgeAmount = 0.16;
+    // V3 Track B: gentler sharpen preserves the fine brick texture without noise.
+    defaultPipeline.sharpen.edgeAmount = 0.14;
     defaultPipeline.sharpen.colorAmount = 1.0;
     defaultPipeline.imageProcessingEnabled = true;
   } catch {

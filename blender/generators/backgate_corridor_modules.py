@@ -145,6 +145,13 @@ def ensure_module3_materials(mats: dict) -> dict:
             "mat_bgate_turn_led", (0.20, 0.85, 0.72), roughness=0.22,
             emission=(0.30, 0.92, 0.80), emission_strength=1.1,
         )
+    # V3 Phase E1: restrained low-saturation dark-red LED for the retractable gate
+    # motor head (the old fat fluorescent-red fascia block is gone).
+    if "bgate_led_dim" not in mats:
+        mats["bgate_led_dim"] = make_solid_mat(
+            "mat_bgate_led_dim", (0.30, 0.055, 0.045), roughness=0.28,
+            emission=(0.36, 0.07, 0.06), emission_strength=0.85,
+        )
     return mats
 
 
@@ -458,26 +465,30 @@ def _make_bgate_ball_mesh(mats: dict) -> bpy.types.Mesh:
 
 
 def _make_pergola_rafter_mesh(mats: dict) -> bpy.types.Mesh:
-    """Chamfered 0.10 x 0.22 x 4.56 m pergola rafter with 25-degree angled tails."""
-    wood = mats["wood_trim"]
+    """V3 Phase E1: crisp 50 x 120 mm warm red-brown baked-enamel aluminium square tube.
+
+    Replaces the old grey timber batten: a slim, sharp-edged anodised section that
+    reads as the real Meixihu red-brown grille roof of v2_P020224_east_brick_corridor.
+    """
+    red = mats["pergola_red_grille"]
     am = ArchMesh("ARCH_PERGOLA_RAFTER", ())
     # YZ cross-section extruded along X = -2.28 .. +2.28
     half_l = 2.28
-    hw = 0.050
-    z0, z1 = 0.0, 0.22
-    ch = 0.004
+    hw = 0.025
+    z0, z1 = 0.0, 0.12
+    ch = 0.003
     sec = [
         (-hw + ch, z0), (hw - ch, z0), (hw, z0 + ch), (hw, z1 - ch),
         (hw - ch, z1), (-hw + ch, z1), (-hw, z1 - ch), (-hw, z0 + ch),
     ]
-    part = am.extrude_x(-half_l, half_l, sec, wood, caps=True, tile=2.0)
+    part = am.extrude_x(-half_l, half_l, sec, red, caps=True, tile=2.0)
     # 25-degree angled underside tail trim on both projecting ends (|x| > 1.98)
     slope = math.tan(math.radians(25.0))
     for f in part.faces:
         for v in f.verts:
             ax = abs(v.co.x)
-            if ax > 2.00 and v.co.z < 0.10:
-                v.co.z = min(v.co.z + (ax - 2.00) * slope * 0.45, z1 - 0.06)
+            if ax > 2.00 and v.co.z < 0.06:
+                v.co.z = min(v.co.z + (ax - 2.00) * slope * 0.22, z1 - 0.03)
     am.bm.normal_update()
     return am.finish(tri_limit=90)
 
@@ -815,6 +826,7 @@ def build_back_gate(
     stone, conc = mats["stone_light"], mats["concrete_dark"]
     steel, dark, white = mats["int_steel"], mats["metal_dark"], mats["metal_white"]
     glass_b, led_r, led_w = mats["glass_blue"], mats["gate_led_red"], mats["lamp_led_warm"]
+    led_dim = mats["bgate_led_dim"]
     blue, navy, red = mats["showcase_blue"], mats["navy_accent"], mats["hydrant_red"]
 
     # 1) Ground aprons & striped inner walkway (GROUND_BGATE_APRON + GROUND_BACK_WALK)
@@ -1026,9 +1038,17 @@ def build_back_gate(
     for cx_m in (mx0 + 0.02, mx1 - 0.02):
         for cy_m in (my0 + 0.02, my1 - 0.02):
             am_mh.solid((cx_m - 0.028, cy_m - 0.028, BGATE_APRON_Z + 0.09), (cx_m + 0.028, cy_m + 0.028, BGATE_APRON_Z + 1.70), dark, bevel=0.005)
-    # Glowing crimson LED ticker strips on north & south fascias
-    am_mh.solid((mx0 + 0.08, my1 - 0.01, BGATE_APRON_Z + 1.36), (mx1 - 0.08, my1 + 0.012, BGATE_APRON_Z + 1.56), led_r, bevel=0.003)
-    am_mh.solid((mx0 + 0.08, my0 - 0.012, BGATE_APRON_Z + 1.36), (mx1 - 0.08, my0 + 0.01, BGATE_APRON_Z + 1.56), led_r, bevel=0.003)
+    # V3 Phase E1: the fat fluorescent-red fascia block is gone — a slim 80 mm
+    # low-saturation dark-red LED ticker recessed inside a dark grey frame.
+    for (fy_m, fs_m) in ((my1, 1.0), (my0, -1.0)):
+        am_mh.solid(
+            (mx0 + 0.08, fy_m - fs_m * 0.030, BGATE_APRON_Z + 1.37),
+            (mx1 - 0.08, fy_m + fs_m * 0.006, BGATE_APRON_Z + 1.47), dark, bevel=0.004,
+        )
+        am_mh.solid(
+            (mx0 + 0.10, fy_m - fs_m * 0.018, BGATE_APRON_Z + 1.385),
+            (mx1 - 0.10, fy_m - fs_m * 0.002, BGATE_APRON_Z + 1.455), led_dim, bevel=0.003,
+        )
     # 4 grounded rubber wheels
     for wx_m in (mx0 + 0.14, mx1 - 0.14):
         for wy_m in (my0 + 0.04, my1 - 0.04):
@@ -1209,9 +1229,17 @@ def build_east_spine(
         for tx_p in (73.55, 75.65):
             am_roof.solid((tx_p - 0.032, ry0 + 0.08, 4.68), (tx_p + 0.032, ry1 - 0.08, 4.75), dark, bevel=0.004)
 
-        # Closely spaced pergola rafters (~0.50 m pitch)
+        # V3 Phase E1: continuous recessed white linear LED strip along the corridor
+        # centre line, sitting just under the dense red-brown aluminium tube roof.
+        am_roof.solid(
+            (SPINE_X_CENTER - 0.035, ry0 + 0.05, 4.555),
+            (SPINE_X_CENTER + 0.035, ry1 - 0.05, 4.585),
+            mats["int_led_panel"], bevel=0.004,
+        )
+
+        # Closely spaced pergola rafters (V3 Phase E1: 0.50 m -> 0.30 m pitch)
         ln = ry1 - ry0
-        n_raf = max(10, int(round(ln / 0.50)))
+        n_raf = max(12, int(round(ln / 0.30)))
         for k in range(n_raf):
             ry = ry0 + (k + 0.5) * (ln / n_raf)
             rafter_insts.append(((SPINE_X_CENTER, ry, 4.46), (0.0, 0.0, 0.0)))

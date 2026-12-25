@@ -294,6 +294,11 @@ const quality = new QualityManager(
     ambientFx.setEnabled(level === "high");
     livingWorld.setEnabled(level === "high");
     loadResult?.foliageWind?.setEnabled(level === "high" && !interiors.getActive());
+    // V3 Track B: the window glass and the skyline aerial haze are pure
+    // analytic shaders (0 textures, 0 extra passes) so they stay active on
+    // every quality level - the exterior look must never collapse.
+    loadResult?.windowGlass?.setEnabled(true);
+    loadResult?.aerialHaze?.setEnabled(true);
     football.setEffectsEnabled(level === "high");
   },
   {
@@ -419,9 +424,13 @@ async function startLoad(): Promise<void> {
       skyMesh,
       () => quality.getLevel() === "high" && !interiors.getActive(),
       () => quality.getMirrorMinRefreshMs(),
+      // V3 Track B: 768 px pond mirror on discrete GPUs, 512 px on low / integrated.
+      () => (quality.getLevel() === "high" && !quality.isIntegrated() ? 768 : 512),
     );
     atmosphere.bindWater(result.water);
     atmosphere.bindFoliageCanopy(result.foliageCanopy);
+    atmosphere.bindWindowGlass(result.windowGlass);
+    atmosphere.bindAerialHaze(result.aerialHaze);
     atmosphere.bindStaticMaterials(result.staticMaterials);
     atmosphere.refresh();
     applyTextureAnisotropy(result, quality.getLevel());
