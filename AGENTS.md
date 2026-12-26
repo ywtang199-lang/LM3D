@@ -1,14 +1,16 @@
-# AGENTS.md — 校园 3D 探索游戏协作规范（V2）
+# AGENTS.md — 校园 3D 探索游戏协作规范（V2 / V3）
 
-## 角色分工（当前会话状态）
+> **新接手本仓库的 AI Agents 必读**：
+> 1. 开工前请先通读 **[docs/HANDOFF.md](docs/HANDOFF.md)**（环境准备、当前精确进度 `Round 2 · W1-A`、接棒顺序与避坑红线）与当前施工合同 **[docs/V3_ROUND2_PRECISION_PLAN.md](docs/V3_ROUND2_PRECISION_PLAN.md)**。
+> 2. **重要：`raw/` 与 `references/` 不在 Git 仓库内**（见 `.gitignore`），原始照片包 `raw/` 由项目负责人单独离线发送。将其原样放到仓库根目录 `raw/` 后，运行 `python scripts/import_references_v2.py` 即可按 `data/references-manifest.json` 一键只读重建 116 张高清 `references/`；`docs/V3_ROUND2_EVIDENCE_CATALOG.md` 中的 `RAW_ONLY` 铁证图也将自动可用。**严禁修改、删除、提交或外传 `raw/` 中任何含可识别人物的照片。**
+> 3. **模型与本机环境解耦**：本仓库不绑定任何特定 AI 模型、代理工具或固定盘符路径；历史文档中出现的模型名或旧机路径仅作过程记录，请一律使用当前开发机上的模型、工具链与本机 Blender 5.x 路径。
 
-- **主控与技术负责人（替代 GPT/Codex 限额）**：Gemini Helium（Antigravity）
-  - 负责架构设计、空间布局解析、建模策略、代码审查、视觉与体验验收、跨模块集成与提交。
-- **主要执行模型（DeepSeek via OpenCode）**：`opencode` (`deepseek/deepseek-v4-pro` / `deepseek/deepseek-flash`)
-  - 负责已明确输入/输出/验收范围的常规开发任务：Web 游戏脚手架、玩家控制器、UI 组件、工具脚本与常规 Bug 修复。
-- **Blender 执行方式**：Blender 5.3.0 后台命令行 (`D:\modify\Blender-5.3.0\blender.exe --background --python ...`)
-  - 当前环境未运行端口 9876 的 Blender MCP 服务（仅检测到 BlenderAI 扩展），按计划自动采用 Blender CLI + 可复现 Python 脚本批量生成并导出 GLB。
-- **V2 双工作流边界**：A（Web 与工程规则）只改前端、构建、脚本、规则与测试；B（Blender 与资源）只改生成器、数据清单、缓存与导出包。双方只读 `data/interiors.json` 与 `data/campus-layout.json`，禁止越界写入对方交付物。
+## 协作角色与执行方式（模型无关）
+
+- **主控 / 架构与验收角色**：负责空间布局与比例把关、建模策略、代码审查、视觉与真机验收、跨模块集成与提交。
+- **实施与测试角色**：负责按明确输入/输出/验收标准完成 Web 前端、玩家控制器、UI 组件、Blender 生成器脚本、自动化测试与 Bug 修复（单代理或多代理协作均可，按当前环境自由选用模型）。
+- **Blender 执行方式**：使用本机安装的 Blender 5.x（推荐 5.3+）后台命令行（`blender --background --python-exit-code 1 --python <script> -- <args>`），全部场景与 GLB 均由可复现 Python 脚本批量生成并导出，不依赖特定本地路径或 Blender MCP 插件。
+- **V2 双工作流边界**：A（Web 与工程规则）只改前端、构建、脚本、规则与测试；B（Blender 与资源）只改生成器、数据清单、缓存与导出包。并行开发时双方只读 `data/interiors.json` 与 `data/campus-layout.json`，由主控统一落表，禁止越界覆盖对方交付物。
 
 ## 目录职责与边界
 
