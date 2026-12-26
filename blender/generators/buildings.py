@@ -43,6 +43,15 @@ def _load_sign_font():
     return None
 
 
+def is_r2_teaching_wing(bid: str) -> bool:
+    """V3 Round 2 W1-A switch: only 3# 麓问楼 is rebuilt with the naive-plan geometry.
+
+    W1-B flips this to the other teaching wings; all other buildings stay on the
+    legacy builder untouched.
+    """
+    return bid == "B4_TEACHING"
+
+
 def _build_3d_vertical_sign(
     am: ArchMesh,
     text: str,
@@ -56,6 +65,10 @@ def _build_3d_vertical_sign(
     col: bpy.types.Collection,
     face_mat: bpy.types.Material | None = None,
     side_mat: bpy.types.Material | None = None,
+    resolution_u: int = 2,
+    extrude: float = 0.045,
+    bevel_depth: float = 0.006,
+    depth_offset: float = 0.037,
 ) -> None:
     """Extrude the official building name as borderless 3D cobalt-metal characters.
 
@@ -76,7 +89,6 @@ def _build_3d_vertical_sign(
         "+X": Vector((1.0, 0.0, 0.0)),
         "-X": Vector((-1.0, 0.0, 0.0)),
     }[face]
-    depth_offset = 0.037
     before = set(am.bm.faces)
     for gi, ch in enumerate(text):
         curve = bpy.data.curves.new(name=f"_tmp_sign_{gi}", type="FONT")
@@ -86,10 +98,10 @@ def _build_3d_vertical_sign(
         curve.align_x = "CENTER"
         curve.align_y = "CENTER"
         curve.size = float(char_size)
-        curve.extrude = 0.045
-        curve.bevel_depth = 0.006
+        curve.extrude = float(extrude)
+        curve.bevel_depth = float(bevel_depth)
         curve.bevel_resolution = 0
-        curve.resolution_u = 2
+        curve.resolution_u = int(resolution_u)
         tmp = bpy.data.objects.new(f"_tmp_sign_{gi}", curve)
         col.objects.link(tmp)
         zc = z_top - gi * line_spacing
@@ -522,6 +534,11 @@ def build_teaching_building(
     gc_cfg = cfg.get("glassCubeWest")
     has_cube = bool(gc_cfg and gc_cfg.get("enabled"))
     open_1f_hall = has_outer_cor and has_portal and not has_cube
+
+    if is_r2_teaching_wing(bid) and open_1f_hall:
+        from .buildings_r2 import build_teaching_r2
+
+        return build_teaching_r2(cfg, defaults, mats, col, teaching_kit=teaching_kit)
 
     if teaching_kit is None:
         storage = get_or_create_collection("MASTERS_HIDDEN")

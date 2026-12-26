@@ -697,6 +697,11 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "flagpole_plaque": make_textured_mat("mat_flagpole_plaque", "school_sign_flagpole.png", roughness=0.32, metallic=0.35),
         # Thin translucent falling-water sheet for the Qinyuan rockery (no more milk-white ice pillars).
         "water_film": make_solid_mat("mat_water_film", (0.62, 0.78, 0.82), roughness=0.08, alpha=0.28, emission=(0.55, 0.72, 0.78), emission_strength=0.08),
+        # ---- V3 Round 2 W1-A (3# 麓问楼) additions ----
+        "safety_yellow": make_solid_mat("mat_safety_yellow", (0.95, 0.72, 0.05), roughness=0.45),
+        "door_blue": make_solid_mat("mat_door_blue", (0.05, 0.28, 0.66), roughness=0.38, metallic=0.10),
+        "wall_cream": make_solid_mat("mat_wall_cream", (0.82, 0.74, 0.54), roughness=0.72),
+        "col_plaque": make_textured_mat("mat_col_plaque", "b4_column_plaque.png", roughness=0.42, metallic=0.15),
     }
 
 

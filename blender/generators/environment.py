@@ -307,6 +307,16 @@ def _add_legacy_shrub_cards(mb: MeshBuilder, x: float, y: float, palette: list, 
         )
 
 
+def _in_b4_entry_clear(x: float, y: float) -> bool:
+    """V3 Round 2 W1-A: keep 3# B4_TEACHING west mouth & south steps clear (+0.50 m)."""
+    s_b4 = -12.75
+    if 19.30 <= x <= 24.50 and (s_b4 + 0.50) <= y <= (s_b4 + 4.30):
+        return True   # west mouth v 1.00..3.80 expanded 0.50 m
+    if 30.50 <= x <= 34.70 and (s_b4 - 3.87) <= y <= (s_b4 - 0.82):
+        return True   # south steps/stair foot v -3.37..-1.32 expanded 0.50 m
+    return False
+
+
 def build_environment(
     layout: dict[str, Any],
     mats: dict[str, bpy.types.Material],
@@ -888,7 +898,11 @@ def build_environment(
                 continue  # Keep B1 dorm front lobby entrance canopy & steps completely clear!
             if cy_g == -45.5 and 49.0 <= tx_g <= 64.0:
                 continue  # Keep "做豪迈的中国人" gantry & honor board wide open!
-            tree_coords.append((tx_g + rng.uniform(-1.2, 1.2), cy_g + rng.choice([-3.6, 3.6]), rng.uniform(0.72, 0.98)))
+            tx_tree = tx_g + rng.uniform(-1.2, 1.2)
+            ty_tree = cy_g + rng.choice([-3.6, 3.6])
+            sc_tree = rng.uniform(0.72, 0.98)
+            if not _in_b4_entry_clear(tx_tree, ty_tree):
+                tree_coords.append((tx_tree, ty_tree, sc_tree))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube & pool edge clear!)
     for (tx, ty, sc) in [
         (83.0, -19.0, 1.05), (100.0, -21.0, 1.15), (101.5, -43.0, 1.05), (83.5, -45.0, 0.95),
@@ -1002,6 +1016,8 @@ def build_environment(
         ("jacaranda_tree", "camphor_boulevard", 22.6, 2.0, 1.04, True),
     ]
     for hi, (h_aid, h_var, h_x, h_y, h_sc, h_pit) in enumerate(hero_camphor_specs):
+        if _in_b4_entry_clear(h_x, h_y):
+            continue
         tz_h = ground_z_at(h_x, h_y)
         h_yaw = (hi * 2.399963) % (math.pi * 2.0)
         placed_h = asset_lib.place_cc0(
@@ -1016,6 +1032,8 @@ def build_environment(
         (40.0, -49.5, 5.2), (55.0, -49.5, 4.8), (42.0, -22.5, 4.5), (56.0, -14.5, 4.5),
         (42.0, 10.5, 4.6), (56.0, 27.5, 4.6), (4.8, -34.0, 3.8), (4.8, -6.0, 3.8), (4.8, 22.0, 4.0),
     ]:
+        if _in_b4_entry_clear(hx, hy):
+            continue
         _place_shrub_bed(asset_lib, col, hx, hy, sx, rng, mats, mb_fallback=mb_trees)
 
     # Outer greenbelt background tree belt beyond perimeter roads (instanced conifer/camphor masters)
@@ -1142,6 +1160,8 @@ def build_environment(
         (9.6, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
         (71.4, -41.5, math.pi * 0.5), (71.4, -14.8, math.pi * 0.5), (77.7, 3.0, math.pi * 0.5), (77.7, 35.0, math.pi * 0.5),
     ]:
+        if _in_b4_entry_clear(bx, by):
+            continue
         bench = asset_lib.place_cc0(
             "modular_street_seating", (bx, by, ground_z_at(bx, by)), col,
             variant="charcoal_teak", yaw=rot + math.pi, scale=1.0, tag="INST",
@@ -1198,6 +1218,8 @@ def build_environment(
         for (bx_f, by_f) in FLAG_BOLLARD_COORDS:
             potted_planter_specs.append(("potted_plant_01", "terracotta", bx_f, by_f, terrace_z + ffh + 0.72, 0.0, 0.95))
     for (aid_p, var_p, px_p, py_p, pz_p, yaw_p, sc_p) in potted_planter_specs:
+        if _in_b4_entry_clear(px_p, py_p):
+            continue
         asset_lib.place_cc0(aid_p, (px_p, py_p, pz_p), col, variant=var_p, yaw=yaw_p, scale=sc_p, tag="INST")
     # Extra exterior aircon units (B6 south facade x2, B1 north wall x1, E_HALL west wall x1)
     for (ax_p, ay_p, az_p, ayaw_p) in [
@@ -1258,7 +1280,7 @@ def build_environment(
     ext_specs = [
         # B2-B5 1F open corridors paired compactly (0.32m spacing) on solid pier left of classroom door x=33.0 (8)
         (31.70, -33.83, 0.14, 0.0), (32.02, -33.83, 0.14, 0.0),   # B5 (y_cor_n_fin = -33.66)
-        (31.70, -8.83, 0.14, 0.0),  (32.02, -8.83, 0.14, 0.0),    # B4 (y_cor_n_fin = -8.66)
+        (28.60, -8.83, 0.42, 0.0),  (28.92, -8.83, 0.42, 0.0),    # B4 R2 (v=3.92, Z=0.420)
         (31.70, 16.17, 0.14, 0.0),  (32.02, 16.17, 0.14, 0.0),    # B3 (y_cor_n_fin = 16.34)
         (31.70, 41.17, 0.14, 0.0),  (32.02, 41.17, 0.14, 0.0),    # B2 (y_cor_n_fin = 41.34)
         # B6 south wall flanking x=70.0 main doorway (2)
@@ -1284,6 +1306,8 @@ def build_environment(
         (71.8, 22.2, 0.0),
     ]
     for ti, (tx_t, ty_t, tyaw) in enumerate(table_specs):
+        if _in_b4_entry_clear(tx_t, ty_t):
+            continue
         tz_t = ground_z_at(tx_t, ty_t)
         placed_t = asset_lib.place_cc0(
             "outdoor_table_chair_set_01", (tx_t, ty_t, tz_t), col,

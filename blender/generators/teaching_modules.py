@@ -1298,6 +1298,192 @@ def _make_stair_penthouse_trim(kit: "TeachingKit", key: str, tri_limit: int = 24
 
 
 # ---------------------------------------------------------------------------
+# V3 Round 2 W1-A (3# 麓问楼) compact shared masters
+# ---------------------------------------------------------------------------
+
+
+def _r2_window(
+    kit: "TeachingKit",
+    key: str,
+    W: float,
+    H: float,
+    mullions: int,
+    *,
+    reveal_style: str = "brick",
+    tri_limit: int = 320,
+) -> bpy.types.Mesh:
+    m = kit.mats
+    reveal_mat = m["brick_warm"] if reveal_style == "brick" else m["stone_warm"]
+    frame, glass, sill = m["metal_dark"], m["glass_blue"], m["stone_light"]
+    am = ArchMesh(f"ARCH_{key}", (reveal_mat, frame, glass, sill))
+    am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.30, reveal_mat, bevel=0.010)
+    am.extrude_x(-W * 0.5 - 0.05, W * 0.5 + 0.05,
+                 [(-0.10, -0.06), (0.24, -0.06), (0.24, 0.01), (-0.10, 0.01)], sill, caps=True)
+    hw = W * 0.5
+    fw = 0.065
+    yf = -0.015
+    bars = (
+        (-hw, -hw + fw, 0.0, H),
+        (hw - fw, hw, 0.0, H),
+        (-hw + fw, hw - fw, 0.0, fw),
+        (-hw + fw, hw - fw, H - fw, H),
+    )
+    for (xa, xb, za, zb) in bars:
+        am.quad((xa, yf, za), (xb, yf, za), (xb, yf, zb), (xa, yf, zb), frame)
+    am.quad(
+        (-hw + 0.02, 0.16, 0.02), (hw - 0.02, 0.16, 0.02),
+        (hw - 0.02, 0.16, H - 0.02), (-hw + 0.02, 0.16, H - 0.02), glass,
+    )
+    for k in range(1, mullions + 1):
+        xm = -hw + k * W / (mullions + 1)
+        am.quad((xm - 0.025, -0.006, fw), (xm + 0.025, -0.006, fw),
+                (xm + 0.025, -0.006, H - fw), (xm - 0.025, -0.006, H - fw), frame)
+    if H > 0.90:
+        zt = H * 0.62
+        am.quad(
+            (-hw + fw, -0.006, zt - 0.02), (hw - fw, -0.006, zt - 0.02),
+            (hw - fw, -0.006, zt + 0.02), (-hw + fw, -0.006, zt + 0.02), frame,
+        )
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_door(kit: "TeachingKit", key: str, W: float, H: float, leaf_mat, tri_limit: int = 200) -> bpy.types.Mesh:
+    m = kit.mats
+    reveal_mat, frame, steel = m["brick_warm"], m["metal_dark"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (reveal_mat, frame, leaf_mat, steel))
+    am.reveal((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), W, H, 0.30, reveal_mat, bevel=0.010)
+    hw = W * 0.5
+    yf = -0.012
+    bars = (
+        (-hw, -hw + 0.05, 0.0, H),
+        (hw - 0.05, hw, 0.0, H),
+        (-hw + 0.05, hw - 0.05, H - 0.05, H),
+    )
+    for (xa, xb, za, zb) in bars:
+        am.quad((xa, yf, za), (xb, yf, za), (xb, yf, zb), (xa, yf, zb), frame)
+    yl = 0.075
+    am.quad(
+        (-hw + 0.052, yl, 0.01), (hw - 0.052, yl, 0.01),
+        (hw - 0.052, yl, H - 0.055), (-hw + 0.052, yl, H - 0.055), leaf_mat,
+    )
+    # Recessed panel shadow lines (2 slim dark reveals) and steel lever handle.
+    for zr in (0.62, 1.42):
+        if zr + 0.03 < H - 0.10:
+            am.quad((-hw + 0.12, yl - 0.004, zr), (hw - 0.12, yl - 0.004, zr),
+                    (hw - 0.12, yl - 0.004, zr + 0.022), (-hw + 0.12, yl - 0.004, zr + 0.022), frame)
+    am.quad((hw - 0.21, 0.045, 0.96), (hw - 0.13, 0.045, 0.96),
+            (hw - 0.13, 0.045, 1.12), (hw - 0.21, 0.045, 1.12), steel)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_stair_flight(
+    kit: "TeachingKit",
+    key: str,
+    width: float,
+    sdir: int,
+    inner_min: bool,
+    tri_limit: int = 560,
+) -> bpy.types.Mesh:
+    m = kit.mats
+    stone, yellow = m["stone_light"], m["safety_yellow"]
+    wood, steel = m["wood_trim"], m["int_steel"]
+    am = ArchMesh(f"ARCH_{key}", (stone, yellow, wood, steel))
+    rise = 1.925 / 12.0
+    tread = 0.300
+    L = 12 * tread
+    drop = 0.006
+    pts: list[tuple[float, float]] = [(0.0, -0.18), (L, 1.925 - 0.18), (L, 1.925 - drop)]
+    for k in range(12, 0, -1):
+        y_lo = (k - 1) * tread
+        zt = k * rise - drop
+        pts.append((y_lo, zt))
+        if k > 1:
+            pts.append((y_lo, (k - 1) * rise - drop))
+    if sdir < 0:
+        pts = [(-y, z) for (y, z) in pts]
+    am.extrude_x(0.0, width, pts, stone, caps=True)
+    # Anti-slip yellow nosing strips at the entry edge of every tread.
+    for k in range(1, 13):
+        z = k * rise + 0.0015
+        base = (k - 1) * tread
+        if sdir > 0:
+            ya, yb = base + 0.022, base + 0.068
+        else:
+            ya, yb = -base - 0.068, -base - 0.022
+        am.quad((0.04, ya, z), (width - 0.04, ya, z), (width - 0.04, yb, z), (0.04, yb, z), yellow)
+    # Wooden centre-side handrail (1.05 m above nosing) + steel wall-side pipe.
+    x_in = 0.055 if inner_min else width - 0.055
+    x_wall = width - 0.055 if inner_min else 0.055
+    y0_r, y1_r = 0.12 * sdir, 3.48 * sdir
+    z0_r, z1_r = 1.05 + 0.12 * 1.925 / L, 1.05 + 3.48 * 1.925 / L
+    am.cylinder((x_in, y0_r, z0_r), (x_in, y1_r, z1_r), 0.028, 0.028, wood,
+                segments=5, cap=True, smooth=False)
+    for t in (0.14, 0.50, 0.86):
+        yp = t * L * sdir
+        zp = t * 1.925
+        am.cylinder((x_in, yp, zp - 0.01), (x_in, yp, zp + 1.02), 0.016, 0.016, steel,
+                    segments=4, cap=False, smooth=False)
+    am.cylinder((x_wall, 0.10 * sdir, 0.95 + 0.10 * 1.925 / L),
+                (x_wall, 3.50 * sdir, 0.95 + 3.50 * 1.925 / L),
+                0.021, 0.021, steel, segments=4, cap=True, smooth=False)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_rail(kit: "TeachingKit", key: str, variant: str | None, tri_limit: int = 120) -> bpy.types.Mesh:
+    m = kit.mats
+    metal, glass = m["metal_dark"], m["glass_rail"]
+    am = ArchMesh(f"ARCH_{key}", (metal, glass))
+    raw = str(variant or "3.20x1.15")
+    parts = raw.split("x")
+    L = float(parts[0])
+    H = float(parts[1]) if len(parts) > 1 else 1.15
+    am.quad(
+        (0.04, 0.0, 0.05), (L - 0.04, 0.0, 0.05),
+        (L - 0.04, 0.0, H - 0.07), (0.04, 0.0, H - 0.07), glass, double_sided=True,
+    )
+    am.extrude_x(0.0, L, [(-0.045, H - 0.07), (0.045, H - 0.07), (0.045, H), (-0.045, H)], metal, caps=True)
+    am.extrude_x(0.0, L, [(-0.04, 0.0), (0.04, 0.0), (0.04, 0.045), (-0.04, 0.045)], metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_plaque(kit: "TeachingKit", key: str, tri_limit: int = 180) -> bpy.types.Mesh:
+    m = kit.mats
+    white, blue = m["emblem_white"], m["emblem_blue"]
+    am = ArchMesh(f"ARCH_{key}", (white, blue))
+    am.cylinder((0.0, 0.02, 0.0), (0.0, -0.035, 0.0), 0.34, 0.34, white, segments=12, cap=True, smooth=False)
+    am.cylinder((0.0, -0.005, 0.0), (0.0, -0.050, 0.0), 0.25, 0.25, blue, segments=12, cap=True, smooth=False)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_floor_sign(kit: "TeachingKit", key: str, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    white, blue = m["emblem_white"], m["emblem_blue"]
+    am = ArchMesh(f"ARCH_{key}", (white, blue))
+    am.quad((-0.20, 0.0, -0.14), (0.20, 0.0, -0.14), (0.20, 0.0, 0.14), (-0.20, 0.0, 0.14), white)
+    am.quad((-0.17, -0.005, -0.11), (0.17, -0.005, -0.11), (0.17, -0.005, 0.11), (-0.17, -0.005, 0.11), blue)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_exit_sign(kit: "TeachingKit", key: str, tri_limit: int = 40) -> bpy.types.Mesh:
+    m = kit.mats
+    white, green = m["metal_white"], m["int_exit_green"]
+    am = ArchMesh(f"ARCH_{key}", (white, green))
+    am.quad((-0.26, 0.0, -0.09), (0.26, 0.0, -0.09), (0.26, 0.0, 0.09), (-0.26, 0.0, 0.09), white)
+    am.quad((-0.23, -0.006, -0.065), (0.23, -0.006, -0.065), (0.23, -0.006, 0.065), (-0.23, -0.006, 0.065), green)
+    return am.finish(tri_limit=tri_limit)
+
+
+def _r2_soffit_slat(kit: "TeachingKit", key: str, tri_limit: int = 60) -> bpy.types.Mesh:
+    m = kit.mats
+    metal = m["metal_white"]
+    am = ArchMesh(f"ARCH_{key}", (metal,))
+    L = 5.20
+    poly = [(-0.03, 0.0), (0.03, 0.0), (0.03, 0.085), (0.015, 0.09), (-0.015, 0.09), (-0.03, 0.085)]
+    am.extrude_y(0.0, L, poly, metal, caps=True)
+    return am.finish(tri_limit=tri_limit)
+
+
+# ---------------------------------------------------------------------------
 # Builder registry
 # ---------------------------------------------------------------------------
 
@@ -1355,6 +1541,24 @@ _BUILDERS: dict[str, Callable[["TeachingKit", str | None], bpy.types.Mesh]] = {
     "STAIR_1F_ENTRANCE": lambda k, v: _make_stair_1f_entrance(k, "STAIR_1F_ENTRANCE", v),
     "STAIR_HALF_SLIT_WIN": lambda k, v: _make_stair_half_slit_win(k, "STAIR_HALF_SLIT_WIN"),
     "STAIR_PENTHOUSE_TRIM": lambda k, v: _make_stair_penthouse_trim(k, "STAIR_PENTHOUSE_TRIM"),
+    # V3 Round 2 W1-A compact masters (3# 麓问楼)
+    "WIN_R2_S": lambda k, v: _r2_window(k, "WIN_R2_S", 4.80, 1.80, 3),
+    "WIN_R2_N": lambda k, v: _r2_window(k, "WIN_R2_N", 5.30, 1.80, 3),
+    "WIN_R2_W": lambda k, v: _r2_window(k, "WIN_R2_W", 3.60, 1.40, 2, reveal_style="stone"),
+    "WIN_R2_SLOT": lambda k, v: _r2_window(k, "WIN_R2_SLOT", 1.66, 0.45, 0),
+    "STAIR_R2_NORTH_WIN": lambda k, v: _r2_window(k, "STAIR_R2_NORTH_WIN", 3.00, 1.50, 2),
+    "DOOR_R2_WOOD": lambda k, v: _r2_door(k, "DOOR_R2_WOOD", 1.00, 2.15, k.mats["corridor_door_wood"]),
+    "DOOR_R2_BLUE": lambda k, v: _r2_door(k, "DOOR_R2_BLUE", 0.90, 2.15, k.mats["door_blue"]),
+    "STAIR_R2_FLIGHT_A_L": lambda k, v: _r2_stair_flight(k, "STAIR_R2_FLIGHT_A_L", 1.90, 1, False),
+    "STAIR_R2_FLIGHT_A_R": lambda k, v: _r2_stair_flight(k, "STAIR_R2_FLIGHT_A_R", 1.90, -1, True),
+    "STAIR_R2_FLIGHT_B_L": lambda k, v: _r2_stair_flight(k, "STAIR_R2_FLIGHT_B_L", 1.50, 1, False),
+    "STAIR_R2_FLIGHT_B_R": lambda k, v: _r2_stair_flight(k, "STAIR_R2_FLIGHT_B_R", 1.50, -1, True),
+    "RAIL_R2_GLASS": lambda k, v: _r2_rail(k, "RAIL_R2_GLASS", v),
+    "RAIL_R2_UNIT": lambda k, v: _r2_rail(k, "RAIL_R2_UNIT", "1.00x1.15"),
+    "STAIR_R2_PLAQUE": lambda k, v: _r2_plaque(k, "STAIR_R2_PLAQUE"),
+    "STAIR_R2_FLOOR_SIGN": lambda k, v: _r2_floor_sign(k, "STAIR_R2_FLOOR_SIGN"),
+    "STAIR_R2_EXIT_SIGN": lambda k, v: _r2_exit_sign(k, "STAIR_R2_EXIT_SIGN"),
+    "SOFFIT_R2_SLAT": lambda k, v: _r2_soffit_slat(k, "SOFFIT_R2_SLAT"),
 }
 
 
@@ -1413,6 +1617,7 @@ class TeachingKit:
         origin: tuple[float, float, float],
         yaw: float,
         col: bpy.types.Collection,
+        scale=1.0,
     ) -> bpy.types.Object:
         mesh = self.master(key, variant)
         parent = self._parent_for(col, key, variant, bid)
@@ -1424,7 +1629,7 @@ class TeachingKit:
             mesh,
             location=(float(origin[0]), float(origin[1]), float(origin[2])),
             rotation_euler=(0.0, 0.0, float(yaw)),
-            scale=1.0,
+            scale=scale,
             collection=col,
             parent=parent,
         )

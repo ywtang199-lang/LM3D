@@ -10,7 +10,18 @@
   - **重大底层渲染修复（`0` 额外三角面、`0` 额外体积）**：
     - 在 [loadCampus.ts](file:///D:/lsmxh/src/world/loadCampus.ts) 新增 `unshareThinInstanceGeometries(container)`，根治 `@babylonjs/loaders@7.54.3` 中 `KHR_draco_mesh_compression` 共享缓存 `Geometry` 与 `EXT_mesh_gpu_instancing` 多分块互覆 `world0..world3` 的底层缺陷，一键恢复全校 **58 个网格 / 2,032 个实例**（广场柚木长椅、户外美术展廊绿篱、孔子像竹芋、B3–B5 外廊栏杆/木门/花箱/灌木）全部归位！
   - **台账与全量 GPU 验收**：修复 [fetch_cc0.py](file:///D:/lsmxh/blender/scripts/fetch_cc0.py) 保护 [V2_ASSET_LICENSES.md](file:///D:/lsmxh/docs/V2_ASSET_LICENSES.md) 第 5 节 12 条 V3 音频 SHA-256 不被覆写并自动渲染第 4 节 19 套 CC0 贴图台账；`--only-exterior` 重导 + OptiX Cycles RGB GI 重烘保持 **7 个室内 GLB SHA-256 100% 不变**；`dist/models/campus_exterior.glb` Draco-16 **`7.72 MiB`**（`<= 12 MiB`）、整站 `dist/` **`17.60 MiB`**；室外展开面 **`889,804 / 1,050,000`**（八包 `946,597 / 1,500,000`）；`VERIFY_EXPORTS: PASS`、`verify_rgb_lightmaps: PASS`、`verify_v3_slice1/2/3: ALL PASS`（零纹理泄漏 `tex=250`）、`bench_pond` 实测满帧 **`60 / 60 / 60 / 59.5 FPS`**（p95 `16.7–16.8 ms`）、`verify_p4s2_shots` 0 console/GL/page 错误；**`Gemini Carbon (High)`** 审阅 9 张高清实机图正式签发 **`PASS`**。
-- **更新时间**：2026-12-26
+- **更新时间**：2026-12-27
+
+## V3.0 第二轮精修（建筑确切定位、教学楼无门双入口/楼梯间与 7 室比例）— W1-A 样板构建落盘
+
+- **四阶段取证、定位与合同定稿**：
+  - Stage 1（`he xhigh`）：从全量 `raw/`（1,907 张）与 `references/` 筛出 113 张核心 P-ID 实景铁证，写入 [V3_ROUND2_EVIDENCE_CATALOG.md](file:///D:/lsmxh/docs/V3_ROUND2_EVIDENCE_CATALOG.md)；
+  - Stage 2（`6.3 Astra low`）：完成全校 8 栋建筑与 7 间室内的代码行级几何定位与耦合审计，写入 [V3_ROUND2_GEOMETRY_AUDIT.md](file:///D:/lsmxh/docs/V3_ROUND2_GEOMETRY_AUDIT.md)；
+  - Stage 3（`6.3 Astra medium`，标准模式 `serviceTier: "default"`）：统一消解全部窗洞与预算冲突，定稿五关口权威施工合同 [V3_ROUND2_PRECISION_PLAN.md](file:///D:/lsmxh/docs/V3_ROUND2_PRECISION_PLAN.md)（`W1-A → W1-B → W1-C → W2-A → W2-B`）。
+- **Wave 1 第一关 `W1-A`（3# 麓问楼 `B4_TEACHING` 无门双入口样板 · CC `DeepSeek-Flash high` 双轨实现）**：
+  - **Track 1（Blender 3# 麓问楼重构与灰模导出）**：新增 [buildings_r2.py](file:///D:/lsmxh/blender/generators/buildings_r2.py)，更新 [buildings.py](file:///D:/lsmxh/blender/generators/buildings.py)、[teaching_modules.py](file:///D:/lsmxh/blender/generators/teaching_modules.py)、[materials.py](file:///D:/lsmxh/blender/generators/materials.py)、[environment.py](file:///D:/lsmxh/blender/generators/environment.py) 与 `assets/textures/b4_column_plaque.png`（`96×600`）：彻底拆除 3# 教学楼全部虚构黑框玻璃门与走廊截断墙；落实西向朝操场无门敞开一楼走廊（`Z=0.420` + 西坡 `0→0.420`）、西楼梯间东移 `6.4 m` 至 `X=32.600`、楼梯间正南侧 3 级石材小台阶（带防滑黄条、左柱黑底金字竖匾「盛世肇贤著」、无门无雨棚）、东西两井共 16 跑折返楼梯（每井 96 级 + 8 扇北墙三格高窗）与分段探针碰撞；灰模 `assets/models/campus_exterior.glb` **`22.988 MiB`**（严守 `<= 23 MiB` 扣光图红线）、展开面 **`918,512 / 1,050,000`**、图像 `157 / 162`、**7 室 GLB SHA-256 7/7 原样未动**。
+  - **Track 2（运行时楼梯步行 + 同层防误触 + W1-A GPU 验收脚本）**：更新 [fpsController.ts](file:///D:/lsmxh/src/player/fpsController.ts)（水平 `0.14 m` 子步与 `0.24 m` 安全下楼贴阶）、[interiors.ts](file:///D:/lsmxh/src/systems/interiors.ts)（`0.60 m` 同层高差门限防 2F 走廊误触 1F 教室）、[interiors.json](file:///D:/lsmxh/data/interiors.json)（同步 `classroom` 室外高程 `Z=0.42`），并新建真机实走脚本 [verify_r2_w1a.py](file:///D:/lsmxh/tests/verify_r2_w1a.py)。
+  - **待续接项（供下一轮快速接棒）**：当前已按协作者交接节奏优先完成 W1-A 构建落盘并清场交出干净工作区；下轮可直接运行 `python -u tests/verify_r2_w1a.py` 并将结果送审 `6.3 Astra medium` 顾问签核 `W1-A`，随后推进 `W1-B → W1-C → W2-A → W2-B`（注意 W1-A 导出为灰模，最终室外 Cycles RGB GI 重烘按合同在 `W1-C` 统一执行）。
 
 ## V3.0 外景长相跃升 · Phase E1（`neon high` 实景对标蓝图 + `MiniMax-M3.1-Flash (high)` 双轨并行落地与 GPU 实拍验收）
 
