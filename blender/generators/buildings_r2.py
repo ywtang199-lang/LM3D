@@ -514,9 +514,9 @@ def build_teaching_r2(
     # COLLIDE_PROXY_<bid>_INFILL / _STAIR — hidden segmented collision seals
     # =====================================================================
     infill = ArchMesh(f"COLLIDE_PROXY_{bid}_INFILL", ())
-    # back-wall room seals v=4.49..4.64 (only the room segments; stair mouths stay open)
+    # back-wall room seals v=4.14..4.64 (seals closed wood door leaves & room backing; stair mouths stay open)
     for (xa, xb) in ((x0, 30.40), (34.80, 64.80), (68.40, x1)):
-        infill.proxy_box((xa, S + 4.49, 0.0), (xb, S + 4.64, roof_z), ci)
+        infill.proxy_box((xa, S + 4.14, 0.0), (xb, S + 4.64, roof_z), ci)
     # north wall band (seals window openings) & west wall band (seals office windows)
     infill.proxy_box((x0, S + 13.20, 0.0), (x1, y1, roof_z), ci)
     infill.proxy_box((x0, S + 4.09, 0.0), (x0 + 0.30, y1, roof_z), ci)

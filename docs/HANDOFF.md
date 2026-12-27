@@ -58,7 +58,7 @@
 - **1#–8# 官方楼名全量纠偏（`007a152`）**：`1# 麓山楼`、`2# 麓学楼`、`3# 麓问楼（含标准教室）`、`4# 麓思楼`、`5# 麓辨楼`、`6# 麓知楼（寝室）`、`7# 麓行楼（体育馆·食堂）`、`8# 麓艺楼（艺术馆·报告厅）`。
 - **Phase E1 外景视觉大换代（`444f6b7`）**：1#–8# 无边框 3D 钴蓝立体字楼牌、1024² 现代细条陶土砖、明亮双色花岗岩广场、教学楼浅灰防水平屋面、45° 镂空斜栅栏围墙、麓山楼挑高大厅 LED/前台、东连廊密排红棕铝方通+灯带、中轴 4 联宣传栏、沁园叠石+“沁园”红字景石、WebGL 物理玻璃视差与黄昏自习灯海（`windowGlassPlugin.ts`）、校外空气透视雾化（`aerialHazePlugin.ts`）、双水池分化反射、长沙双层晚霞云与建筑摄影级 33³ LUT。
 
-### 本 PR 刚落盘的进度（Round 2 · `W1-A` 样板完成，待 GPU 跑测签核）
+### 本 PR 最新进度（Round 2 · `W1-A` 样板已过 259/259 GPU 验收，剩 3 项审校收口待进 `W1-B`）
 第二轮精修核心解决 **「每个建筑确切位置与教学楼无门双入口/楼梯间重构」** 及 **「7 间室内真实比例重塑」**。
 
 **开工前必读三份接棒文档（已定稿，请直接按合同执行，不要推倒重来）**：
@@ -66,18 +66,18 @@
 2. **[docs/V3_ROUND2_GEOMETRY_AUDIT.md](V3_ROUND2_GEOMETRY_AUDIT.md)** — 代码行级建筑/室内偏差与耦合审计。
 3. **[docs/V3_ROUND2_EVIDENCE_CATALOG.md](V3_ROUND2_EVIDENCE_CATALOG.md)** — 113 张核心 P-ID 实景证据目录。
 
-**本 PR 已落地的 `W1-A` 改动**：
+**本 PR 已落地并实测通过的 `W1-A` 改动**：
 - **仅对 `3# 麓问楼 (B4_TEACHING)` 启用样板开关**（`blender/generators/buildings.py:is_r2_teaching_wing` → `blender/generators/buildings_r2.py`），其余楼保持原状：
   - 彻底拆除 3# 教学楼所有虚构黑框双开玻璃大门与走廊截断墙；
-  - 落实**朝操场（西向）无门敞开一楼走廊**（`Z = 0.420` + 西坡 `0 → 0.420`）、**西楼梯间东移 `6.4 m` 至 `X = 32.600`**、**西楼梯间正南侧 3 级石材小台阶**（带防滑黄条、左柱黑底金字竖匾「盛世肇贤著」、无门无雨棚）、东西双井共 16 跑折返楼梯（每井 96 级 + 8 扇北三格窗）与分段朝上 `GROUND_*` 探针；
+  - 落实**朝操场（西向）无门敞开一楼走廊**（`Z = 0.420` + 西坡 `0 → 0.420`）、**西楼梯间东移 `6.4 m` 至 `X = 32.600`**、**西楼梯间正南侧 3 级石材小台阶**（带防滑黄条、左柱黑底金字竖匾「盛世肇贤著」、无门无雨棚）、东西双井共 16 跑折返楼梯（每井 96 级 + 8 扇北三格窗）、分段朝上 `GROUND_*` 探针，以及封严的闭门/窗台阻挡代理（`COLLIDE_PROXY_B4_TEACHING_INFILL` 覆盖至 `v = 4.14..4.64`）；
   - 更新 `blender/generators/{teaching_modules,materials,environment}.py` 与 `assets/textures/b4_column_plaque.png`（`96×600`）；
-  - **关键实测**：导出灰模 `assets/models/campus_exterior.glb` **`22.988 MiB`**（严守 `<= 23 MiB` 扣光图源包红线，余 `12.3 KB`）、展开面 **`918,512 / 1,050,000`**、室外图像 `157 / 162`、**7 室 GLB SHA-256 7/7 原样未动**；
+  - **关键实测**：导出灰模 `assets/models/campus_exterior.glb` **`24,111,904 B`（`22.995 MiB`）**（严守 `<= 23 MiB` 扣光图源包红线，余 `5,344 B`）、展开面 **`918,512 / 1,050,000`**（八包合计 `975,305 / 1,200,000`）、室外图像 `157 / 162`、**7 室 GLB SHA-256 7/7 原样未动**；
   - **注意**：当前 `campus_exterior.glb` 为 **W1-A 灰模导出，尚未执行最终室外 Cycles RGB GI 烘焙**（按合同留待 `W1-C` 统一重烘，避免中途白跑 3.5 分钟 Cycles）。
 - **运行时楼梯步行与二层防误触**：
-  - `src/player/fpsController.ts`：水平移动 `0.14 m` 子步推进 + `0.24 m` 安全下楼贴阶（保持全局步高 `0.42 m` 与自由落体，不全局向上吸附）；
+  - `src/player/fpsController.ts`：水平移动 `0.14 m` 子步推进 + `0.24 m` 下楼贴阶 + 收紧 `tryStepUp`（`g > prevFeetY + 0.012` 防止平地沿窗台渗入窗洞）；
   - `src/systems/interiors.ts`：门口触发新增同层高差门限 `|playerFeetZ - exteriorDoor[2]| <= 0.60`，杜绝在 2F 走廊正上方误触 1F 教室；
   - `data/interiors.json`：已同步 `classroom` 的 `exteriorDoor`/`exteriorReturnPos`/`exteriorReturnLookAt` 至 `Z = 0.42`。
-- **W1-A 专属真机验收脚本**：已写好 [tests/verify_r2_w1a.py](../tests/verify_r2_w1a.py)（尚未执行跑测），已通过 `npm run typecheck && npm run build && npm run verify:dist`（`dist/models/campus_exterior.glb` **`7.12 MiB`**，整站 `17.02 MiB`）。
+- **W1-A 实机 GPU 验收已跑通**：已通过 `npm run typecheck && npm run build && npm run verify:dist`（`dist/models/campus_exterior.glb` **`7,461,736 B` / `7.12 MiB`**）以及 `python -u tests/verify_r2_w1a.py`（**259/259 PASS**，0 错误、0 纹理泄漏 `191 → 191`，4 张真机截图与报告保存在 `screenshots/r2_w1a/`）。
 
 ---
 
@@ -85,12 +85,17 @@
 
 严格遵循 [V3_ROUND2_PRECISION_PLAN.md](V3_ROUND2_PRECISION_PLAN.md) 的五关口节奏：
 
-1. **关口 1 · 跑通并签核 `W1-A`（第一步立刻执行）**
-   ```powershell
-   npm run build && npm run verify:dist
-   python -u tests/verify_r2_w1a.py
-   ```
-   - 核查 `screenshots/r2_w1a/report.json` 与 4 张对比截图（西敞开走廊入口、南 3 级小台阶、西梯井内视、东口），确认双向实走、双井 96 级上下楼、负向阻挡、2F 防误触全部 PASS；若有小瑕疵先在 `buildings_r2.py` / `fpsController.ts` 收口。
+1. **关口 1 · 完成 `W1-A` 最终审校 3 项收口（无需重跑 Blender 导出）**
+   当前 3# 样板几何、4 张实机截图与 259/259 实走均已认可，关口 1 仅剩以下 3 项代码/测试收口即可正式放行 `W1-B`：
+   - **P0-1 (`blender/scripts/verify_exports.py` ~L1874)**：为 `B4_TEACHING` 单独核验 8 组折返梯（16 跑）、8 扇北三格窗、2 处顶封及 0 旧门/旧幕墙，保留 `B5/B3/B2/B6` 原有断言，确保 `python blender/scripts/verify_exports.py` 全绿 PASS（当前因 B4 已拆旧门/改新梯，旧楼梯与旧幕墙 2 条断言会报错）。
+   - **P0-2 (`src/player/fpsController.ts` ~L1248)**：把 `STEP_DOWN_MAX = 0.24` 下楼贴阶收紧为**仅限楼梯/台阶踏面及其相邻同楼平台**（不可对普通马路牙子等任意较低地面吸附），并补普通路缘、跳跃与自由落体负向回归。
+   - **P1-3 (`tests/verify_r2_w1a.py` ~L669+)**：增加扣光图后 `<= 23 MiB`（`24,117,248 B`）独立字节断言；补测东坡 `X=70..72.50` 双向、2F 东口护栏防坠、西侧办公室木门与梯井北窗负向阻挡、双井奔跑（Shift）与第三人称上下楼、路缘/跳跃/自由落体不贴阶回归，以及四楼复制预算预估。
+   - 收口后重跑确认全绿：
+     ```powershell
+     python blender/scripts/verify_exports.py
+     npm run typecheck && npm run build && npm run verify:dist
+     python -u tests/verify_r2_w1a.py
+     ```
 2. **关口 2 · 执行 `W1-B`（全室外建筑与场地落地）**
    - 将 `is_r2_teaching_wing` 放开至全部 4 栋教学楼（`B5_TEACHING / B4_TEACHING / B3_TEACHING / B2_TEACHING`），注意同步各栋南口道具避让与竖匾文字；
    - 按合同 `§1.2–§1.4` 依次完成：`1#` 东翼 4 层（西框保 5 层齐平）、`6#` 6 层、`7#` 西北台地抬升 `2.725 m` + 操场北弧外 12 级宽大石台阶（`X=-75..-65, Y=59.33..63.05`）+ 东坡/折返梯 + 东山墙玻璃门、`8#` 西侧玻璃双门、**5 片短版连续篮球场**（联动 `sports.py`、`data/campus-layout.json`、`src/sandbox/activities/basketball/basketballActivity.ts`、`src/ui/minimap.ts`、`src/ui/hud.ts`）、**二层玻璃护栏东连桥**、`5#` 东侧单层附楼占位，以及 `src/world/zones.ts` / `src/systems/checkin.ts` / `data/interiors.json` 全部外部字段；
@@ -118,7 +123,7 @@
 
 1. **预算红线（`verify_exports.py` 硬门禁）**：
    - 室外展开三角面 `<= 1,050,000`；八包展开面 `<= 1,200,000`（含运行时烘焙代理与头像峰值 `<= 1,500,000`）；
-   - **极易踩坑**：扣除光照图后的室外源包上限 `23 MiB`，当前 `W1-A` 仅余 **`12,336 B`**！W1-B 新增楼梯/连桥/栏杆务必沿用 `buildings_r2.py` 与 `teaching_modules.py` 的**共享 `bpy.types.Mesh` 母版 + `EXT_mesh_gpu_instancing` 实例化 + 去不可见端盖**策略；
+   - **极易踩坑**：扣除光照图后的室外源包上限 `23 MiB`，当前 `W1-A` 仅余 **`5,344 B`**！W1-B 新增楼梯/连桥/栏杆务必沿用 `buildings_r2.py` 与 `teaching_modules.py` 的**共享 `bpy.types.Mesh` 母版 + `EXT_mesh_gpu_instancing` 实例化 + 去不可见端盖**策略（B5/B3/B2 切入 R2 后预计可回吐约 3–4 MiB，围墙与 6# 窗护栏实例化可进一步回吐 5+ MiB）；
    - 完整室外源包 `<= 25 MiB`、`dist` Draco-16 室外 `<= 12 MiB`、每室 GLB `<= 8 MiB`、室外非光图 `<= 162`（当前 `157`）；
    - 所有新增贴图宽高必须是 **`4` 的倍数（优先 `2^n`）**，文字/标线图命名遵循 `TIER3_TEXT_LINE_RE`（`school_sign*`、`notice_board*`、`window_glass*` 等），保持与后续 KTX2 压缩阶段 100% 兼容。
 2. **坐标系与渲染安全**：

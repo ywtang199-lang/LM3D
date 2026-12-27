@@ -1214,7 +1214,9 @@ export class FpsController {
         if (raisedProgress > Math.max(actualHorizontal + 0.015, subWanted * 0.35)) {
           const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
           const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
-          if (g !== null && g >= prevFeetY - 0.04 && g <= prevFeetY + raise + 0.08) {
+          // Only accept a step-up when there is an actual higher step/tread (> +1.2 cm),
+          // preventing flat forward wall-creep through low window sills into openings.
+          if (g !== null && g > prevFeetY + 0.012 && g <= prevFeetY + raise + 0.08) {
             fx = raisedX;
             fz = raisedZ;
             accepted = true;
