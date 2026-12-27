@@ -710,7 +710,12 @@ def _make_b6_curtain_grid(kit: "TeachingKit", key: str, variant: str | None, tri
     am = ArchMesh(f"ARCH_{key}", (metal, curtain, glass_rail, stone))
     # Local origin = cube SW corner (gx0, gy0, 5.98).  x east 0..10.5, y north 0..11.2.
     up_z0, up_z1 = 5.98, 15.88
-    # Upper curtain glass box (opaque reflective textured glass, floor-aligned UVs for 3 x 3.30 m stories).
+    # V3 Round 2 W1-B: 1# is a 4-storey building now — the 9.90 m upper curtain is
+    # divided into 4 equal rows (2.475 m each) so no 5th-row residue remains.
+    n_rows = 4
+    row_h = (up_z1 - up_z0) / n_rows
+    # Upper curtain glass box (opaque reflective textured glass, floor-aligned UVs for 4 rows;
+    # curtain_b6.png carries exactly 4 storey bands top-to-bottom).
     glass_part = am.solid((0.48, 0.38, up_z0), (10.28, 10.98, up_z1), curtain, bevel=0.02, tile=13.2)
     uv_layer = am.uv_layer
     for f in glass_part.faces:
@@ -720,7 +725,7 @@ def _make_b6_curtain_grid(kit: "TeachingKit", key: str, variant: str | None, tri
             continue
         for loop in f.loops:
             co = loop.vert.co
-            v = (co.z - up_z0) / 13.20
+            v = (co.z - up_z0) / (up_z1 - up_z0)
             if ax >= ay:
                 # West 3 bays (0.40..4.48, 4.08 m): 0.60 texture width -> 3 interior ceiling light strips.
                 u = (co.y - 0.40) / 6.80
@@ -761,7 +766,8 @@ def _make_b6_curtain_grid(kit: "TeachingKit", key: str, variant: str | None, tri
         prof_w = [(0.438, za + cham), (0.443, za), (0.58, za), (0.58, zb), (0.443, zb), (0.438, zb - cham)]
         am.extrude_y(yw0, yw1, prof_w, metal, caps=False)
 
-    for zc in (up_z0 + 3.30, up_z0 + 6.60):
+    for k in range(1, n_rows):
+        zc = up_z0 + k * row_h
         _add_horiz_bar(zc - 0.16, zc + 0.16)
         _add_horiz_bar(zc - 0.72 - 0.035, zc - 0.72 + 0.035)
     # Top-floor awning transom bar (720 mm below top stone crown).

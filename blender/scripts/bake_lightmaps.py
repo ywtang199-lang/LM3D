@@ -79,6 +79,20 @@ SAMPLE_ARCH_NAMES = [
     "COLLIDE_B4_TEACHING_PIERS",
     "COLLIDE_B4_TEACHING_PORTAL",
     "COLLIDE_B4_TEACHING_DECK",
+    # W1-B structures and walkable surfaces with dedicated atlas islands
+    "COLLIDE_ANNEX_B2",
+    "COLLIDE_BRIDGE_EAST",
+    "GROUND_BRIDGE_EAST",
+    "DECOR_NW_TERRACE_BASE",
+    "GROUND_NW_TERRACE",
+    "GROUND_NW_STEPS",
+    "GROUND_NW_STAIR_E",
+    "GROUND_NW_STAIR_GYM",
+    "GROUND_E_HALL_STEPS",
+    "GROUND_ROSTRUM_STAIRS",
+    "GROUND_ROSTRUM_DECK",
+    *(f"GROUND_B{block}_TEACHING_{part}" for block in range(2, 6)
+      for part in ("HALL", "STAIR_W", "STAIR_E", "STEPS")),
 ]
 
 EXTERIOR_ROOT_COLLECTIONS = ("Buildings", "Sports", "Environment", "Meta")
@@ -273,14 +287,24 @@ def prepare_diffuse_bounce_materials(bake_img: bpy.types.Image) -> None:
         nodes.active = bake_node
 
 
+def _is_multilevel_ground(name: str) -> bool:
+    name = name.upper().split(".", 1)[0]
+    return name.startswith("GROUND_") and (
+        name.startswith("GROUND_BRIDGE_")
+        or "_STAIR_" in name
+        or name.endswith("_HALL")
+        or name in {"GROUND_ROSTRUM_STAIRS", "GROUND_ROSTRUM_DECK"}
+    )
+
+
 def build_height_snapped_ground_receiver(bake_img: bpy.types.Image) -> bpy.types.Object:
-    """Create a clean 2D terrain-snapped receiver mesh sitting 12 mm above all GROUND_* meshes."""
-    depsgraph = bpy.context.evaluated_depsgraph_get()
+    """Snap 15 mm above terrain. Single-level terraces still supply elevation."""
     ground_objs = [
         o for o in bpy.data.objects
         if o.type == "MESH" and o.name.upper().startswith("GROUND_") and not o.hide_render
+        and not _is_multilevel_ground(o.name)
     ]
-    # Temporarily isolate only GROUND_* objects for accurate top-down ground elevation sampling
+    # Viewport isolation only: elevated geometry still casts Cycles shadows.
     hidden_state = {}
     for o in bpy.data.objects:
         if o.type == "MESH":
@@ -615,12 +639,12 @@ def main() -> None:
     bpy.data.objects.remove(ground_receiver, do_unlink=True)
 
     # 3) Bake Sample Zone Architectural 3D UV2 GI/AO Atlas
-    target_objs = []
-    for name in SAMPLE_ARCH_NAMES:
-        obj = bpy.data.objects.get(name)
-        if obj is None or obj.type != "MESH":
-            raise RuntimeError(f"Sample Zone object missing: {name}")
-        target_objs.append(obj)
+    target_objs = [
+        obj for obj in collect_exterior_objects()
+        if obj.type == "MESH" and (obj.name in SAMPLE_ARCH_NAMES or _is_multilevel_ground(obj.name))
+    ]
+    if not target_objs:
+        raise RuntimeError("No exterior architectural lightmap receivers found")
 
     print(f"[bake] Unwrapping {len(target_objs)} meshes", flush=True)
     uv2_data = generate_shared_uv2_atlas(target_objs)
@@ -657,7 +681,8 @@ def main() -> None:
         },
         "groundMap": ground_stats,
         "sampleArchMap": arch_stats,
-        "sampleArchMeshes": SAMPLE_ARCH_NAMES,
+        # pack_lightmaps assigns planar UV2 only to GROUND_* outside this list.
+        "sampleArchMeshes": list(uv2_data),
         "exteriorGlbBytes": glb_bytes,
     }
     (LIGHTMAP_DIR / "lightmap_meta.json").write_text(

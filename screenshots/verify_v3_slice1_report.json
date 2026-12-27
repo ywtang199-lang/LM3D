@@ -14,7 +14,7 @@
       "detail": {
         "mode": "free",
         "hasPiano": true,
-        "tex": 164,
+        "tex": 244,
         "quality": "high"
       }
     },
@@ -30,7 +30,7 @@
       "ok": true,
       "detail": {
         "chipVisible": true,
-        "ledUpdates": 2,
+        "ledUpdates": 3,
         "screenOverrides": 1
       }
     },
@@ -39,7 +39,7 @@
       "detail": {
         "playing": true,
         "seatedRow5": true,
-        "ledUpdates": 24,
+        "ledUpdates": 26,
         "sampleCount": 7,
         "track": "鹿鸣·校园晨曲"
       }
@@ -70,8 +70,8 @@
     "exterior_bleed_and_zero_tex_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "screenOverrides": 0,
         "bleedPillVisible": true,
         "bleedDist": 2.5

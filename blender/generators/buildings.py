@@ -43,13 +43,15 @@ def _load_sign_font():
     return None
 
 
-def is_r2_teaching_wing(bid: str) -> bool:
-    """V3 Round 2 W1-A switch: only 3# 麓问楼 is rebuilt with the naive-plan geometry.
+R2_TEACHING_WING_IDS = ("B5_TEACHING", "B4_TEACHING", "B3_TEACHING", "B2_TEACHING")
 
-    W1-B flips this to the other teaching wings; all other buildings stay on the
-    legacy builder untouched.
+
+def is_r2_teaching_wing(bid: str) -> bool:
+    """V3 Round 2 W1-B switch: all four open-corridor teaching wings use the
+    shared-plan R2 builder (buildings_r2.py).  Every other building stays on the
+    legacy builders untouched.
     """
-    return bid == "B4_TEACHING"
+    return bid in R2_TEACHING_WING_IDS
 
 
 def _build_3d_vertical_sign(
@@ -65,9 +67,9 @@ def _build_3d_vertical_sign(
     col: bpy.types.Collection,
     face_mat: bpy.types.Material | None = None,
     side_mat: bpy.types.Material | None = None,
-    resolution_u: int = 2,
+    resolution_u: int = 1,
     extrude: float = 0.045,
-    bevel_depth: float = 0.006,
+    bevel_depth: float = 0.0,
     depth_offset: float = 0.037,
 ) -> None:
     """Extrude the official building name as borderless 3D cobalt-metal characters.
@@ -561,7 +563,10 @@ def build_teaching_building(
     win_h = float(defaults.get("windowHeight", 1.85))
     sill_off = float(defaults.get("windowSill", 0.95))
     pf_d, pf_t = 3.6, 1.05
-    pf_h = total_h + parapet_h + 1.35
+    # V3 Round 2 W1-B §1.2: 1# B6_SOUTH_MAIN is a 4-storey building now, but its west
+    # portal frame stays at the 5-storey teaching-wing skyline top (22.170 m), decoupled
+    # from `floors` so it stays flush with 2#-5#.
+    pf_h = 22.170 if has_cube else total_h + parapet_h + 1.35
     gal_y0 = y0 - 1.32
     y_cor_back = y0 + 0.85
     hall_end_x = x0 + 22.0
@@ -612,7 +617,7 @@ def build_teaching_building(
         xc = xc_of(i)
         if i in b6_stair_bays:
             place("STAIR_1F_ENTRANCE", "3.30x3.10", (xc, y1, cz), math.pi)
-            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x5@2.20:3.65", (xc, y1, cz + 3.10), math.pi)
+            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x4@2.20:3.65", (xc, y1, cz + 3.10), math.pi)
             continue
         for f in range(floors):
             zs = floor_z(f) + sill_off
@@ -699,7 +704,8 @@ def build_teaching_building(
         shell.extrude_x(x0 + 0.30, x0 + 3.84, [(sh_y0_b6, cz + 0.14), (sh_y0_b6 + 0.16, cz + 0.14), (sh_y0_b6 + 0.16, roof_z - 0.05), (sh_y0_b6, roof_z - 0.05)], shaft_wall, caps=True)
         shell.extrude_x(x0 + 0.30, x0 + 3.84, [(sh_y1_b6 - 0.16, cz + 0.14), (sh_y1_b6, cz + 0.14), (sh_y1_b6, roof_z - 0.05), (sh_y1_b6 - 0.16, roof_z - 0.05)], shaft_wall, caps=True)
         place("STAIR_FLIGHT_DOGLEG", "5.30x3.60", (x0 + 0.32, y_st_b6, cz), -math.pi * 0.5)
-        for f in range(1, floors):
+        # 4 storeys: ground flight (0 -> 5.30) + f=1,2 (5.30 -> 8.95 -> 12.60); no 5th-storey flight.
+        for f in range(1, floors - 1):
             place("STAIR_FLIGHT_DOGLEG", "3.65x3.60", (x0 + 0.32, y_st_b6, floor_z(f)), -math.pi * 0.5)
     else:
         _wall_along_y(shell, x0, x0 + 0.30, y0, y1, cz, roof_z, brick, [])
@@ -809,7 +815,7 @@ def build_teaching_building(
         for i in b6_stair_bays:
             xc = xc_of(i)
             place("STAIR_1F_ENTRANCE", "3.30x3.10", (xc, y0, cz), 0.0)
-            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x5@2.20:3.65", (xc, y0, cz + 3.10), 0.0)
+            place("STAIR_CURTAIN_BAY", f"3.30x{(roof_z - 0.48) - 3.10:.2f}x4@2.20:3.65", (xc, y0, cz + 3.10), 0.0)
             # Symmetric interior bright white stairwell shafts + 5 dogleg flights on BOTH south & north bays!
             for sgn, y_glass, y_back in ((-1, y0 + 0.30, y0 + 4.30), (1, y1 - 0.30, y1 - 4.30)):
                 yb0, yb1 = min(y_glass, y_back), max(y_glass, y_back)
@@ -820,7 +826,8 @@ def build_teaching_building(
                 y_st = (y0 + 0.32) if sgn < 0 else (y1 - 0.32)
                 yaw_st = 0.0 if sgn < 0 else math.pi
                 place("STAIR_FLIGHT_DOGLEG", "5.30x3.86", (xc, y_st, cz), yaw_st)
-                for f in range(1, floors):
+                # 4 storeys: ground flight + f=1,2 only (15 dogleg flights across 5 wells).
+                for f in range(1, floors - 1):
                     place("STAIR_FLIGHT_DOGLEG", "3.65x3.80", (xc, y_st, floor_z(f)), yaw_st)
         # Plinth strips.
         shell.extrude_x(x0 - 0.15, x1 + 0.15, [(y1, 0.0), (y1 + 0.15, 0.0), (y1 + 0.15, 0.24), (y1, 0.24)], conc, caps=True)
@@ -932,7 +939,13 @@ def build_teaching_building(
             pf_y1 = y1 + 0.25
             portal.solid((x0 - pf_d, pf_y0, cz), (x0, pf_y0 + pf_t, cz + pf_h), brick, bevel=0.018)
             portal.solid((x0 - pf_d, pf_y1 - pf_t, cz), (x0, pf_y1, cz + pf_h), brick, bevel=0.018)
-            portal.solid((x0 - pf_d, pf_y0, cz + pf_h - 1.15), (x0, pf_y1, cz + pf_h), brick, bevel=0.018)
+            # V3 Round 2 W1-B §1.2: the independent 5-storey west frame now spans
+            # X 20.40..34.50 (x0 - 3.60 .. x0 + 10.50) with its top decoupled from
+            # `floors` at 22.170, flush with the 2#-5# teaching-wing skyline; the
+            # glass cube keeps its 10.50 x 11.20 x 16.50 box inside this west bay.
+            portal.solid((x0 - pf_d, pf_y0, cz + pf_h - 1.15), (x0 + float(gc_cfg["width"]), pf_y1, cz + pf_h), brick, bevel=0.018)
+            # East frame pier (1.05 x 1.05) kept clear of the north facade window bays.
+            portal.solid((x0 + float(gc_cfg["width"]) - pf_t, pf_y0, cz), (x0 + float(gc_cfg["width"]), pf_y0 + pf_t, cz + pf_h), brick, bevel=0.018)
             cheek_h = pf_h - 1.29 - 0.14
             span_y = (pf_y1 - pf_t - 0.14) - (pf_y0 + pf_t + 0.14)
             place("PORTAL_LINER", f"3.50x0.14x{cheek_h:.2f}", (x0 - pf_d + 0.10, pf_y0 + pf_t, cz + 0.14), 0.0)
@@ -1568,60 +1581,183 @@ def build_dorm_building(
     return [mb.build()]
 
 
+def _mb_prism_x(
+    mb: MeshBuilder,
+    yz_poly: list[tuple[float, float]],
+    x0: float,
+    x1: float,
+    mat,
+    tile_size: float = 4.0,
+):
+    """Extrude a closed (y, z) polygon along X between x0 and x1 inside a MeshBuilder."""
+    from .common import _box_uv_faces
+
+    xa, xb = sorted((float(x0), float(x1)))
+    front = [mb.bm.verts.new((xa, y, z)) for (y, z) in yz_poly]
+    back = [mb.bm.verts.new((xb, y, z)) for (y, z) in yz_poly]
+    faces = []
+    idx = mb._mat_idx(mat)
+    f_front = mb.bm.faces.new(front)
+    f_back = mb.bm.faces.new(list(reversed(back)))
+    for f in (f_front, f_back):
+        f.material_index = idx
+        faces.append(f)
+    n = len(yz_poly)
+    for i in range(n):
+        j = (i + 1) % n
+        f = mb.bm.faces.new((front[i], back[i], back[j], front[j]))
+        f.material_index = idx
+        faces.append(f)
+    mb.bm.normal_update()
+    _box_uv_faces(mb.bm, faces, mb.uv_layer, tile_size=tile_size)
+    return faces
+
+
 def build_folded_roof_hall(
     cfg: dict[str, Any],
     mats: dict[str, bpy.types.Material],
     col: bpy.types.Collection,
 ) -> list[bpy.types.Object]:
-    """Build NW_COMPLEX (艺体馆/综合楼): distinctive folded dark-metal roof + red brick + cream colonnade."""
+    """Build NW_COMPLEX (麓行楼 · 1F 食堂 / 2F 体育馆).
+
+    V3 Round 2 W1-B §1.2 (docs/V3_ROUND2_PRECISION_PLAN.md):
+    * terrace centre.z = terraceHeight = 2.725 (+1.625 m over the old 1.10 level);
+      the 68 x 20.5 m building rises with cz so relative ridge heights are kept:
+      absolute ridges 18.125 / 12.325 / 15.325 / 11.325 / 11.925.
+    * 12-step wide stone grand stairs (P008049) X -75..-65, Y 59.330..63.050,
+      tread 0.310, tops 0.925 + 0.150 k (sports blue face .925 -> terrace 2.725),
+      white sloped cheek walls 0.18 m outward (east cheek starts Y=59.40 to clear
+      the track blue arc max Y 59.279).
+    * alternate 1:12 east ramp X -62..-40.10, Y 60.25..62.85, 0.900 -> 2.725,
+      lower landing X -64..-62, upper landing X -40.10..-38.10 to Y 63.05.
+    * east-edge return stair down to ground 0: X -17..-13.50, Y 71..78:
+      south top/bottom landings 1.25 m, north half landing 1.25 m, mid run 4.50 m,
+      west run descends north + east run descends south, 9 treads each (0.50,
+      riser 2.725/18), bottom landing opens east to ground 0 at X=-13.50.
+    * red-brick values frame behind the grand stairs X -78..-62, Y 67.05..67.25,
+      Z 7.40..11.70.
+    * gym inclined stair preserved & raised on cz=2.725: X -69.50..-53.50,
+      Y 64.80..67.13, lower pad 2.865, 20 treads 0.800 wide (rise 4.310/20),
+      top landing 7.175 to X=-47.80.
+    * visual base in DECOR_NW_TERRACE_BASE (+ DECOR_NW_STEPS / _RAMP / _STAIR_E /
+      _STAIR_GYM / _VALUES_FRAME); blockers (building walls, side walls, cheek
+      walls, railings) strictly in COLLIDE_NW_COMPLEX; walkable tops only in
+      upward GROUND_NW_{TERRACE,STEPS,STAIR_E,STAIR_GYM} probes, plus the
+      auxiliary GROUND_NW_RAMP (ramp + upper/lower landings) and
+      GROUND_NW_GYM_LANDING (gym stair foot pad) probes so each required
+      GROUND_NW_* node keeps its exact verifier world bounds.
+    """
     bid = cfg["id"]
     cx, cy, cz = cfg["center"]
     w, d, _ = cfg["size"]
-    x0, x1 = cx - w * 0.5, cx + w * 0.5
-    y0, y1 = cy - d * 0.5, cy + d * 0.5
-    heights = cfg.get("ridgeHeights", [14.8, 10.6, 13.8, 10.2, 13.0])
+    cz = float(cz)
+    x0, x1 = cx - w * 0.5, cx + w * 0.5      # -86 .. -18
+    y0, y1 = cy - d * 0.5, cy + d * 0.5      # 67.25 .. 87.75
+    heights = cfg.get("ridgeHeights", [15.4, 9.6, 12.6, 8.6, 9.2])
+    terrace_h = float(cfg.get("terraceHeight", cz))   # 2.725
+    if terrace_h > 0.01 and abs(terrace_h - cz) > 1e-6:
+        cz = terrace_h
+    # Terrace footprint: X -90.50..-13.50, Y 63.05..90.75
+    tx0, tx1 = x0 - 4.5, x1 + 4.5
+    ty0, ty1 = y0 - 4.2, y1 + 3.0
 
+    # ---- key layout constants shared by meshes and probes ----
+    # East-edge return stair slot (cut out of the terrace base)
+    sx0, sx1 = -17.00, -13.50
+    sy0, sy1 = 71.00, 78.00
+    s_rail_x0, s_rail_x1 = -15.30, -15.20
+    stair_rise = terrace_h / 18.0             # 2.725 / 18 = 0.15139
+    stair_tread = 0.50
+    stair_half_z = terrace_h * 0.5            # 1.3625
+    s_top_y1 = sy0 + 1.25                     # 72.25 (south landings depth)
+    s_mid_y0 = sy1 - 1.25                     # 76.75 (north half landing start)
+    # Grand stairs (sports blue face Z=0.925)
+    gs_x0, gs_x1 = -75.00, -65.00
+    gs_y0 = 59.330
+    gs_tread = 0.310
+    gs_n = 12
+    gs_y1 = gs_y0 + gs_n * gs_tread           # 63.050
+    gs_z_base = 0.925
+    gs_rise = 0.150
+    gs_cheek = 0.18
+    # Alternate east ramp
+    rp_x0, rp_x1 = -62.00, -40.10
+    rp_y0, rp_y1 = 60.25, 62.85
+    rp_z0, rp_z1 = 0.900, terrace_h           # 0.900 -> 2.725 (1:12)
+    rp_ll_x0 = -64.00
+    rp_ul_x1 = -38.10
+    rp_ul_y1 = 63.05
+    # Gym inclined stair
+    st_x0 = x0 + 16.5                         # -69.50
+    st_x1 = x0 + 32.5                         # -53.50
+    ld_x1 = x0 + 38.2                         # -47.80
+    st_y_out = y0 - 2.45                      # 64.80
+    st_y_in = y0 - 0.12                       # 67.13
+    ld_z = cz + 4.45                          # 7.175
+    st_pad_x0 = st_x0 - 1.8                   # -71.30
+    st_pad_z = cz + 0.14                      # 2.865
+    n_treads = 20
+    st_tread_w = (st_x1 - st_x0) / n_treads   # 0.800
+    st_tread_h = (ld_z - st_pad_z) / n_treads # 0.2155
+    st_tread_y0 = st_y_out + 0.16             # 64.96
+    # Red-brick values frame behind grand stairs
+    vf_x0, vf_x1 = -78.00, -62.00
+    vf_y0, vf_y1 = 67.05, 67.25
+    vf_z0, vf_z1 = 7.40, 11.70
+    # Door x positions (rise with cz)
+    door_2f_x = x0 + 26.0 + (2 + 0.5) * (22.0 / 6.0)   # -50.833
+    door_1f_main_x = x0 + 42.0                          # -44.0
+
+    up_eps = 0.003   # visual walkable faces sit 3 mm below GROUND probes (no z-fighting)
+    rim_top = terrace_h - 0.012
+
+    def _cheek_top(y: float) -> float:
+        z_b = gs_z_base + 0.95
+        z_t = terrace_h + 0.95
+        return z_b + (y - gs_y0) * (z_t - z_b) / (gs_y1 - gs_y0)
+
+    def _rim_guard(mb_: MeshBuilder, xa: float, xb: float, ya: float, yb: float, z_top: float) -> None:
+        """Solid 0.42 m low wall + 1.10 m dark-metal handrail on an axis-aligned rim strip."""
+        mb_.add_box_bounds(xa, xb, ya, yb, z_top - 0.03, z_top + 0.42, mats["stone_light"], 2.4)
+        along_x = (xb - xa) >= (yb - ya)
+        xc, yc = 0.5 * (xa + xb), 0.5 * (ya + yb)
+        if along_x:
+            mb_.add_box_bounds(xa, xb, yc - 0.025, yc + 0.025, z_top + 1.03, z_top + 1.09, mats["metal_dark"], 1.5)
+            mb_.add_box_bounds(xa, xb, yc - 0.02, yc + 0.02, z_top + 0.58, z_top + 0.63, mats["metal_dark"], 1.5)
+            n = max(2, int(round((xb - xa) / 2.2)) + 1)
+            for k in range(n):
+                px = xa + (xb - xa) * (k / (n - 1))
+                px = min(max(px, xa + 0.03), xb - 0.03)
+                mb_.add_box_bounds(px - 0.025, px + 0.025, yc - 0.025, yc + 0.025, z_top + 0.42, z_top + 1.06, mats["metal_dark"], 1.5)
+        else:
+            mb_.add_box_bounds(xc - 0.025, xc + 0.025, ya, yb, z_top + 1.03, z_top + 1.09, mats["metal_dark"], 1.5)
+            mb_.add_box_bounds(xc - 0.02, xc + 0.02, ya, yb, z_top + 0.58, z_top + 0.63, mats["metal_dark"], 1.5)
+            n = max(2, int(round((yb - ya) / 2.2)) + 1)
+            for k in range(n):
+                py = ya + (yb - ya) * (k / (n - 1))
+                py = min(max(py, ya + 0.03), yb - 0.03)
+                mb_.add_box_bounds(xc - 0.025, xc + 0.025, py - 0.025, py + 0.025, z_top + 0.42, z_top + 1.06, mats["metal_dark"], 1.5)
+
+    # =====================================================================
+    # COLLIDE_NW_COMPLEX — building masonry, roof, doors/windows, side walls,
+    # cheek walls, railings and every static blocker (no tread/landing solids).
+    # =====================================================================
     mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
+    stone_l, conc, brick = mats["stone_light"], mats["concrete_dark"], mats["brick_warm"]
 
-    # Plinth base + elevated stone retaining terrace (+1.1m elevation step vs track/field, confirmed by user!)
-    terrace_h = float(cfg.get("terraceHeight", 0.0))
-    if terrace_h > 0.01:
-        ty0 = y0 - 4.2
-        ty1 = y1 + 3.0
-        tx0 = x0 - 4.5
-        tx1 = x1 + 4.5
-        # Solid terrace body raised from z=0 to z=terrace_h
-        mb.add_box_bounds(tx0, tx1, ty0, ty1, 0.0, terrace_h, mats["paving_courtyard"], 5.0)
-        # Crisp dark-stone retaining wall & top coping along South edge facing running track
-        mb.add_box_bounds(tx0, tx1, ty0 - 0.12, ty0 + 0.25, 0.0, terrace_h, mats["concrete_dark"], 3.5)
-        mb.add_box_bounds(tx0 - 0.08, tx1 + 0.08, ty0 - 0.20, ty0 + 0.32, terrace_h, terrace_h + 0.14, mats["stone_light"], 3.0)
-        # Protective dark metal railing flanking the stairs + ramp opening on terrace rim
-        mb.add_box_bounds(tx0 + 0.4, cx - 5.2, ty0 + 0.04, ty0 + 0.12, terrace_h + 0.14, terrace_h + 1.10, mats["metal_dark"], 2.0)
-        mb.add_box_bounds(cx + 12.6, tx1 - 0.4, ty0 + 0.04, ty0 + 0.12, terrace_h + 0.14, terrace_h + 1.10, mats["metal_dark"], 2.0)
-        # Wide central concrete access steps rising cleanly from sports terrace (z=0.90) to NW_COMPLEX terrace (z=1.10)!
-        sports_z = 0.90
-        n_steps = 2
-        step_d = 0.50
-        step_h = (terrace_h - sports_z) / n_steps
-        for s in range(n_steps):
-            sy_a = ty0 - (n_steps - s) * step_d
-            sy_b = ty0 + 0.02
-            mb.add_box_bounds(cx - 5.0, cx + 5.0, sy_a, sy_b, sports_z - 0.04, sports_z + (s + 1) * step_h, mats["stone_light"], 3.0)
-        # Flanking shallow concrete ADA ramp on east side of steps (flush from sports terrace z=0.90 to z=1.10!)
-        ramp_prof = [(cx + 5.0, sports_z - 0.04), (cx + 12.2, sports_z - 0.04), (cx + 12.2, terrace_h), (cx + 5.0, sports_z)]
-        mb.add_prism_y(ramp_prof, ty0 - 2.35, ty0 + 0.02, mats["paving_courtyard"], tile_size=3.0)
-    mb.add_box_bounds(x0 - 0.25, x1 + 0.25, y0 - 0.25, y1 + 0.25, cz - 0.35, cz + 0.4, mats["concrete_dark"], 4.0)
+    # ---- Building plinth (flush with wall faces, never protrudes over south doors) ----
+    mb.add_box_bounds(x0, x1, y0, y1, cz - 0.35, cz + 0.4, conc, 4.0)
 
-    # Folded roofline red-brick profile extruded along Y!
+    # ---- Folded roofline red-brick profile extruded along Y (ridges on cz) ----
     n_pts = len(heights)
     profile = [(x0, cz + 0.4)]
     for i, h in enumerate(heights):
         px = x0 + (x1 - x0) * (i / (n_pts - 1))
         profile.append((px, cz + h))
     profile.append((x1, cz + 0.4))
-    mb.add_prism_y(profile, y0, y1, mats["brick_warm"], tile_size=2.2)
+    mb.add_prism_y(profile, y0, y1, brick, tile_size=2.2)
 
-    # Folded dark-grey overhanging metallic roof slabs matching each slope segment!
+    # ---- Folded dark-grey overhanging metallic roof slabs ----
     over = 0.65
     thick = 0.55
     for i in range(n_pts - 1):
@@ -1632,24 +1768,25 @@ def build_folded_roof_hall(
         slab_prof = [(px0, z0 - 0.1), (px1, z1 - 0.1), (px1, z1 + thick), (px0, z0 + thick)]
         mb.add_prism_y(slab_prof, y0 - over, y1 + over, mats["roof_dark"], tile_size=6.0)
 
-    # Recessed cream/warm-beige upper colonnade window bands matching asymmetric NW_COMPLEX roof (field_view_north_buildings.webp!)
-    door_2f_x = x0 + 26.0 + (2 + 0.5) * (22.0 / 6.0)  # x0 + 35.17, exact center of k=2 bay!
-    for (sx0, sx1, sz0, sz1) in [
+    # ---- Recessed cream/warm-beige upper colonnade window bands ----
+    for (bnd_x0, bnd_x1, bnd_z0, bnd_z1) in [
         (x0 + 4.0, x0 + 18.0, cz + 5.0, cz + 8.3),
         (x0 + 26.0, x0 + 48.0, cz + 4.8, cz + 7.9),
         (x0 + 53.0, x1 - 4.0, cz + 4.4, cz + 7.2),
     ]:
-        mb.add_box_bounds(sx0, sx1, y0 - 0.18, y0 + 0.12, sz0, sz1, mats["stone_warm"], 3.5)
-        span = sx1 - sx0
+        mb.add_box_bounds(bnd_x0, bnd_x1, y0 - 0.18, y0 + 0.12, bnd_z0, bnd_z1, mats["stone_warm"], 3.5)
+        span = bnd_x1 - bnd_x0
         cols = max(2, int(span / 3.4))
         for k in range(cols):
-            xc = sx0 + (k + 0.5) * (span / cols)
+            xc = bnd_x0 + (k + 0.5) * (span / cols)
             if abs(xc - door_2f_x) < 1.2:
-                continue  # Leave clean bay open for the 2F gym double-leaf entrance door!
-            _add_recessed_window_y(mb, xc, y0 - 0.18, sz0 + 0.55, 2.2, min(1.9, sz1 - sz0 - 0.9), -1, mats)
+                continue  # bay kept open for the 2F gym double-leaf entrance door
+            # Bays inside the values frame footprint would poke through its front face.
+            if (xc + 1.1 > vf_x0) and (xc - 1.1 < vf_x1) and (bnd_z0 < vf_z1) and (bnd_z1 > vf_z0):
+                continue
+            _add_recessed_window_y(mb, xc, y0 - 0.18, bnd_z0 + 0.55, 2.2, min(1.9, bnd_z1 - bnd_z0 - 0.9), -1, mats)
 
-    # Ground-floor glazed entrance arcade along South face (skip bays obscured by stair wall or replaced by real 1F doors!)
-    door_1f_main_x = x0 + 42.0  # -44.0, centered cleanly under 1F canteen awning (matches interiors.json canteen beacon!)
+    # ---- Ground-floor glazed entrance arcade along South face ----
     for i in range(12):
         xc = x0 + 4.5 + i * ((w - 9.0) / 11.0)
         if x0 + 19.0 <= xc <= x0 + 31.8:
@@ -1658,36 +1795,15 @@ def build_folded_roof_hall(
             continue
         _add_recessed_window_y(mb, xc, y0, cz + 0.8, 3.0, 2.8, -1, mats)
 
-    # Real 1F ground-floor double-leaf glass entrance doors underneath stair landing & under canteen awning!
+    # ---- Real 1F double-leaf glass doors (rise with cz=2.725; clear headroom under gym landing) ----
     _add_south_glass_door(mb, door_2f_x, y0, cz, door_w=2.8, door_h=3.15, mats=mats, add_header_light=True)
     _add_south_glass_door(mb, door_1f_main_x, y0, cz, door_w=3.5, door_h=3.25, mats=mats, add_header_light=True)
 
-    # Exterior brick staircase + crisp stone treads + open slim balustrade + upper landing + 2F gym entrance door!
-    st_x0 = x0 + 16.5
-    st_x1 = x0 + 32.5
-    ld_x1 = x0 + 38.2
-    st_y_out = y0 - 2.45
-    st_y_in = y0 - 0.12
-    ld_z = cz + 4.45
-    # Lower landing threshold pad flush with terrace (+1.10m)
-    mb.add_box_bounds(st_x0 - 1.8, st_x0 + 0.05, st_y_out, st_y_in, cz - 0.04, cz + 0.14, mats["stone_light"], 3.0)
-    # Solid tapered red-brick under-stair cheek wall supporting treads cleanly (no floating wedge!)
-    stair_wall_prof = [(st_x0, cz), (st_x1, cz), (st_x1, ld_z - 0.36), (st_x0, cz + 0.14)]
-    mb.add_prism_y(stair_wall_prof, st_y_out + 0.14, st_y_in, mats["brick_warm"], tile_size=2.2)
-    # Sloped red-brick outer parapet edge stringer (slim architectural profile)
-    stringer_prof = [(st_x0, cz), (st_x0 + 0.32, cz), (st_x1, ld_z - 0.44), (st_x1, ld_z), (st_x0, cz + 0.30)]
-    mb.add_prism_y(stringer_prof, st_y_out, st_y_out + 0.22, mats["brick_warm"], tile_size=2.2)
-    # 20 crisp pale-grey granite stair treads rising uniformly from cz+0.14 to ld_z
-    n_treads = 20
-    tread_w = (st_x1 - st_x0) / n_treads
-    tread_h = (ld_z - (cz + 0.14)) / n_treads
-    for t in range(n_treads):
-        tx_a = st_x0 + t * tread_w
-        tx_b = tx_a + tread_w + 0.03
-        tz_top = cz + 0.14 + (t + 1) * tread_h
-        tz_bot = max(cz, tz_top - tread_h - 0.08)
-        mb.add_box_bounds(tx_a, tx_b, st_y_out + 0.16, st_y_in, tz_bot, tz_top, mats["stone_light"], 2.4)
-    # Open slim dark-metal sloped balustrade along stair run (top rail + mid rail + vertical posts!)
+    # ---- East gable glass door (X=-18, Y=69.65, bottom 2.725, clear 2.80 x 3.15, facing +X) ----
+    east_door_y = 69.65
+    _add_east_glass_door(mb, x1, east_door_y, cz, door_w=2.80, door_h=3.15, mats=mats, add_header_light=True)
+
+    # ---- Gym inclined stair rails / columns / landing rails (walkable visuals in DECOR) ----
     rail_len = math.hypot(st_x1 - st_x0, ld_z - (cz + 0.30))
     rail_ang = -math.atan2(ld_z - (cz + 0.30), st_x1 - st_x0)
     rail_cx = (st_x0 + st_x1) * 0.5
@@ -1701,90 +1817,391 @@ def build_folded_roof_hall(
         pz_base = (cz + 0.30) + frac * (ld_z - (cz + 0.30))
         mb.add_box_bounds(px - 0.03, px + 0.03, rail_y - 0.03, rail_y + 0.03, pz_base - 0.06, pz_base + 1.00, mats["metal_dark"], 1.5)
 
-    # Upper landing platform (wide stone slab + red-brick fascia + 2 crisp support columns!)
-    mb.add_box_bounds(st_x1, ld_x1, st_y_out - 0.12, y0 - 0.02, ld_z - 0.42, ld_z - 0.08, mats["brick_warm"], 2.2)
-    mb.add_box_bounds(st_x1 - 0.05, ld_x1 + 0.08, st_y_out - 0.18, y0, ld_z - 0.08, ld_z + 0.02, mats["stone_light"], 2.8)
     for col_x in (st_x1 + 0.28, ld_x1 - 0.32):
-        mb.add_box_bounds(col_x - 0.24, col_x + 0.24, st_y_out - 0.06, st_y_out + 0.42, cz - 0.04, ld_z - 0.42, mats["brick_warm"], 2.2)
-        mb.add_box_bounds(col_x - 0.28, col_x + 0.28, st_y_out - 0.10, st_y_out + 0.46, cz - 0.04, cz + 0.36, mats["concrete_dark"], 2.0)
+        mb.add_box_bounds(col_x - 0.24, col_x + 0.24, st_y_out - 0.06, st_y_out + 0.42, cz - 0.04, ld_z - 0.42, brick, 2.2)
+        mb.add_box_bounds(col_x - 0.28, col_x + 0.28, st_y_out - 0.10, st_y_out + 0.46, cz - 0.04, cz + 0.36, conc, 2.0)
 
-    # Open wrap-around dark-metal safety railing along south front & east edge of upper landing
     ld_y_rail = st_y_out - 0.08
     mb.add_box_bounds(st_x1, ld_x1 + 0.02, ld_y_rail - 0.03, ld_y_rail + 0.03, ld_z + 0.98, ld_z + 1.04, mats["metal_dark"], 1.5)
     mb.add_box_bounds(st_x1, ld_x1 + 0.02, ld_y_rail - 0.02, ld_y_rail + 0.02, ld_z + 0.52, ld_z + 0.56, mats["metal_dark"], 1.5)
     for px in (st_x1 + 0.08, st_x1 + 1.45, st_x1 + 2.85, st_x1 + 4.25, ld_x1 - 0.04):
         mb.add_box_bounds(px - 0.03, px + 0.03, ld_y_rail - 0.03, ld_y_rail + 0.03, ld_z, ld_z + 1.02, mats["metal_dark"], 1.5)
-    # East edge railing closing the landing side cleanly back to facade
     mb.add_box_bounds(ld_x1 - 0.04, ld_x1 + 0.02, ld_y_rail, y0 - 0.16, ld_z + 0.98, ld_z + 1.04, mats["metal_dark"], 1.5)
     mb.add_box_bounds(ld_x1 - 0.03, ld_x1 + 0.01, ld_y_rail, y0 - 0.16, ld_z + 0.52, ld_z + 0.56, mats["metal_dark"], 1.5)
     mb.add_box_bounds(ld_x1 - 0.04, ld_x1 + 0.02, (ld_y_rail + y0) * 0.5 - 0.03, (ld_y_rail + y0) * 0.5 + 0.03, ld_z, ld_z + 1.02, mats["metal_dark"], 1.5)
 
-    # 2F Gym Double-Leaf Glass Entrance Door centered cleanly on upper landing (bay k=2)!
-    dw_h = 1.60  # half width -> 3.20m wide double door + frame
+    # ---- 2F Gym double-leaf glass entrance door centred on the upper landing ----
+    dw_h = 1.60
     dz_top = ld_z + 2.95
     y_door_face = y0 - 0.18
-    # Low pale stone door threshold + dark aluminum outer portal frame
-    mb.add_box_bounds(door_2f_x - dw_h - 0.18, door_2f_x + dw_h + 0.18, y_door_face - 0.24, y_door_face + 0.04, ld_z, ld_z + 0.08, mats["stone_light"], 2.0)
+    mb.add_box_bounds(door_2f_x - dw_h - 0.18, door_2f_x + dw_h + 0.18, y_door_face - 0.24, y_door_face + 0.04, ld_z, ld_z + 0.08, stone_l, 2.0)
     mb.add_box_bounds(door_2f_x - dw_h - 0.14, door_2f_x - dw_h, y_door_face - 0.22, y_door_face + 0.04, ld_z + 0.06, dz_top + 0.10, mats["metal_dark"], 1.5)
     mb.add_box_bounds(door_2f_x + dw_h, door_2f_x + dw_h + 0.14, y_door_face - 0.22, y_door_face + 0.04, ld_z + 0.06, dz_top + 0.10, mats["metal_dark"], 1.5)
     mb.add_box_bounds(door_2f_x - dw_h - 0.14, door_2f_x + dw_h + 0.14, y_door_face - 0.22, y_door_face + 0.04, dz_top - 0.12, dz_top + 0.10, mats["metal_dark"], 1.5)
-    # Recessed glass double door leaves + central mullion + transom + twin brushed-silver handles
     mb.add_box_bounds(door_2f_x - dw_h, door_2f_x + dw_h, y_door_face - 0.11, y_door_face - 0.03, ld_z + 0.08, dz_top - 0.12, mats["glass_blue"], 2.0)
     mb.add_box_bounds(door_2f_x - 0.04, door_2f_x + 0.04, y_door_face - 0.16, y_door_face - 0.02, ld_z + 0.08, dz_top - 0.12, mats["metal_dark"], 1.5)
     mb.add_box_bounds(door_2f_x - dw_h, door_2f_x + dw_h, y_door_face - 0.16, y_door_face - 0.02, ld_z + 2.28, ld_z + 2.38, mats["metal_dark"], 1.5)
     for hx in (door_2f_x - 0.20, door_2f_x + 0.20):
-        mb.add_box_bounds(hx - 0.03, hx + 0.03, y_door_face - 0.24, y_door_face - 0.18, ld_z + 0.92, ld_z + 1.52, mats["stone_light"], 1.0)
-    # Warm backlit overhead door canopy projecting cleanly over 2F entrance landing + crisp "室内体育馆" signboard!
+        mb.add_box_bounds(hx - 0.03, hx + 0.03, y_door_face - 0.24, y_door_face - 0.18, ld_z + 0.92, ld_z + 1.52, stone_l, 1.0)
     mb.add_box_bounds(door_2f_x - dw_h - 0.65, door_2f_x + dw_h + 0.65, y_door_face - 1.95, y_door_face + 0.06, dz_top + 0.28, dz_top + 0.46, mats["metal_dark"], 2.5)
     mb.add_box_bounds(door_2f_x - dw_h + 0.2, door_2f_x + dw_h - 0.2, y_door_face - 1.25, y_door_face - 0.55, dz_top + 0.21, dz_top + 0.28, mats["lamp_glow"], 1.0)
-    # Twin slim diagonal steel tension rods anchoring 2F canopy back to colonnade wall
     for rx_t in (door_2f_x - dw_h - 0.42, door_2f_x + dw_h + 0.42):
         mb.add_cylinder((rx_t, y_door_face - 0.85, dz_top + 0.78), 0.025, 0.025, 1.85, 6, mats["metal_dark"], rot_x=1.22, tile_size=1.0)
     mb.add_box_bounds(door_2f_x - 1.54, door_2f_x + 1.54, y_door_face - 1.96, y_door_face - 1.84, dz_top + 0.44, dz_top + 1.22, mats["metal_dark"], 1.5)
     mb.add_textured_panel_y(door_2f_x - 1.50, door_2f_x + 1.50, y_door_face - 1.97, dz_top + 0.46, dz_top + 1.20, mats["sign_gym_ext"], facing="-Y")
 
-    # Ground-floor canteen entrance awning east of the upper stair landing + crisp "学生食堂" signboard!
+    # ---- Ground-floor canteen entrance awning east of the upper stair landing ----
     mb.add_box_bounds(ld_x1 + 0.4, x0 + 55.0, y0 - 1.9, y0, cz + 3.85, cz + 4.2, mats["metal_dark"], 3.0)
     mb.add_box_bounds(door_1f_main_x - 1.64, door_1f_main_x + 1.64, y0 - 1.91, y0 - 1.79, cz + 3.48, cz + 4.30, mats["metal_dark"], 1.5)
     mb.add_textured_panel_y(door_1f_main_x - 1.60, door_1f_main_x + 1.60, y0 - 1.92, cz + 3.50, cz + 4.28, mats["sign_canteen_ext"], facing="-Y")
     for fx_l in (x0 + 20.5, x0 + 22.0, x0 + 23.5, x0 + 50.0, x0 + 51.4):
         mb.add_box_bounds(fx_l - 0.09, fx_l + 0.09, y0 - 0.45, y0, cz + 4.3, cz + 8.3, mats["wood_trim"], 2.0)
-    # Exterior brick terrace ramp on South-West corner
-    mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0, cz, cz + 0.45, mats["stone_light"], 3.0)
-    mb.add_box_bounds(x0 + 2.0, x0 + 13.5, y0 - 2.6, y0 - 2.48, cz + 0.45, cz + 1.4, mats["metal_dark"], 2.0)
-    # Rooftop ventilation skylights seated strictly onto the new asymmetric roofline heights!
+
+    # ---- Shrunk SW raised concrete pad (east boundary X=-75.50, clear of the grand stairs) ----
+    mb.add_box_bounds(x0 + 2.0, -75.50, y0 - 2.6, y0, cz, cz + 0.45, stone_l, 3.0)
+    mb.add_box_bounds(x0 + 2.0, -75.50, y0 - 2.6, y0 - 2.48, cz + 0.45, cz + 1.40, mats["metal_dark"], 2.0)
+
+    # ---- Rooftop ventilation skylights seated on the asymmetric roofline heights ----
     for (kx, kz) in [(x0 + 16.0, 10.6), (x0 + 34.0, 12.1), (x0 + 54.0, 8.85)]:
         mb.add_box((kx, cy, cz + kz), (5.6, 4.0, 1.1), mats["glass_blue"], 3.0)
         mb.add_box((kx, cy, cz + kz + 0.60), (6.0, 4.4, 0.20), mats["metal_dark"], 2.0)
 
-    # North flank windows
+    # ---- North flank windows ----
     for i in range(10):
         xc = x0 + 6.0 + i * ((w - 12.0) / 9.0)
         _add_recessed_window_y(mb, xc, y1, cz + 5.4, 2.6, 2.0, +1, mats)
         _add_recessed_window_y(mb, xc, y1, cz + 1.0, 2.6, 2.2, +1, mats)
 
-    # East gable wall facing back-gate road (warm golden-ochre U-portal frame matching real back-gate photo!)
-    mb.add_box_bounds(x1 - 0.05, x1 + 0.14, y0 - 0.05, y1 + 0.05, cz + 4.15, cz + 4.42, mats["stone_light"], 3.0)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1 - 7.3, cz + 0.35, cz + 8.6, mats["brick_warm"], 2.2)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 0.9, y1 + 0.0, cz + 0.35, cz + 8.6, mats["brick_warm"], 2.2)
-    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1, cz + 7.9, cz + 8.6, mats["brick_warm"], 2.2)
+    # ---- East gable wall: stone belt, ochre U-portal frame, high windows (drop Y=71.5 lower window) ----
+    mb.add_box_bounds(x1 - 0.05, x1 + 0.14, y0 - 0.05, y1 + 0.05, cz + 4.15, cz + 4.42, stone_l, 3.0)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1 - 7.3, cz + 0.35, cz + 8.6, brick, 2.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 0.9, y1 + 0.0, cz + 0.35, cz + 8.6, brick, 2.2)
+    mb.add_box_bounds(x1 - 0.06, x1 + 0.48, y1 - 8.2, y1, cz + 7.9, cz + 8.6, brick, 2.2)
     mb.add_box_bounds(x1 - 0.01, x1 + 0.08, y1 - 7.3, y1 - 0.9, cz + 4.4, cz + 7.9, mats["portal_ochre"], 3.0)
     mb.add_box_bounds(x1 + 0.35, x1 + 0.42, y1 - 7.2, y1 - 1.0, cz + 4.4, cz + 5.3, mats["glass_rail"], 2.0)
     mb.add_cylinder((x1 + 0.14, y1 - 1.2, cz + 4.5), 0.06, 0.06, 8.6, 6, mats["metal_dark"], tile_size=2.0)
     for wy_e in (cy - 6.0, cy, cy + 6.0):
-        _add_recessed_window_x(mb, x1, wy_e, cz + 1.0, 2.4, 2.1, +1, mats)
+        # The lower window at Y=71.5 (spans 70.3..72.7) conflicts with the new east gable
+        # door (Y 68.25..71.05); drop only that lower window and keep its upper window.
+        if abs(wy_e - east_door_y) > 2.8:
+            _add_recessed_window_x(mb, x1, wy_e, cz + 1.0, 2.4, 2.1, +1, mats)
         _add_recessed_window_x(mb, x1, wy_e, cz + 5.1, 2.4, 1.9, +1, mats)
 
-    # 7# 麓行楼 — borderless 3D cobalt characters on the south end of the east
-    # gable, tucked under the folded metal eave.
+    # ---- Terrace perimeter retaining walls + segmented rim guards (§1.2) ----
+    # Outer wall faces sit 6 mm proud of the DECOR base (never coplanar) and stop 12 mm
+    # below the GROUND_NW_TERRACE probe plane; copings close the top band.
+    rim_t = 0.25
+    cop0, cop1 = rim_top, terrace_h + 0.10
+    # South rim Y 63.05..63.30, open at grand stairs X -75.18..-64.82 and ramp landing X -40.10..-38.10
+    for (sa, sb) in ((tx0, gs_x0 - gs_cheek), (gs_x1 + gs_cheek, rp_x1), (rp_ul_x1, tx1)):
+        mb.add_box_bounds(sa, sb, ty0 - 0.006, ty0 + rim_t, 0.0, rim_top, conc, 3.5)
+        mb.add_box_bounds(sa, sb, ty0 - 0.08, ty0 + 0.30, cop0, cop1, stone_l, 3.0)
+        _rim_guard(mb, sa, sb, ty0 + 0.02, ty0 + 0.17, terrace_h)
+    # West rim
+    mb.add_box_bounds(tx0 - 0.006, tx0 + rim_t, ty0 + rim_t, ty1 - rim_t, 0.0, rim_top, conc, 3.5)
+    mb.add_box_bounds(tx0 - 0.06, tx0 + 0.30, ty0, ty1, cop0, cop1, stone_l, 3.0)
+    _rim_guard(mb, tx0 + 0.02, tx0 + 0.16, ty0 + 0.17, ty1 - 0.17, terrace_h)
+    # North rim
+    mb.add_box_bounds(tx0, tx1, ty1 - rim_t, ty1 + 0.006, 0.0, rim_top, conc, 3.5)
+    mb.add_box_bounds(tx0 - 0.06, tx1 + 0.06, ty1 - 0.30, ty1 + 0.06, cop0, cop1, stone_l, 3.0)
+    _rim_guard(mb, tx0 + 0.16, tx1 - 0.16, ty1 - 0.16, ty1, terrace_h)
+    # East rim (south and north of the stair slot)
+    for (ya_e, yb_e) in ((ty0 + rim_t, sy0), (sy1, ty1 - rim_t)):
+        mb.add_box_bounds(tx1 - rim_t, tx1 + 0.006, ya_e, yb_e, 0.0, rim_top, conc, 3.5)
+        mb.add_box_bounds(tx1 - 0.30, tx1 + 0.06, ya_e, yb_e, cop0, cop1, stone_l, 3.0)
+        _rim_guard(mb, tx1 - 0.16, tx1, ya_e, yb_e, terrace_h)
+
+    # ---- Grand stairs white sloped cheek walls (0.18 m outward; east cheek starts Y=59.40) ----
+    for (cxa, cxb, cy_start) in (
+        (gs_x0 - gs_cheek, gs_x0, gs_y0),
+        (gs_x1, gs_x1 + gs_cheek, 59.40),
+    ):
+        cheek_poly = [
+            (cy_start, gs_z_base - 0.04),
+            (gs_y1, gs_z_base - 0.04),
+            (gs_y1, _cheek_top(gs_y1)),
+            (cy_start, _cheek_top(cy_start)),
+        ]
+        _mb_prism_x(mb, cheek_poly, cxa, cxb, mats["int_wall_white"], 2.4)
+
+    # ---- Ramp south kerb/railing + upper landing guards (mouths stay clear) ----
+    rp_kerb_prof = [
+        (rp_x0, rp_z0 + 1.05),
+        (rp_x1, rp_z1 + 1.05),
+        (rp_x1, rp_z1 - 0.06),
+        (rp_x0, rp_z0 - 0.06),
+    ]
+    mb.add_prism_y(rp_kerb_prof, rp_y0, rp_y0 + 0.14, mats["metal_dark"], tile_size=1.5)
+    # upper landing south + east edge guard (2.725 -> top 3.775) and retaining skirt
+    mb.add_box_bounds(rp_x1, rp_ul_x1, rp_y0 - 0.006, rp_y0 + 0.15, 0.0, rim_top, conc, 3.0)
+    mb.add_box_bounds(rp_ul_x1 - 0.15, rp_ul_x1 + 0.006, rp_y0, rp_ul_y1, 0.0, rim_top, conc, 3.0)
+    _rim_guard(mb, rp_x1, rp_ul_x1, rp_y0 - 0.006, rp_y0 + 0.15, terrace_h)
+    _rim_guard(mb, rp_ul_x1 - 0.15, rp_ul_x1 + 0.006, rp_y0 + 0.15, rp_ul_y1, terrace_h)
+
+    # ---- East-edge return stair guards (Contract §1.2 literal orientation) ----
+    # South edge Y=71.00: west half (-17..-15.30) is the 2.725 top landing OPEN to the terrace
+    # & east gable door; east half (-15.20..-13.50) is the 0.0 bottom landing (retaining wall +
+    # terrace guard along south edge; open east at X=-13.50, cleanly south of the north canopy!).
+    mb.add_box_bounds(s_rail_x0, sx1, sy0 - 0.015, sy0 + 0.005, 0.0, rim_top, conc, 3.0)
+    _rim_guard(mb, s_rail_x0, sx1, sy0 - 0.14, sy0, terrace_h)
+    # North edge Y=78.00: full-width 1.3625 half landing sits below 2.725 north terrace,
+    # so add the full-width retaining wall + terrace-side guard.
+    mb.add_box_bounds(sx0, sx1, sy1 - 0.005, sy1 + 0.015, 0.0, rim_top, conc, 3.0)
+    _rim_guard(mb, sx0, sx1, sy1, sy1 + 0.14, terrace_h)
+    # West wall separating the 1 m terrace sliver (X -18..-17) from the slot (Y 72.25..78.00);
+    # open at Y 71.00..72.25 where the south-west top landing joins the terrace at 2.725.
+    mb.add_box_bounds(sx0 - 0.005, sx0 + 0.075, s_top_y1, sy1, 0.0, terrace_h + 1.05, stone_l, 2.4)
+    # East outer edge of the stair slot (X=-13.50, Y 72.25..78.00): east run + north half-landing
+    # guard; Y 71.00..72.25 is the OPEN bottom-landing exit to ground 0.0 at X=-13.50.
+    east_guard_poly = [
+        (s_top_y1, 0.0),
+        (sy1, 0.0),
+        (sy1, stair_half_z + 1.05),
+        (s_mid_y0, stair_half_z + 1.05),
+        (s_top_y1, 1.05),
+    ]
+    _mb_prism_x(mb, east_guard_poly, sx1 - 0.08, sx1, stone_l, 2.4)
+    # Central divider X -15.30..-15.20: separates south-west top landing (2.725) from
+    # south-east bottom landing (0.0) and divides the two flights (Y 71.00..76.75); stops at
+    # Y=76.75 so the north half-landing (Y 76.75..78.00) is fully open for the U-turn.
+    central_poly = [
+        (sy0, 0.0),
+        (s_mid_y0, 0.0),
+        (s_mid_y0, stair_half_z + 1.05),
+        (s_top_y1, terrace_h + 1.05),
+        (sy0, terrace_h + 1.05),
+    ]
+    _mb_prism_x(mb, central_poly, s_rail_x0, s_rail_x1, stone_l, 2.4)
+
+    # =====================================================================
+    # DECOR_NW_TERRACE_BASE — visual retaining base body cut around stair slot
+    # =====================================================================
+    base_mb = MeshBuilder("DECOR_NW_TERRACE_BASE", col, list(mats.values()))
+    pav = mats["paving_courtyard"]
+    base_mb.add_box_bounds(tx0, sx0, ty0, ty1, 0.0, terrace_h - 0.004, pav, 5.0)
+    base_mb.add_box_bounds(sx0, tx1, ty0, sy0, 0.0, terrace_h - 0.004, pav, 5.0)
+    base_mb.add_box_bounds(sx0, tx1, sy1, ty1, 0.0, terrace_h - 0.004, pav, 5.0)
+
+    # =====================================================================
+    # DECOR_NW_STEPS — visual bodies of the 12 grand stair treads
+    # =====================================================================
+    steps_mb = MeshBuilder("DECOR_NW_STEPS", col, list(mats.values()))
+    for k in range(1, gs_n + 1):
+        sy_a = gs_y0 + (k - 1) * gs_tread
+        sy_b = gs_y0 + k * gs_tread
+        z_top = gs_z_base + gs_rise * k
+        steps_mb.add_box_bounds(gs_x0, gs_x1, sy_a, sy_b, gs_z_base - 0.04, z_top - up_eps, stone_l, 3.0)
+
+    # =====================================================================
+    # DECOR_NW_RAMP — visual ramp body + lower / upper landing bodies
+    # =====================================================================
+    ramp_mb = MeshBuilder("DECOR_NW_RAMP", col, list(mats.values()))
+    ramp_prof = [
+        (rp_x0, 0.0),
+        (rp_x1, 0.0),
+        (rp_x1, rp_z1 - up_eps),
+        (rp_x0, rp_z0 - up_eps),
+    ]
+    ramp_mb.add_prism_y(ramp_prof, rp_y0, rp_y1, pav, tile_size=3.0)
+    ramp_mb.add_box_bounds(rp_ll_x0, rp_x0, rp_y0, rp_y1, 0.0, rp_z0 - up_eps, pav, 3.0)
+    ramp_mb.add_box_bounds(rp_x1, rp_ul_x1, rp_y0, rp_ul_y1, 0.0, terrace_h - up_eps, conc, 3.5)
+    ramp_mb.add_box_bounds(rp_x1 - 0.02, rp_ul_x1 + 0.06, rp_y0 - 0.02, rp_ul_y1, terrace_h - 0.06, terrace_h - up_eps, stone_l, 2.8)
+
+    # =====================================================================
+    # DECOR_NW_STAIR_E — visual stepped masonry of the east-edge return stair
+    # =====================================================================
+    stair_e_mb = MeshBuilder("DECOR_NW_STAIR_E", col, list(mats.values()))
+    # south-west top landing body (X -17..-15.30, Y 71.00..72.25) at 2.725
+    stair_e_mb.add_box_bounds(sx0, s_rail_x0, sy0, s_top_y1, 0.0, terrace_h - up_eps, stone_l, 2.8)
+    # south-east bottom landing body (X -15.20..-13.50, Y 71.00..72.25) at Z=0
+    stair_e_mb.add_box_bounds(s_rail_x1, sx1, sy0, s_top_y1, -0.05, -0.004, pav, 3.0)
+    # west run: 9 treads descending north from Y=72.25 (2.725 -> 1.514; north half-landing 1.3625)
+    for k in range(1, 10):
+        ya = s_mid_y0 - k * stair_tread
+        yb = s_mid_y0 - (k - 1) * stair_tread
+        zt = stair_half_z + k * stair_rise
+        stair_e_mb.add_box_bounds(sx0, s_rail_x0, ya, yb, 0.0, zt - up_eps, stone_l, 2.8)
+    # east run: 9 treads ascending north from Y=72.25 (0.151 -> 1.3625)
+    for k in range(1, 10):
+        ya = s_top_y1 + (k - 1) * stair_tread
+        yb = s_top_y1 + k * stair_tread
+        zt = k * stair_rise
+        stair_e_mb.add_box_bounds(s_rail_x1, sx1, ya, yb, 0.0, zt - up_eps, stone_l, 2.8)
+    # north full-width half-landing (X -17..-13.50, Y 76.75..78.00) at 1.3625
+    stair_e_mb.add_box_bounds(sx0, sx1, s_mid_y0, sy1, 0.0, stair_half_z - up_eps, stone_l, 2.8)
+
+    # =====================================================================
+    # DECOR_NW_STAIR_GYM — visual inclined stair: pad, 20 treads, wedge, landing
+    # =====================================================================
+    gym_mb = MeshBuilder("DECOR_NW_STAIR_GYM", col, list(mats.values()))
+    gym_mb.add_box_bounds(st_pad_x0, st_x0 + 0.05, st_y_out, st_y_in, cz - 0.04, st_pad_z - up_eps, stone_l, 3.0)
+    stair_wall_prof = [(st_x0, cz), (st_x1, cz), (st_x1, ld_z - 0.36), (st_x0, cz + 0.14)]
+    gym_mb.add_prism_y(stair_wall_prof, st_y_out + 0.14, st_y_in, brick, tile_size=2.2)
+    stringer_prof = [(st_x0, cz), (st_x0 + 0.32, cz), (st_x1, ld_z - 0.44), (st_x1, ld_z), (st_x0, cz + 0.30)]
+    gym_mb.add_prism_y(stringer_prof, st_y_out, st_y_out + 0.22, brick, tile_size=2.2)
+    for t in range(n_treads):
+        tx_a = st_x0 + t * st_tread_w
+        tx_b = tx_a + st_tread_w + 0.03
+        tz_top = st_pad_z + (t + 1) * st_tread_h
+        tz_bot = max(cz, tz_top - st_tread_h - 0.08)
+        gym_mb.add_box_bounds(tx_a, tx_b, st_y_out + 0.16, st_y_in, tz_bot, tz_top - up_eps, stone_l, 2.4)
+    gym_mb.add_box_bounds(st_x1, ld_x1, st_y_out - 0.12, y0 - 0.02, ld_z - 0.42, ld_z - 0.08, brick, 2.2)
+    gym_mb.add_box_bounds(st_x1 - 0.05, ld_x1 + 0.08, st_y_out - 0.18, y0, ld_z - 0.08, ld_z - up_eps, stone_l, 2.8)
+
+    # =====================================================================
+    # DECOR_NW_VALUES_FRAME — red-brick values frame behind the grand stairs
+    # =====================================================================
+    vf_mb = MeshBuilder("DECOR_NW_VALUES_FRAME", col, list(mats.values()))
+    vf_mb.add_box_bounds(vf_x0, vf_x1, vf_y0, vf_y1, vf_z0, vf_z0 + 0.45, brick, 2.2)
+    vf_mb.add_box_bounds(vf_x0, vf_x1, vf_y0, vf_y1, vf_z1 - 0.85, vf_z1, brick, 2.2)
+    vf_mb.add_box_bounds(vf_x0, vf_x0 + 1.0, vf_y0, vf_y1, vf_z0 + 0.45, vf_z1 - 0.85, brick, 2.2)
+    vf_mb.add_box_bounds(vf_x1 - 1.0, vf_x1, vf_y0, vf_y1, vf_z0 + 0.45, vf_z1 - 0.85, brick, 2.2)
+    vf_mb.add_box_bounds(vf_x0 + 1.0, vf_x1 - 1.0, vf_y0 + 0.10, vf_y1, vf_z0 + 0.45, vf_z1 - 0.85, mats["stone_warm"], 3.0)
+    for wx_c in (-73.5, -70.0, -66.5):
+        vf_mb.add_box_bounds(wx_c - 0.34, wx_c + 0.34, vf_y0 + 0.045, vf_y0 + 0.11, 8.10, 10.45, mats["metal_dark"], 1.2)
+        vf_mb.add_box_bounds(wx_c - 0.22, wx_c + 0.22, vf_y0 + 0.03, vf_y0 + 0.055, 8.22, 10.33, mats["glass_blue"], 2.0)
+    for (hz0, hz1) in ((vf_z1 - 0.62, vf_z1 - 0.50), (vf_z1 - 0.40, vf_z1 - 0.28)):
+        vf_mb.add_box_bounds(vf_x0 + 0.45, vf_x1 - 0.45, vf_y0 - 0.025, vf_y0, hz0, hz1, mats["int_wall_white"], 1.5)
+
+    # =====================================================================
+    # GROUND probes — strictly upward walkable top faces only
+    # =====================================================================
+    def _up_q(am_, xa: float, xb: float, ya: float, yb: float, z: float, mat) -> None:
+        am_.quad((xa, ya, z), (xb, ya, z), (xb, yb, z), (xa, yb, z), mat)
+
+    # ---- GROUND_NW_TERRACE (terrace top Z=2.725 only; ramp is a separate RAMP probe) ----
+    gt = ArchMesh("GROUND_NW_TERRACE", (pav,))
+    _up_q(gt, tx0, tx1, ty0, y0, terrace_h, pav)                 # south band (full width, 4.2 m deep)
+    _up_q(gt, tx0, x0, y0, y1, terrace_h, pav)                   # west band
+    _up_q(gt, x0, tx1, y1, ty1, terrace_h, pav)                  # north band
+    _up_q(gt, x1, tx1, y0, sy0, terrace_h, pav)                  # east band south of slot
+    _up_q(gt, x1, sx0, sy0, sy1, terrace_h, pav)                 # east 1 m sliver beside slot
+    _up_q(gt, x1, tx1, sy1, y1, terrace_h, pav)                  # east band north of slot
+    gt_mesh = gt.finish(tri_limit=400)
+    gt_obj = bpy.data.objects.new("GROUND_NW_TERRACE", gt_mesh)
+    col.objects.link(gt_obj)
+
+    # ---- GROUND_NW_RAMP (1:12 east ramp surface + upper / lower landings) ----
+    gr = ArchMesh("GROUND_NW_RAMP", (pav, stone_l))
+    _up_q(gr, rp_x1, rp_ul_x1, rp_y0, rp_ul_y1, terrace_h, stone_l)   # upper landing to Y=63.05
+    gr.quad((rp_x0, rp_y0, rp_z0), (rp_x1, rp_y0, rp_z1), (rp_x1, rp_y1, rp_z1), (rp_x0, rp_y1, rp_z0), pav)
+    _up_q(gr, rp_ll_x0, rp_x0, rp_y0, rp_y1, rp_z0, pav)              # lower landing (0.900)
+    gr_mesh = gr.finish(tri_limit=100)
+    gr_obj = bpy.data.objects.new("GROUND_NW_RAMP", gr_mesh)
+    col.objects.link(gr_obj)
+
+    # ---- GROUND_NW_STEPS (12 grand stair treads) ----
+    gsteps = ArchMesh("GROUND_NW_STEPS", (stone_l,))
+    for k in range(1, gs_n + 1):
+        sy_a = gs_y0 + (k - 1) * gs_tread
+        sy_b = gs_y0 + k * gs_tread
+        _up_q(gsteps, gs_x0, gs_x1, sy_a, sy_b, gs_z_base + gs_rise * k, stone_l)
+    gsteps_mesh = gsteps.finish(tri_limit=200)
+    gsteps_obj = bpy.data.objects.new("GROUND_NW_STEPS", gsteps_mesh)
+    col.objects.link(gsteps_obj)
+
+    # ---- GROUND_NW_STAIR_E (18 east-edge return stair treads + landings, Contract §1.2) ----
+    gse = ArchMesh("GROUND_NW_STAIR_E", (stone_l,))
+    _up_q(gse, sx0, s_rail_x0, sy0, s_top_y1, terrace_h, stone_l)            # south-west top landing (2.725)
+    _up_q(gse, s_rail_x1, sx1, sy0, s_top_y1, 0.0, stone_l)                  # south-east bottom landing (0.0)
+    for k in range(1, 10):
+        # west run: ascending south from north half-landing (1.3625 + k*rise -> 2.725)
+        ya_w = s_mid_y0 - k * stair_tread
+        yb_w = s_mid_y0 - (k - 1) * stair_tread
+        _up_q(gse, sx0, s_rail_x0, ya_w, yb_w, stair_half_z + k * stair_rise, stone_l)
+        # east run: ascending north from south-east bottom landing (k*rise -> 1.3625)
+        ya_e = s_top_y1 + (k - 1) * stair_tread
+        yb_e = s_top_y1 + k * stair_tread
+        _up_q(gse, s_rail_x1, sx1, ya_e, yb_e, k * stair_rise, stone_l)
+    _up_q(gse, sx0, sx1, s_mid_y0, sy1, stair_half_z, stone_l)               # north full-width half landing (1.3625)
+    gse_mesh = gse.finish(tri_limit=300)
+    gse_obj = bpy.data.objects.new("GROUND_NW_STAIR_E", gse_mesh)
+    col.objects.link(gse_obj)
+
+    # ---- GROUND_NW_STAIR_GYM (20 treads + upper landing; the lower threshold pad is a landing) ----
+    gsg = ArchMesh("GROUND_NW_STAIR_GYM", (stone_l,))
+    for t in range(n_treads):
+        gx_a = st_x0 + t * st_tread_w
+        gx_b = st_x0 + (t + 1) * st_tread_w
+        _up_q(gsg, gx_a, gx_b, st_tread_y0, st_y_in, st_pad_z + (t + 1) * st_tread_h, stone_l)
+    _up_q(gsg, st_x1, ld_x1, st_y_out, y0, ld_z, stone_l)
+    gsg_mesh = gsg.finish(tri_limit=300)
+    gsg_obj = bpy.data.objects.new("GROUND_NW_STAIR_GYM", gsg_mesh)
+    col.objects.link(gsg_obj)
+
+    # ---- GROUND_NW_GYM_LANDING (lower threshold pad Z=2.865; NW-owned LANDING for stair rules) ----
+    ggl = ArchMesh("GROUND_NW_GYM_LANDING", (stone_l,))
+    _up_q(ggl, st_pad_x0, st_x0, st_y_out, st_y_in, st_pad_z, stone_l)
+    ggl_mesh = ggl.finish(tri_limit=50)
+    ggl_obj = bpy.data.objects.new("GROUND_NW_GYM_LANDING", ggl_mesh)
+    col.objects.link(ggl_obj)
+
+    # =====================================================================
+    # 7# 麓行楼 — borderless 3D cobalt characters on the east gable, south end,
+    # tucked under the folded metal eave.  E1 centre Z = 9.755.
+    # =====================================================================
     sign_text = VERTICAL_SIGN_TEXT.get(cfg.get("verticalSign") or "")
+    sign_objs: list[bpy.types.Object] = []
     if sign_text:
-        _make_vertical_sign_object(
-            col, f"DECOR_{bid}_SIGN", sign_text, "+X",
-            y0 + 2.4, x1, cz + 8.15, 0.92, 1.10, mats,
+        sign_objs.append(
+            _make_vertical_sign_object(
+                col, f"DECOR_{bid}_SIGN", sign_text, "+X",
+                y0 + 2.4, x1, cz + 8.154, 0.92, 1.10, mats,
+            )
         )
 
-    return [mb.build()]
+    objs = [
+        mb.build(),
+        base_mb.build(),
+        steps_mb.build(),
+        ramp_mb.build(),
+        stair_e_mb.build(),
+        gym_mb.build(),
+        vf_mb.build(),
+        gt_obj,
+        gr_obj,
+        gsteps_obj,
+        gse_obj,
+        gsg_obj,
+        ggl_obj,
+    ]
+    objs.extend(sign_objs)
+    return objs
+
+
+def _add_east_glass_door(
+    mb: MeshBuilder,
+    x_wall: float,
+    y_center: float,
+    z_base: float,
+    door_w: float,
+    door_h: float,
+    mats: dict[str, bpy.types.Material],
+    add_header_light: bool = True,
+) -> None:
+    """Recessed West-facing-flipped (+X facing) double-leaf glass entrance door.
+
+    Mirror of ``_add_south_glass_door`` for the 7# NW_COMPLEX east gable wall
+    (X = x1, facing +X): stone threshold, dark aluminum portal surround, glazed
+    double leaves with centre mullion, transom, twin stainless pulls and header light.
+    """
+    hw = door_w * 0.5
+    # Stone landing threshold projecting east of the gable face
+    mb.add_box_bounds(x_wall - 0.04, x_wall + 0.65, y_center - hw - 0.30, y_center + hw + 0.30, z_base - 0.04, z_base + 0.08, mats["stone_light"], 2.2)
+    # Dark aluminum portal surround jambs & header
+    mb.add_box_bounds(x_wall - 0.04, x_wall + 0.28, y_center - hw - 0.18, y_center - hw, z_base + 0.06, z_base + door_h + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(x_wall - 0.04, x_wall + 0.28, y_center + hw, y_center + hw + 0.18, z_base + 0.06, z_base + door_h + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(x_wall - 0.04, x_wall + 0.28, y_center - hw - 0.18, y_center + hw + 0.18, z_base + door_h - 0.12, z_base + door_h + 0.14, mats["metal_dark"], 1.5)
+    # Glazed double door leaves + centre mullion + transom
+    mb.add_box_bounds(x_wall + 0.02, x_wall + 0.12, y_center - hw, y_center + hw, z_base + 0.08, z_base + door_h - 0.12, mats["glass_blue"], 2.4)
+    mb.add_box_bounds(x_wall + 0.01, x_wall + 0.17, y_center - 0.045, y_center + 0.045, z_base + 0.08, z_base + door_h - 0.12, mats["metal_dark"], 1.0)
+    z_tr = z_base + min(2.38, door_h * 0.74)
+    mb.add_box_bounds(x_wall + 0.01, x_wall + 0.17, y_center - hw, y_center + hw, z_tr - 0.04, z_tr + 0.04, mats["metal_dark"], 1.0)
+    # Twin vertical stainless push/pull handles
+    for hy in (y_center - 0.20, y_center + 0.20):
+        mb.add_box_bounds(x_wall + 0.18, x_wall + 0.25, hy - 0.03, hy + 0.03, z_base + 0.96, z_base + 1.62, mats["stone_light"], 1.0)
+    if add_header_light:
+        mb.add_box_bounds(x_wall + 0.14, x_wall + 0.40, y_center - hw * 0.65, y_center + hw * 0.65, z_base + door_h + 0.06, z_base + door_h + 0.13, mats["lamp_glow"], 1.0)
 
 
 def build_hall_block(
@@ -1792,7 +2209,15 @@ def build_hall_block(
     mats: dict[str, bpy.types.Material],
     col: bpy.types.Collection,
 ) -> list[bpy.types.Object]:
-    """Build E_HALL (3-story canteen/multi-purpose hall with dark roof & skylights)."""
+    """Build E_HALL (3-story canteen/multi-purpose hall with dark roof & skylights).
+
+    V3 Round 2 W1-B §1.2 W1-B: the west wall X=80.0 is cut at Y=17.80..20.20 with a
+    recessed 2.40 x 2.80 black-frame double glass door (door face recessed to X=80.45,
+    base Z=0.300), preceded by two 0.350 m stone treads rising 0.140 m each from the
+    paving (0.020 -> 0.160 -> 0.300) plus a dedicated upward GROUND_E_HALL_STEPS probe.
+    The closed door face stays solid in COLLIDE_E_HALL.  The art studio corridor
+    (Y=24.50..27.50) is preserved untouched as a simple opening.
+    """
     bid = cfg["id"]
     cx, cy, cz = cfg["center"]
     w, d, _ = cfg["size"]
@@ -1802,16 +2227,37 @@ def build_hall_block(
     x0, x1 = cx - w * 0.5, cx + w * 0.5
     y0, y1 = cy - d * 0.5, cy + d * 0.5
 
+    # West-door recess contract (§1.2): Y 17.80..20.20, recess 0.45 m to X=80.45,
+    # base Z=0.300, clear opening 2.40 x 2.80 (top Z=3.100).
+    door_y0, door_y1 = 17.80, 20.20
+    door_yc = 0.5 * (door_y0 + door_y1)
+    door_x = x0 + 0.45
+    door_base = 0.300
+    door_h = 2.80
+    niche_top = door_base + door_h  # 3.100
+
     mb = MeshBuilder(f"COLLIDE_{bid}", col, list(mats.values()))
-    mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y1 + 0.18, cz - 0.35, cz + 0.35, mats["concrete_dark"], 4.0)
-    mb.add_box_bounds(x0, x1, y0, y1, cz + 0.35, cz + h, mats["brick_dark"], 2.2)
-    # Warm golden-ochre 1F accent band facing the east pergola & art exhibition lawn (v3_013128_10.jpg!)
-    mb.add_box_bounds(x0 - 0.05, x0 + 0.02, y0 + 2.0, y1 - 2.0, cz + 0.38, cz + fh - 0.12, mats["portal_ochre"], 3.5)
+    conc, brick, stone = mats["concrete_dark"], mats["brick_dark"], mats["stone_light"]
+    # Base slab below grade + segmented 0.18 m plinth strips (west strip skipped in the door niche).
+    mb.add_box_bounds(x0, x1, y0, y1, cz - 0.35, cz, conc, 4.0)
+    mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y0 - 0.18, y0, cz - 0.35, cz + 0.35, conc, 4.0)
+    mb.add_box_bounds(x0 - 0.18, x1 + 0.18, y1, y1 + 0.18, cz - 0.35, cz + 0.35, conc, 4.0)
+    mb.add_box_bounds(x1, x1 + 0.18, y0, y1, cz - 0.35, cz + 0.35, conc, 4.0)
+    mb.add_box_bounds(x0 - 0.18, x0, y0, door_y0, cz - 0.35, cz + 0.35, conc, 4.0)
+    mb.add_box_bounds(x0 - 0.18, x0, door_y1, y1, cz - 0.35, cz + 0.35, conc, 4.0)
+    # Ground-floor west wall: solid masonry either side of the niche; upper body spans full footprint above it.
+    mb.add_box_bounds(x0, x0 + 0.45, y0, door_y0, cz, niche_top, brick, 2.2)
+    mb.add_box_bounds(x0, x0 + 0.45, door_y1, y1, cz, niche_top, brick, 2.2)
+    mb.add_box_bounds(x0 + 0.45, x1, y0, y1, cz, niche_top, brick, 2.2)
+    mb.add_box_bounds(x0, x1, y0, y1, niche_top, cz + h, brick, 2.2)
+    # Warm golden-ochre 1F accent band facing the east pergola & art exhibition lawn (split around the niche).
+    mb.add_box_bounds(x0 - 0.05, x0 + 0.02, y0 + 2.0, door_y0, cz + 0.38, cz + fh - 0.12, mats["portal_ochre"], 3.5)
+    mb.add_box_bounds(x0 - 0.05, x0 + 0.02, door_y1, y1 - 2.0, cz + 0.38, cz + fh - 0.12, mats["portal_ochre"], 3.5)
     # Stone cornice + crisp horizontal waist belts between floors + dark sloped low roof
-    mb.add_box_bounds(x0 - 0.35, x1 + 0.35, y0 - 0.35, y1 + 0.35, cz + h, cz + h + 0.5, mats["stone_light"], 3.5)
+    mb.add_box_bounds(x0 - 0.35, x1 + 0.35, y0 - 0.35, y1 + 0.35, cz + h, cz + h + 0.5, stone, 3.5)
     mb.add_box_bounds(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, cz + h + 0.5, cz + h + 1.15, mats["roof_dark"], 6.0)
     for z_belt in (cz + fh, cz + 2 * fh):
-        mb.add_box_bounds(x0 - 0.12, x1 + 0.12, y0 - 0.14, y1 + 0.14, z_belt - 0.12, z_belt + 0.12, mats["stone_light"], 3.5)
+        mb.add_box_bounds(x0 - 0.12, x1 + 0.12, y0 - 0.14, y1 + 0.14, z_belt - 0.12, z_belt + 0.12, stone, 3.5)
     # Subtle vertical brick pilasters framing south & north facades (elevates p7_deer_garden.png!)
     for xp_h in (x0 + 2.5, x0 + 8.0, x1 - 8.0, x1 - 2.5):
         mb.add_box_bounds(xp_h - 0.22, xp_h + 0.22, y0 - 0.18, y0, cz + 0.35, cz + h, mats["brick_warm"], 2.2)
@@ -1819,18 +2265,50 @@ def build_hall_block(
     # Skylight bands
     for sy in (cy - 12.0, cy, cy + 12.0):
         mb.add_box_bounds(x0 + 4.0, x1 - 4.0, sy - 2.6, sy + 2.6, cz + h + 1.15, cz + h + 1.65, mats["glass_blue"], 3.5)
-    # Windows along West and East facades
+    # Windows along West and East facades (skip the ground-floor west bay overlapping the door niche)
     bays_y = int(cfg.get("windowBaysY", 9))
     for f in range(floors):
         zf = cz + f * fh
         for i in range(bays_y):
             yc = (y0 + 3.2) + (i + 0.5) * ((d - 6.4) / bays_y)
-            _add_recessed_window_x(mb, x0, yc, zf + 0.9, 2.7, 2.1, -1, mats)
+            west_overlaps_niche = (yc + 1.35 > door_y0) and (yc - 1.35 < door_y1)
+            if not (f == 0 and west_overlaps_niche):
+                _add_recessed_window_x(mb, x0, yc, zf + 0.9, 2.7, 2.1, -1, mats)
             _add_recessed_window_x(mb, x1, yc, zf + 0.9, 2.7, 2.1, +1, mats)
         for i in range(4):
             xc = (x0 + 2.5) + (i + 0.5) * ((w - 5.0) / 4)
             _add_recessed_window_y(mb, xc, y0, zf + 0.9, 2.5, 2.0, -1, mats)
             _add_recessed_window_y(mb, xc, y1, zf + 0.9, 2.5, 2.0, +1, mats)
+
+    # West entrance: 2 stone steps (0.350 treads, +0.140 each) + threshold landing inside the recess.
+    # Tread tops sit 4 mm below the GROUND_E_HALL_STEPS probe planes (no coplanar z-fight;
+    # the upward GROUND_* probe is the single walkable foot datum, risers stay in COLLIDE).
+    mb.add_box_bounds(79.20, 79.55, door_y0, door_y1, cz, 0.156, stone, 2.5)
+    mb.add_box_bounds(79.55, 79.90, door_y0, door_y1, cz, 0.296, stone, 2.5)
+    mb.add_box_bounds(79.90, door_x, door_y0, door_y1, cz, door_base - 0.004, stone, 2.5)
+    # Closed 2.40 x 2.80 black-frame double glass door face at X = 80.45 (solid in COLLIDE_E_HALL).
+    mb.add_box_bounds(door_x - 0.09, door_x, door_y0, door_y0 + 0.09, door_base, niche_top, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_x - 0.09, door_x, door_y1 - 0.09, door_y1, door_base, niche_top, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_x - 0.09, door_x, door_y0, door_y1, niche_top - 0.09, niche_top, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(door_x - 0.06, door_x - 0.01, door_y0 + 0.09, door_y1 - 0.09, door_base + 0.02, niche_top - 0.09, mats["glass_blue"], 2.4)
+    mb.add_box_bounds(door_x - 0.11, door_x, door_yc - 0.045, door_yc + 0.045, door_base + 0.02, niche_top - 0.09, mats["metal_dark"], 1.0)
+    z_tr = door_base + min(2.38, door_h * 0.74)
+    mb.add_box_bounds(door_x - 0.11, door_x, door_y0 + 0.09, door_y1 - 0.09, z_tr - 0.04, z_tr + 0.04, mats["metal_dark"], 1.0)
+    for hy in (door_yc - 0.20, door_yc + 0.20):
+        mb.add_box_bounds(door_x - 0.17, door_x - 0.10, hy - 0.03, hy + 0.03, door_base + 0.96, door_base + 1.62, mats["stone_light"], 1.0)
+    # Thin dark threshold strip at the closed door base.
+    mb.add_box_bounds(door_x - 0.08, door_x, door_y0, door_y1, door_base, door_base + 0.015, mats["metal_dark"], 1.0)
+
+    objs: list[bpy.types.Object] = [mb.build()]
+
+    # Dedicated upward-only probe for the two stone steps + recessed threshold landing.
+    gs = ArchMesh(f"GROUND_{bid}_STEPS", ())
+    gs.quad((79.20, door_y0, 0.160), (79.55, door_y0, 0.160), (79.55, door_y1, 0.160), (79.20, door_y1, 0.160), stone)
+    gs.quad((79.55, door_y0, 0.300), (door_x, door_y0, 0.300), (door_x, door_y1, 0.300), (79.55, door_y1, 0.300), stone)
+    gs_mesh = gs.finish(tri_limit=100)
+    gs_obj = bpy.data.objects.new(f"GROUND_{bid}_STEPS", gs_mesh)
+    col.objects.link(gs_obj)
+    objs.append(gs_obj)
 
     # 8# 麓艺楼 — borderless 3D cobalt characters on the south end of the west
     # facade upper edge, facing the east corridor and art promenade.
@@ -1840,4 +2318,66 @@ def build_hall_block(
             col, f"DECOR_{bid}_SIGN", sign_text, "-X",
             y0 + 3.0, x0, cz + h - 1.15, 0.95, 1.10, mats,
         )
+
+    # 5# east annex placeholder (single-storey red-brick, X 80..96 / Y 45..53, roof 4.27, parapet 4.87).
+    if bid == "E_HALL":
+        objs.extend(build_annex_b2(mats, col))
+    return objs
+
+
+def build_annex_b2(
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    """5# 东侧单层附楼 placeholder (X 80..96, Y 45..53, centre (88, 49, 0), 16 x 8 m).
+
+    Solid single-storey red-brick block with roof 4.27 m, parapet 4.87 m, stone
+    coping, closed 2.40 x 2.70 west-face door centred at Y=49.0 and crisp windows.
+    Standalone collider object ``COLLIDE_ANNEX_B2``; no interior package.
+    Keeps the Y=53..56 north walkway clear (8# north wall is at Y=43 -> 2 m gap).
+    """
+    ax0, ax1, ay0, ay1 = 80.0, 96.0, 45.0, 53.0
+    roof_z, parapet_top = 4.27, 4.87
+    brick, stone, conc = mats["brick_warm"], mats["stone_light"], mats["concrete_dark"]
+    mb = MeshBuilder("COLLIDE_ANNEX_B2", col, list(mats.values()))
+    # Ground plinth + solid brick body up to roof datum.
+    mb.add_box_bounds(ax0 - 0.15, ax1 + 0.15, ay0 - 0.15, ay1 + 0.15, -0.35, 0.30, conc, 4.0)
+    mb.add_box_bounds(ax0, ax1, ay0, ay1, 0.30, roof_z, brick, 2.2)
+    # Roof deck inside the parapet (4.27 m).
+    mb.add_box_bounds(ax0 + 0.38, ax1 - 0.38, ay0 + 0.38, ay1 - 0.38, roof_z - 0.12, roof_z + 0.04, mats["roof_slab"], 6.0)
+    # Parapet walls to 4.87 m + overhanging stone coping.
+    pw = 0.40
+    mb.add_box_bounds(ax0, ax1, ay0, ay0 + pw, roof_z - 0.06, parapet_top, brick, 2.2)
+    mb.add_box_bounds(ax0, ax1, ay1 - pw, ay1, roof_z - 0.06, parapet_top, brick, 2.2)
+    mb.add_box_bounds(ax0, ax0 + pw, ay0 + pw, ay1 - pw, roof_z - 0.06, parapet_top, brick, 2.2)
+    mb.add_box_bounds(ax1 - pw, ax1, ay0 + pw, ay1 - pw, roof_z - 0.06, parapet_top, brick, 2.2)
+    cap0, cap1 = parapet_top, parapet_top + 0.14
+    mb.add_box_bounds(ax0 - 0.08, ax1 + 0.08, ay0 - 0.08, ay0 + pw + 0.08, cap0, cap1, stone, 3.0)
+    mb.add_box_bounds(ax0 - 0.08, ax1 + 0.08, ay1 - pw - 0.08, ay1 + 0.08, cap0, cap1, stone, 3.0)
+    mb.add_box_bounds(ax0 - 0.08, ax0 + pw + 0.08, ay0 + pw, ay1 - pw, cap0, cap1, stone, 3.0)
+    mb.add_box_bounds(ax1 - pw - 0.08, ax1 + 0.08, ay0 + pw, ay1 - pw, cap0, cap1, stone, 3.0)
+    # Stone waist/eave belt separating 1F base from parapet.
+    mb.add_box_bounds(ax0 - 0.06, ax1 + 0.06, ay0 - 0.06, ay1 + 0.06, roof_z - 0.16, roof_z + 0.02, stone, 3.2)
+
+    # Closed 2.40 x 2.70 west-face door centred at Y = 49.0 (base 0.14 above threshold step).
+    dy0, dy1 = 49.0 - 1.20, 49.0 + 1.20
+    dz0, dz1 = 0.02, 0.02 + 2.70
+    # Flush stone door sill only 3 cm proud of the paving (walkable z stays <= 0.05).
+    mb.add_box_bounds(ax0 - 0.30, ax0, dy0 - 0.12, dy1 + 0.12, -0.02, 0.035, stone, 2.4)
+    mb.add_box_bounds(ax0 - 0.10, ax0 + 0.02, dy0 - 0.10, dy0, dz0, dz1 + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(ax0 - 0.10, ax0 + 0.02, dy1, dy1 + 0.10, dz0, dz1 + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(ax0 - 0.10, ax0 + 0.02, dy0, dy1, dz1, dz1 + 0.12, mats["metal_dark"], 1.5)
+    mb.add_box_bounds(ax0 - 0.06, ax0 - 0.005, dy0, dy1, dz0, dz1, mats["glass_blue"], 2.2)
+    mb.add_box_bounds(ax0 - 0.11, ax0 - 0.02, 49.0 - 0.04, 49.0 + 0.04, dz0, dz1, mats["metal_dark"], 1.0)
+    mb.add_box_bounds(ax0 - 0.11, ax0 - 0.02, dy0, dy1, dz0 + 2.05, dz0 + 2.13, mats["metal_dark"], 1.0)
+    for hy in (49.0 - 0.19, 49.0 + 0.19):
+        mb.add_box_bounds(ax0 - 0.17, ax0 - 0.10, hy - 0.025, hy + 0.025, dz0 + 0.86, dz0 + 1.46, mats["int_steel"], 1.0)
+    # Crisp windows: west (flanking the door), east, south and north faces.
+    for wy in (46.15, 51.85):
+        _add_recessed_window_x(mb, ax0, wy, 1.15, 1.60, 1.70, -1, mats)
+    for wy in (46.6, 49.0, 51.4):
+        _add_recessed_window_x(mb, ax1, wy, 1.15, 1.60, 1.70, +1, mats)
+    for wx in (82.6, 88.0, 93.4):
+        _add_recessed_window_y(mb, wx, ay0, 1.15, 2.00, 1.70, -1, mats)
+        _add_recessed_window_y(mb, wx, ay1, 1.15, 2.00, 1.70, +1, mats)
     return [mb.build()]

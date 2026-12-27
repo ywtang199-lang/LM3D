@@ -91,7 +91,8 @@ CANOPY_Y = 74.5
 CANOPY_XS = (-11.5, -5.5, 0.5, 6.5, 12.5)
 CANOPY_COL_YS = (73.15, 75.85)
 
-# East Red-Brick Pergola Corridor (5 segments)
+# East Red-Brick Pergola Corridor (5 segments; S4 first pillar moved 28.00 -> 28.30 per
+# Round 2 W1-B §1.4 so it clears the 8# art_studio branch opening 24.50..27.50 by >= 0.36 m)
 SPINE_X_CENTER = 74.6
 SPINE_X_WEST = 72.65
 SPINE_X_EAST = 76.55
@@ -100,9 +101,63 @@ SPINE_SEGMENTS = (
     ("S1", (-51.8, -48.2, -43.1, -38.4), -52.3, -37.9),
     ("S2", (-23.6, -20.8, -16.2, -13.4), -24.1, -12.9),
     ("S3", (1.4, 4.1, 8.9, 11.6), 0.9, 12.1),
-    ("S4", (28.0, 29.3, 33.9, 36.6), 27.5, 37.1),
+    ("S4", (28.30, 29.3, 33.9, 36.6), 27.5, 37.1),
     ("S5", (51.4, 55.0, 60.0, 62.1), 50.9, 62.6),
 )
+
+# ---------------------------------------------------------------------------
+# Round 2 W1-B §1.4 — continuous walkable 2F east bridge
+# ---------------------------------------------------------------------------
+BRIDGE_X0, BRIDGE_X1 = 72.50, 76.70
+BRIDGE_Y0, BRIDGE_Y1 = -54.00, 64.50
+BRIDGE_CENTER_X = 74.60
+BRIDGE_FLAT_H = 4.270
+BRIDGE_SOUTH_H = 5.300     # 1# B6_SOUTH_MAIN 2F (Y = -54.00)
+BRIDGE_NORTH_H = 3.550     # 6# B1_NORTH_LONG 2F (Y = 64.50)
+BRIDGE_SLOPE_SPLIT_S = -41.00
+BRIDGE_SLOPE_SPLIT_N = 54.50
+BRIDGE_SLAB_T = 0.20
+BRIDGE_BEAM_DROP = 0.65
+BRIDGE_GRID_DROP = 0.70
+BRIDGE_RAIL_H = 1.15
+BRIDGE_DOOR_W = 2.40
+BRIDGE_DOOR_H = 2.70
+BRIDGE_WEST_X0 = 70.00
+BRIDGE_EAST_X1 = 80.00
+BRIDGE_EAST_LOW_H = 4.150  # 8# E_HALL 2F (X = 80.00)
+# 2#–5# teaching wing branches: Y = S + 1.00 .. S + 3.50 (S = -37.75/-12.75/12.25/37.25)
+BRIDGE_WEST_BRANCH_SPANS = (
+    (-36.75, -34.25),
+    (-11.75, -9.25),
+    (13.25, 15.75),
+    (38.25, 40.75),
+)
+# 8# E_HALL branches: auditorium (17.50..20.50) & art_studio (24.50..27.50)
+BRIDGE_EAST_BRANCH_SPANS = (
+    (17.50, 20.50),
+    (24.50, 27.50),
+)
+BRIDGE_GROUND_EPS = 0.004
+SEAM_X0, SEAM_X1 = 72.50, 79.20
+SEAM_Y0, SEAM_Y1 = -54.00, 64.50
+SEAM_Z = 0.020
+
+
+def bridge_deck_h(y: float) -> float:
+    """Local bridge deck top elevation H(Y): 5.300@-54 -> 4.270 flat -> 3.550@64.50."""
+    if y <= BRIDGE_SLOPE_SPLIT_S:
+        t = (y - BRIDGE_Y0) / (BRIDGE_SLOPE_SPLIT_S - BRIDGE_Y0)
+        return BRIDGE_SOUTH_H + t * (BRIDGE_FLAT_H - BRIDGE_SOUTH_H)
+    if y <= BRIDGE_SLOPE_SPLIT_N:
+        return BRIDGE_FLAT_H
+    t = (y - BRIDGE_SLOPE_SPLIT_N) / (BRIDGE_Y1 - BRIDGE_SLOPE_SPLIT_N)
+    return BRIDGE_FLAT_H + t * (BRIDGE_NORTH_H - BRIDGE_FLAT_H)
+
+
+def bridge_east_branch_h(x: float) -> float:
+    """E_HALL branch deck slope 4.270 @ X=76.70 -> 4.150 @ X=80.00."""
+    t = (x - BRIDGE_X1) / (BRIDGE_EAST_X1 - BRIDGE_X1)
+    return BRIDGE_FLAT_H + t * (BRIDGE_EAST_LOW_H - BRIDGE_FLAT_H)
 
 # Art Exhibition Easels (X = 77.82, facing -X — clears E_HALL curb 78.55 cleanly)
 EASEL_X = 77.82
@@ -326,15 +381,17 @@ class BackGateCorridorKit:
         mesh: bpy.types.Mesh,
         col: bpy.types.Collection,
         instances: Sequence[tuple[tuple[float, float, float], tuple[float, float, float]]],
+        scales: Sequence[float | tuple[float, float, float]] | None = None,
     ) -> bpy.types.Object:
         parent = create_empty(node_name, col, location=(0.0, 0.0, 0.0), size=0.25, empty_display="PLAIN_AXES")
         for idx, (loc, rot) in enumerate(instances):
+            sc = scales[idx] if scales is not None else 1.0
             place_instance(
                 f"{node_name}_{idx:02d}",
                 mesh,
                 location=(float(loc[0]), float(loc[1]), float(loc[2])),
                 rotation_euler=(float(rot[0]), float(rot[1]), float(rot[2])),
-                scale=1.0,
+                scale=sc,
                 collection=col,
                 parent=parent,
             )
@@ -1178,6 +1235,135 @@ def build_back_gate(
 
 
 # ---------------------------------------------------------------------------
+# Round 2 W1-B bridge geometry helpers
+# ---------------------------------------------------------------------------
+
+def _add_sloped_prism(
+    am: ArchMesh,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z00: float,
+    z10: float,
+    z11: float,
+    z01: float,
+    thickness: float,
+    mat,
+    tile: float = 2.0,
+) -> list[bmesh.types.BMFace]:
+    """Closed 12-tri prism with per-corner top heights and vertical thickness downward."""
+    pts_top = [(x0, y0, z00), (x1, y0, z10), (x1, y1, z11), (x0, y1, z01)]
+    pts_bot = [(x, y, z - thickness) for (x, y, z) in pts_top]
+    t = [am.bm.verts.new(p) for p in pts_top]
+    b = [am.bm.verts.new(p) for p in pts_bot]
+    idx = am._mi(mat)
+    faces = [
+        am._make_face([t[0], t[1], t[2], t[3]], idx, smooth=False),
+        am._make_face([b[3], b[2], b[1], b[0]], idx, smooth=False),
+        am._make_face([b[0], b[1], t[1], t[0]], idx, smooth=False),
+        am._make_face([b[1], b[2], t[2], t[1]], idx, smooth=False),
+        am._make_face([b[2], b[3], t[3], t[2]], idx, smooth=False),
+        am._make_face([b[3], b[0], t[0], t[3]], idx, smooth=False),
+    ]
+    am.bm.normal_update()
+    am._box_uv_faces(faces, tile)
+    return faces
+
+
+def _add_plain_box(
+    am: ArchMesh,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z0: float,
+    z1: float,
+    mat,
+    tile: float = 2.0,
+) -> list[bmesh.types.BMFace]:
+    return _add_sloped_prism(am, x0, x1, y0, y1, z1, z1, z1, z1, z1 - z0, mat, tile)
+
+
+def _add_bridge_edge_box(
+    am: ArchMesh,
+    p0: tuple[float, float, float],
+    p1: tuple[float, float, float],
+    half_w: float,
+    dz0: float,
+    dz1: float,
+    mat,
+    tile: float = 1.0,
+) -> None:
+    """Axis-aligned rail element following the deck elevation from p0 to p1 (deck Z)."""
+    x0, y0, z0 = p0
+    x1, y1, z1 = p1
+    thick = dz1 - dz0
+    if thick <= 1e-5:
+        return
+    if abs(x1 - x0) >= abs(y1 - y0):
+        if x0 > x1:
+            x0, x1 = x1, x0
+            z0, z1 = z1, z0
+        yc = 0.5 * (y0 + y1)
+        _add_sloped_prism(
+            am, x0, x1, yc - half_w, yc + half_w,
+            z0 + dz1, z1 + dz1, z1 + dz1, z0 + dz1, thick, mat, tile,
+        )
+    else:
+        if y0 > y1:
+            y0, y1 = y1, y0
+            z0, z1 = z1, z0
+        xc = 0.5 * (x0 + x1)
+        _add_sloped_prism(
+            am, xc - half_w, xc + half_w, y0, y1,
+            z0 + dz1, z0 + dz1, z1 + dz1, z1 + dz1, thick, mat, tile,
+        )
+
+
+def _add_junction_door(
+    am: ArchMesh,
+    mats: dict,
+    axis: str,
+    plane: float,
+    center: float,
+    half_total: float,
+    deck_z: float,
+    side_mat,
+) -> None:
+    """Closed 2.40 x 2.70 glass/metal junction door + solid side infill at a bridge end."""
+    frame_m = mats["metal_dark"]
+    glass_m = mats["glass_rail"]
+    steel_m = mats["int_steel"]
+    z0 = deck_z
+    z1 = deck_z + BRIDGE_DOOR_H
+    door_half = BRIDGE_DOOR_W * 0.5
+
+    def box(u0: float, u1: float, half_v: float, za: float, zb: float, mat, tile: float = 1.6) -> None:
+        if axis == "y":
+            _add_plain_box(am, center + u0, center + u1, plane - half_v, plane + half_v, za, zb, mat, tile)
+        else:
+            _add_plain_box(am, plane - half_v, plane + half_v, center + u0, center + u1, za, zb, mat, tile)
+
+    # Solid side infill panels outside the 2.40 m clear door opening
+    if half_total > door_half + 1e-3:
+        box(-half_total, -door_half, 0.08, z0, z1, side_mat, 2.2)
+        box(door_half, half_total, 0.08, z0, z1, side_mat, 2.2)
+    # Frame: jambs, head, sill, center meeting stile
+    box(-door_half, -door_half + 0.08, 0.055, z0, z1, frame_m)
+    box(door_half - 0.08, door_half, 0.055, z0, z1, frame_m)
+    box(-door_half, door_half, 0.06, z1 - 0.08, z1, frame_m)
+    box(-door_half + 0.08, door_half - 0.08, 0.07, z0, z0 + 0.12, frame_m)
+    box(-0.04, 0.04, 0.055, z0, z1, frame_m)
+    # Two closed glass leaves as solid slabs -> watertight anti-passthrough collider
+    box(-door_half + 0.08, -0.04, 0.022, z0 + 0.12, z1 - 0.08, glass_m, 1.2)
+    box(0.04, door_half - 0.08, 0.022, z0 + 0.12, z1 - 0.08, glass_m, 1.2)
+    # Brushed stainless pull handles
+    box(-0.14, -0.10, 0.085, z0 + 0.90, z0 + 1.45, steel_m)
+    box(0.10, 0.14, 0.085, z0 + 0.90, z0 + 1.45, steel_m)
+
+
+# ---------------------------------------------------------------------------
 # B. East Red-Brick Pergola Corridor (build_east_spine)
 # ---------------------------------------------------------------------------
 
@@ -1190,62 +1376,198 @@ def build_east_spine(
 ) -> list[bpy.types.Object]:
     objs: list[bpy.types.Object] = []
     mats = ensure_module3_materials(mats)
-    brick, stone, conc = mats["brick_warm"], mats["stone_light"], mats["concrete_dark"]
+    brick, brick_d = mats["brick_warm"], mats["brick_dark"]
+    stone, conc = mats["stone_light"], mats["concrete_dark"]
     dark, blue, white = mats["metal_dark"], mats["showcase_blue"], mats["metal_white"]
+    steel = mats["int_steel"]
+    rail_steel = mats["corridor_rail_steel"]
+    glass = mats["glass_rail"]
 
     am_pcol = ArchMesh("COLLIDE_PERGOLA_PILLARS", ())
     am_roof = ArchMesh("DECOR_PERGOLA_ROOF", ())
+    am_rails = ArchMesh("DECOR_BRIDGE_RAILS", ())
+    am_guard = ArchMesh("COLLIDE_PROXY_BRIDGE_GUARD", ())
+    am_branch_guard = ArchMesh("COLLIDE_PROXY_BRIDGE_BRANCH_GUARD", ())
+    am_doors = ArchMesh("COLLIDE_BRIDGE_EAST", ())
+    am_gbridge = ArchMesh("GROUND_BRIDGE_EAST", ())
+    am_gbranch = ArchMesh("GROUND_BRIDGE_BRANCHES", ())
     rafter_insts: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
     tie_insts: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
 
     pillar_count = 0
-    for seg_id, py_stations, ry0, ry1 in SPINE_SEGMENTS:
-        # 40 chamfered red-brick pillars + water-wash dark granite plinth collars + QR patrol badges
+    for _seg_id, py_stations, _ry0, _ry1 in SPINE_SEGMENTS:
+        # 40 chamfered red-brick pillars + granite plinth collars + QR patrol badges.
+        # Column tops rise seamlessly to the local bridge beam bottom H(Y) - 0.65.
         for py in py_stations:
+            col_top = bridge_deck_h(py) - BRIDGE_BEAM_DROP
             for px, face_sgn in ((SPINE_X_WEST, -1.0), (SPINE_X_EAST, 1.0)):
-                # Granite plinth collar 0.62 x 0.62, tapering to 0.52 at Z = 0.28
                 _add_oct_pillar(am_pcol, px, py, -0.01, 0.24, 0.31, 0.012, conc, tile=2.2)
                 _add_tapered_prism(am_pcol, px, py, 0.24, 0.28, 0.31, 0.26, 0.012, conc, tile=2.2)
-                # Chamfered red-brick pillar 0.50 x 0.50, Z = 0.28..4.10
-                _add_oct_pillar(am_pcol, px, py, 0.28, 4.10, 0.25, 0.014, brick, tile=2.2)
+                _add_oct_pillar(am_pcol, px, py, 0.28, col_top, 0.25, 0.014, brick, tile=2.2)
                 # Small blue-white QR badge (0.13 x 0.012 x 0.09 m) at Z = 2.15 m
                 bx_q = px + face_sgn * 0.256
-                am_pcol.solid((bx_q - 0.006, py - 0.065, 2.105), (bx_q + 0.006, py + 0.065, 2.195), blue, bevel=0.002)
-                am_pcol.solid((bx_q + face_sgn * 0.004 - 0.003, py - 0.028, 2.118), (bx_q + face_sgn * 0.004 + 0.003, py + 0.028, 2.182), white, bevel=0.001)
+                _add_plain_box(am_pcol, bx_q - 0.006, bx_q + 0.006, py - 0.065, py + 0.065, 2.105, 2.195, blue, 1.0)
+                bx_w = bx_q + face_sgn * 0.007
+                _add_plain_box(am_pcol, bx_w - 0.003, bx_w + 0.003, py - 0.028, py + 0.028, 2.118, 2.182, white, 1.0)
                 pillar_count += 1
-            # Station tie beam with circular recessed warm LED downlight
-            tie_insts.append(((SPINE_X_CENTER, py, 4.10), (0.0, 0.0, 0.0)))
+            # Station tie beam with circular recessed warm LED downlight under beam bottom
+            tie_insts.append(((SPINE_X_CENTER, py, col_top), (0.0, 0.0, 0.0)))
 
-        # Longitudinal brick entablature beams (0.56 x 1.04 m, Z=4.10..5.14) + stepped stone coping (Z=5.14..5.24)
-        for px in (SPINE_X_WEST, SPINE_X_EAST):
-            am_roof.solid((px - 0.28, ry0, 4.10), (px + 0.28, ry1, 5.14), brick, bevel=0.014, tile=2.2)
-            # Recessed soffit reveal
-            am_roof.solid((px - 0.26, ry0 + 0.02, 4.082), (px + 0.26, ry1 - 0.02, 4.102), dark, bevel=0.004)
-            # Overhanging stone coping + underside drip groove
-            am_roof.solid((px - 0.34, ry0, 5.14), (px + 0.34, ry1, 5.24), stone, bevel=0.012, tile=2.6)
-            am_roof.solid((px - 0.31, ry0 + 0.02, 5.125), (px + 0.31, ry1 - 0.02, 5.142), dark, bevel=0.004)
-
-        # Twin longitudinal tie purlins (X = 73.55, 75.65, Z = 4.70)
-        for tx_p in (73.55, 75.65):
-            am_roof.solid((tx_p - 0.032, ry0 + 0.08, 4.68), (tx_p + 0.032, ry1 - 0.08, 4.75), dark, bevel=0.004)
-
-        # V3 Phase E1: continuous recessed white linear LED strip along the corridor
-        # centre line, sitting just under the dense red-brown aluminium tube roof.
-        am_roof.solid(
-            (SPINE_X_CENTER - 0.035, ry0 + 0.05, 4.555),
-            (SPINE_X_CENTER + 0.035, ry1 - 0.05, 4.585),
-            mats["int_led_panel"], bevel=0.004,
+    # Continuous main bridge deck slab (H-0.20..H) + longitudinal brick beams (H-0.65..H-0.20)
+    main_spans = (
+        (BRIDGE_Y0, BRIDGE_SLOPE_SPLIT_S),
+        (BRIDGE_SLOPE_SPLIT_S, BRIDGE_SLOPE_SPLIT_N),
+        (BRIDGE_SLOPE_SPLIT_N, BRIDGE_Y1),
+    )
+    for ya, yb in main_spans:
+        ha, hb = bridge_deck_h(ya), bridge_deck_h(yb)
+        _add_sloped_prism(
+            am_roof, BRIDGE_X0, BRIDGE_X1, ya, yb,
+            ha, ha, hb, hb, BRIDGE_SLAB_T, stone, tile=2.6,
+        )
+        for bx in (SPINE_X_WEST, SPINE_X_EAST):
+            _add_sloped_prism(
+                am_roof, bx - 0.28, bx + 0.28, ya, yb,
+                ha - 0.20, ha - 0.20, hb - 0.20, hb - 0.20,
+                BRIDGE_BEAM_DROP - 0.20, brick, tile=2.2,
+            )
+        # Recessed white linear LED strip just under the dense red-brown grille
+        _add_sloped_prism(
+            am_roof, SPINE_X_CENTER - 0.035, SPINE_X_CENTER + 0.035, ya + 0.02, yb - 0.02,
+            ha - 0.575, ha - 0.575, hb - 0.575, hb - 0.575, 0.03, mats["int_led_panel"], tile=1.0,
+        )
+        # Walkable top-surface probe quad only (no underside) slightly proud of slab top
+        e = BRIDGE_GROUND_EPS
+        am_gbridge.quad(
+            (BRIDGE_X0, ya, ha + e), (BRIDGE_X1, ya, ha + e),
+            (BRIDGE_X1, yb, hb + e), (BRIDGE_X0, yb, hb + e), mats["paving_courtyard"],
         )
 
-        # Closely spaced pergola rafters (V3 Phase E1: 0.50 m -> 0.30 m pitch)
-        ln = ry1 - ry0
-        n_raf = max(12, int(round(ln / 0.30)))
-        for k in range(n_raf):
-            ry = ry0 + (k + 0.5) * (ln / n_raf)
-            rafter_insts.append(((SPINE_X_CENTER, ry, 4.46), (0.0, 0.0, 0.0)))
+    # 4 west teaching-wing branches (X 70.00..72.50, flat Z = 4.270) + top probes
+    for ya, yb in BRIDGE_WEST_BRANCH_SPANS:
+        h = BRIDGE_FLAT_H
+        _add_sloped_prism(
+            am_roof, BRIDGE_WEST_X0, BRIDGE_X0, ya, yb,
+            h, h, h, h, BRIDGE_SLAB_T, stone, tile=2.6,
+        )
+        for by in (ya + 0.28, yb - 0.28):
+            _add_plain_box(
+                am_roof, BRIDGE_WEST_X0, BRIDGE_X0, by - 0.28, by + 0.28,
+                h - BRIDGE_BEAM_DROP, h - 0.20, brick, 2.2,
+            )
+        e = BRIDGE_GROUND_EPS
+        am_gbranch.quad(
+            (BRIDGE_WEST_X0, ya, h + e), (BRIDGE_X0, ya, h + e),
+            (BRIDGE_X0, yb, h + e), (BRIDGE_WEST_X0, yb, h + e), mats["paving_courtyard"],
+        )
+
+    # 2 east E_HALL branches (X 76.70..80.00, sloped 4.270 -> 4.150) + top probes + closed doors
+    for ya, yb in BRIDGE_EAST_BRANCH_SPANS:
+        h0, h1 = BRIDGE_FLAT_H, BRIDGE_EAST_LOW_H
+        _add_sloped_prism(
+            am_roof, BRIDGE_X1, BRIDGE_EAST_X1, ya, yb,
+            h0, h1, h1, h0, BRIDGE_SLAB_T, stone, tile=2.6,
+        )
+        for by in (ya + 0.28, yb - 0.28):
+            _add_sloped_prism(
+                am_roof, BRIDGE_X1, BRIDGE_EAST_X1, by - 0.28, by + 0.28,
+                h0 - 0.20, h1 - 0.20, h1 - 0.20, h0 - 0.20,
+                BRIDGE_BEAM_DROP - 0.20, brick, tile=2.2,
+            )
+        e = BRIDGE_GROUND_EPS
+        am_gbranch.quad(
+            (BRIDGE_X1, ya, h0 + e), (BRIDGE_EAST_X1, ya, h1 + e),
+            (BRIDGE_EAST_X1, yb, h1 + e), (BRIDGE_X1, yb, h0 + e), mats["paving_courtyard"],
+        )
+        _add_junction_door(
+            am_doors, mats, "x", BRIDGE_EAST_X1 - 0.06, 0.5 * (ya + yb),
+            0.5 * (yb - ya), h1, brick_d,
+        )
+
+    # Closed junction doors at 1# (Y=-54, Z=5.300) and 6# (Y=64.5, Z=3.550) bridge ends
+    _add_junction_door(
+        am_doors, mats, "y", BRIDGE_Y0 + 0.06, SPINE_X_CENTER,
+        0.5 * (BRIDGE_X1 - BRIDGE_X0), BRIDGE_SOUTH_H, brick,
+    )
+    _add_junction_door(
+        am_doors, mats, "y", BRIDGE_Y1 - 0.06, SPINE_X_CENTER,
+        0.5 * (BRIDGE_X1 - BRIDGE_X0), BRIDGE_NORTH_H, brick,
+    )
+
+    # 1.15 m glass guardrails + continuous hidden anti-fall proxy along the union perimeter only
+    rail_runs: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
+
+    def _main_edge_runs(x_edge: float) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
+        gaps = sorted(BRIDGE_WEST_BRANCH_SPANS if abs(x_edge - BRIDGE_X0) < 1e-6 else BRIDGE_EAST_BRANCH_SPANS)
+        intervals: list[tuple[float, float]] = []
+        cur = BRIDGE_Y0
+        for ya, yb in gaps:
+            if ya > cur + 1e-6:
+                intervals.append((cur, ya))
+            cur = max(cur, yb)
+        if cur < BRIDGE_Y1 - 1e-6:
+            intervals.append((cur, BRIDGE_Y1))
+        # Split at H(Y) slope kinks so every rail/proxy run follows deck elevation exactly.
+        cuts = (BRIDGE_SLOPE_SPLIT_S, BRIDGE_SLOPE_SPLIT_N)
+        runs: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
+        for a, b in intervals:
+            pts = [a] + [c for c in cuts if a + 1e-6 < c < b - 1e-6] + [b]
+            for i in range(len(pts) - 1):
+                ya, yb = pts[i], pts[i + 1]
+                runs.append(((x_edge, ya, bridge_deck_h(ya)), (x_edge, yb, bridge_deck_h(yb))))
+        return runs
+
+    main_rail_runs = _main_edge_runs(BRIDGE_X0) + _main_edge_runs(BRIDGE_X1)
+    branch_rail_runs: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
+    for ya, yb in BRIDGE_WEST_BRANCH_SPANS:
+        branch_rail_runs.append(((BRIDGE_WEST_X0, ya, BRIDGE_FLAT_H), (BRIDGE_X0, ya, BRIDGE_FLAT_H)))
+        branch_rail_runs.append(((BRIDGE_WEST_X0, yb, BRIDGE_FLAT_H), (BRIDGE_X0, yb, BRIDGE_FLAT_H)))
+    for ya, yb in BRIDGE_EAST_BRANCH_SPANS:
+        branch_rail_runs.append(((BRIDGE_X1, ya, BRIDGE_FLAT_H), (BRIDGE_EAST_X1, ya, BRIDGE_EAST_LOW_H)))
+        branch_rail_runs.append(((BRIDGE_X1, yb, BRIDGE_FLAT_H), (BRIDGE_EAST_X1, yb, BRIDGE_EAST_LOW_H)))
+    rail_runs = main_rail_runs + branch_rail_runs
+    for p0, p1 in rail_runs:
+        x0, y0, z0 = p0
+        x1, y1, z1 = p1
+        # Continuous hidden anti-fall guard proxy (1.15 m tall from deck top).
+        # Main bridge edges live in COLLIDE_PROXY_BRIDGE_GUARD (bounds audited to the
+        # main X72.50..76.70 corridor); branch side edges get their own hidden proxy mesh.
+        _add_bridge_edge_box(
+            am_guard if (p0, p1) in main_rail_runs else am_branch_guard,
+            p0, p1, 0.05, 0.0, BRIDGE_RAIL_H, conc, tile=2.0,
+        )
+        # Bottom shoe, glass panel (to 1.08 m) and brushed stainless top rail (to 1.15 m)
+        _add_bridge_edge_box(am_rails, p0, p1, 0.032, 0.0, 0.06, rail_steel, tile=1.0)
+        _add_bridge_edge_box(am_rails, p0, p1, 0.012, 0.06, 1.08, glass, tile=2.0)
+        _add_bridge_edge_box(am_rails, p0, p1, 0.030, 1.08, BRIDGE_RAIL_H, steel, tile=1.0)
+        # Vertical stainless posts every <= 2.8 m including both ends
+        length = math.hypot(x1 - x0, y1 - y0)
+        n_post = max(1, int(math.ceil(length / 2.8)))
+        for k in range(n_post + 1):
+            t = k / n_post
+            px = x0 + (x1 - x0) * t
+            py = y0 + (y1 - y0) * t
+            pz = z0 + (z1 - z0) * t
+            _add_plain_box(
+                am_rails, px - 0.03, px + 0.03, py - 0.03, py + 0.03,
+                pz, pz + BRIDGE_RAIL_H, steel, 1.0,
+            )
+
+    # Overhead red-brown grille rafters at 0.30 m pitch, bottom at H(Y) - 0.70 (continuous)
+    total_len = BRIDGE_Y1 - BRIDGE_Y0
+    n_raf = max(12, int(round(total_len / 0.30)))
+    for k in range(n_raf):
+        ry = BRIDGE_Y0 + (k + 0.5) * (total_len / n_raf)
+        rafter_insts.append(((SPINE_X_CENTER, ry, bridge_deck_h(ry) - BRIDGE_GRID_DROP), (0.0, 0.0, 0.0)))
 
     objs.append(_finish_obj(am_pcol, "COLLIDE_PERGOLA_PILLARS", col, tri_limit=12000))
-    objs.append(_finish_obj(am_roof, "DECOR_PERGOLA_ROOF", col, tri_limit=3500))
+    objs.append(_finish_obj(am_roof, "DECOR_PERGOLA_ROOF", col, tri_limit=6000))
+    objs.append(_finish_obj(am_rails, "DECOR_BRIDGE_RAILS", col, tri_limit=5000))
+    objs.append(_finish_obj(am_guard, "COLLIDE_PROXY_BRIDGE_GUARD", col, tri_limit=900))
+    objs.append(_finish_obj(am_branch_guard, "COLLIDE_PROXY_BRIDGE_BRANCH_GUARD", col, tri_limit=600))
+    objs.append(_finish_obj(am_doors, "COLLIDE_BRIDGE_EAST", col, tri_limit=2000))
+    objs.append(_finish_obj(am_gbridge, "GROUND_BRIDGE_EAST", col, tri_limit=32))
+    objs.append(_finish_obj(am_gbranch, "GROUND_BRIDGE_BRANCHES", col, tri_limit=32))
 
     rafter_mesh = kit.master("PERGOLA_RAFTER", _make_pergola_rafter_mesh)
     kit.place_grouped("INST_ARCH_PERGOLA_RAFTER", rafter_mesh, col, rafter_insts)
@@ -1253,9 +1575,15 @@ def build_east_spine(
     tie_mesh = kit.master("PERGOLA_TIE", _make_pergola_tie_mesh)
     kit.place_grouped("INST_ARCH_PERGOLA_TIE", tie_mesh, col, tie_insts)
 
+    # Unified Z = 0.020 ground-level paving seam (X 72.50..79.20, Y -54..64.50)
+    mb_seam = MeshBuilder("GROUND_EAST_CORRIDOR_SEAM", col, [mats["paving_courtyard"]])
+    mb_seam.add_box_bounds(SEAM_X0, SEAM_X1, SEAM_Y0, SEAM_Y1, -0.04, SEAM_Z, mats["paving_courtyard"], 4.5)
+    objs.append(mb_seam.build())
+
     kit.assertions["pergola_pillars"] = pillar_count
     kit.assertions["pergola_rafters"] = len(rafter_insts)
     kit.assertions["pergola_ties"] = len(tie_insts)
+    kit.assertions["bridge_rail_runs"] = len(rail_runs)
     return objs
 
 
@@ -1275,19 +1603,19 @@ def build_exhibition(
     stone, brick = mats["stone_light"], mats["brick_warm"]
     rail_m = mats["corridor_rail_steel"]
 
-    # 1) 4 tapered natural-pine A-frame easels (X = 77.95, Y = [11.4, 14.2, 16.4, 22.3], facing -X)
+    # 1) 4 tapered natural-pine A-frame easels (X = 77.82, Y = [11.4, 14.2, 16.4, 22.3], facing -X)
     easel_a = kit.master("EASEL_A", lambda m: _make_easel_mesh(m, "art_painting_a", "ARCH_EASEL_A"))
     easel_b = kit.master("EASEL_B", lambda m: _make_easel_mesh(m, "art_painting_b", "ARCH_EASEL_B"))
     inst_a, inst_b = [], []
     for ei, ey in enumerate(EASEL_YS):
         if ei % 2 == 0:
-            inst_a.append(((EASEL_X, ey, 0.050), (0.0, 0.0, 0.0)))
+            inst_a.append(((EASEL_X, ey, SEAM_Z), (0.0, 0.0, 0.0)))
         else:
-            inst_b.append(((EASEL_X, ey, 0.050), (0.0, 0.0, 0.0)))
+            inst_b.append(((EASEL_X, ey, SEAM_Z), (0.0, 0.0, 0.0)))
         objs.append(_make_proxy(
             f"COLLIDE_PROXY_CORRIDOR_EASEL_{ei}",
-            (EASEL_X - 0.14, ey - 0.34, 0.050),
-            (EASEL_X + 0.42, ey + 0.34, 1.66),
+            (EASEL_X - 0.14, ey - 0.34, SEAM_Z),
+            (EASEL_X + 0.42, ey + 0.34, SEAM_Z + 1.61),
             mats, col,
         ))
     if inst_a:
@@ -1301,12 +1629,12 @@ def build_exhibition(
     hrng = random.Random(3042)
     hedge_count = 0
     for y0, y1 in EHALL_EDGE_RUNS:
-        # Chamfered pale-granite path curb (X = 78.55..78.70, Z = 0.05..0.15)
-        am_edge.solid((78.55, y0, 0.048), (78.70, y1, 0.15), stone, bevel=0.010, tile=2.4)
-        # Low lawn strip (X = 78.70..79.55, Z = 0.05..0.11)
-        am_edge.solid((78.70, y0, 0.048), (79.55, y1, 0.11), mats["lawn"], bevel=0.008, tile=4.0)
-        # 0.28 m beveled red-brick plinth curb (X = 79.55..79.75, Z = 0.05..0.28)
-        am_edge.solid((79.55, y0, 0.048), (79.75, y1, 0.28), brick, bevel=0.010, tile=2.2)
+        # Chamfered pale-granite path curb (X = 78.55..78.70, Z = 0.016..0.15; embedded in 0.020 seam)
+        am_edge.solid((78.55, y0, 0.016), (78.70, y1, 0.15), stone, bevel=0.010, tile=2.4)
+        # Low lawn strip (X = 78.70..79.55, Z = 0.016..0.11)
+        am_edge.solid((78.70, y0, 0.016), (79.55, y1, 0.11), mats["lawn"], bevel=0.008, tile=4.0)
+        # 0.28 m beveled red-brick plinth curb (X = 79.55..79.75, Z = 0.016..0.28)
+        am_edge.solid((79.55, y0, 0.016), (79.75, y1, 0.28), brick, bevel=0.010, tile=2.2)
 
         # Cool slate-grey tubular steel picket guardrail (X = 79.65, Z = 0.28..1.32)
         am_edge.solid((79.622, y0, 1.275), (79.678, y1, 1.325), rail_m, bevel=0.005)

@@ -1,7 +1,7 @@
 # AGENTS.md — 校园 3D 探索游戏协作规范（V2 / V3）
 
 > **新接手本仓库的 AI Agents 必读**：
-> 1. 开工前请先通读 **[docs/HANDOFF.md](docs/HANDOFF.md)**（环境准备、当前精确进度 `Round 2 · W1-A`、接棒顺序与避坑红线）与当前施工合同 **[docs/V3_ROUND2_PRECISION_PLAN.md](docs/V3_ROUND2_PRECISION_PLAN.md)**。
+> 1. 开工前请先通读 **[docs/HANDOFF.md](docs/HANDOFF.md)**（环境准备、当前精确进度 `Round 2 · W1-C` 室外 GI 已烘焙待冻结、接棒顺序与避坑红线）与当前施工合同 **[docs/V3_ROUND2_PRECISION_PLAN.md](docs/V3_ROUND2_PRECISION_PLAN.md)**。
 > 2. **重要：`raw/` 与 `references/` 不在 Git 仓库内**（见 `.gitignore`），原始照片包 `raw/` 由项目负责人单独离线发送。将其原样放到仓库根目录 `raw/` 后，运行 `python scripts/import_references_v2.py` 即可按 `data/references-manifest.json` 一键只读重建 116 张高清 `references/`；`docs/V3_ROUND2_EVIDENCE_CATALOG.md` 中的 `RAW_ONLY` 铁证图也将自动可用。**严禁修改、删除、提交或外传 `raw/` 中任何含可识别人物的照片。**
 > 3. **模型与本机环境解耦**：本仓库不绑定任何特定 AI 模型、代理工具或固定盘符路径；历史文档中出现的模型名或旧机路径仅作过程记录，请一律使用当前开发机上的模型、工具链与本机 Blender 5.x 路径。
 

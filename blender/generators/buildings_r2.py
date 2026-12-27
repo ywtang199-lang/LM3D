@@ -523,8 +523,9 @@ def build_teaching_r2(
     # upper gallery south edge glass guards (segmented per storey)
     for f in range(1, floors):
         infill.proxy_box((24.10, S - 1.00, F[f]), (68.40, S - 0.90, F[f] + 1.15), ci)
-    # east passage upper guard (2F removable + 3F-5F permanent glass rails)
-    infill.proxy_box((69.70, S + 1.00, F[1]), (69.84, S + 3.50, F[-1] + 1.15), ci)
+    # east passage upper guard: 1F/2F stay fully open to the continuous 2F east bridge
+    # (X=70.00, v=1.00..3.50, Z=4.270); only 3F-5F keep the permanent 1.15 m glass rail.
+    infill.proxy_box((69.70, S + 1.00, F[2]), (69.84, S + 3.50, F[-1] + 1.15), ci)
     # west corridor end upper guard
     infill.proxy_box((24.00, S + 0.94, F[1]), (24.12, S + 4.09, F[-1] + 1.15), ci)
     finish_obj(infill, f"COLLIDE_PROXY_{bid}_INFILL", 2000)
@@ -594,8 +595,9 @@ def build_teaching_r2(
             place("RAIL_R2_UNIT", None, (xa, S - 0.95, F[f]), 0.0, scale=(xb - xa, 1.0, 1.0))
         # west corridor end open edge (v 0.94..4.09)
         place("RAIL_R2_UNIT", None, (24.06, S + 0.94, F[f]), math.pi * 0.5, scale=(3.15, 1.0, 1.0))
-        # east passage edge (2F removable guard + 3F-5F permanent glass rail)
-        place("RAIL_R2_UNIT", None, (69.80, S + 1.00, F[f]), math.pi * 0.5, scale=(2.50, 1.0, 1.0))
+        # east passage edge: 2F is the open bridge connection; 3F-5F keep the glass rail
+        if f >= 2:
+            place("RAIL_R2_UNIT", None, (69.80, S + 1.00, F[f]), math.pi * 0.5, scale=(2.50, 1.0, 1.0))
         # west terrace balustrades (glass panel + top/shoe rails)
         if f % 2 == 1:
             va, vb = 4.20, 10.00
@@ -636,21 +638,24 @@ def build_teaching_r2(
 
     # =====================================================================
     # DECOR_<bid>_COLUMN_PLAQUE — left column south face black/gold vertical plaque
-    # centre (30.40, S - 1.19, 2.02), board 0.32 x 2.00 ("盛世肇贤著")
+    # centre (30.40, S - 1.19, 2.02), board 0.32 x 2.00.
+    # 2# 麓学楼 & 4# 麓思楼: 「於斯悟道」 (col_plaque_24 / b5_column_plaque.png);
+    # 3# 麓问楼 & 5# 麓辨楼: 「盛世肇贤著」 (col_plaque / b4_column_plaque.png).
     # =====================================================================
-    plaque = ArchMesh(f"DECOR_{bid}_COLUMN_PLAQUE", (mats["couplet_black"], mats["col_plaque"]))
+    plaque_mat = mats["col_plaque_24"] if bid in ("B5_TEACHING", "B3_TEACHING") else mats["col_plaque"]
+    plaque = ArchMesh(f"DECOR_{bid}_COLUMN_PLAQUE", (mats["couplet_black"], plaque_mat))
     # thin black backing board (0.32 x 2.00, centre 30.40 / S-1.19 / 2.02)
     plaque.extrude_x(
         30.40 - 0.16, 30.40 + 0.16,
         [(S - 1.195, 1.02), (S - 1.170, 1.02), (S - 1.170, 3.02), (S - 1.195, 3.02)],
         mats["couplet_black"], caps=True,
     )
-    # gold vertical lettering texture (96 x 600 px, one quad): 「盛世肇贤著」
+    # gold vertical lettering texture (96 x 600 px, one quad)
     yb = S - 1.197
     plaque.quad(
         (30.40 - 0.16, yb, 1.02), (30.40 + 0.16, yb, 1.02),
         (30.40 + 0.16, yb, 3.02), (30.40 - 0.16, yb, 3.02),
-        mats["col_plaque"], uv=[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
+        plaque_mat, uv=[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
     )
     finish_obj(plaque, f"DECOR_{bid}_COLUMN_PLAQUE", 200)
 

@@ -1,0 +1,87 @@
+{
+  "suite": "verify_r2_w1a",
+  "mode": "--capture-before-only (444f6b7 route override)",
+  "contract": "docs/V3_ROUND2_PRECISION_PLAN.md §4.5",
+  "capturedAt": "2026-12-27T23:36:14+09:00",
+  "gitCommit": "444f6b7",
+  "exteriorBaselineBytes": 25606160,
+  "exteriorBaselineSha256": "aff0c9716032a1c22e37a2e2a414ddc55e42bc6b6084828a49b8c13b2df136df",
+  "screenshots": [
+    {
+      "name": "r2_w1a_west_entry.png",
+      "pos": [
+        16,
+        -10.5,
+        1.75
+      ],
+      "target": [
+        35,
+        -10.5,
+        2.05
+      ],
+      "reference": "P013876 西入口",
+      "path": "D:\\lsmxh\\screenshots\\r2_w1a\\before\\r2_w1a_west_entry.png",
+      "relativePath": "screenshots/r2_w1a/before/r2_w1a_west_entry.png",
+      "bytes": 815488,
+      "sha256": "db8f462fed9083819c3774fc93cbece618a5deaab09649d75cac42aeb8fbfa6d",
+      "cameraSet": true
+    },
+    {
+      "name": "r2_w1a_south_steps.png",
+      "pos": [
+        32.6,
+        -18,
+        1.55
+      ],
+      "target": [
+        32.6,
+        -13.7,
+        0.95
+      ],
+      "reference": "P013888 南梯",
+      "path": "D:\\lsmxh\\screenshots\\r2_w1a\\before\\r2_w1a_south_steps.png",
+      "relativePath": "screenshots/r2_w1a/before/r2_w1a_south_steps.png",
+      "bytes": 874118,
+      "sha256": "1b0b117611c59e1e13c4d58e8ec1f6b8d9d27122e888dbb14be61e2ec26f6ac9",
+      "cameraSet": true
+    },
+    {
+      "name": "r2_w1a_west_stairwell.png",
+      "pos": [
+        32.6,
+        -10.6,
+        2.02
+      ],
+      "target": [
+        32.6,
+        -1.3,
+        3.24
+      ],
+      "reference": "P010592 西梯",
+      "path": "D:\\lsmxh\\screenshots\\r2_w1a\\before\\r2_w1a_west_stairwell.png",
+      "relativePath": "screenshots/r2_w1a/before/r2_w1a_west_stairwell.png",
+      "bytes": 245433,
+      "sha256": "669825344bfd4291822798e0b1064b7f68e2a8ea5245aa37dd1a8783b3ffb4a3",
+      "cameraSet": true
+    },
+    {
+      "name": "r2_w1a_east_entry.png",
+      "pos": [
+        61,
+        -10.5,
+        2.02
+      ],
+      "target": [
+        68,
+        -8.3,
+        1.95
+      ],
+      "reference": "P016630 东口",
+      "path": "D:\\lsmxh\\screenshots\\r2_w1a\\before\\r2_w1a_east_entry.png",
+      "relativePath": "screenshots/r2_w1a/before/r2_w1a_east_entry.png",
+      "bytes": 800866,
+      "sha256": "2672dde2f77fc6a8011de595516afd9c8eefdb3cc02382fb8c611998654ca28c",
+      "cameraSet": true
+    }
+  ]
+}

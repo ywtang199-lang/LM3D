@@ -53,6 +53,7 @@ export interface PlayerDebugState {
   probeMeshCount: number;
   stepDownSnapCount: number;
   lastStepDownM: number;
+  lastGroundedMesh: string | null;
   blocked: boolean;
   blockedDirBlender: [number, number];
 }
@@ -110,6 +111,135 @@ const BOUNDS_INSET = 0.05;
 const MAX_HORIZONTAL_SUBSTEP = 0.14;
 /** Contract §1.1(5): grounded walking may snap down to an adjacent tread <= 0.240 m. */
 const STEP_DOWN_MAX = 0.24;
+
+/**
+ * Ground-probe meshes eligible for the adjacent-tread step-down snap.
+ * Matches both raw GLB names (GROUND_B4_TEACHING_STAIR_W / _STEPS) and the baked
+ * probe proxies created by loadCampus.ts (COLLISION_PROXY_GROUND_*), while excluding
+ * ordinary walkable surfaces such as halls, ramps, decks, plazas, pavilions and campus ground.
+ */
+const STAIR_SURFACE_RE = /(?:^|_)(?:STAIR|STAIRS|STEPS)(?:_|\b)/i;
+const INTERIOR_STAIRWELL_RE = /(?:^|_)STAIR(?:_|$)/i;
+const EXTERIOR_STEPS_RE = /(?:^|_)(?:STEPS|STAIRS)(?:_|$)/i;
+const ADJACENT_LANDING_RE = /(?:^|_)(?:HALL|DECK|LANDING|TERRACE|RAMP)(?:_|$)/i;
+const STAIR_BUILDING_KEYS = (
+  [
+    "B1_NORTH_LONG",
+    "B2_TEACHING",
+    "B3_TEACHING",
+    "B4_TEACHING",
+    "B5_TEACHING",
+    "B6_SOUTH_MAIN",
+    "ROSTRUM",
+    "E_HALL",
+    "NW",
+  ] as const
+);
+const STAIR_BUILDING_RES: Array<[string, RegExp]> = STAIR_BUILDING_KEYS.map((key) => [
+  key,
+  new RegExp(`(?:^|_)${key}(?:_|$)`),
+]);
+
+/** Strip baked proxy prefix and glTF multi-material primitive suffix to get canonical mesh name. */
+function canonicalProbeName(meshName: string | null): string | null {
+  if (typeof meshName !== "string" || meshName.length === 0) return null;
+  let upper = meshName.toUpperCase();
+  if (upper.startsWith("COLLISION_PROXY_")) {
+    upper = upper.slice("COLLISION_PROXY_".length);
+  }
+  return upper.replace(/_PRIMITIVE\d+$/, "");
+}
+
+/** True only when the probe mesh name is a stair/steps walkable surface. */
+export function isStairStepSurface(meshName: string | null): boolean {
+  const norm = canonicalProbeName(meshName);
+  return norm !== null && STAIR_SURFACE_RE.test(norm);
+}
+
+/** Building/structure owner tag of a stair mesh (e.g. B4_TEACHING, ROSTRUM, NW), if any. */
+export function stairBuildingKey(meshName: string | null): string | null {
+  const norm = canonicalProbeName(meshName);
+  if (!norm) return null;
+  for (const [key, re] of STAIR_BUILDING_RES) {
+    if (re.test(norm)) return key;
+  }
+  return null;
+}
+
+function isInteriorStairwellSurface(norm: string): boolean {
+  return INTERIOR_STAIRWELL_RE.test(norm);
+}
+
+function isExteriorStepsSurface(norm: string): boolean {
+  return EXTERIOR_STEPS_RE.test(norm);
+}
+
+function isSameBuildingLanding(norm: string, owner: string): boolean {
+  if (isStairStepSurface(norm)) return false;
+  return stairBuildingKey(norm) === owner && ADJACENT_LANDING_RE.test(norm);
+}
+
+function isLegalExteriorStepsGroundBase(stepsNorm: string, groundNorm: string): boolean {
+  const owner = stairBuildingKey(stepsNorm);
+  if (owner === "ROSTRUM" || owner === "NW") {
+    return groundNorm === "GROUND_SPORTS_FIELD";
+  }
+  if (
+    owner === "B2_TEACHING" ||
+    owner === "B3_TEACHING" ||
+    owner === "B4_TEACHING" ||
+    owner === "B5_TEACHING" ||
+    owner === "E_HALL"
+  ) {
+    return groundNorm === "GROUND_CAMPUS";
+  }
+  return false;
+}
+
+/**
+ * Contract §1.1(5): grounded step-down snap is strictly limited to:
+ * 1) consecutive treads on the same stair/steps mesh (`p === n`),
+ * 2) an interior stairwell (`*_STAIR_*`) and an adjacent landing (`HALL/DECK/TERRACE/LANDING/RAMP`)
+ *    owned by the EXACT SAME building (never `GROUND_CAMPUS`, never another building, never another well),
+ * 3) exterior entry steps (`*_STEPS` / `ROSTRUM_STAIRS`) and either their same-building landing
+ *    or their exact adjoining ground datum (`GROUND_CAMPUS` for teaching/E_HALL steps;
+ *    `GROUND_SPORTS_FIELD` for rostrum/NW steps).
+ * Unknown/unowned surfaces, ordinary street curbs, raised plinths, and cross-structure transitions
+ * always return false and fall back to normal gravity / free fall.
+ */
+export function canStepDownSnap(prevMesh: string | null, nextMesh: string | null): boolean {
+  const p = canonicalProbeName(prevMesh);
+  const n = canonicalProbeName(nextMesh);
+  if (!p || !n) return false;
+
+  const pInt = isInteriorStairwellSurface(p);
+  const nInt = isInteriorStairwellSurface(n);
+  const pExt = isExteriorStepsSurface(p);
+  const nExt = isExteriorStepsSurface(n);
+  if (!pInt && !nInt && !pExt && !nExt) return false;
+
+  // 1) Same stair/steps mesh (tread-to-tread on the same stairwell or flight).
+  if (p === n) return true;
+
+  // 2) Two distinct stair/steps meshes never snap across each other (blocks STAIR_W <-> STAIR_E,
+  //    cross-building stairs, and stairwell <-> exterior steps).
+  if ((pInt || pExt) && (nInt || nExt)) return false;
+
+  // 3) Interior stairwell <-> adjacent same-building landing ONLY (never GROUND_CAMPUS).
+  if (pInt || nInt) {
+    const stairNorm = pInt ? p : n;
+    const otherNorm = pInt ? n : p;
+    const owner = stairBuildingKey(stairNorm);
+    return owner !== null && isSameBuildingLanding(otherNorm, owner);
+  }
+
+  // 4) Exterior entry steps <-> same-building landing OR its exact legal ground base.
+  const stepsNorm = pExt ? p : n;
+  const otherNorm = pExt ? n : p;
+  const owner = stairBuildingKey(stepsNorm);
+  if (owner !== null && isSameBuildingLanding(otherNorm, owner)) return true;
+  return isLegalExteriorStepsGroundBase(stepsNorm, otherNorm);
+}
 
 function actionFromEvent(e: KeyboardEvent): MoveAction | null {
   switch (e.code) {
@@ -218,6 +348,7 @@ export class FpsController {
   private blockedMoveDirZ = 0;
   private stepDownSnapCount = 0;
   private lastStepDownSnap = 0;
+  private lastGroundedMeshName: string | null = null;
   private debugHooksInstalled = false;
 
   constructor(
@@ -306,6 +437,7 @@ export class FpsController {
     this.blockedMoveDirZ = 0;
     if (next) {
       this.grounded = false;
+      this.lastGroundedMeshName = null;
       if (boostLift) {
         const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
         if (this.feet.y <= g + 0.15) {
@@ -476,6 +608,8 @@ export class FpsController {
       });
     }
     this.probeItems = items;
+    // Probe swap (interior enter/exit) invalidates the previous surface identity.
+    this.lastGroundedMeshName = null;
   }
 
   getFeetBabylon(): Vector3 {
@@ -800,6 +934,7 @@ export class FpsController {
     this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     this.grounded = false;
+    this.lastGroundedMeshName = null;
     this.blockedMoveDirX = 0;
     this.blockedMoveDirZ = 0;
     this.freeTargetPos.copyFrom(position);
@@ -830,7 +965,8 @@ export class FpsController {
     this.prevYaw = this.yaw;
     if (typeof pitch === "number" && Number.isFinite(pitch)) this.pitch = clampPitch(pitch);
     this.velocityY = 0;
-    const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+    const groundHit = this.probeGroundHit(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+    const ground = Math.max(0, groundHit ? groundHit.y : 0);
     if (this.feet.y <= ground + 0.06 && this.feet.y >= ground - STEP_HEIGHT - 0.1) {
       this.feet.y = ground;
       this.grounded = true;
@@ -840,6 +976,7 @@ export class FpsController {
     } else {
       this.grounded = false;
     }
+    this.lastGroundedMeshName = this.grounded ? (groundHit?.mesh ?? null) : null;
     this.jumpRequestedAt = -1;
     this.blockedMoveDirX = 0;
     this.blockedMoveDirZ = 0;
@@ -924,7 +1061,8 @@ export class FpsController {
     const nx = this.clampValue(this.feet.x + move.x * hSpeed * dt, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
     const nz = this.clampValue(this.feet.z + move.z * hSpeed * dt, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
     let ny = this.feet.y + upInput * vSpeed * dt;
-    const ground = this.sampleGround(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
+    const groundHit = this.probeGroundHit(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
+    const ground = Math.max(0, groundHit ? groundHit.y : 0);
 
     if (ny > this.maxFlightHeight) ny = this.maxFlightHeight;
     if (ny <= ground + 0.05 && upInput < 0) {
@@ -933,11 +1071,13 @@ export class FpsController {
       this.grounded = true;
       this.flying = false;
       this.velocityY = 0;
+      this.lastGroundedMeshName = groundHit?.mesh ?? null;
       this.options.onFlightChange?.(false);
     } else {
       ny = Math.max(ground + 0.05, ny);
       this.feet.set(nx, ny, nz);
       this.grounded = false;
+      this.lastGroundedMeshName = null;
     }
 
     const horizDist = move.length() * hSpeed;
@@ -1094,11 +1234,13 @@ export class FpsController {
     let pz = startZ;
     let vy = this.velocityY;
     let grounded = this.grounded;
+    let groundedMesh = grounded ? this.lastGroundedMeshName : null;
     let jumpedThisFrame = false;
 
     if (grounded && this.jumpRequestedAt >= 0 && vy <= 0.001) {
       vy = JUMP_SPEED;
       grounded = false;
+      groundedMesh = null;
       jumpedThisFrame = true;
       this.jumpRequestedAt = -1;
     }
@@ -1244,6 +1386,7 @@ export class FpsController {
           fy = ground;
           vy = 0;
           nextGrounded = true;
+          groundedMesh = groundHit?.mesh ?? null;
         }
       } else if (
         wasGrounded &&
@@ -1251,24 +1394,30 @@ export class FpsController {
         vy <= 0.01 &&
         groundHit !== null &&
         prevFeetY - ground > 1e-4 &&
-        prevFeetY - ground <= STEP_DOWN_MAX
+        prevFeetY - ground <= STEP_DOWN_MAX &&
+        canStepDownSnap(groundedMesh, groundHit.mesh)
       ) {
         // Contract §1.1(5) step-down snap: only a grounded, non-jumping walker stepping
-        // onto a lower walkable surface within 0.240 m snaps to the next tread and stays
-        // grounded. Larger drops (balcony / high platform) keep normal free fall, and a
-        // missing probe hit (zero fallback) never counts as a standable surface.
+        // onto a lower surface within 0.240 m that is part of the same stair/steps run and
+        // its adjacent landing snaps to the next tread and stays grounded. Ordinary curbs,
+        // decks and plaza edges keep normal gravity/free fall, and a missing probe hit
+        // (zero fallback) never counts as a standable surface.
         this.lastStepDownSnap = prevFeetY - ground;
         this.stepDownSnapCount++;
         fy = ground;
         vy = 0;
         nextGrounded = true;
+        groundedMesh = groundHit.mesh;
       }
 
       if (fy < 0) {
         fy = 0;
         vy = 0;
         nextGrounded = true;
+        groundedMesh = groundHit?.mesh ?? null;
       }
+
+      if (!nextGrounded) groundedMesh = null;
 
       px = fx;
       py = fy;
@@ -1282,6 +1431,7 @@ export class FpsController {
     this.feet.set(fx, fy, fz);
     this.velocityY = vy;
     this.grounded = grounded;
+    this.lastGroundedMeshName = grounded ? groundedMesh : null;
     const actualHorizSpeed = dt > 1e-4 ? Math.hypot(fx - startX, fz - startZ) / dt : 0;
     if (move.lengthSquared() > 0.02) {
       this.avatarFacingYaw = Math.atan2(move.x, move.z);
@@ -1427,19 +1577,30 @@ export class FpsController {
     this.probeRay.origin.set(x, fromY, z);
     this.probeRay.direction.set(0, -1, 0);
     this.probeRay.length = GROUND_PROBE_LENGTH;
-    let best: { y: number; mesh: string } | null = null;
+    let bestGround: { y: number; mesh: string } | null = null;
+    let bestAny: { y: number; mesh: string } | null = null;
     for (const item of this.probeItems) {
       if (x < item.minX || x > item.maxX || z < item.minZ || z > item.maxZ) continue;
       if (item.minY > fromY + 0.02) continue;
       const info = item.mesh.intersects(this.probeRay, false);
       if (info.hit && info.pickedPoint) {
         const y = info.pickedPoint.y;
-        if (y <= fromY + 0.03 && (best === null || y > best.y)) {
-          best = { y, mesh: item.mesh.name };
+        if (y <= fromY + 0.03) {
+          if (bestAny === null || y > bestAny.y) {
+            bestAny = { y, mesh: item.mesh.name };
+          }
+          if ((item.mesh.collisionGroup & 2) !== 0 && (bestGround === null || y > bestGround.y)) {
+            bestGround = { y, mesh: item.mesh.name };
+          }
         }
       }
     }
-    return best;
+    // Contract §1.1(5): prefer explicit GROUND_* (group 2) walkable surfaces over coplanar/2 mm
+    // COLLIDE_* trim strips (such as the +2 mm anti-slip yellow nosing on south steps).
+    if (bestGround && bestAny && bestAny.y - bestGround.y <= 0.006) {
+      return bestGround;
+    }
+    return bestAny;
   }
 
   private probeGroundRaw(x: number, z: number, fromY: number): number | null {
@@ -1484,6 +1645,7 @@ export class FpsController {
       probeMeshCount: this.probeItems.length,
       stepDownSnapCount: this.stepDownSnapCount,
       lastStepDownM: this.lastStepDownSnap,
+      lastGroundedMesh: this.lastGroundedMeshName,
       blocked: this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0,
       blockedDirBlender: [-this.blockedMoveDirX, -this.blockedMoveDirZ],
     };
@@ -1527,6 +1689,7 @@ export class FpsController {
         probeGroundRaw: probeFn,
         getPlayerState: stateFn,
         setHeadingBlenderDeg: headingFn,
+        canStepDownSnap,
       };
     }
   }

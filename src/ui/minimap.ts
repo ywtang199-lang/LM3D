@@ -1,5 +1,6 @@
 import layoutJson from "../../data/campus-layout.json";
 import buildingsJson from "../../data/buildings.json";
+import interiorsJson from "../../data/interiors.json";
 
 export interface MinimapCheckinDot {
   x: number;
@@ -16,6 +17,23 @@ export interface MinimapState {
   ballPos?: [number, number] | null;
 }
 
+// Contract §1.4: 5# East Annex X80..96, Y45..53 is a solid brick block with no interior.
+// Clicking it must drop the player safely on its west apron (ground probe Z=0.020).
+const ANNEX_SOLID_RECT = { minX: 80.0, maxX: 96.0, minY: 45.0, maxY: 53.0 };
+const ANNEX_SAFE_DROP: readonly [number, number] = [78.5, 49.0];
+
+function resolveMinimapTeleportPoint(bx: number, by: number): [number, number] {
+  if (
+    bx >= ANNEX_SOLID_RECT.minX &&
+    bx <= ANNEX_SOLID_RECT.maxX &&
+    by >= ANNEX_SOLID_RECT.minY &&
+    by <= ANNEX_SOLID_RECT.maxY
+  ) {
+    return [ANNEX_SAFE_DROP[0], ANNEX_SAFE_DROP[1]];
+  }
+  return [bx, by];
+}
+
 export function minimapClientToBlender(
   canvas: HTMLCanvasElement,
   clientX: number,
@@ -28,7 +46,7 @@ export function minimapClientToBlender(
   if (u < 0 || u > 1 || v < 0 || v > 1) return null;
   const bx = MAP_MIN_X + u * (MAP_MAX_X - MAP_MIN_X);
   const by = MAP_MAX_Y - v * (MAP_MAX_Y - MAP_MIN_Y);
-  return [bx, by];
+  return resolveMinimapTeleportPoint(bx, by);
 }
 
 const W = 480;
@@ -186,30 +204,51 @@ function drawTrack(ctx: CanvasRenderingContext2D): void {
   void rY;
 }
 
+// Contract §1.3: five continuous short courts at C = -63 + 26 * i inside yRange [-76, 54].
+const OUTDOOR_COURT_CENTER_STEP_M = 26.0;
+const OUTDOOR_COURT_STRIP_WIDTH_M = 15.0; // painted texture strip X -22.70..-7.70
+const OUTDOOR_COURT_BASE_RECT = { minX: -23.2, maxX: -7.2, minY: -76.0, maxY: 54.0 };
+
 function drawBasketball(ctx: CanvasRenderingContext2D): void {
   const bb = layoutJson.sports.basketballStrip;
   const cxB = bb.centerX;
   const halfW = bb.courtWidth / 2;
   const halfL = bb.courtLength / 2;
+  const stripHalfW = OUTDOOR_COURT_STRIP_WIDTH_M / 2;
+
+  // Continuous blue paving base X -23.20..-7.20, Y -76..54 (0.8 m blue seams between courts).
+  ctx.fillStyle = "#356a94";
+  ctx.fillRect(
+    mapX(OUTDOOR_COURT_BASE_RECT.minX),
+    mapY(OUTDOOR_COURT_BASE_RECT.maxY),
+    (OUTDOOR_COURT_BASE_RECT.maxX - OUTDOOR_COURT_BASE_RECT.minX) * SX,
+    (OUTDOOR_COURT_BASE_RECT.maxY - OUTDOOR_COURT_BASE_RECT.minY) * SY,
+  );
 
   for (const group of bb.groups) {
     const y0 = group.yRange[0];
-    const y1 = group.yRange[1];
     const count = group.count;
-    const gap = (y1 - y0 - count * bb.courtLength) / (count + 1);
     for (let i = 0; i < count; i++) {
-      const cyB = y0 + gap + halfL + i * (bb.courtLength + gap);
+      const cyB = y0 + OUTDOOR_COURT_CENTER_STEP_M / 2 + i * OUTDOOR_COURT_CENTER_STEP_M;
+
+      // Outer 15.0 m texture strip (X -22.70..-7.70, Y C±12.60, Z .944).
+      const tx = mapX(cxB - stripHalfW);
+      const ty = mapY(cyB + halfL);
+      const tw = OUTDOOR_COURT_STRIP_WIDTH_M * SX;
+      const th = bb.courtLength * SY;
+      ctx.save();
+      ctx.shadowColor = "rgba(31,41,51,0.14)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+      fillRoundRect(ctx, tx, ty, tw, th, 2.5, "#4d82aa");
+      ctx.restore();
+
+      // Inner 13.4 × 25.2 m court lines (X -21.90..-8.50, Y C±12.60).
       const x = mapX(cxB - halfW);
       const y = mapY(cyB + halfL);
       const w = bb.courtWidth * SX;
       const h = bb.courtLength * SY;
-
-      ctx.save();
-      ctx.shadowColor = "rgba(31,41,51,0.16)";
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 1;
-      fillRoundRect(ctx, x, y, w, h, 3, "#4d82aa");
-      ctx.restore();
+      fillRoundRect(ctx, x, y, w, h, 2, "#3f74a0");
 
       ctx.strokeStyle = "#b3563f";
       ctx.lineWidth = 2.4;
@@ -477,11 +516,98 @@ function drawBuildings(ctx: CanvasRenderingContext2D): void {
   }
 }
 
+interface InteriorDoorXY {
+  id: string;
+  exteriorDoor: number[];
+}
+
+function interiorDoorXY(id: string, fallback: [number, number]): [number, number] {
+  const defs = (interiorsJson as { interiors: InteriorDoorXY[] }).interiors;
+  const def = defs.find((item) => item.id === id);
+  if (def && def.exteriorDoor.length >= 2) return [def.exteriorDoor[0], def.exteriorDoor[1]];
+  return fallback;
+}
+
+// Contract §1.4: 2F bridges. Main east bridge X72.5..76.7, Y-54..64.5; four teaching-wing
+// branch bridges X70..72.5 at Y=S+1..S+3.5; two 8# E_HALL branch bridges X76.7..80.
+const TEACHING_WING_S_Y: readonly number[] = [-37.75, -12.75, 12.25, 37.25];
+const E_HALL_BRANCH_Y_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [17.5, 20.5],
+  [24.5, 27.5],
+];
+
+function drawBridgesAndAnnex(ctx: CanvasRenderingContext2D): void {
+  const bridgeFill = "rgba(156, 199, 221, 0.92)";
+  const bridgeStroke = "#3c6f8f";
+  const drawDeck = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    radius: number,
+  ): void => {
+    const x = mapX(x0);
+    const y = mapY(y1);
+    const w = (x1 - x0) * SX;
+    const h = (y1 - y0) * SY;
+    fillRoundRect(ctx, x, y, w, h, radius, bridgeFill);
+    ctx.strokeStyle = bridgeStroke;
+    ctx.lineWidth = 0.9;
+    roundRectPath(ctx, x + 0.5, y + 0.5, Math.max(0.5, w - 1), Math.max(0.5, h - 1), radius);
+    ctx.stroke();
+  };
+
+  // 5# East Annex: solid single-storey red-brick block X80..96, Y45..53 (no new interior).
+  const annexX = mapX(80.0);
+  const annexY = mapY(53.0);
+  const annexW = 16.0 * SX;
+  const annexH = 8.0 * SY;
+  ctx.save();
+  ctx.shadowColor = "rgba(31,41,51,0.2)";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1;
+  fillRoundRect(ctx, annexX, annexY, annexW, annexH, 2, "#b3543d");
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,0.42)";
+  ctx.lineWidth = 0.9;
+  roundRectPath(ctx, annexX + 0.5, annexY + 0.5, annexW - 1, annexH - 1, 2);
+  ctx.stroke();
+  ctx.fillStyle = "#fff9f2";
+  ctx.font = `600 9px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("5#附楼", annexX + annexW / 2, annexY + annexH / 2 + 0.5);
+
+  // Continuous 2F east bridge X72.50..76.70, Y -54..64.50.
+  drawDeck(72.5, -54.0, 76.7, 64.5, 2);
+  // Four teaching-wing branch bridges X70..72.50, Y=S+1..S+3.50.
+  for (const s of TEACHING_WING_S_Y) {
+    drawDeck(70.0, s + 1.0, 72.5, s + 3.5, 1);
+  }
+  // Two 8# E_HALL branch bridges X76.70..80.
+  for (const [y0, y1] of E_HALL_BRANCH_Y_RANGES) {
+    drawDeck(76.7, y0, 80.0, y1, 1);
+  }
+  // Tiny bridge caption along the main deck (rotated to read along the strip).
+  ctx.save();
+  ctx.translate(mapX(74.6), mapY(5.0));
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = "#24506d";
+  ctx.font = `600 8px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("二层连廊", 0, 0);
+  ctx.restore();
+}
+
 function drawActivityPins(ctx: CanvasRenderingContext2D): void {
+  const gymDoor = interiorDoorXY("gym", [-71.2, 64.8]);
+  const canteenDoor = interiorDoorXY("canteen", [-44.0, 64.6]);
   const pins: Array<{ x: number; y: number; label: string; color: string }> = [
     { x: 86, y: 7, label: "琴", color: "#d99b38" },       // Auditorium piano (clear of building label)
-    { x: -75, y: 66, label: "馆", color: "#c9582d" },     // Gym 2F basketball (clear of building label)
-    { x: -15.2, y: -34, label: "篮", color: "#2d7ab8" },  // Outdoor basketball
+    { x: gymDoor[0], y: gymDoor[1], label: "馆", color: "#c9582d" }, // Gym 2F basketball door
+    { x: canteenDoor[0], y: canteenDoor[1], label: "食", color: "#4f8f5a" }, // 1F canteen door
+    { x: -15.2, y: -37.0, label: "篮", color: "#2d7ab8" }, // Outdoor basketball (bb_south_1 center)
     { x: -94, y: -12, label: "播", color: "#a6402b" },    // Gull-wing rostrum broadcast
   ];
   for (const p of pins) {
@@ -536,6 +662,7 @@ function buildBaseCanvas(): HTMLCanvasElement {
   drawPond(ctx);
   drawLandmarks(ctx);
   drawBuildings(ctx);
+  drawBridgesAndAnnex(ctx);
   drawActivityPins(ctx);
 
   const border = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78);

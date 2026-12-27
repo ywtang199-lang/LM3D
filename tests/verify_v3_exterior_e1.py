@@ -27,6 +27,7 @@ import http.server
 import json
 import math
 import platform
+import struct
 import subprocess
 import sys
 import threading
@@ -96,25 +97,46 @@ JS_WEBGL_INFO = """() => {
 # face material (mat_plaque_blue_face) computed from the triangle winding.
 # --------------------------------------------------------------------------
 SIGNS: list[dict[str, Any]] = [
-    {"id": "B6_SOUTH_MAIN", "label": "1# 麓山楼", "center": [21.32, -60.64, 19.60],
+    # Round 2 W1-B (Contract §4.2 item 4): 1#-5# (B6/B5/B4/B3/B2) lift to the shared
+    # 5-storey frame skyline -> plaque E1 centre Z = 19.370 (was 19.600 on 1# and 18.950
+    # on 2#-5#). 7# NW_COMPLEX terrace lifts +1.625 to Z=2.725 -> plaque centre Z=9.755.
+    # 6# (B1_NORTH_LONG, 18.78) and 8# (E_HALL, 10.18) are unchanged.
+    {"id": "B6_SOUTH_MAIN", "label": "1# 麓山楼", "center": [21.32, -60.64, 19.370],
      "half_h": 0.375, "half_v": 1.58, "normal": [0.0, -1.0, 0.0]},
-    {"id": "B5_TEACHING", "label": "2# 麓学楼", "center": [21.32, -38.04, 18.95],
+    {"id": "B5_TEACHING", "label": "2# 麓学楼", "center": [21.32, -38.04, 19.370],
      "half_h": 0.375, "half_v": 1.58, "normal": [0.0, -1.0, 0.0]},
-    {"id": "B4_TEACHING", "label": "3# 麓问楼", "center": [21.32, -13.04, 18.95],
+    {"id": "B4_TEACHING", "label": "3# 麓问楼", "center": [21.32, -13.04, 19.370],
      "half_h": 0.375, "half_v": 1.58, "normal": [0.0, -1.0, 0.0]},
-    {"id": "B3_TEACHING", "label": "4# 麓思楼", "center": [21.32, 11.96, 18.95],
+    {"id": "B3_TEACHING", "label": "4# 麓思楼", "center": [21.32, 11.96, 19.370],
      "half_h": 0.375, "half_v": 1.58, "normal": [0.0, -1.0, 0.0]},
-    {"id": "B2_TEACHING", "label": "5# 麓辨楼", "center": [21.32, 36.96, 18.95],
+    {"id": "B2_TEACHING", "label": "5# 麓辨楼", "center": [21.32, 36.96, 19.370],
      "half_h": 0.375, "half_v": 1.58, "normal": [0.0, -1.0, 0.0]},
     {"id": "B1_NORTH_LONG", "label": "6# 麓知楼", "center": [25.45, 64.46, 18.78],
      "half_h": 0.34, "half_v": 1.425, "normal": [0.0, -1.0, 0.0]},
-    {"id": "NW_COMPLEX", "label": "7# 麓行楼", "center": [-17.96, 69.65, 8.13],
+    {"id": "NW_COMPLEX", "label": "7# 麓行楼", "center": [-17.96, 69.65, 9.755],
      "half_h": 0.335, "half_v": 1.415, "normal": [1.0, 0.0, 0.0]},
     {"id": "E_HALL", "label": "8# 麓艺楼", "center": [79.96, -2.00, 10.18],
      "half_h": 0.34, "half_v": 1.425, "normal": [-1.0, 0.0, 0.0]},
     {"id": "QINYUAN", "label": "沁园红字景石", "center": [0.60, 38.30, 1.34],
      "half_h": 0.165, "half_v": 0.445, "normal": [0.0, -1.0, 0.0]},
 ]
+# --------------------------------------------------------------------------
+# Round 2 W1-B occluders (Contract §1.4): 2F continuous east bridge + 5# east annex.
+# Live world AABB (Blender metres) are read from the shipped exterior GLB for the three
+# W1-B nodes below; contract design boxes are used as a fallback if a node is missing
+# (the occluder-node presence check still fails loudly in that case).
+# --------------------------------------------------------------------------
+W1B_OCCLUDER_NODES: tuple[str, ...] = (
+    "GROUND_BRIDGE_EAST", "COLLIDE_PROXY_BRIDGE_GUARD", "COLLIDE_ANNEX_B2",
+)
+W1B_OCCLUDER_FALLBACK_BOXES: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {
+    # 2F continuous bridge deck top X72.5..76.7, Y-54..64.5, Z3.55..5.30
+    "GROUND_BRIDGE_EAST": ((72.50, -54.00, 3.55), (76.70, 64.50, 5.30)),
+    # 1.15 m bridge side glass railing (up to 5.30 + 1.15 = 6.45)
+    "COLLIDE_PROXY_BRIDGE_GUARD": ((72.50, -54.00, 3.55), (76.70, 64.50, 6.45)),
+    # 5# east annex X80..96, Y45..53, Z0..4.87 parapet
+    "COLLIDE_ANNEX_B2": ((80.00, 45.00, 0.00), (96.00, 53.00, 5.01)),
+}
 SIGN_BY_ID = {s["id"]: s for s in SIGNS}
 OFFICIAL_PLAQUES = [
     "B6_SOUTH_MAIN", "B5_TEACHING", "B4_TEACHING", "B3_TEACHING",
@@ -211,6 +233,169 @@ KNOWN_ISSUES: list[dict[str, Any]] = [
     },
 ]
 
+def _mat4_identity():
+    return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def _mat4_mul(a, b):
+    out = [0.0] * 16
+    for r in range(4):
+        for c in range(4):
+            s = 0.0
+            for k in range(4):
+                s += a[r * 4 + k] * b[k * 4 + c]
+            out[r * 4 + c] = s
+    return out
+
+
+def _mat4_from_trs(t, r, s):
+    x, y, z, w = (float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+    rot = (
+        (1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)),
+        (2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)),
+        (2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)),
+    )
+    m = [0.0] * 16
+    for i in range(3):
+        for j in range(3):
+            m[i * 4 + j] = rot[i][j] * float(s[j])
+        m[i * 4 + 3] = float(t[i])
+    m[15] = 1.0
+    return m
+
+
+def _node_local_matrix(node):
+    if "matrix" in node and len(node["matrix"]) == 16:
+        arr = node["matrix"]
+        return [float(arr[c * 4 + r]) for r in range(4) for c in range(4)]
+    t = node.get("translation") or [0.0, 0.0, 0.0]
+    r = node.get("rotation") or [0.0, 0.0, 0.0, 1.0]
+    s = node.get("scale") or [1.0, 1.0, 1.0]
+    return _mat4_from_trs(t, r, s)
+
+
+def _gltf_to_blender(m, p):
+    px, py, pz = float(p[0]), float(p[1]), float(p[2])
+    gx = m[0] * px + m[1] * py + m[2] * pz + m[3]
+    gy = m[4] * px + m[5] * py + m[6] * pz + m[7]
+    gz = m[8] * px + m[9] * py + m[10] * pz + m[11]
+    return (gx, -gz, gy)
+
+
+def load_w1b_occluders(glb_path: Path) -> dict[str, Any]:
+    """Read world-space Blender AABBs for the W1-B bridge/guard/annex nodes from a GLB."""
+    out: dict[str, Any] = {"glbPath": str(glb_path), "nodes": {}, "boxes": []}
+    fallback: list[dict[str, Any]] = []
+    for name in W1B_OCCLUDER_NODES:
+        mn, mx = W1B_OCCLUDER_FALLBACK_BOXES[name]
+        fallback.append({"id": name, "min": list(mn), "max": list(mx), "source": "fallback-design-box"})
+    if not glb_path.exists():
+        out["error"] = "GLB missing"
+        out["boxes"] = fallback
+        return out
+    try:
+        data = glb_path.read_bytes()
+        off = 12
+        doc = None
+        while off + 8 <= len(data):
+            clen, ctype = struct.unpack_from("<II", data, off)
+            off += 8
+            if ctype == 0x4E4F534A:
+                doc = json.loads(data[off:off + clen].decode("utf-8"))
+                break
+            off += clen
+        if doc is None:
+            raise ValueError("GLB missing JSON chunk")
+        nodes = doc.get("nodes") or []
+        meshes = doc.get("meshes") or []
+        accessors = doc.get("accessors") or []
+        scenes = doc.get("scenes") or []
+        scene = scenes[doc.get("scene", 0)] if scenes else {}
+        worlds: dict[int, list[float]] = {}
+
+        def visit(ni, parent):
+            if ni in worlds or ni < 0 or ni >= len(nodes):
+                return
+            m = _mat4_mul(parent, _node_local_matrix(nodes[ni]))
+            worlds[ni] = m
+            for ch in nodes[ni].get("children") or []:
+                visit(ch, m)
+
+        for root in scene.get("nodes") or []:
+            visit(root, _mat4_identity())
+
+        boxes: list[dict[str, Any]] = []
+        for name in W1B_OCCLUDER_NODES:
+            hits = []
+            for ni, m in worlds.items():
+                node = nodes[ni]
+                if str(node.get("name") or "") != name:
+                    continue
+                mi = node.get("mesh")
+                if mi is None or not (0 <= mi < len(meshes)):
+                    continue
+                lo = [float("inf")] * 3
+                hi = [float("-inf")] * 3
+                for prim in meshes[mi].get("primitives") or []:
+                    pos_idx = (prim.get("attributes") or {}).get("POSITION")
+                    if not isinstance(pos_idx, int) or pos_idx >= len(accessors):
+                        continue
+                    acc = accessors[pos_idx]
+                    amin = acc.get("min")
+                    amax = acc.get("max")
+                    if not (isinstance(amin, list) and isinstance(amax, list) and len(amin) == 3):
+                        continue
+                    # Transform the 8 corners of the accessor AABB to Blender space.
+                    for cx in (amin[0], amax[0]):
+                        for cy in (amin[1], amax[1]):
+                            for cz in (amin[2], amax[2]):
+                                bx, by, bz = _gltf_to_blender(m, (cx, cy, cz))
+                                for k, v in enumerate((bx, by, bz)):
+                                    if v < lo[k]:
+                                        lo[k] = v
+                                    if v > hi[k]:
+                                        hi[k] = v
+                if hi[0] >= lo[0]:
+                    hits.append((lo, hi))
+            if len(hits) == 1:
+                lo, hi = hits[0]
+                entry = {
+                    "id": name, "present": True, "min": [round(v, 4) for v in lo],
+                    "max": [round(v, 4) for v in hi], "source": "glb-world-aabb",
+                }
+                out["nodes"][name] = entry
+                boxes.append(entry)
+            else:
+                out["nodes"][name] = {"id": name, "present": False, "found": len(hits)}
+                fb = next(b for b in fallback if b["id"] == name)
+                boxes.append(fb)
+        out["boxes"] = boxes
+    except Exception as exc:  # pragma: no cover - reported explicitly
+        out["error"] = str(exc)
+        out["boxes"] = fallback
+    return out
+
+
+def segment_intersects_aabb(p0, p1, bmin, bmax) -> bool:
+    """True when segment p0->p1 (Blender metres) intersects the axis-aligned box."""
+    tmin, tmax = 0.0, 1.0
+    for k in range(3):
+        d = float(p1[k]) - float(p0[k])
+        if abs(d) < 1e-12:
+            if float(p0[k]) < float(bmin[k]) or float(p0[k]) > float(bmax[k]):
+                return False
+            continue
+        t1 = (float(bmin[k]) - float(p0[k])) / d
+        t2 = (float(bmax[k]) - float(p0[k])) / d
+        if t1 > t2:
+            t1, t2 = t2, t1
+        tmin = max(tmin, t1)
+        tmax = min(tmax, t2)
+        if tmin > tmax:
+            return False
+    return tmax >= 0.0 and tmin <= 1.0
+
+
 def blender_to_babylon(p):
     return (-p[0], p[2], -p[1])
 
@@ -219,8 +404,8 @@ def wrap_angle(a):
     return (a + math.pi) % (2.0 * math.pi) - math.pi
 
 
-def sign_in_frame(pos, target, sign):
-    """Geometric frustum + front-face proof for one plaque."""
+def sign_in_frame(pos, target, sign, occluders=None):
+    """Geometric frustum + front-face + bridge/annex occlusion proof for one plaque."""
     cam_b = blender_to_babylon(pos)
     tgt_b = blender_to_babylon(target)
     d = (tgt_b[0] - cam_b[0], tgt_b[1] - cam_b[1], tgt_b[2] - cam_b[2])
@@ -248,12 +433,19 @@ def sign_in_frame(pos, target, sign):
     facing = sum(to_cam[k] * n[k] for k in range(3)) / nlen
     front_facing = facing > 0.15
 
+    # Round 2 W1-B: bridge / guard / annex line-of-sight occlusion check (Blender metres).
+    occluded_by = []
+    for occ in occluders or []:
+        if segment_intersects_aabb(pos, sign["center"], occ["min"], occ["max"]):
+            occluded_by.append(occ["id"])
+
     return {
         "inFrame": bool(in_h and in_v),
         "inFrameHorizontally": bool(in_h),
         "inFrameVertically": bool(in_v),
         "frontFacing": bool(front_facing),
         "frontFacingDot": round(facing, 3),
+        "occludedBy": occluded_by,
         "distanceM": round(dist, 2),
         "yawOffsetDeg": round(math.degrees(d_yaw), 2),
         "pitchOffsetDeg": round(math.degrees(d_pitch), 2),
@@ -333,6 +525,28 @@ def run_verify():
         print("  [%s] %s: %s" % ("PASS" if ok else "FAIL", name, detail))
         if not ok:
             results["passed"] = False
+
+    # Round 2 W1-B §1.4 occluders: live bridge/guard/annex world AABB from the shipped GLB.
+    glb_for_occluders = DIST / "models" / "campus_exterior.glb"
+    if not glb_for_occluders.exists():
+        glb_for_occluders = ROOT / "assets" / "models" / "campus_exterior.glb"
+    occluder_doc = load_w1b_occluders(glb_for_occluders)
+    results["w1bOccluders"] = occluder_doc
+    occluders = occluder_doc.get("boxes") or []
+    missing_occ = [
+        nm for nm in W1B_OCCLUDER_NODES
+        if not bool(((occluder_doc.get("nodes") or {}).get(nm) or {}).get("present"))
+    ]
+    check(
+        "w1b_occluder_nodes_present",
+        len(missing_occ) == 0 and not occluder_doc.get("error"),
+        {
+            "glb": str(glb_for_occluders),
+            "missing": missing_occ,
+            "error": occluder_doc.get("error"),
+            "boxes": [{"id": b["id"], "min": b["min"], "max": b["max"], "source": b["source"]} for b in occluders],
+        },
+    )
 
     def wait_frames(page, n):
         page.evaluate(JS_WAIT_FRAMES, n)
@@ -491,7 +705,7 @@ def run_verify():
 
                 plaque_results = {}
                 for sid in shot["requires"]:
-                    plaque_results[sid] = sign_in_frame(pos, target, SIGN_BY_ID[sid])
+                    plaque_results[sid] = sign_in_frame(pos, target, SIGN_BY_ID[sid], occluders)
 
                 record = {
                     "name": shot["name"],
@@ -514,10 +728,14 @@ def run_verify():
 
                 ok_mood = (applied_mood == mood) and (mood_now == mood)
                 ok_shot = bool(cam_ok) and size > 5000 and fresh and ok_mood
-                ok_plaque = all(v["inFrame"] and v["frontFacing"] for v in plaque_results.values())
+                ok_plaque = all(
+                    v["inFrame"] and v["frontFacing"] and not v.get("occludedBy")
+                    for v in plaque_results.values()
+                )
                 check("shot:" + shot["name"], ok_shot and ok_plaque, {
                     "bytes": size, "fresh": bool(fresh), "mood": mood_now,
                     "plaque": dict((k, {"inFrame": v["inFrame"], "frontFacing": v["frontFacing"],
+                                        "occludedBy": v.get("occludedBy", []),
                                         "px": [v["plaqueWidthPx"], v["plaqueHeightPx"]],
                                         "distM": v["distanceM"]})
                                    for k, v in plaque_results.items()),
@@ -526,11 +744,18 @@ def run_verify():
                       % (shot["name"], size, mood_now, list(plaque_results.keys())))
 
             # ---------------- plaque coverage roll-up ----------------
+            occluded_any: list[dict[str, Any]] = []
             for sid in OFFICIAL_PLAQUES + ["QINYUAN"]:
                 hits = []
+                occluded_shots = []
                 for rec in results["shots"]:
                     pr = rec["plaqueProof"].get(sid)
-                    if pr and pr["inFrame"] and pr["frontFacing"]:
+                    if not pr:
+                        continue
+                    if pr.get("occludedBy"):
+                        occluded_shots.append({"shot": rec["name"], "by": pr["occludedBy"]})
+                        occluded_any.append({"plaque": sid, "shot": rec["name"], "by": pr["occludedBy"]})
+                    if pr["inFrame"] and pr["frontFacing"] and not pr.get("occludedBy"):
                         hits.append({
                             "shot": rec["name"],
                             "distanceM": pr["distanceM"],
@@ -543,6 +768,7 @@ def run_verify():
                     "official": sid in OFFICIAL_PLAQUES,
                     "shots": hits,
                     "covered": len(hits) > 0,
+                    "occludedShots": occluded_shots,
                     "bestWidthPx": max([h["plaqueWidthPx"] for h in hits], default=0.0),
                     "bestDistanceM": min([h["distanceM"] for h in hits], default=None),
                 }
@@ -550,8 +776,14 @@ def run_verify():
                 cov = results["plaqueCoverage"][sid]
                 check("plaque_covered:" + sid, cov["covered"], {
                     "label": cov["label"], "shots": [h["shot"] for h in cov["shots"]],
+                    "occludedShots": cov["occludedShots"],
                     "bestWidthPx": cov["bestWidthPx"], "bestDistanceM": cov["bestDistanceM"],
                 })
+            check(
+                "w1b_bridge_annex_occlusion_clear",
+                len(occluded_any) == 0,
+                {"occluders": [b["id"] for b in occluders], "occludedPlaques": occluded_any},
+            )
 
             # ---------------- final error / texture audit ----------------
             final = page.evaluate("""() => {

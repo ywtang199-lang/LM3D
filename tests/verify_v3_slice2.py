@@ -162,8 +162,10 @@ def run_verify() -> int:
             )
 
             # -------- 2. Outdoor Blue/Red Basketball Court Shooting --------
+            # Round 2 W1-B §1.3: five short courts at C = -63 + 26 i (rims C +- 10.66).
+            # bb_south_1 (C = -37): shooter at C + 5.40 = -31.60 aiming at the north rim -26.34.
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([-15.2, -28.6, 2.59], [-15.2, -22.94, 3.95], false);
+              window.__campusDebug.setCameraBlender([-15.2, -31.60, 2.59], [-15.2, -26.34, 3.95], false);
               window.__campusDebug.extensions.basketball.pickupOrReset();
             }""")
             page.evaluate(JS_WAIT_FRAMES, 14)

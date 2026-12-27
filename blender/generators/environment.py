@@ -14,6 +14,7 @@ from .backgate_corridor_modules import (
     BGATE_BOOTH_X1,
     BGATE_WEST_PIER_X,
     BackGateCorridorKit,
+    _add_rotated_box,
     build_back_gate,
     build_east_spine,
     build_exhibition,
@@ -307,14 +308,97 @@ def _add_legacy_shrub_cards(mb: MeshBuilder, x: float, y: float, palette: list, 
         )
 
 
+# Round 2 W1-B: all four teaching wings (2#–5#) share the same entry-clearance envelope.
+_TEACHING_WING_S = (-37.75, -12.75, 12.25, 37.25)
+# Round 2 W1-B site clearances (7# NW terrace/grand stairs/east ramp/return stair,
+# 5# annex footprint, and the 3rd center basketball court strip).
+_ANNEX_CLEAR_RECT = (79.5, 96.5, 44.5, 53.5)
+_COURT3_CLEAR_RECT = (-23.7, -6.7, -24.1, 2.1)
+# Round 2 W1-B east corridor / 8# seam: pavers at Z=0.020 replace GROUND_CAMPUS here so the
+# unified GROUND_EAST_CORRIDOR_SEAM slab is the top walkable surface (no 5 cm lip poke-through).
+_SEAM_CUT_RECTS = (
+    (72.50, 79.20, -54.0, 64.5),
+    (79.20, 80.00, 17.50, 20.50),
+    (79.20, 80.00, 24.50, 27.50),
+)
+
+
 def _in_b4_entry_clear(x: float, y: float) -> bool:
-    """V3 Round 2 W1-A: keep 3# B4_TEACHING west mouth & south steps clear (+0.50 m)."""
-    s_b4 = -12.75
-    if 19.30 <= x <= 24.50 and (s_b4 + 0.50) <= y <= (s_b4 + 4.30):
-        return True   # west mouth v 1.00..3.80 expanded 0.50 m
-    if 30.50 <= x <= 34.70 and (s_b4 - 3.87) <= y <= (s_b4 - 0.82):
-        return True   # south steps/stair foot v -3.37..-1.32 expanded 0.50 m
+    """Round 2 W1-B: keep all 4 teaching wings' west mouth, south steps & east opening clear."""
+    for s_wing in _TEACHING_WING_S:
+        v = y - s_wing
+        if 14.26 <= x <= 24.50 and 0.50 <= v <= 4.30:
+            return True   # west ramp/entry (expanded 0.50 m)
+        if 30.50 <= x <= 34.70 and -3.87 <= v <= -0.82:
+            return True   # south 3-step entrance / stair foot (expanded 0.50 m)
+        if 69.50 <= x <= 73.00 and 0.50 <= v <= 4.00:
+            return True   # east ramp/opening
     return False
+
+
+def _in_round2_site_clear(x: float, y: float) -> bool:
+    """Round 2 W1-B: keep 7# NW terrace, 5# annex & central court 3 free of landscape props."""
+    if -91.0 <= x <= -13.0 and 59.0 <= y <= 91.2:
+        return True       # 7# NW elevated terrace, grand stairs, east ramp & east return stair
+    ax0, ax1, ay0, ay1 = _ANNEX_CLEAR_RECT
+    if ax0 <= x <= ax1 and ay0 <= y <= ay1:
+        return True       # 5# annex footprint (X 80..96, Y 45..53, +0.50 m)
+    cx0, cx1, cy0, cy1 = _COURT3_CLEAR_RECT
+    if cx0 <= x <= cx1 and cy0 <= y <= cy1:
+        return True       # 3rd center basketball court (bb_center, C = -11)
+    return False
+
+
+def _in_round2_clear(x: float, y: float) -> bool:
+    return _in_b4_entry_clear(x, y) or _in_round2_site_clear(x, y)
+
+
+def _make_fence_grille_mesh(mats: dict[str, bpy.types.Material], light: bool):
+    """Shared 6.0 m 45-degree slanted iron grille bay master (instanced along all fence runs)."""
+    name = "ARCH_FENCE_GRILLE_LIGHT" if light else "ARCH_FENCE_GRILLE_DARK"
+    iron = mats["metal_white"] if light else mats["metal_dark"]
+    am = ArchMesh(name, ())
+    bay_w = 6.0
+    clear_half = max(0.30, bay_w * 0.5 - 0.30)
+    n_slats = 9
+    slat_len = 1.30 / math.cos(math.pi * 0.25)
+    for kd in range(n_slats):
+        off_l = -clear_half + kd * (2.0 * clear_half / (n_slats - 1))
+        _add_rotated_box(
+            am, (off_l, 0.0, 1.51), (0.048, 0.048, slat_len),
+            (0.0, math.pi * 0.25, 0.0), iron, bevel=0.0, tile=1.0,
+        )
+    # Bottom & top rails plus slim vertical stiles framing the grille bay.
+    _add_rotated_box(am, (0.0, 0.0, 0.94), (bay_w - 0.48, 0.07, 0.07), (0.0, 0.0, 0.0), iron, bevel=0.0, tile=2.0)
+    _add_rotated_box(am, (0.0, 0.0, 2.08), (bay_w - 0.48, 0.07, 0.07), (0.0, 0.0, 0.0), iron, bevel=0.0, tile=2.0)
+    for st_side in (-1.0, 1.0):
+        st_off = st_side * (clear_half + 0.03)
+        _add_rotated_box(am, (st_off, 0.0, 1.51), (0.06, 0.06, 1.20), (0.0, 0.0, 0.0), iron, bevel=0.0, tile=1.0)
+    return am.finish(tri_limit=260)
+
+
+def _subtract_rects(
+    x0: float, x1: float, y0: float, y1: float,
+    cuts: tuple[tuple[float, float, float, float], ...],
+) -> list[tuple[float, float, float, float]]:
+    pieces = [(x0, x1, y0, y1)]
+    for cx0, cx1, cy0, cy1 in cuts:
+        nxt: list[tuple[float, float, float, float]] = []
+        for a0, a1, b0, b1 in pieces:
+            if a1 <= cx0 or a0 >= cx1 or b1 <= cy0 or b0 >= cy1:
+                nxt.append((a0, a1, b0, b1))
+                continue
+            if a0 < cx0:
+                nxt.append((a0, cx0, b0, b1))
+            if a1 > cx1:
+                nxt.append((cx1, a1, b0, b1))
+            ia0, ia1 = max(a0, cx0), min(a1, cx1)
+            if b0 < cy0:
+                nxt.append((ia0, ia1, b0, cy0))
+            if b1 > cy1:
+                nxt.append((ia0, ia1, cy1, b1))
+        pieces = nxt
+    return pieces
 
 
 def build_environment(
@@ -351,7 +435,9 @@ def build_environment(
             mat, z_top, tile = mats["paving_courtyard"], 0.052, 4.5
         else:
             mat, z_top, tile = mats["paving_courtyard"], 0.050, 4.5
-        mb_gnd.add_box_bounds(x0, x1, y0, y1, -0.02, z_top, mat, tile)
+        for px0, px1, py0, py1 in _subtract_rects(x0, x1, y0, y1, _SEAM_CUT_RECTS):
+            if px1 - px0 > 1e-4 and py1 - py0 > 1e-4:
+                mb_gnd.add_box_bounds(px0, px1, py0, py1, -0.02, z_top, mat, tile)
 
     # Red-brick courtyard walkways between teaching wings B1..B6 with pale stone curb borders (supp_13.png!)
     # Stop cleanly at X = 72.05 m (west of east pergola plinths at 72.65 - 0.31 = 72.34)
@@ -657,46 +743,34 @@ def build_environment(
     # open 45-degree iron grille (south/west deep charcoal, north/east light silver).
     mb_fence_proxy = MeshBuilder("COLLIDE_PROXY_FENCE_UPPER", col, mat_list)
 
+    # Round 2 W1-B Stage 0: the 45-degree slanted grille bay is a shared GPU-instanced master
+    # (6.0 m standard bay, scaled along its local X to the actual span) instead of ~120 baked
+    # 13-box copies inside DECOR_CAMPUS_PROPS (~1.25 MiB uncompressed mesh buffer recovery).
+    fence_dark_insts: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
+    fence_dark_scales: list[tuple[float, float, float]] = []
+    fence_light_insts: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = []
+    fence_light_scales: list[tuple[float, float, float]] = []
+
     def add_fence_run(x_a: float, y_a: float, x_b: float, y_b: float, light: bool = False) -> None:
         dist = math.hypot(x_b - x_a, y_b - y_a)
         steps = max(1, int(round(dist / 6.0)))
         dx, dy = (x_b - x_a) / steps, (y_b - y_a) / steps
         ang = math.atan2(dy, dx)
         seg = dist / steps
-        ca_f, sa_f = math.cos(ang), math.sin(ang)
-        iron = mats["metal_white"] if light else mats["metal_dark"]
+        grille_scale = ((seg - 0.60) / 5.40, 1.0, 1.0)
         for i in range(steps):
             mx = x_a + (i + 0.5) * dx
             my = y_a + (i + 0.5) * dy
             # Brick dwarf wall + pale stone coping strip.
             mb_gate.add_box((mx, my, 0.42), (seg, 0.34, 0.84), mats["brick_warm"], 2.2, rot_z=ang)
             mb_gate.add_box((mx, my, 0.88), (seg + 0.06, 0.42, 0.06), mats["stone_light"], 3.0, rot_z=ang)
-            # Open 45-degree grille panel (Z = 0.90 .. 2.12) clipped inside the clear bay.
-            clear_half = max(0.30, seg * 0.5 - 0.30)
-            n_slats = 9
-            slat_len = 1.30 / math.cos(math.pi * 0.25)
-            for kd in range(n_slats):
-                off_l = -clear_half + kd * (2.0 * clear_half / (n_slats - 1))
-                mb_decor.add_box(
-                    (mx + off_l * ca_f, my + off_l * sa_f, 1.51),
-                    (0.048, 0.048, slat_len),
-                    iron,
-                    1.0,
-                    rot_z=ang,
-                    rot_y=math.pi * 0.25,
-                )
-            # Bottom & top rails plus slim vertical stiles framing the grille bay.
-            mb_decor.add_box((mx, my, 0.94), (seg - 0.48, 0.07, 0.07), iron, 2.0, rot_z=ang)
-            mb_decor.add_box((mx, my, 2.08), (seg - 0.48, 0.07, 0.07), iron, 2.0, rot_z=ang)
-            for st_side in (-1.0, 1.0):
-                st_off = st_side * (clear_half + 0.03)
-                mb_decor.add_box(
-                    (mx + st_off * ca_f, my + st_off * sa_f, 1.51),
-                    (0.06, 0.06, 1.20),
-                    iron,
-                    1.0,
-                    rot_z=ang,
-                )
+            # Shared instanced 45-degree grille bay (Z = 0.90 .. 2.12) clipped in the clear bay.
+            if light:
+                fence_light_insts.append(((mx, my, 0.0), (0.0, 0.0, ang)))
+                fence_light_scales.append(grille_scale)
+            else:
+                fence_dark_insts.append(((mx, my, 0.0), (0.0, 0.0, ang)))
+                fence_dark_scales.append(grille_scale)
             # Hidden collision shell so nobody walks through the open grille.
             mb_fence_proxy.add_box(
                 (mx, my, 1.51), (seg - 0.30, 0.12, 1.30), mats["concrete_dark"], 1.0, rot_z=ang
@@ -724,6 +798,17 @@ def build_environment(
         add_fence_run(fx0, fy1, fx1, fy1, light=True)  # North
     add_fence_run(fx0, fy0, fx0, fy1)  # West (deep charcoal ironwork)
     add_fence_run(fx1, fy0, fx1, fy1, light=True)  # East road (light silver-white grille, supp_01.webp!)
+
+    if fence_dark_insts:
+        dark_grille_mesh = bc_kit.master("FENCE_GRILLE_DARK", lambda m: _make_fence_grille_mesh(m, False))
+        bc_kit.place_grouped(
+            "INST_ARCH_FENCE_GRILLE_DARK", dark_grille_mesh, col, fence_dark_insts, scales=fence_dark_scales
+        )
+    if fence_light_insts:
+        light_grille_mesh = bc_kit.master("FENCE_GRILLE_LIGHT", lambda m: _make_fence_grille_mesh(m, True))
+        bc_kit.place_grouped(
+            "INST_ARCH_FENCE_GRILLE_LIGHT", light_grille_mesh, col, fence_light_insts, scales=fence_light_scales
+        )
 
     objs.append(mb_gate.build())
     objs.append(mb_fence_proxy.build())
@@ -882,15 +967,20 @@ def build_environment(
         tx_cand = rng.uniform(3.2, 7.0)
         ty_cand = ty + rng.uniform(-2.0, 2.0)
         if not (0.5 <= ty_cand <= 15.0):
-            tree_coords.append((tx_cand, ty_cand, rng.uniform(0.9, 1.22)))
+            sc_cand = rng.uniform(0.9, 1.22)
+            if not _in_round2_clear(tx_cand, ty_cand):
+                tree_coords.append((tx_cand, ty_cand, sc_cand))
         if rng.random() > 0.45:
             tx2 = rng.uniform(7.6, 10.2)
             ty2 = ty + rng.uniform(2.0, 5.0)
             if not (0.5 <= ty2 <= 15.0):
-                tree_coords.append((tx2, ty2, rng.uniform(0.72, 0.96)))
+                sc2 = rng.uniform(0.72, 0.96)
+                if not _in_round2_clear(tx2, ty2):
+                    tree_coords.append((tx2, ty2, sc2))
     # Lush grove framing Morning Pond (晨池) at far north of basketball courts (kept clear of boulevard!)
     for (tx, ty, sc) in [(-1.5, 38.0, 1.02), (-1.2, 52.0, 1.12), (9.8, 37.5, 0.88), (10.2, 54.0, 0.98)]:
-        tree_coords.append((tx, ty, sc))
+        if not _in_round2_clear(tx, ty):
+            tree_coords.append((tx, ty, sc))
     # Courtyard garden trees between teaching wings B1..B6 (keep B1 lobby & honor wall clear!)
     for cy_g in (-45.5, -18.5, 6.5, 31.5, 57.5):
         for tx_g in (35.0, 44.5, 53.0, 61.0):
@@ -901,7 +991,7 @@ def build_environment(
             tx_tree = tx_g + rng.uniform(-1.2, 1.2)
             ty_tree = cy_g + rng.choice([-3.6, 3.6])
             sc_tree = rng.uniform(0.72, 0.98)
-            if not _in_b4_entry_clear(tx_tree, ty_tree):
+            if not _in_round2_clear(tx_tree, ty_tree):
                 tree_coords.append((tx_tree, ty_tree, sc_tree))
     # Framing trees around Deer Garden (鹿苑花园) & South facade (keep B6 glass cube & pool edge clear!)
     for (tx, ty, sc) in [
@@ -909,17 +999,27 @@ def build_environment(
         (11.6, -52.5, 0.92), (38.5, -75.8, 0.98), (52.0, -76.5, 1.05), (66.0, -76.0, 1.0), (82.0, -76.5, 1.12),
         (-95.0, -78.0, 1.1), (-86.0, -84.0, 0.95), (-65.0, -85.0, 1.05), (-44.0, -85.0, 1.0),
     ]:
-        tree_coords.append((tx, ty, sc))
+        if not _in_round2_clear(tx, ty):
+            tree_coords.append((tx, ty, sc))
     # Perimeter street trees (kept cleanly clear of the east & north internal service road + back gate!)
     for ty in range(-78, 82, 14):
-        tree_coords.append((113.8, ty, rng.uniform(0.95, 1.22)))
+        sc_e = rng.uniform(0.95, 1.22)
+        if not _in_round2_clear(113.8, ty):
+            tree_coords.append((113.8, ty, sc_e))
         if not (46 <= ty <= 62):
-            tree_coords.append((-107.0 + rng.uniform(-1.5, 1.5), ty, rng.uniform(0.95, 1.2)))
+            wx = -107.0 + rng.uniform(-1.5, 1.5)
+            wsc = rng.uniform(0.95, 1.2)
+            if not _in_round2_clear(wx, ty):
+                tree_coords.append((wx, ty, wsc))
     for tx in range(-100, 110, 18):
         if not (-22 <= tx <= 68):
-            tree_coords.append((tx, -93.0, rng.uniform(0.9, 1.15)))
+            sc_s = rng.uniform(0.9, 1.15)
+            if not _in_round2_clear(tx, -93.0):
+                tree_coords.append((tx, -93.0, sc_s))
         if not (-10 <= tx <= 114):
-            tree_coords.append((tx, 89.2, rng.uniform(0.95, 1.2)))
+            sc_n = rng.uniform(0.95, 1.2)
+            if not _in_round2_clear(tx, 89.2):
+                tree_coords.append((tx, 89.2, sc_n))
 
     def place_tree(tx: float, ty: float, sc: float, with_pit: bool, with_stakes: bool, idx: int) -> None:
         # Always mirror legacy add_tree RNG consumption first (preserves downstream random layout).
@@ -978,6 +1078,8 @@ def build_environment(
                 mb_trees.add_cylinder((sx_st, sy_st, tz_g + 0.85 * sc), 0.032, 0.025, 1.75 * sc, 5, mats["foliage_a"], rot_z=a_st, rot_y=-0.30)
 
     for idx_t, (tx, ty, sc) in enumerate(tree_coords):
+        if _in_round2_clear(tx, ty):
+            continue
         place_tree(
             tx,
             ty,
@@ -1016,7 +1118,7 @@ def build_environment(
         ("jacaranda_tree", "camphor_boulevard", 22.6, 2.0, 1.04, True),
     ]
     for hi, (h_aid, h_var, h_x, h_y, h_sc, h_pit) in enumerate(hero_camphor_specs):
-        if _in_b4_entry_clear(h_x, h_y):
+        if _in_round2_clear(h_x, h_y):
             continue
         tz_h = ground_z_at(h_x, h_y)
         h_yaw = (hi * 2.399963) % (math.pi * 2.0)
@@ -1032,7 +1134,7 @@ def build_environment(
         (40.0, -49.5, 5.2), (55.0, -49.5, 4.8), (42.0, -22.5, 4.5), (56.0, -14.5, 4.5),
         (42.0, 10.5, 4.6), (56.0, 27.5, 4.6), (4.8, -34.0, 3.8), (4.8, -6.0, 3.8), (4.8, 22.0, 4.0),
     ]:
-        if _in_b4_entry_clear(hx, hy):
+        if _in_round2_clear(hx, hy):
             continue
         _place_shrub_bed(asset_lib, col, hx, hy, sx, rng, mats, mb_fallback=mb_trees)
 
@@ -1100,6 +1202,8 @@ def build_environment(
         (104.2, -62.0), (104.2, -32.0), (104.2, -2.0), (104.2, 28.0), (104.2, 58.0),
         (18.0, 81.2), (46.0, 81.2), (74.0, 81.2), (98.0, 81.2),
     ]:
+        if _in_round2_clear(lx, ly):
+            continue
         lamp_key = "street_lamp_pathway" if (lx, ly) in pathway_lamp_coords else "street_lamp_double"
         placed = asset_lib.place_prop(lamp_key, (lx, ly, ground_z_at(lx, ly)), col, yaw=0.0, tag="INST")
         if placed is not None:
@@ -1114,6 +1218,8 @@ def build_environment(
         (11.8, -58.0), (11.8, -66.0), (11.8, -34.0), (11.8, -20.0), (11.8, 30.0),
         (83.0, -36.0), (96.0, -28.0),
     ]:
+        if _in_round2_clear(blx, bly):
+            continue
         placed = asset_lib.place_prop("street_lamp_bollard", (blx, bly, ground_z_at(blx, bly)), col, yaw=0.0, tag="INST")
         if placed is not None:
             continue
@@ -1124,6 +1230,8 @@ def build_environment(
     # V3 Phase E1: the old half-cropped board that blocked the very first frame in front of
     # the 麓山楼 south entrance is moved clear to the plaza's south-east green edge.
     for (nbx, nby, nrot) in [(26.2, -74.2, 0.0), (11.4, -15.5, math.pi * 0.5)]:
+        if _in_round2_clear(nbx, nby):
+            continue
         mb_decor.add_box((nbx, nby, 1.25), (3.4, 0.26, 1.9), mats["metal_dark"], 2.0, rot_z=nrot)
         mb_decor.add_box((nbx, nby, 2.28), (3.7, 0.55, 0.16), mats["brick_warm"], 2.2, rot_z=nrot)
         if nrot == 0.0:
@@ -1160,7 +1268,7 @@ def build_environment(
         (9.6, -59.5, math.pi * 0.5), (1.8, -28.0, math.pi * 0.5),
         (71.4, -41.5, math.pi * 0.5), (71.4, -14.8, math.pi * 0.5), (77.7, 3.0, math.pi * 0.5), (77.7, 35.0, math.pi * 0.5),
     ]:
-        if _in_b4_entry_clear(bx, by):
+        if _in_round2_clear(bx, by):
             continue
         bench = asset_lib.place_cc0(
             "modular_street_seating", (bx, by, ground_z_at(bx, by)), col,
@@ -1218,7 +1326,7 @@ def build_environment(
         for (bx_f, by_f) in FLAG_BOLLARD_COORDS:
             potted_planter_specs.append(("potted_plant_01", "terracotta", bx_f, by_f, terrace_z + ffh + 0.72, 0.0, 0.95))
     for (aid_p, var_p, px_p, py_p, pz_p, yaw_p, sc_p) in potted_planter_specs:
-        if _in_b4_entry_clear(px_p, py_p):
+        if _in_round2_clear(px_p, py_p):
             continue
         asset_lib.place_cc0(aid_p, (px_p, py_p, pz_p), col, variant=var_p, yaw=yaw_p, scale=sc_p, tag="INST")
     # Extra exterior aircon units (B6 south facade x2, B1 north wall x1, E_HALL west wall x1)
@@ -1253,6 +1361,8 @@ def build_environment(
     ]
     for fi, fspec in enumerate(fern_specs):
         fx_f, fy_f, fsc = fspec[0], fspec[1], fspec[2]
+        if _in_round2_clear(fx_f, fy_f):
+            continue
         fz_f = fspec[3] if len(fspec) > 3 else ground_z_at(fx_f, fy_f) - 0.02
         asset_lib.place_cc0(
             "fern_02", (fx_f, fy_f, fz_f), col,
@@ -1271,6 +1381,8 @@ def build_environment(
         (39.2, -49.5, 0.0, 1.02), (56.6, -49.5, 0.0, 0.96), (41.2, -22.5, 0.0, 1.05), (41.2, 10.5, 0.0, 0.98),
     ]
     for ci, (cx_c, cy_c, cz_c, csc) in enumerate(calathea_specs):
+        if _in_round2_clear(cx_c, cy_c):
+            continue
         asset_lib.place_cc0(
             "calathea_orbifolia_01", (cx_c, cy_c, cz_c - 0.02), col,
             yaw=(ci * 2.17) % (math.pi * 2.0), scale=csc, tag="INST",
@@ -1278,11 +1390,11 @@ def build_environment(
 
     # 3) 14 korean_fire_extinguisher_01 (flush <=0.18m to walls, >1.1m clear of walk axis)
     ext_specs = [
-        # B2-B5 1F open corridors paired compactly (0.32m spacing) on solid pier left of classroom door x=33.0 (8)
-        (31.70, -33.83, 0.14, 0.0), (32.02, -33.83, 0.14, 0.0),   # B5 (y_cor_n_fin = -33.66)
+        # B2-B5 1F open corridors paired compactly (0.32m spacing) at X=28.60/28.92, v=3.92, Z=0.420 (8)
+        (28.60, -33.83, 0.42, 0.0), (28.92, -33.83, 0.42, 0.0),   # B5 (S=-37.75, v=3.92)
         (28.60, -8.83, 0.42, 0.0),  (28.92, -8.83, 0.42, 0.0),    # B4 R2 (v=3.92, Z=0.420)
-        (31.70, 16.17, 0.14, 0.0),  (32.02, 16.17, 0.14, 0.0),    # B3 (y_cor_n_fin = 16.34)
-        (31.70, 41.17, 0.14, 0.0),  (32.02, 41.17, 0.14, 0.0),    # B2 (y_cor_n_fin = 41.34)
+        (28.60, 16.17, 0.42, 0.0),  (28.92, 16.17, 0.42, 0.0),    # B3 (S=12.25, v=3.92)
+        (28.60, 41.17, 0.42, 0.0),  (28.92, 41.17, 0.42, 0.0),    # B2 (S=37.25, v=3.92)
         # B6 south wall flanking x=70.0 main doorway (2)
         (67.60, -70.18, 0.02, 0.0), (72.40, -70.18, 0.02, 0.0),
         # Main & back guard booths inside doorway corners (2)
@@ -1306,7 +1418,7 @@ def build_environment(
         (71.8, 22.2, 0.0),
     ]
     for ti, (tx_t, ty_t, tyaw) in enumerate(table_specs):
-        if _in_b4_entry_clear(tx_t, ty_t):
+        if _in_round2_clear(tx_t, ty_t):
             continue
         tz_t = ground_z_at(tx_t, ty_t)
         placed_t = asset_lib.place_cc0(
@@ -1325,6 +1437,8 @@ def build_environment(
         (32.0, -73.8, math.radians(20.0)),   # B6 foyer SE promo board
     ]
     for bi, (bx_b, by_b, byaw) in enumerate(board_specs):
+        if _in_round2_clear(bx_b, by_b):
+            continue
         bz_b = ground_z_at(bx_b, by_b)
         placed_b = asset_lib.place_cc0(
             "standing_chalkboard_01", (bx_b, by_b, bz_b), col,

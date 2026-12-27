@@ -7,7 +7,7 @@
         "coldAudioReqs": 0,
         "coldInteriorReqs": 0,
         "boot": {
-          "baseTex": 173,
+          "baseTex": 244,
           "hasVeil": true,
           "pointerEvents": "none",
           "opacity": 0,
@@ -21,14 +21,14 @@
         "hasTrayMesh": true,
         "trayTriangles": 1686,
         "veilOpacity": 0,
-        "activeTexDuring": 179
+        "activeTexDuring": 250
       }
     },
     "check2_canteen_exit_zero_leak": {
       "ok": true,
       "detail": {
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -44,8 +44,8 @@
       "ok": true,
       "detail": {
         "ridingBike": false,
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -63,8 +63,8 @@
     "check4_organic_fx_zero_leak": {
       "ok": true,
       "detail": {
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -80,8 +80,8 @@
     "check5_gym_exit_zero_leak": {
       "ok": true,
       "detail": {
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -90,8 +90,8 @@
       "detail": {
         "outdoorActive": true,
         "courtLabel": "室外 2 号蓝红球场（中南）",
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -106,8 +106,8 @@
     "check6_classroom_exit_zero_leak": {
       "ok": true,
       "detail": {
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -126,8 +126,8 @@
     "check7_auditorium_exit_zero_leak": {
       "ok": true,
       "detail": {
-        "activeTextureCount": 173,
-        "baseTex": 173,
+        "activeTextureCount": 244,
+        "baseTex": 244,
         "delta": 0
       }
     },
@@ -144,38 +144,38 @@
   },
   "textureDeltas": {
     "canteen_exit": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "bike_dismount": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "organic_fx_office_flush": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "gym_exit": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "outdoor_bball_scope_dispose": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "classroom_exit": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     },
     "auditorium_exit": {
-      "activeTextureCount": 173,
-      "baseTex": 173,
+      "activeTextureCount": 244,
+      "baseTex": 244,
       "delta": 0
     }
   }

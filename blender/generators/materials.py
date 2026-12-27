@@ -702,6 +702,8 @@ def create_material_library() -> dict[str, bpy.types.Material]:
         "door_blue": make_solid_mat("mat_door_blue", (0.05, 0.28, 0.66), roughness=0.38, metallic=0.10),
         "wall_cream": make_solid_mat("mat_wall_cream", (0.82, 0.74, 0.54), roughness=0.72),
         "col_plaque": make_textured_mat("mat_col_plaque", "b4_column_plaque.png", roughness=0.42, metallic=0.15),
+        # 2#/4# left-column plaque 「於斯悟道」 (3#/5# keep 「盛世肇贤著」 via col_plaque).
+        "col_plaque_24": make_textured_mat("mat_col_plaque_24", "b5_column_plaque.png", roughness=0.42, metallic=0.15),
     }
 
 

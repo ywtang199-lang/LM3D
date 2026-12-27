@@ -123,6 +123,45 @@ PHASE4_STAGE2_DETAIL_UV_SCALES = {
     "mat_turf_pitch": (56.0, 84.0),
 }
 
+# Round 2 Wave 1-B (docs/V3_ROUND2_PRECISION_PLAN.md §1.1 / §4.2 item 4): all four
+# open-corridor teaching wings (2#..5# = B5/B4/B3/B2_TEACHING) replace the legacy Phase 3
+# stair template with rebuilt dual dogleg stairwells (2 wells x 4 storey intervals = 8
+# dogleg groups each). 1# B6_SOUTH_MAIN keeps its real curtain bays / entrances / dogleg
+# template but drops to 4 usable storeys: 5 wells (west portal + 2 north + 2 south facade)
+# x 3 storey intervals = 15 dogleg groups. Total campus dogleg groups = 4*8 + 15 = 47.
+R2_TEACHING_BIDS = ("B2_TEACHING", "B3_TEACHING", "B4_TEACHING", "B5_TEACHING")
+R2_PROTOTYPE_BIDS = R2_TEACHING_BIDS  # backward-compatible alias (W1-A prototype name)
+R2_FLIGHT_KINDS = ("A_L", "A_R", "B_L", "B_R")
+R2_FLIGHT_INSTANCES_PER_NODE = 4      # 4 half-flights/well x 4 nodes -> 16 half-flights = 8 dogleg sets
+R2_DOGLEG_SETS = 8
+R2_NORTH_WIN_INSTANCES = 8            # 8 north 3-pane windows (one per floor-interval well)
+R2_PENTHOUSE_INSTANCES = 2            # two shaft penthouses (west + east)
+R2_LEGACY_ZERO_TOKENS = (
+    "STAIR_1F_ENTRANCE",
+    "VESTIBULE_DOOR",
+    "STAIR_CURTAIN_BAY",
+    "STAIR_HALF_SLIT_WIN",
+)
+R2_GROUND_PROBE_SUFFIXES = ("HALL", "RAMP_W", "RAMP_E", "STEPS", "STAIR_W", "STAIR_E")
+# 1# 麓山楼 keeps real curtain bays but is now a 4-storey building (no x5 curtain variant).
+B6_SOUTH_MAIN_BID = "B6_SOUTH_MAIN"
+B6_DOGLEG_INSTANCES = 15              # 5 wells x 3 storey intervals
+B6_CURTAIN_BAY_INSTANCES = 5          # 1 west portal + 2 north + 2 south facade wells
+R2_TOTAL_DOGLEG_GROUPS = 47           # 4 teaching wings x 8 + B6 15
+R2_MIN_TOTAL_DOGLEG_GROUPS = 36       # historical Phase 3 floor
+# Round 2 Wave 1-B new exterior structures (Contract §1.2-§1.4) that must be present as
+# plain (non-instanced, world-baked) collision/probe meshes in campus_exterior.glb.
+R2_W1B_STRUCTURE_NODES = (
+    "GROUND_BRIDGE_EAST",           # 2F continuous east bridge walkable top (X72.5..76.7, Y-54..64.5)
+    "COLLIDE_PROXY_BRIDGE_GUARD",   # continuous 1.15 m bridge side glass-railing fall guard
+    "COLLIDE_ANNEX_B2",             # 5# east annex solid red-brick block (X80..96, Y45..53)
+    "GROUND_NW_TERRACE",            # 7# elevated terrace top (Z=2.725, X-90.5..-13.5, Y63.05..90.75)
+    "GROUND_NW_STEPS",              # 7# 12-step wide grand stairs (X-75..-65, Y59.33..63.05)
+    "GROUND_NW_STAIR_E",            # 7# east-edge return stair (X-17..-13.5, Y71..78)
+    "GROUND_NW_STAIR_GYM",          # 7# gym inclined stair (X-69.5..-53.5 -> top landing)
+    "GROUND_E_HALL_STEPS",          # 8# west door 2 stone steps + recessed threshold landing
+)
+
 
 def is_phase3_stair(name: str) -> bool:
     return name.startswith("INST_ARCH_STAIR_")
@@ -1383,6 +1422,157 @@ def audit_module2_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     return report, errs
 
 
+def _plain_node_world_bounds(doc: dict, bin_data: bytes, worlds: dict[int, list[float]], name: str):
+    """World-space AABB (Blender metres) of exactly one plain (non-instanced) mesh node."""
+    nodes = doc.get("nodes") or []
+    meshes = doc.get("meshes") or []
+    hits = []
+    for ni, world in worlds.items():
+        node = nodes[ni]
+        if str(node.get("name") or "") != name:
+            continue
+        mi = node.get("mesh")
+        if mi is None or not (0 <= mi < len(meshes)):
+            continue
+        mn = [float("inf")] * 3
+        mx = [float("-inf")] * 3
+        for prim in meshes[mi].get("primitives") or []:
+            pos_idx = (prim.get("attributes") or {}).get("POSITION")
+            if pos_idx is None:
+                continue
+            for p in _read_accessor(doc, bin_data, pos_idx):
+                bx, by, bz = _gltf_to_blender(world, p)
+                if bx < mn[0]:
+                    mn[0] = bx
+                if by < mn[1]:
+                    mn[1] = by
+                if bz < mn[2]:
+                    mn[2] = bz
+                if bx > mx[0]:
+                    mx[0] = bx
+                if by > mx[1]:
+                    mx[1] = by
+                if bz > mx[2]:
+                    mx[2] = bz
+        if mx[0] >= mn[0]:
+            hits.append((tuple(mn), tuple(mx)))
+    if len(hits) != 1:
+        return None
+    return hits[0]
+
+
+def audit_r2_w1b_exterior(doc: dict, records: list[dict], nbytes: int, expanded_tris: int, bin_data: bytes) -> tuple[dict, list[str]]:
+    """Round 2 Wave 1-B §1.2-§1.4 exterior structure audit: 2F east bridge, 5# annex,
+    7# elevated terrace paths (12-step grand stairs, east return stair, gym gym-stair)
+    and 8# west double-door steps."""
+    errs: list[str] = []
+    worlds = _scene_world_matrices(doc)
+    report: dict = {"required_nodes": list(R2_W1B_STRUCTURE_NODES), "node_status": {}, "bounds": {}}
+    present_count = 0
+    for name in R2_W1B_STRUCTURE_NODES:
+        hits = [r for r in records if r["name"] == name]
+        if len(hits) != 1:
+            errs.append(
+                f"r2 w1b missing required exterior structure node {name} "
+                f"(found {len(hits)}, expected exactly 1 plain world-baked mesh node)"
+            )
+            report["node_status"][name] = {"present": False, "found": len(hits)}
+            continue
+        rec = hits[0]
+        status = {
+            "present": True, "tris": rec["tris"], "ext": rec["ext"], "materials": rec["materials"],
+        }
+        if rec["ext"]:
+            errs.append(f"r2 w1b {name} must be a plain world-baked node (EXT_mesh_gpu_instancing found)")
+        if rec["tris"] <= 0:
+            errs.append(f"r2 w1b {name} has zero triangles")
+        wb = _plain_node_world_bounds(doc, bin_data, worlds, name)
+        if wb is None:
+            errs.append(f"r2 w1b {name} world bounds unavailable (mesh POSITION missing or duplicated)")
+        else:
+            mn, mx = wb
+            status["bounds"] = {"min": [round(v, 4) for v in mn], "max": [round(v, 4) for v in mx]}
+            report["bounds"][name] = status["bounds"]
+        report["node_status"][name] = status
+        present_count += 1
+    report["present_count"] = present_count
+
+    def _chk_bounds(name: str, mn, mx, checks: list[tuple[int, str, float, float]]) -> None:
+        """checks = [(axis_idx, 'min'|'max', lo, hi)]: coordinate must lie inside [lo, hi]."""
+        labels = ("X", "Y", "Z")
+        for axis, kind, lo, hi in checks:
+            val = mn[axis] if kind == "min" else mx[axis]
+            if not (lo <= val <= hi):
+                errs.append(
+                    f"r2 w1b {name} {kind} {labels[axis]} {val:.3f} not in expected "
+                    f"[{lo:.2f}, {hi:.2f}]"
+                )
+
+    b = report["bounds"]
+    if "GROUND_BRIDGE_EAST" in b:
+        mn, mx = b["GROUND_BRIDGE_EAST"]["min"], b["GROUND_BRIDGE_EAST"]["max"]
+        _chk_bounds("GROUND_BRIDGE_EAST (2F continuous east bridge)", mn, mx, [
+            (0, "min", 72.2, 72.85), (0, "max", 76.35, 77.0),
+            (1, "min", -54.35, -53.65), (1, "max", 64.15, 64.85),
+            (2, "min", 3.35, 3.75), (2, "max", 5.15, 5.45),
+        ])
+    if "COLLIDE_PROXY_BRIDGE_GUARD" in b:
+        mn, mx = b["COLLIDE_PROXY_BRIDGE_GUARD"]["min"], b["COLLIDE_PROXY_BRIDGE_GUARD"]["max"]
+        _chk_bounds("COLLIDE_PROXY_BRIDGE_GUARD (bridge side glass railing)", mn, mx, [
+            (0, "min", 71.8, 72.8), (0, "max", 76.4, 77.4),
+            (1, "min", -54.5, -53.5), (1, "max", 64.0, 65.0),
+            (2, "min", 3.2, 3.9), (2, "max", 6.2, 6.8),
+        ])
+    if "COLLIDE_ANNEX_B2" in b:
+        mn, mx = b["COLLIDE_ANNEX_B2"]["min"], b["COLLIDE_ANNEX_B2"]["max"]
+        _chk_bounds("COLLIDE_ANNEX_B2 (5# east annex X80..96 Y45..53)", mn, mx, [
+            (0, "min", 79.5, 80.3), (0, "max", 95.7, 96.7),
+            (1, "min", 44.6, 45.4), (1, "max", 52.6, 53.5),
+            (2, "min", -0.6, 0.05), (2, "max", 4.6, 5.3),
+        ])
+    if "GROUND_NW_TERRACE" in b:
+        mn, mx = b["GROUND_NW_TERRACE"]["min"], b["GROUND_NW_TERRACE"]["max"]
+        _chk_bounds("GROUND_NW_TERRACE (Z=2.725 top surface)", mn, mx, [
+            (0, "min", -90.95, -90.05), (0, "max", -13.95, -13.05),
+            (1, "min", 62.65, 63.45), (1, "max", 90.35, 91.15),
+            (2, "min", 2.60, 2.85), (2, "max", 2.60, 2.85),
+        ])
+    if "GROUND_NW_STEPS" in b:
+        mn, mx = b["GROUND_NW_STEPS"]["min"], b["GROUND_NW_STEPS"]["max"]
+        _chk_bounds("GROUND_NW_STEPS (12-step grand stairs X-75..-65 Y59.33..63.05)", mn, mx, [
+            (0, "min", -75.45, -74.55), (0, "max", -65.45, -64.55),
+            (1, "min", 58.95, 59.65), (1, "max", 62.75, 63.45),
+            (2, "min", 0.85, 1.25), (2, "max", 2.65, 2.85),
+        ])
+    if "GROUND_NW_STAIR_E" in b:
+        mn, mx = b["GROUND_NW_STAIR_E"]["min"], b["GROUND_NW_STAIR_E"]["max"]
+        _chk_bounds("GROUND_NW_STAIR_E (east-edge return stair X-17..-13.5 Y71..78)", mn, mx, [
+            (0, "min", -17.45, -16.55), (0, "max", -14.05, -13.05),
+            (1, "min", 70.65, 71.35), (1, "max", 77.75, 78.35),
+            (2, "min", -0.15, 0.60), (2, "max", 2.65, 2.85),
+        ])
+    if "GROUND_NW_STAIR_GYM" in b:
+        mn, mx = b["GROUND_NW_STAIR_GYM"]["min"], b["GROUND_NW_STAIR_GYM"]["max"]
+        _chk_bounds("GROUND_NW_STAIR_GYM (gym inclined stair X-69.5..-53.5 -> top landing)", mn, mx, [
+            (0, "min", -69.95, -69.05), (0, "max", -53.75, -47.35),
+            (1, "min", 64.35, 65.25), (1, "max", 66.85, 67.65),
+            (2, "min", 2.60, 3.10), (2, "max", 7.10, 7.35),
+        ])
+    if "GROUND_E_HALL_STEPS" in b:
+        mn, mx = b["GROUND_E_HALL_STEPS"]["min"], b["GROUND_E_HALL_STEPS"]["max"]
+        _chk_bounds("GROUND_E_HALL_STEPS (8# west door 2 steps + landing)", mn, mx, [
+            (0, "min", 78.85, 79.35), (0, "max", 79.85, 80.50),
+            (1, "min", 17.65, 17.95), (1, "max", 20.05, 20.35),
+            (2, "min", 0.12, 0.20), (2, "max", 0.26, 0.34),
+        ])
+    report["expanded_tris_new_structures"] = sum(
+        v.get("tris", 0) for v in report["node_status"].values() if v.get("present")
+    )
+    report["exterior_expanded_tris"] = expanded_tris
+    report["exterior_bytes"] = nbytes
+    return report, errs
+
+
 def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data: bytes, layout: dict | None) -> tuple[dict, list[str]]:
     """Stage 2 Module 3 audit: back gate, east pergola corridor, exhibition easels & budgets."""
     errs: list[str] = []
@@ -1468,6 +1658,39 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
     for k in range(4):
         req_node(f"COLLIDE_PROXY_CORRIDOR_EASEL_{k}", expect_ext=False)
 
+    # Round 2 Wave 1-B §1.4: continuous 2F east bridge deck (top surface only).
+    # X 72.50..76.70 (axis 74.60), Y -54.00..64.50, Z 5.30 (south ramp top) -> 4.27 (mid)
+    # -> 3.55 (north ramp end). Only the top surface is GROUND_BRIDGE_*; the legacy
+    # DECOR_PERGOLA_ROOF (ground-level red grille) is never used as the bridge walkway.
+    bridge_bounds_report = None
+    bridge_node = req_node("GROUND_BRIDGE_EAST", expect_ext=False)
+    if bridge_node is not None:
+        wb = _plain_node_world_bounds(doc, bin_data, worlds, "GROUND_BRIDGE_EAST")
+        if wb is None:
+            errs.append("module3 GROUND_BRIDGE_EAST world bounds unavailable (missing/duplicated mesh POSITION)")
+        else:
+            bmn, bmx = wb
+            bridge_bounds_report = {
+                "min": [round(v, 4) for v in bmn], "max": [round(v, 4) for v in bmx],
+            }
+
+            def _in(v: float, lo: float, hi: float) -> bool:
+                return lo <= v <= hi
+
+            if not (_in(bmn[0], 72.2, 72.85) and _in(bmx[0], 76.35, 77.0)):
+                errs.append(
+                    f"module3 GROUND_BRIDGE_EAST X span {bmn[0]:.3f}..{bmx[0]:.3f} != ~72.50..76.70"
+                )
+            if not (_in(bmn[1], -54.35, -53.65) and _in(bmx[1], 64.15, 64.85)):
+                errs.append(
+                    f"module3 GROUND_BRIDGE_EAST Y span {bmn[1]:.3f}..{bmx[1]:.3f} != "
+                    f"~-54.00..64.50 (bridge not continuous)"
+                )
+            if not (_in(bmn[2], 3.35, 3.75) and _in(bmx[2], 5.15, 5.45)):
+                errs.append(
+                    f"module3 GROUND_BRIDGE_EAST Z span {bmn[2]:.3f}..{bmx[2]:.3f} != ~3.55..5.30"
+                )
+
     # Budgets (historical Module 3 snapshot; enforced under Phase 3 ceiling)
     delta = expanded_tris - MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS
     if expanded_tris > PHASE3_MAX_EXTERIOR_EXPANDED_TRIS:
@@ -1485,6 +1708,7 @@ def audit_module3_exterior(doc: dict, nbytes: int, expanded_tris: int, bin_data:
         "pergola_rafters": rafter["count"] if rafter else 0,
         "pergola_ties": tie["count"] if tie else 0,
         "easels": (easel_a["count"] if easel_a else 0) + (easel_b["count"] if easel_b else 0),
+        "bridge_bounds": bridge_bounds_report,
         "budget": {
             "baseline_exterior_expanded_tris": MODULE3_BASELINE_EXTERIOR_EXPANDED_TRIS,
             "exterior_expanded_tris": expanded_tris,
@@ -1845,6 +2069,9 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
         p4s2, p4s2_errs = audit_phase4_stage2_exterior(doc, node_records, nbytes, expanded_tris)
         result["phase4_stage2"] = p4s2
         errors.extend(p4s2_errs)
+        r2w1b, r2w1b_errs = audit_r2_w1b_exterior(doc, node_records, nbytes, expanded_tris, bin_data)
+        result["r2_w1b"] = r2w1b
+        errors.extend(r2w1b_errs)
     return result
 
 
@@ -1865,17 +2092,159 @@ def audit_phase3_exterior(doc: dict, records: list[dict], nbytes: int, expanded_
     flight_instances = sum(r["count"] for r in flight_nodes)
     if not stair_nodes:
         errs.append("phase3 missing INST_ARCH_STAIR_* nodes")
-    if flight_instances < 36:
-        errs.append(f"phase3 STAIR_FLIGHT_DOGLEG total instances {flight_instances} < 36")
+    # Round 2 Wave 1-B: the legacy aggregate ">= 36 STAIR_FLIGHT_DOGLEG instances" floor is
+    # replaced below by exact per-building / per-well coverage. 1# keeps 15 legacy dogleg
+    # instances and each of the four teaching wings contributes 8 rebuilt dogleg groups
+    # (16 instanced half-flights), giving exactly 47 groups campus-wide (>= 36 preserved).
 
-    # Verify coverage across B6 and all four teaching wings B2..B5
+    # Verify legacy Phase 3 coverage across B6_SOUTH_MAIN only; the four teaching wings
+    # B2..B5 use the rebuilt dual dogleg stairwells audited below instead.
     for bid in MODULE1_BIDS:
+        if bid in R2_TEACHING_BIDS:
+            continue
         if not any(bid in r["name"] for r in flight_nodes):
             errs.append(f"phase3 missing STAIR_FLIGHT_DOGLEG coverage for {bid}")
         if not any(bid in r["name"] for r in curtain_nodes):
             errs.append(f"phase3 missing STAIR_CURTAIN_BAY coverage for {bid}")
         if not any(bid in r["name"] for r in pent_nodes):
             errs.append(f"phase3 missing STAIR_PENTHOUSE_TRIM coverage for {bid}")
+
+    # 1# 麓山楼 (B6_SOUTH_MAIN) — 4 usable storeys. Keeps its real STAIR_CURTAIN_BAY /
+    # STAIR_1F_ENTRANCE / STAIR_PENTHOUSE_TRIM / STAIR_FLIGHT_DOGLEG template, but the
+    # west portal + 4 facade wells each stop after f=2 (3 storey intervals):
+    # 5 wells x 3 = 15 dogleg instances; every 5-storey curtain variant ('x5') becomes 'x4'.
+    b6_flight_hits = [r for r in flight_nodes if B6_SOUTH_MAIN_BID in r["name"]]
+    b6_dogleg_instances = sum(r["count"] for r in b6_flight_hits)
+    if b6_dogleg_instances != B6_DOGLEG_INSTANCES:
+        errs.append(
+            f"r2 phase3 {B6_SOUTH_MAIN_BID} transformed STAIR_FLIGHT_DOGLEG instances "
+            f"{b6_dogleg_instances} != {B6_DOGLEG_INSTANCES} "
+            f"(5 wells: west portal + 2 north + 2 south x 3 storey intervals, 4-floor building)"
+        )
+    b6_curtain_hits = [r for r in curtain_nodes if B6_SOUTH_MAIN_BID in r["name"]]
+    b6_curtain_instances = sum(r["count"] for r in b6_curtain_hits)
+    if b6_curtain_instances != B6_CURTAIN_BAY_INSTANCES:
+        errs.append(
+            f"r2 phase3 {B6_SOUTH_MAIN_BID} STAIR_CURTAIN_BAY instances {b6_curtain_instances} "
+            f"!= {B6_CURTAIN_BAY_INSTANCES} (1 west portal + 2 north + 2 south facade wells)"
+        )
+    b6_x5_curtains = [
+        r for r in b6_curtain_hits if re.search(r"x5_\d", r["name"])
+    ]
+    for r in b6_x5_curtains:
+        errs.append(
+            f"r2 phase3 {B6_SOUTH_MAIN_BID} 5-storey curtain variant still present: {r['name']}"
+        )
+    b6_x4_curtain_instances = sum(
+        r["count"] for r in b6_curtain_hits if re.search(r"x4_\d", r["name"])
+    )
+    if b6_x4_curtain_instances <= 0:
+        errs.append(
+            f"r2 phase3 {B6_SOUTH_MAIN_BID} missing 4-storey curtain variant (x4) in STAIR_CURTAIN_BAY"
+        )
+    b6_entrance_instances = sum(r["count"] for r in entrance_nodes if B6_SOUTH_MAIN_BID in r["name"])
+    if b6_entrance_instances <= 0:
+        errs.append(f"r2 phase3 {B6_SOUTH_MAIN_BID} missing real STAIR_1F_ENTRANCE")
+    b6_penthouse_instances = sum(r["count"] for r in pent_nodes if B6_SOUTH_MAIN_BID in r["name"])
+    if b6_penthouse_instances <= 0:
+        errs.append(f"r2 phase3 {B6_SOUTH_MAIN_BID} missing real STAIR_PENTHOUSE_TRIM")
+    b6_south_main = {
+        "expected_storeys": 4,
+        "dogleg_instances": b6_dogleg_instances,
+        "expected_dogleg_instances": B6_DOGLEG_INSTANCES,
+        "dogleg_node_groups": [
+            {"name": r["name"], "count": r["count"], "ext": r["ext"]} for r in b6_flight_hits
+        ],
+        "curtain_bay_instances": b6_curtain_instances,
+        "curtain_x4_instances": b6_x4_curtain_instances,
+        "curtain_x5_nodes": [r["name"] for r in b6_x5_curtains],
+        "entrance_instances": b6_entrance_instances,
+        "penthouse_instances": b6_penthouse_instances,
+        "storey_variant_ok": bool(b6_x5_curtains == [] and b6_x4_curtain_instances > 0),
+    }
+
+    # Round 2 Wave 1-B wing audit (all four teaching wings): exact transformed-instance
+    # counts for the rebuilt dual dogleg stairwells, zero legacy Phase 3 stair nodes, and
+    # required ground probes.
+    r2_teaching: dict[str, dict] = {}
+    for bid in R2_TEACHING_BIDS:
+        def _exact_nodes(expected_name: str, expected_count: int, label: str) -> list[dict]:
+            hits = [r for r in records if r["name"] == expected_name]
+            if len(hits) != 1:
+                errs.append(f"r2 phase3 expected exactly 1 node {expected_name}, found {len(hits)}")
+                if not hits:
+                    return []
+            for r in hits:
+                if r["count"] > 1 and not r["ext"]:
+                    errs.append(f"r2 phase3 multi-instance node must use EXT_mesh_gpu_instancing: {r['name']}")
+            cnt = sum(r["count"] for r in hits)
+            if cnt != expected_count:
+                errs.append(f"r2 phase3 {label} {expected_name} instances {cnt} != {expected_count}")
+            return hits
+
+        flights: dict[str, int] = {}
+        for kind in R2_FLIGHT_KINDS:
+            node_name = f"INST_ARCH_STAIR_R2_FLIGHT_{kind}_{bid}"
+            hits = _exact_nodes(node_name, R2_FLIGHT_INSTANCES_PER_NODE, "flight")
+            flights[kind] = sum(r["count"] for r in hits)
+        half_flight_total = sum(flights.values())
+        dogleg_sets = half_flight_total // 2
+        if half_flight_total != R2_FLIGHT_INSTANCES_PER_NODE * len(R2_FLIGHT_KINDS):
+            errs.append(
+                f"r2 phase3 {bid} half-flight instances {half_flight_total} != "
+                f"{R2_FLIGHT_INSTANCES_PER_NODE * len(R2_FLIGHT_KINDS)}"
+            )
+        if dogleg_sets != R2_DOGLEG_SETS:
+            errs.append(f"r2 phase3 {bid} dogleg sets {dogleg_sets} != {R2_DOGLEG_SETS}")
+
+        north_win_name = f"INST_ARCH_STAIR_R2_NORTH_WIN_{bid}"
+        north_win_hits = _exact_nodes(north_win_name, R2_NORTH_WIN_INSTANCES, "north window")
+        north_win_count = sum(r["count"] for r in north_win_hits)
+
+        penthouse_name = f"INST_ARCH_STAIR_PENTHOUSE_TRIM_{bid}"
+        penthouse_hits = _exact_nodes(penthouse_name, R2_PENTHOUSE_INSTANCES, "penthouse")
+        penthouse_count = sum(r["count"] for r in penthouse_hits)
+
+        legacy_counts: dict[str, int] = {}
+        for tok in R2_LEGACY_ZERO_TOKENS:
+            legacy_nodes = [r for r in records if tok in r["name"] and bid in r["name"]]
+            legacy_count = sum(r["count"] for r in legacy_nodes)
+            legacy_counts[tok] = legacy_count
+            if legacy_count != 0:
+                errs.append(f"r2 phase3 {bid} legacy {tok} instances {legacy_count} != 0")
+
+        ground_probes: dict[str, bool] = {}
+        for suffix in R2_GROUND_PROBE_SUFFIXES:
+            probe_name = f"GROUND_{bid}_{suffix}"
+            present = any(r["name"] == probe_name for r in records)
+            ground_probes[probe_name] = present
+            if not present:
+                errs.append(f"r2 phase3 missing required ground probe {probe_name}")
+
+        r2_teaching[bid] = {
+            "flights": flights,
+            "half_flight_instances": half_flight_total,
+            "dogleg_sets": dogleg_sets,
+            "north_win_instances": north_win_count,
+            "penthouse_instances": penthouse_count,
+            "legacy_instances": legacy_counts,
+            "ground_probes": ground_probes,
+        }
+
+    # Campus-wide dogleg coverage: 4 wings x 8 rebuilt groups + 1# 15 legacy groups = 47.
+    r2_teaching_dogleg_total = sum(info["dogleg_sets"] for info in r2_teaching.values())
+    total_dogleg_groups = r2_teaching_dogleg_total + b6_dogleg_instances
+    if total_dogleg_groups < R2_MIN_TOTAL_DOGLEG_GROUPS:
+        errs.append(
+            f"r2 phase3 total dogleg groups {total_dogleg_groups} < {R2_MIN_TOTAL_DOGLEG_GROUPS} "
+            f"(wings={r2_teaching_dogleg_total}, {B6_SOUTH_MAIN_BID}={b6_dogleg_instances})"
+        )
+    if total_dogleg_groups != R2_TOTAL_DOGLEG_GROUPS:
+        errs.append(
+            f"r2 phase3 total dogleg groups {total_dogleg_groups} != {R2_TOTAL_DOGLEG_GROUPS} "
+            f"(expected 4 teaching wings x {R2_DOGLEG_SETS} + {B6_SOUTH_MAIN_BID} "
+            f"{B6_DOGLEG_INSTANCES})"
+        )
 
     # Every multi-instance stair node must use GPU instancing or share its mesh index across siblings
     stair_mesh_counts: dict[int, int] = {}
@@ -1939,6 +2308,11 @@ def audit_phase3_exterior(doc: dict, records: list[dict], nbytes: int, expanded_
         "stair_half_slit_instances": sum(r["count"] for r in slit_nodes),
         "stair_penthouse_instances": sum(r["count"] for r in pent_nodes),
         "stair_expanded_tris": sum(r["expanded_tris"] for r in stair_nodes),
+        "r2_teaching": r2_teaching,
+        "b6_south_main": b6_south_main,
+        "r2_teaching_dogleg_groups": r2_teaching_dogleg_total,
+        "total_dogleg_groups": total_dogleg_groups,
+        "expected_total_dogleg_groups": R2_TOTAL_DOGLEG_GROUPS,
         "skyline_tris": sum(r["expanded_tris"] for r in sky_nodes),
         "skyline_materials": sorted(sky_nodes[0]["materials"]) if sky_nodes else [],
         "hero_camphor_instances": hero_inst_count,
@@ -2241,6 +2615,27 @@ def main(argv: list[str] | None = None) -> int:
             f"penthouses={p3['stair_penthouse_instances']} stairTris={p3['stair_expanded_tris']:,} "
             f"skylineTris={p3['skyline_tris']:,} heroCamphors={p3['hero_camphor_instances']}"
         )
+        for bid, info in p3.get("r2_teaching", {}).items():
+            print(
+                f"PHASE3 R2 wing {bid}: halfFlights={info['half_flight_instances']} "
+                f"doglegSets={info['dogleg_sets']} northWins={info['north_win_instances']} "
+                f"penthouses={info['penthouse_instances']} "
+                f"legacyZero={all(v == 0 for v in info['legacy_instances'].values())} "
+                f"groundProbes={sum(1 for v in info['ground_probes'].values() if v)}/{len(info['ground_probes'])}"
+            )
+        b6 = p3.get("b6_south_main") or {}
+        if b6:
+            print(
+                f"PHASE3 B6_SOUTH_MAIN (4-storey): doglegInstances={b6.get('dogleg_instances')}/{b6.get('expected_dogleg_instances')} "
+                f"curtainBays={b6.get('curtain_bay_instances')} x4={b6.get('curtain_x4_instances')} "
+                f"x5Nodes={len(b6.get('curtain_x5_nodes') or [])} entrances={b6.get('entrance_instances')} "
+                f"penthouses={b6.get('penthouse_instances')}"
+            )
+        print(
+            f"PHASE3 R2 total dogleg groups: {p3.get('total_dogleg_groups')}/"
+            f"{p3.get('expected_total_dogleg_groups')} "
+            f"(wings={p3.get('r2_teaching_dogleg_groups')})"
+        )
     if ext_res and "phase4_stage2" in ext_res:
         s2 = ext_res["phase4_stage2"]
         bds = s2["budget"]
@@ -2250,6 +2645,23 @@ def main(argv: list[str] | None = None) -> int:
             f"delta={bds['delta_expanded_tris']:+,} images={s2['images_total']} (nonLM={s2['images_non_lightmap']}/{PHASE4_STAGE2_MAX_IMAGES})"
         )
         print(f"PHASE4_S2 assets: {s2['asset_counts']}")
+    if ext_res and "r2_w1b" in ext_res:
+        w1b = ext_res["r2_w1b"]
+        print(
+            f"R2_W1B structures: {w1b.get('present_count')}/{len(R2_W1B_STRUCTURE_NODES)} present "
+            f"tris={w1b.get('expanded_tris_new_structures', 0):,}"
+        )
+        for nm in R2_W1B_STRUCTURE_NODES:
+            st = (w1b.get("node_status") or {}).get(nm) or {}
+            bd = st.get("bounds")
+            if st.get("present") and bd:
+                mn, mx = bd["min"], bd["max"]
+                print(
+                    f"  {nm}: min=({mn[0]:.2f},{mn[1]:.2f},{mn[2]:.2f}) "
+                    f"max=({mx[0]:.2f},{mx[1]:.2f},{mx[2]:.2f}) tris={st.get('tris')}"
+                )
+            else:
+                print(f"  {nm}: MISSING")
     for g in global_errors:
         print(f"GLOBAL ERROR: {g}")
     failed = bool(global_errors) or any(r["errors"] for r in results) or len(results) != len(expected_files)
@@ -2276,6 +2688,7 @@ def main(argv: list[str] | None = None) -> int:
                     "module4": ext_res.get("module4") if ext_res else None,
                     "phase3": ext_res.get("phase3") if ext_res else None,
                     "phase4_stage2": ext_res.get("phase4_stage2") if ext_res else None,
+                    "r2_w1b": ext_res.get("r2_w1b") if ext_res else None,
                     "global_errors": global_errors,
                 },
                 indent=2,

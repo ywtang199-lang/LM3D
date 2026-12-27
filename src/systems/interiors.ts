@@ -16,6 +16,11 @@ import type { AtmosphereController } from "./atmosphere";
 import type { QualityLevel } from "./quality";
 import type { RoomHandle } from "../world/loadInterior";
 
+export interface InteriorSecondaryDoor {
+  pos: Vec3Tuple;
+  triggerRadius: number;
+}
+
 export interface InteriorDef {
   id: string;
   label: string;
@@ -29,6 +34,8 @@ export interface InteriorDef {
   exteriorReturnPos: Vec3Tuple;
   exteriorReturnLookAt: Vec3Tuple;
   triggerRadius: number;
+  /** Contract §2: optional extra exterior entrances reusing the same interior id. */
+  readonly secondaryDoors?: ReadonlyArray<InteriorSecondaryDoor>;
   lighting: {
     hemiIntensity: number;
     hemiDiffuse: Vec3Tuple;
@@ -120,6 +127,8 @@ export class InteriorManager {
   private nearby: InteriorDef | null = null;
   private nearbyDist = Infinity;
   private nearbyVerticalDelta = 0;
+  private nearbyDoor: Vec3Tuple | null = null;
+  private nearbyRadius = 0;
   private debugHooksInstalled = false;
   private pending: InteriorDef | null = null;
   private pendingPromise: Promise<boolean> | null = null;
@@ -509,6 +518,8 @@ export class InteriorManager {
     this.nearby = null;
     this.nearbyDist = Infinity;
     this.nearbyVerticalDelta = 0;
+    this.nearbyDoor = null;
+    this.nearbyRadius = 0;
     this.hooks.onExitCommitted?.(prev);
     return true;
   }
@@ -531,52 +542,81 @@ export class InteriorManager {
       this.nearby = null;
       this.nearbyDist = Infinity;
       this.nearbyVerticalDelta = 0;
+      this.nearbyDoor = null;
+      this.nearbyRadius = 0;
       return null;
     }
     const hit = this.findNearestDoor(playerBlender);
     this.nearby = hit ? hit.def : null;
     this.nearbyDist = hit ? hit.distance : Infinity;
     this.nearbyVerticalDelta = hit ? hit.verticalDelta : 0;
+    this.nearbyDoor = hit ? hit.door : null;
+    this.nearbyRadius = hit ? hit.radius : 0;
     return this.nearby;
   }
 
   /**
-   * Nearest same-storey exterior door within its trigger radius. Doors directly
+   * Nearest same-storey exterior door within its trigger radius. Evaluates each
+   * interior's primary door plus any secondary doors (Contract §2). Doors directly
    * above/below the player (|ΔZ| > 0.60 m) are ignored so upper-floor corridors
    * never trigger lower-floor rooms.
    */
-  private findNearestDoor(
-    playerBlender: Vec3Tuple,
-  ): { def: InteriorDef; distance: number; verticalDelta: number } | null {
-    let best: { def: InteriorDef; distance: number; verticalDelta: number } | null = null;
+  private findNearestDoor(playerBlender: Vec3Tuple): {
+    def: InteriorDef;
+    door: Vec3Tuple;
+    radius: number;
+    distance: number;
+    verticalDelta: number;
+  } | null {
+    let best: {
+      def: InteriorDef;
+      door: Vec3Tuple;
+      radius: number;
+      distance: number;
+      verticalDelta: number;
+    } | null = null;
     const playerFeetZ = Number.isFinite(playerBlender[2]) ? playerBlender[2] : 0;
     for (const def of INTERIORS) {
-      const dx = playerBlender[0] - def.exteriorDoor[0];
-      const dy = playerBlender[1] - def.exteriorDoor[1];
-      const distance = Math.hypot(dx, dy);
-      if (distance > def.triggerRadius) continue;
-      const verticalDelta = Math.abs(playerFeetZ - def.exteriorDoor[2]);
-      if (verticalDelta > EXTERIOR_DOOR_MAX_LEVEL_DELTA) continue;
-      if (!best || distance < best.distance) {
-        best = { def, distance, verticalDelta };
+      const doors: ReadonlyArray<{ pos: Vec3Tuple; triggerRadius: number }> = [
+        { pos: def.exteriorDoor, triggerRadius: def.triggerRadius },
+        ...(def.secondaryDoors ?? []),
+      ];
+      for (const entry of doors) {
+        const dx = playerBlender[0] - entry.pos[0];
+        const dy = playerBlender[1] - entry.pos[1];
+        const distance = Math.hypot(dx, dy);
+        if (distance > entry.triggerRadius) continue;
+        const verticalDelta = Math.abs(playerFeetZ - entry.pos[2]);
+        if (verticalDelta > EXTERIOR_DOOR_MAX_LEVEL_DELTA) continue;
+        if (!best || distance < best.distance) {
+          best = {
+            def,
+            door: [entry.pos[0], entry.pos[1], entry.pos[2]],
+            radius: entry.triggerRadius,
+            distance,
+            verticalDelta,
+          };
+        }
       }
     }
     return best;
   }
 
-  private describeDoor(
-    def: InteriorDef,
-    distance: number,
-    verticalDelta: number,
-  ): NearestInteriorDoorInfo {
+  private describeDoor(hit: {
+    def: InteriorDef;
+    door: Vec3Tuple;
+    radius: number;
+    distance: number;
+    verticalDelta: number;
+  }): NearestInteriorDoorInfo {
     return {
-      id: def.id,
-      label: def.label,
-      building: def.building,
-      door: [def.exteriorDoor[0], def.exteriorDoor[1], def.exteriorDoor[2]],
-      horizontalDistanceM: distance,
-      verticalDeltaM: verticalDelta,
-      triggerRadius: def.triggerRadius,
+      id: hit.def.id,
+      label: hit.def.label,
+      building: hit.def.building,
+      door: [hit.door[0], hit.door[1], hit.door[2]],
+      horizontalDistanceM: hit.distance,
+      verticalDeltaM: hit.verticalDelta,
+      triggerRadius: hit.radius,
     };
   }
 
@@ -590,10 +630,16 @@ export class InteriorManager {
     if (playerBlender) {
       const hit = this.findNearestDoor(playerBlender);
       if (!hit) return null;
-      return this.describeDoor(hit.def, hit.distance, hit.verticalDelta);
+      return this.describeDoor(hit);
     }
     if (!this.nearby) return null;
-    return this.describeDoor(this.nearby, this.nearbyDist, this.nearbyVerticalDelta);
+    return this.describeDoor({
+      def: this.nearby,
+      door: this.nearbyDoor ?? this.nearby.exteriorDoor,
+      radius: this.nearbyRadius || this.nearby.triggerRadius,
+      distance: this.nearbyDist,
+      verticalDelta: this.nearbyVerticalDelta,
+    });
   }
 
   /** Lazily expose read-only door diagnostics without modifying debugApi.ts. */

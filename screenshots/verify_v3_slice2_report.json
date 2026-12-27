@@ -4,7 +4,7 @@
     "boot_plugins_registered_zero_overhead": {
       "ok": true,
       "detail": {
-        "tex": 164,
+        "tex": 244,
         "hasBball": true,
         "hasBroadcast": true,
         "overrides": 0
@@ -19,7 +19,7 @@
       "detail": {
         "hudVisible": true,
         "charging": true,
-        "charge01": 0.65,
+        "charge01": 0.64,
         "scoreboardUpdates": 2
       }
     },
@@ -30,14 +30,14 @@
         "makes": 1,
         "streak": 1,
         "lastShot": "空心入网 +2",
-        "scoreboardUpdates": 15
+        "scoreboardUpdates": 16
       }
     },
     "gym_exit_zero_texture_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0
       }
     },
@@ -64,7 +64,7 @@
         "dockVisible": true,
         "playing": true,
         "track": "鹿鸣·校园晨曲",
-        "ledUpdates": 32,
+        "ledUpdates": 37,
         "overrides": 1
       }
     },
@@ -73,14 +73,14 @@
       "detail": {
         "pillVisible": true,
         "distM": 20.6,
-        "ledUpdates": 45
+        "ledUpdates": 50
       }
     },
     "rostrum_stop_zero_leak_and_zero_errors": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0,
         "console": [],
         "page": [],
