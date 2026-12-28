@@ -163,8 +163,19 @@ def run_verify() -> int:
             }""")
             page.screenshot(path=str(SHOTS / "v3_craft_canteen_tray.png"))
 
+            pose = page.evaluate("() => window.__campusDebug.getStats()")
+            seat = pose["playerBlender"]
+            # The seated eye points 8 cm above the 0.770 m tray base.
+            import math
+            pitch = math.degrees(math.atan2(.770 + .08 - 1.26, 257 - 256.15))
+            check("canteen_tray_sightline", abs(pose["cameraBlender"][2] - 1.26) < .03
+                  and abs(abs(pose["yawDeg"]) - 180) < 1 and abs(pose["pitchDeg"] - pitch) < 1,
+                  [pose["cameraBlender"], pose["yawDeg"], pose["pitchDeg"]])
+            check("canteen_seat", all(abs(a-b) < .03 for a, b in zip(seat, [362.2, 256.15, 0])), seat)
+            (SHOTS / "r2_w2a_b2").mkdir(exist_ok=True)
+            page.screenshot(path=str(SHOTS / "r2_w2a_b2/canteen_tray_seated.png"))
             tray_tris = can_state["state"].get("trayTriangles")
-            tray_ok = (tray_tris is None) or (400 < tray_tris <= 1800)
+            tray_ok = tray_tris is not None and 400 <= tray_tris <= 1800
             check(
                 "check2_canteen_tray_and_glide",
                 bool(ok_can)
@@ -279,7 +290,7 @@ def run_verify() -> int:
             ok_gym = page.evaluate("() => window.__campusDebug.enterInteriorAsync('gym')")
             page.evaluate(JS_WAIT_FRAMES, 16)
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([432.6, 258.4, 1.65], [436.4, 260.0, 3.05], false);
+              window.__campusDebug.setCameraBlender([431.22, 260, 1.65], [437.22, 260.0, 3.05], false);
               const b = window.__campusDebug.extensions.basketball;
               b.pickupOrReset();
               b.beginCharge();
@@ -358,7 +369,7 @@ def run_verify() -> int:
             }""")
             page.wait_for_timeout(600)
             page.evaluate(JS_WAIT_FRAMES, 15)
-            page.evaluate("() => window.__campusDebug.setCameraBlender([558.2, 259.6, 1.35], [555.4, 261.2, 1.8], false)")
+            page.evaluate("() => window.__campusDebug.setCameraBlender([558.2, 261.5, 1.42], [555.888, 262.4, 1.85], false)")
             page.evaluate(JS_WAIT_FRAMES, 10)
             cls_state = page.evaluate("() => window.__campusDebug.extensions.classroom.getState()")
             page.screenshot(path=str(SHOTS / "v3_craft_classroom_rain.png"))

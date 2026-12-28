@@ -873,15 +873,15 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
 
         # Screenshots while the room is active.
         if interior_id == "auditorium":
-            interior_info["screenshots"]["v2_int_auditorium.png"] = plain_screenshot(
-                page, results, "v2_int_auditorium.png", frames=5
+            interior_info["screenshots"]["v2_int_auditorium.png"] = capture_screenshot(
+                page, results, "v2_int_auditorium.png", [310, 248, 4.66], [310, 269, 2.5], frames=5
             )
             interior_info["screenshots"]["v2_int_auditorium_piano.png"] = capture_screenshot(
                 page,
                 results,
                 "v2_int_auditorium_piano.png",
-                [305.5, 264.8, 2.2],
-                [304.8, 268.0, 1.45],
+                [305.8, 267.6, 2.26],
+                [304.8, 267.92, 1.56],
                 frames=7,
             )
         elif interior_id == "classroom":
@@ -889,8 +889,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_classroom_desks.png",
-                [563.4, 255.0, 2.75],
-                [558.6, 262.2, 0.95],
+                [560, 255.25, 1.65],
+                [560, 265.34, 1.85],
                 frames=7,
             )
         elif interior_id == "office":
@@ -898,8 +898,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_office_furniture.png",
-                [596.6, 258.4, 2.35],
-                [600.8, 262.6, 0.9],
+                [600, 256.45, 1.48],
+                [600, 264.412, 1.5],
                 frames=7,
             )
         elif interior_id == "art_studio":
@@ -907,8 +907,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_art_studio_stools.png",
-                [520.0, 255.3, 2.4],
-                [520.0, 262.0, 0.85],
+                [520, 255.6, 1.65],
+                [520, 264, 1.35],
                 frames=7,
             )
 

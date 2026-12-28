@@ -77,7 +77,7 @@ const GYM_COURT: CourtDef = {
   floorZ: 0.0,
   restitution: 0.78,
   centerB: [425.0, 260.0, 0.0],
-  boundsB: { minX: 411.4, maxX: 438.6, minY: 248.4, maxY: 271.6 },
+  boundsB: { minX: 407.4, maxX: 442.6, minY: 248.4, maxY: 271.6 },
   hoops: [
     {
       id: "gym_west",
@@ -741,7 +741,9 @@ export class BasketballActivity implements FreeActivityPlugin {
     this.charge01 = 0;
     this.useVisualFlightSpin = false;
     if (this.arcMesh) this.arcMesh.isVisible = false;
-    this.body.resetTo([court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
+    this.body.resetTo(this.inGym
+      ? [425.0, 256.5, BALL_RADIUS]
+      : [court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
     this.body.held = true;
     this.pickupCooldownSec = 0;
     if (this.courtRig) {

@@ -15,9 +15,9 @@
       "ok": true,
       "detail": {
         "activeRoomId": "classroom",
-        "windowCount": 3,
+        "windowCount": 2,
         "portalMeshCount": 1,
-        "hardwareTriangles": 582,
+        "hardwareTriangles": 436,
         "addedTextures": 0,
         "mood": "morning",
         "moodMix": [
@@ -31,9 +31,9 @@
       "ok": true,
       "detail": {
         "activeRoomId": "classroom",
-        "windowCount": 3,
+        "windowCount": 2,
         "portalMeshCount": 1,
-        "hardwareTriangles": 582,
+        "hardwareTriangles": 436,
         "addedTextures": 0,
         "mood": "sunset",
         "moodMix": [
@@ -47,9 +47,9 @@
       "ok": true,
       "detail": {
         "activeRoomId": "classroom",
-        "windowCount": 3,
+        "windowCount": 2,
         "portalMeshCount": 1,
-        "hardwareTriangles": 582,
+        "hardwareTriangles": 436,
         "addedTextures": 0,
         "mood": "dusk",
         "moodMix": [
@@ -63,16 +63,16 @@
       "ok": true,
       "detail": {
         "activeRoomId": "classroom",
-        "windowCount": 3,
+        "windowCount": 2,
         "portalMeshCount": 1,
-        "hardwareTriangles": 582,
+        "hardwareTriangles": 436,
         "addedTextures": 0,
         "mood": "morning",
         "moodMix": [
           0,
           0
         ],
-        "rainWeight": 0.973
+        "rainWeight": 0.972
       }
     },
     "direct_switch_classroom_to_office": {
@@ -80,9 +80,9 @@
       "detail": {
         "state": {
           "activeRoomId": "office",
-          "windowCount": 1,
+          "windowCount": 2,
           "portalMeshCount": 1,
-          "hardwareTriangles": 162,
+          "hardwareTriangles": 324,
           "addedTextures": 0,
           "mood": "morning",
           "moodMix": [
@@ -95,6 +95,66 @@
         "lingeringClassroomMeshes": [],
         "activeV3WinMeshes": []
       }
+    },
+    "office_pano_camera": {
+      "ok": true,
+      "detail": [
+        [
+          600,
+          256.45,
+          1.48
+        ],
+        [
+          600,
+          264.412,
+          1.5
+        ]
+      ]
+    },
+    "office_north_o2_camera": {
+      "ok": true,
+      "detail": [
+        [
+          600.2,
+          260.4,
+          1.48
+        ],
+        [
+          601.55,
+          264.412,
+          1.9
+        ]
+      ]
+    },
+    "office_north_o1_camera": {
+      "ok": true,
+      "detail": [
+        [
+          600.2,
+          260.4,
+          1.48
+        ],
+        [
+          598.45,
+          264.412,
+          1.9
+        ]
+      ]
+    },
+    "office_shift_x_camera": {
+      "ok": true,
+      "detail": [
+        [
+          600.8,
+          260.4,
+          1.48
+        ],
+        [
+          599.05,
+          264.412,
+          1.9
+        ]
+      ]
     },
     "office_exit_zero_leak": {
       "ok": true,
@@ -121,6 +181,51 @@
         "rainWeight": 0
       }
     },
+    "canteen_pano_camera": {
+      "ok": true,
+      "detail": [
+        [
+          365,
+          245.5,
+          1.6
+        ],
+        [
+          365,
+          273,
+          1.7
+        ]
+      ]
+    },
+    "canteen_north_n3_camera": {
+      "ok": true,
+      "detail": [
+        [
+          365,
+          271,
+          1.55
+        ],
+        [
+          363,
+          275.912,
+          2.35
+        ]
+      ]
+    },
+    "canteen_east_win_camera": {
+      "ok": true,
+      "detail": [
+        [
+          374,
+          262,
+          1.55
+        ],
+        [
+          379.912,
+          260,
+          2.35
+        ]
+      ]
+    },
     "canteen_exit_zero_leak": {
       "ok": true,
       "detail": {
@@ -144,6 +249,81 @@
         ],
         "rainWeight": 0
       }
+    },
+    "gym_pano_camera": {
+      "ok": true,
+      "detail": [
+        [
+          409,
+          250,
+          1.7
+        ],
+        [
+          434,
+          265,
+          4
+        ]
+      ]
+    },
+    "gym_west_win_camera": {
+      "ok": true,
+      "detail": [
+        [
+          414,
+          258.5,
+          1.7
+        ],
+        [
+          407.088,
+          256.4,
+          2.58
+        ]
+      ]
+    },
+    "gym_hoops_scoreboard_camera": {
+      "ok": true,
+      "detail": [
+        [
+          425,
+          249,
+          1.7
+        ],
+        [
+          425,
+          269,
+          4.5
+        ]
+      ]
+    },
+    "gym_boom_camera": {
+      "ok": true,
+      "detail": [
+        [
+          417,
+          251,
+          1.7
+        ],
+        [
+          410,
+          260,
+          3.4
+        ]
+      ]
+    },
+    "gym_east_win_camera": {
+      "ok": true,
+      "detail": [
+        [
+          436,
+          258.5,
+          1.7
+        ],
+        [
+          442.912,
+          263.6,
+          2.58
+        ]
+      ]
     },
     "gym_exit_zero_leak": {
       "ok": true,
@@ -169,6 +349,36 @@
         "rainWeight": 0
       }
     },
+    "art_pano_camera": {
+      "ok": true,
+      "detail": [
+        [
+          520,
+          255.6,
+          1.65
+        ],
+        [
+          520,
+          264,
+          1.35
+        ]
+      ]
+    },
+    "art_east_win_camera": {
+      "ok": true,
+      "detail": [
+        [
+          521.2,
+          258.2,
+          1.52
+        ],
+        [
+          524.112,
+          260.2,
+          2.05
+        ]
+      ]
+    },
     "art_studio_exit_zero_leak": {
       "ok": true,
       "detail": {
@@ -192,6 +402,36 @@
         ],
         "rainWeight": 0
       }
+    },
+    "dorm_pano_camera": {
+      "ok": true,
+      "detail": [
+        [
+          480,
+          257.55,
+          1.52
+        ],
+        [
+          480,
+          263.2,
+          1.45
+        ]
+      ]
+    },
+    "dorm_balcony_camera": {
+      "ok": true,
+      "detail": [
+        [
+          480,
+          259,
+          1.52
+        ],
+        [
+          480,
+          268,
+          2.2
+        ]
+      ]
     },
     "dorm_exit_zero_leak": {
       "ok": true,
@@ -272,9 +512,9 @@
   "roomStats": {
     "classroom": {
       "activeRoomId": "classroom",
-      "windowCount": 3,
+      "windowCount": 2,
       "portalMeshCount": 1,
-      "hardwareTriangles": 582,
+      "hardwareTriangles": 436,
       "addedTextures": 0,
       "mood": "morning",
       "moodMix": [
@@ -285,9 +525,9 @@
     },
     "office": {
       "activeRoomId": "office",
-      "windowCount": 1,
+      "windowCount": 2,
       "portalMeshCount": 1,
-      "hardwareTriangles": 162,
+      "hardwareTriangles": 324,
       "addedTextures": 0,
       "mood": "morning",
       "moodMix": [
@@ -363,15 +603,37 @@
     }
   },
   "screenshots": [
-    "D:\\lsmxh\\screenshots\\v3_win_classroom_morning.png",
-    "D:\\lsmxh\\screenshots\\v3_win_classroom_parallax_shift.png",
-    "D:\\lsmxh\\screenshots\\v3_win_classroom_sunset.png",
-    "D:\\lsmxh\\screenshots\\v3_win_classroom_dusk.png",
-    "D:\\lsmxh\\screenshots\\v3_win_classroom_rain.png",
-    "D:\\lsmxh\\screenshots\\v3_win_office.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_w2_morning.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_w2_shift.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_w2_sunset.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_w2_dusk.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_w2_rain.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_1.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_2.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_3.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_4.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_5.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\classroom_rain_pane_6.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\office_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\office_north_o2.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\office_north_o1.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\office_shift_x.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\canteen_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\canteen_north_n3.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\canteen_east_win.png",
     "D:\\lsmxh\\screenshots\\v3_win_canteen.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\gym_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\gym_west_win.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\gym_hoops_scoreboard.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\gym_boom.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b2\\gym_east_win.png",
     "D:\\lsmxh\\screenshots\\v3_win_gym.png",
-    "D:\\lsmxh\\screenshots\\v3_win_art_studio.png",
-    "D:\\lsmxh\\screenshots\\v3_win_dorm.png"
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\art_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\art_east_win.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\dorm_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b1\\dorm_balcony.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\auditorium_pano.png",
+    "D:\\lsmxh\\screenshots\\r2_w2a_b3\\auditorium_reverse.png"
   ]
 }

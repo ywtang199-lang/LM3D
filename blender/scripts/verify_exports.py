@@ -60,15 +60,15 @@ MODULE2_MAX_DELTA_EXPANDED_TRIS = 85_000
 MODULE2_MAX_EXTERIOR_EXPANDED_TRIS = 778_627
 MODULE2_MAX_EXTERIOR_BYTES = 16 * 1024 * 1024     # 16,777,216 B
 MODULE2_MAX_TOTAL_EXPANDED_TRIS = 835_420
-# Seven interior packs verified SHA-256 baseline (Route A Cycles RGB GI lightmaps baked).
+# Seven interior packs verified SHA-256 baseline (Round 2 W2-B Cycles RGB GI lightmaps baked).
 MODULE2_INTERIOR_SHA256 = {
-    "auditorium": "9b9398b66368422d549f70d6fbfb0efc61102465514009d32b746513761616bb",
-    "canteen": "ab9bc1c38a838c69a2d808e817300a6bde870cfdaa487f2376737b4208aaee21",
-    "gym": "95215b015243dae495d96cfe112daee652ec5148e88a360f1c4b19f94bc9da13",
-    "dorm": "f01650ccd311fca6fc6d0905e6bedd4d67ac837a199ceaf13c1e9a75cf90ed14",
-    "art_studio": "ac5a5696f616ee8714220348a3c3622dfe00a8e48f962b31e11ff1c8da1f3591",
-    "classroom": "2f365689fae5d71794e21fcfeabf39edeaddafd940b706c6a160e8ac803a09a3",
-    "office": "570ddb3f2dc3c4c257cf05c1b6352fdfddf455c5844c6a78f1928b6fb1fc60cd",
+    "auditorium": "b120869f42b36c9b0b6cb3c2891d07572c82dceb7fc68a39c14e442061056684",
+    "canteen": "afad5e3c92fc66edd530cf201b2ca40974ff8fa7299c948b810a9607a2fd754e",
+    "gym": "14d2bfd49f94435abb896498446f73757e38a76e89115dcfb0e924f8f734303b",
+    "dorm": "2c39570dd22e3dca5d7fa6320c6b8ce6820e43ffec1665b06a2ae06c15c95b4e",
+    "art_studio": "a94cde8d9ae410b300f3d088bb6d1531d471d8baa22bf1b60984dcb1edfcced1",
+    "classroom": "0e85e8badec6a6305f7871fc4190c78192d458035bd2293574228cc51b85d157",
+    "office": "be0f8e8d231ad2bca15bd7719b80d201e3d872376adfb3835386a7f169081f43",
 }
 MODULE2_PREFIXES = (
     "COLLIDE_GATE_", "COLLIDE_POND_", "COLLIDE_PROXY_GATE_",
@@ -2015,9 +2015,14 @@ def audit_file(path: Path, label: str, expect_interior: bool, layout: dict | Non
                     errors.append(f"interior missing expected furnishing node matching {tok!r}")
         if len(spawn_translations) > 0:
             errors.append("SPAWN_MAIN leaked into interior package")
+        interior_proxy_re = re.compile(
+            r"^COLLIDE_PROXY_(?:INT_)?(AUD|CANTEEN|GYM|DORM|ART|CLASS|OFFICE)(?:_|$)"
+        )
         leaks = []
         for n in node_names:
             if not n:
+                continue
+            if interior_proxy_re.match(n):
                 continue
             if any(n.startswith(p) for p in INTERIOR_FORBIDDEN_PREFIXES):
                 leaks.append(n)

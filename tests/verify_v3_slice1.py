@@ -52,6 +52,42 @@ def start_server() -> tuple[http.server.ThreadingHTTPServer, int]:
     return httpd, port
 
 
+def verify_exported_keys(keys, check):
+    """Compare overlays with the actual GLB tops (2/3 mm lift, sub-3 mm pivot tolerance)."""
+    import struct
+    blob = (ROOT / "assets/models/interiors/auditorium.glb").read_bytes()
+    size = struct.unpack_from("<I", blob, 12)[0]
+    doc = json.loads(blob[20:20+size])
+    piano = next(n for n in doc["nodes"] if n["name"] == "DECOR_PIANO_STAGE")
+    tx, ty, tz = piano["translation"]
+
+    def unpack(index):
+        a = doc["accessors"][index]
+        v = doc["bufferViews"][a["bufferView"]]
+        offset = size + 28 + v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        fmt = {5121:"<B", 5123:"<H", 5125:"<I", 5126:"<fff"}[a["componentType"]]
+        stride = v.get("byteStride", struct.calcsize(fmt))
+        return [struct.unpack_from(fmt, blob, offset+i*stride) for i in range(a["count"])]
+
+    physical_errors = []
+    for prim in doc["meshes"][piano["mesh"]]["primitives"]:
+        mat = doc["materials"][prim["material"]]["name"]
+        if mat not in ("mat_piano_ivory", "mat_piano_ebony"):
+            continue
+        black = mat == "mat_piano_ebony"
+        vertices = unpack(prim["attributes"]["POSITION"])
+        points = [vertices[i] for i, in set(unpack(prim["indices"]))]
+        for midi, x, y, z in keys:
+            if (midi % 12 in (1,3,6,8,10)) != black:
+                continue
+            group = [(tx+a, -tz-c, ty+b) for a,b,c in points if b < .8 and abs(tx+a-x) < .0119]
+            xs, ys, zs = zip(*group)
+            physical_errors.append(max(abs((min(xs)+max(xs))/2-x), abs((min(ys)+max(ys))/2-y),
+                                       abs(max(zs)+(0.003 if black else 0.002)-z)))
+    check("exported_key_alignment", len(physical_errors) == 88 and max(physical_errors) < .003,
+          [len(physical_errors), max(physical_errors)])
+
+
 def run_verify() -> int:
     SHOTS.mkdir(parents=True, exist_ok=True)
     httpd, port = start_server()
@@ -127,6 +163,48 @@ def run_verify() -> int:
                 },
             )
 
+            from verify_r2_w1a import JS_AUTOPILOT_INSTALL
+            page.evaluate(JS_AUTOPILOT_INSTALL)
+            batch = SHOTS / "r2_w2a_b3"
+            batch.mkdir(exist_ok=True)
+
+            def feet():
+                return page.evaluate("() => window.__campusDebug.getPlayerState().feetBlender")
+
+            def at(name, expected, tolerance=.06):
+                pos = feet()
+                check(name, max(abs(a-b) for a,b in zip(pos, expected)) < tolerance, pos)
+
+            def walk(name, points):
+                path = [dict(x=x, y=y, tol=.13) for x, y in points]
+                page.evaluate("path => window.__r2w.start({path, autopilot:true, headingDeg:0})", path)
+                page.keyboard.down("KeyW")
+                try:
+                    page.wait_for_function("() => window.__r2w.poll().done", timeout=30000)
+                finally:
+                    page.keyboard.up("KeyW")
+                result = page.evaluate("() => window.__r2w.stop()")
+                page.evaluate(JS_WAIT_FRAMES, 8)
+                check(name, result["reason"] == "completed" and result["wpIndex"] == len(path),
+                      [result["reason"], result["wpIndex"], feet()])
+
+            at("auditorium_spawn", [310,248,3.06])
+            check("spawn_no_trigger", not aud_idle["piano"]["nearRow5"] and not aud_idle["piano"]["nearPiano"])
+            keys = page.evaluate("() => window.__campusDebug.extensions.piano.getKeyCentersBlender()")
+            white = 0
+            errors = []
+            for midi, x, y, z in keys:
+                black = midi % 12 in (1, 3, 6, 8, 10)
+                expected_x = 304.18 + (white if black else white+.5)*1.24/52
+                errors.append(max(abs(x-expected_x), abs(y-(267.822 if black else 267.795)),
+                                  abs(z-(1.705 if black else 1.686))))
+                white += int(not black)
+            check("88_key_centers", [k[0] for k in keys] == list(range(21,109))
+                  and white == 52 and max(errors) < .0001, max(errors))
+            verify_exported_keys(keys, check)
+            walk("central_aisle", [(310,260.4)])
+            at("row5_approach", [310,260.4,.72], .32)
+            check("near_row5", page.evaluate("() => window.__campusDebug.extensions.piano.getState().nearRow5"))
             # Start auto-play & sit in Row 5
             page.evaluate("""() => {
               const p = window.__campusDebug.extensions.piano;
@@ -152,6 +230,15 @@ def run_verify() -> int:
             )
             page.screenshot(path=str(SHOTS / "v3_slice1_auditorium_row5.png"))
 
+            page.screenshot(path=str(batch / "auditorium_row5.png"))
+            at("row5_seat", [311.075,260.4,.72])
+            page.keyboard.press("KeyE")
+            page.evaluate(JS_WAIT_FRAMES, 10)
+            at("row5_return", [310,260.4,.72])
+            walk("west_stage_stairs", [(310,264.92),(302.25,264.92),(302.25,267.6),(305.8,267.6)])
+            at("piano_approach", [305.8,267.6,.92], .35)
+            check("near_piano", page.evaluate("() => window.__campusDebug.extensions.piano.getState().nearPiano"))
+            saved_feet = feet()
             # Open manual mode, test recording & KeyE capture (must NOT exit auditorium!)
             page.evaluate("""() => {
               const p = window.__campusDebug.extensions.piano;
@@ -200,9 +287,12 @@ def run_verify() -> int:
             )
             page.screenshot(path=str(SHOTS / "v3_slice1_piano_manual.png"))
 
+            at("piano_bench", [304.8,267.2,.92])
+            page.screenshot(path=str(batch / "auditorium_piano_keys.png"))
             # Press Escape -> closes piano panel cleanly without leaving auditorium
             page.keyboard.press("Escape")
             page.evaluate(JS_WAIT_FRAMES, 10)
+            at("bench_return", saved_feet)
             after_esc = page.evaluate("""() => ({
               activeInterior: window.__campusDebug.getActiveInterior(),
               panelOpen: window.__campusDebug.extensions.piano.getState().panelOpen,

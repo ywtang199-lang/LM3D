@@ -1,6 +1,6 @@
 # 跨开发者 & AI Agents 接棒指南（HANDOFF.md）
 
-> **最后更新**：2026-12-28（第二轮精修 `Round 2 · W1-C` 全室外 + Cycles RGB GI 烘焙落地节点）
+> **最后更新**：2026-12-28（第二轮精修 `Round 2` 全量完结：`W1-A/B/C` + 60 FPS 性能优化 + `W2-A/B` 7 室比例重塑与 Cycles RGB GI 终验全部通过）
 > **面向读者**：接手本项目的下一任开发者及其 AI Agents（不绑定特定模型、编辑器或操作系统）。
 > **环境说明**：历史文档（如 `PROGRESS.md`、`V3_ROUND2_*`）中若出现过往会话使用的模型名或旧机本地路径，仅作历史记录，请直接替换为本机可用的模型、工作目录与 Blender 路径。
 
@@ -58,72 +58,37 @@
 - **1#–8# 官方楼名全量纠偏（`007a152`）**：`1# 麓山楼`、`2# 麓学楼`、`3# 麓问楼（含标准教室）`、`4# 麓思楼`、`5# 麓辨楼`、`6# 麓知楼（寝室）`、`7# 麓行楼（体育馆·食堂）`、`8# 麓艺楼（艺术馆·报告厅）`。
 - **Phase E1 外景视觉大换代（`444f6b7`）**：1#–8# 无边框 3D 钴蓝立体字楼牌、1024² 现代细条陶土砖、明亮双色花岗岩广场、教学楼浅灰防水平屋面、45° 镂空斜栅栏围墙、麓山楼挑高大厅 LED/前台、东连廊密排红棕铝方通+灯带、中轴 4 联宣传栏、沁园叠石+“沁园”红字景石、WebGL 物理玻璃视差与黄昏自习灯海（`windowGlassPlugin.ts`）、校外空气透视雾化（`aerialHazePlugin.ts`）、双水池分化反射、长沙双层晚霞云与建筑摄影级 33³ LUT。
 
-### 本 PR 最新进度（Round 2 · `W1-A` 签核通过 + `W1-B` 全室外改造完成 + `W1-C` 室外 Cycles RGB GI 烘焙与主力 GPU 回归全绿）
-第二轮精修核心解决 **「每个建筑确切位置与教学楼无门双入口/楼梯间重构」** 及 **「7 间室内真实比例重塑」**。
+### 本 PR 最新进度（Round 2 全量完结：`W1-A/B/C` + 60 FPS 性能优化 + `W2-A/B` 7 室比例重塑与 Cycles RGB GI 终验全绿！）
+第二轮精修已按合同 [docs/V3_ROUND2_PRECISION_PLAN.md](V3_ROUND2_PRECISION_PLAN.md) **完整收官全部五道关口（W1-A → W1-B → W1-C → W2-A → W2-B）**，并完成运行时渲染性能大优化，实机 60 FPS 锁满。
 
-**开工前必读三份接棒文档（已定稿，请直接按合同执行，不要推倒重来）**：
-1. **[docs/V3_ROUND2_PRECISION_PLAN.md](V3_ROUND2_PRECISION_PLAN.md)** — **唯一权威施工与验收合同**（261 行，全部坐标、窗洞、V3 活动联动、灯光、五道审查关口与预算红线已统一锁定）。
-2. **[docs/V3_ROUND2_GEOMETRY_AUDIT.md](V3_ROUND2_GEOMETRY_AUDIT.md)** — 代码行级建筑/室内偏差与耦合审计。
-3. **[docs/V3_ROUND2_EVIDENCE_CATALOG.md](V3_ROUND2_EVIDENCE_CATALOG.md)** — 113 张核心 P-ID 实景证据目录。
-
-**本 PR 已落地并实测通过的 Wave 1 全部交付（`W1-A` + `W1-B` + `W1-C` 烘焙）**：
-- **关口 1（`W1-A` 已正式签核通过，434/434 PASS）**：
-  - `src/player/fpsController.ts`：`0.14 m` 水平子步推进、严格限定为同楼梯/同楼相邻平台及合法台阶底面的 `0.24 m` 下楼贴阶（普通马路牙子/跨结构/跳跃/自由落体走真实重力）、显式 `GROUND_*`（group 2）优先于 `<= 6 mm` 防滑黄条压条、`tryStepUp` 收紧防窗台渗入。
-  - `src/systems/interiors.ts`：门口触发新增同层垂直高差门限 `<= 0.60 m` 与 `secondaryDoors` 支持。
-- **关口 2（`W1-B` 全室外建筑/场地/运行时联动全部落地，751/751 PASS）**：
-  - **4 栋教学楼（2#–5# `B5/B4/B3/B2_TEACHING`）共型重构**（`buildings_r2.py`、`buildings.py`、`teaching_modules.py`、`materials.py`、`assets/textures/b5_column_plaque.png`）：全部拆除虚构黑框玻璃门与截断墙，落实西向操场无门敞开一楼走廊（`Z=0.420` + 西坡）+ 西楼梯间东移 `6.4 m` 至 `X=32.600` + 正南 3 级带黄条石台阶 + 左柱黑底金字竖匾（2#/4#「於斯悟道」、3#/5#「盛世肇贤著」）+ 东西双井 4×8=32 组折返梯 + 2F 东口接通连桥。
-  - **1#/6#/7#/8# 与 5# 附楼纠偏**（`buildings.py`、`data/buildings.json`、`data/interiors.json`）：1# 麓山楼东翼改 4 层并保留 5 层西门框齐平与 4 排玻璃体（15 组折返梯，全校合计 47/47 组）；7# 麓行楼台地抬升至 `2.725 m` + 操场北弧外 12 级宽大石台阶（`GROUND_NW_STEPS`）+ 1:12 东坡 + 东缘折返梯（`GROUND_NW_STAIR_E`，南出口避让北钢廊）+ 体育馆斜梯（`GROUND_NW_STAIR_GYM`）+ 东山墙玻璃门；8# 麓艺楼西墙内凹双开玻璃大门与 2 级台阶（`GROUND_E_HALL_STEPS`）；5# 东侧单层红砖附楼占位（`COLLIDE_ANNEX_B2`，保留北侧 `Y=53..56` 通路）。
-  - **5 片连续短版室外篮球场**（`sports.py`、`data/campus-layout.json`、`src/sandbox/activities/basketball/basketballActivity.ts`、`src/ui/minimap.ts`、`src/ui/hud.ts`）：按 `C = -63 + 26i` 连续排布 5 场 10 圈，新增 `findNearestOutdoorCourt` 与出手飞行期 `shotLockCourt` 锁场。
-  - **二层玻璃护栏连续东连桥 + 6 条支桥**（`backgate_corridor_modules.py`、`environment.py`）：沿 `X=72.50..76.70, Y=-54..64.50` 连续贯通 1#（`5.30 m`）→ 2#–5#（`4.27 m`）→ 6#（`3.55 m`）与 8# 双支桥，顶面独立 `GROUND_BRIDGE_EAST / GROUND_BRIDGE_BRANCHES` 与连续玻璃栏/防坠代理。
-  - **Stage 0 体积大幅回收**：3D 楼牌去不可见倒角 + 123 跨 45° 围墙斜栅栏 GPU 实例化（`INST_ARCH_FENCE_GRILLE_DARK/LIGHT`）+ 四教学楼共享母版复用，让扣光图净体积直降 **`4.41 MiB`**！
-  - **分区、打卡与审计同步**：同步 `src/world/zones.ts`、`src/systems/checkin.ts`（第 5/8 点）、`src/ui/minimap.ts`、`blender/scripts/verify_exports.py` 与全套室外验证脚本（新增 `tests/verify_r2_w1b.py`）。
-- **关口 3（`W1-C` 室外 Cycles RGB GI 多层隔离烘焙与打包完成）**：
-  - `blender/scripts/bake_lightmaps.py` 已升级多层隔离：地形俯射排除桥面/楼梯/多层走廊顶面，62 个建筑与多层桥梯接收体独立 UV2（`sample_arch_ao`）+ 2048² 地面 22 接收体（`campus_ground_ao`），零叠光串色。
-  - **实测资产指标（全部宽裕达标，7 室 GLB SHA-256 7/7 未变）**：
-    - 源包 `assets/models/campus_exterior.glb`：**`20.03 MiB`**（`20,997,984 B` / `25 MiB`；扣光图净体积 **`18.60 MiB` / `23 MiB`**，净余 **+4.40 MiB**；SHA-256：`acb544696a9761bb4fabc4ce16cae589720aa2471a7f692ba495b34045ba87ac`）
-    - 部署包 `dist/models/campus_exterior.glb`（Draco-16）：**`7.57 MiB`**（`7,932,676 B` / `12 MiB`；`dist/` 总计 `17.47 MiB`；SHA-256：`d615c0f2684321b76185a1c1c00877512162e73232121702c4d1c03914ace255`）
-    - 展开三角面：**`714,454 / 1,050,000`**（八包合计 **`771,247 / 1,200,000`**）；非光图 **`157 / 162`**。
-  - **本烘焙版已跑通的实测结果**：
-    - `python blender/scripts/verify_exports.py`：**PASS**
-    - `npm run typecheck && npm run build && npm run verify:dist`：**PASS**
-    - `python tests/verify_rgb_lightmaps.py`：**PASS**（`assets/` + `dist/` 全部 8 包 RGB GI 验证通过）
-    - `python -u tests/verify_r2_w1b.py`：**751/751 PASS**（8 张最新烘焙图见 `screenshots/r2_w1b/`）
-    - `python -u tests/verify_v3_exterior_e1.py`：**45/45 PASS**
-    - `python -u tests/verify_v2.py --gpu`：**323/323 PASS**（根路径 + `/campus/` 子路径、7 室懒加载、0 控制台错误、退室纹理 `244 → 244` 零泄漏）
-    - `python -u tests/verify_v3_slice1.py`（12/12）、`verify_v3_slice2.py`（10/10）、`verify_v3_slice3.py`（11/11）、`verify_v3_craftsmanship.py`（15/15）、`verify_v3_ux_landscape.py`（10/10）：**全部 ALL PASS**。
+**已落地并全量验通的核心交付**：
+1. **Wave 1 全室外精确重构与 Cycles RGB GI 烘焙冻结（`W1-A` + `W1-B` + `W1-C`）**：
+   - 4 栋教学楼（2#–5# `B5/B4/B3/B2_TEACHING`）共型重构：拆除全部虚构玻璃大门与截断墙，落实西向操场无门敞开一楼走廊（`Z=0.420` + 西坡）、西楼梯间东移 `6.4 m` 至 `X=32.600`、正南 3 级带黄条石台阶与左柱竖匾（2#/4#「於斯悟道」、3#/5#「盛世肇贤著」）、东西双井 `4×8=32` 组折返梯与 2F 东口接通连桥；
+   - 1#/6#/7#/8# 与 5# 附楼纠偏：1# 四层东翼 + 五层齐平西门框 + 四排玻璃体（15 组折返梯，全校 47/47 组）；7# 台地抬升 `2.725 m` + 12 级操场宽大石台阶 + 1:12 东坡 + 东缘折返梯 + 体育馆斜梯 + 东山墙玻璃门；8# 西墙内凹双开玻璃门与 2 级台阶；5# 东侧单层红砖附楼；
+   - 5 片连续短版室外篮球场（`C=-63+26i`）+ 连续二层玻璃护栏东连桥与 6 条支桥 + 分区/打卡/小地图/同层门控联动；
+   - 室外 Cycles RGB GI 多层隔离烘焙（62 建筑/桥梯 + 22 地表接收体零叠光），源包 **`20.03 MiB` / 25 MiB**（扣光图 `18.60 MiB / 23 MiB`，余 +4.40 MiB），部署 Draco-16 **`7.57 MiB` / 12 MiB**（SHA-256 `acb54469...` / `d615c0f2...` 全程冻结未变）。
+2. **运行时 60 FPS 性能大优化（全程保留 SSAO2 / 水池镜面反射 / Cycles GI / 高画质后处理）**：
+   - 运行时 `batchExterior` 合批同几何/同材质 `EXT_mesh_gpu_instancing` 与静态单子网格、`scene.getActiveMeshCandidates` 排除隐藏/碰撞代理且进室内跳过室外冻结网格（零阴影采样器警告）、水池镜面视锥与反射边界解析裁剪、AMD/Intel 核显识别与高分屏 DPR 像素预算封顶、`proxy.surroundingMeshes` 精准绑定碰撞组 1；
+   - `tests/bench_pond.py` 四景全部锁死 **`60.0 FPS` / `p95 16.7–16.8 ms`**（`pond` `470` / `walking` `517` / `gate` `587` max `674` / `aerial` `630` draws，Draw Calls 下降 47%–60%）；1080p DPR 1.5/2.0 锁鼠标实走由 `38–40 FPS (p95 50 ms)` 跃升至 **`59.6–60.0 FPS (p95 16.8 ms)`**。
+3. **Wave 2 全 7 间室内真实比例重塑与 Cycles RGB GI 终烘（`W2-A` 三批 + `W2-B`）**：
+   - **批次 ①**：`dorm`（`4.0×6.4×3.15` 8 人标准寝室 4 组上下铺 + 8 组翻板桌柜 + 编号储物柜 + 敞开阳台，3,060 面）、`office`（`7.6×9.0×3.45` 纵深布局 + 北墙双三格窗 `OFFICE_NORTH_WINDOWS` 无镜像视差，10,935 面）、`art_studio`（`8.4×10.8×4.30` 东 3 窗 + 西双门蓝板 + 南石膏格架 + 4×3 画架与圆凳 + 西风管，9,896 面）；
+   - **批次 ②**：`canteen`（`30×32×4.20` 6 北窗 + 3 东窗 + 22.5 m 连续菜单灯箱 + 5×4 餐桌 + 新餐盘/就座锚点，8,906 面）、`gym`（`36×24×10.50` 8 榀桁架 + 独立 28×15 比赛线 + `5.50 m` 墙架解耦悬臂篮架 + 蓝帘高窗 + 计分牌/西大屏，5,860 面）；
+   - **批次 ③**：`classroom`（`8.4×10.8×3.65` 西墙 2 扇三等格大窗 `W1/W2` + 6 段零穿框细雨 + 7×6 课桌椅 + 9 灯 4 扇，17,848 面）、`auditorium`（`20×26×9.20` 18 排 × 28 座共 504 把 60 面 GPU 实例化座椅 + 中央净道 + 双侧 4 级登台台阶 + 后排 `Z=3.06` 出生 + 第 5 排与琴凳/88 键精确联动，35,922 面）；
+   - **W2-B 7 室 Cycles RGB GI 烘焙与锁定**：7 室合计展开面 **`92,427 / 150,000`**，八包总展开面 **`806,881 / 1,200,000`**，整站 `dist/` **`17.73 MiB`**（7 室部署总计仅 `2.43 MiB`）；[verify_rgb_lightmaps.py](file:///D:/lsmxh/tests/verify_rgb_lightmaps.py) 16/16 通过，[verify_exports.py](file:///D:/lsmxh/blender/scripts/verify_exports.py) 更新全部 7 室 SHA-256 锁表后 **`VERIFY_EXPORTS: PASS`**。
+4. **W2-B 最终全量回归（全部 `EXIT 0`，481/481 全绿，0 错误，0 纹理泄漏 `244 → 244`）**：
+   - `verify_exports.py`、`typecheck`、`build`、`verify:dist`、`verify_rgb_lightmaps.py`：**ALL PASS**
+   - `verify_v2.py --gpu`（**323/323**）、`verify_v3_exterior_e1.py`（**45/45**）、`verify_v3_windows.py`（**34/34**）、`verify_v3_slice1.py`（**26/26**）、`verify_v3_craftsmanship.py`（**17/17**）、`verify_v3_slice3.py`（**14/14**）、`verify_v3_slice2.py`（**12/12**）、`verify_v3_ux_landscape.py`（**10/10**）、`bench_pond.py`（**四景 60 FPS**）：**9/9 全部 ALL PASS**。
 
 ---
 
-## 4. 下一任 Agent 建议接棒顺序（直接照做）
+## 4. 下一任 Agent 后续演进建议
 
-严格遵循 [V3_ROUND2_PRECISION_PLAN.md](V3_ROUND2_PRECISION_PLAN.md) 的剩余关口节奏：
-
-1. **关口 3 尾段 · 补齐 W1-C 最后两项验收并正式冻结室外**
-   当前室外 Cycles RGB GI 已烘焙并跑通 8 套主力 GPU 套件，仅需补跑最后两项即完成关口 3 签核并冻结 `campus_exterior.glb`（后续 Wave 2 严禁再写室外包）：
-   ```powershell
-   python -u tests/verify_v3_windows.py
-   1..3 | ForEach-Object { python -u tests/bench_pond.py }
-   ```
-   - 核对 `bench_pond.py` 四景（`pond`/`walking`/`gate`/`aerial`）3 次中位 `drawsMean`、`FPS`、`p95`；如 drawCalls 仍偏高，按合同 `§4.3` 检查剩余多材质/镜像反射批次后再冻结。
-2. **关口 4 · 执行 `W2-A`（7 间室内真实比例重塑，分 3 批逐室 `--only-interior <id>` 导出）**
-   按合同 `§2`、`§2.1`、`§2.2` 与 `§4.2(3)` 分批改造，每批同步更新 `blender/generators/interiors.py`、`data/interiors.json`（只改室内字段，室外门/返回点冻结不动）、`src/sandbox/activities/windows/windowRegistry.ts`、对应玩法模块与 `blender/scripts/bake_interior_lightmaps.py` 灯位：
-   - **批次 ①（`dorm`、`office`、`art_studio`）**：
-     - `dorm`（`4×6.4×3.15`，标准八人间 4 组上下铺 + 8 组翻板桌柜 + 4 格储物柜 + 阳台保留真敞开与 `D1` 远景，标题改「麓知楼 · 寝室（6# 标准八人间）」）；
-     - `office`（`7.6×9×3.45`，纵深布局 + **北墙双窗 `OFFICE_NORTH_WINDOWS`** `X=598.45/601.55, Y=264.412, Z=1.90, 2.40×1.92`，拆除旧东窗与北挡墙）；
-     - `art_studio`（`8.4×10.8×4.30`，东墙 3 窗 `A1..3` + 西墙 2 门 + 南墙石膏格架 + 4×3 画架与圆凳 + 西风管）。
-   - **批次 ②（`canteen`、`gym`）**：
-     - `canteen`（`30×32×4.20`，北 6 窗 `N1..6` + 东 3 窗 `E1..3` + 5×4 餐桌 + 西 6 售餐口与 `22.5×1.6` 菜单灯箱，同步 `canteenActivity.ts` `TRAY_TABLE_B=(362.20,257,0.770)` / `DINING_SEAT_B=(362.20,256.15,0)` / 排队点 `(355,258,0)`）；
-     - `gym`（`36×24×10.50`，满铺地板 + 独立 `28×15` 比赛线、篮架与墙解耦 `5.50 m` 悬臂、北夹层 `Y=269.5..272`、8 榀梁、计分牌 `(433.6,271.71,7.95)`、西大屏 `Y=250..255`、保留 `GW1..3`/`GE1..4` 蓝帘高窗，同步 `basketballActivity.ts` `GYM_COURT` 边界 `407.4..442.6 / 248.4..271.6`）。
-   - **批次 ③（`classroom`、`auditorium`）**：
-     - `classroom`（`8.4×10.8×3.65`，**西墙 2 扇三等格窗 `W1/W2`** `X=555.888, Y=257.60/262.40, Z=1.85, 3.60×1.80` + 7×6 课桌 + 9 灯 4 扇，同步 `classroomAtmosphere.ts` 六段净雨区与 `classroomActivity.ts`）；
-     - `auditorium`（`20×26×9.20`，**18 排 × 28 座 = 504 座** `<=72` 面/座 + 中央净道 `309.2..310.8` + 舞台 `Y=267..273, Z=0.920` 双侧 4 级台阶，同步 `pianoActivity.ts` `ROW5_SEAT_B`/`PIANO_BENCH_APPROACH_B`/88 键坐标）。
-3. **关口 5 · 执行 `W2-B`（7 室 Cycles RGB GI 重烘、SHA 锁定与全套终验）**
-   ```bash
-   blender --background --factory-startup --python-exit-code 1 --python blender/scripts/bake_interior_lightmaps.py
-   node scripts/pack_interior_lightmaps.mjs
-   ```
-   - 核验新 7 室 GI 效果与预算（七室合计 `<= 150,000` 面、单室 `<= 8 MiB`）无误后，用新打包的 `assets/models/interiors/*.glb` 实际 SHA-256 更新 `blender/scripts/verify_exports.py` 的 `MODULE2_INTERIOR_SHA256`；
-   - 同步 `§4.4` 室内验证断言，跑通 `verify_exports.py`、`npm run typecheck && npm run build && npm run verify:dist`、`verify_rgb_lightmaps.py` 与全套 GPU 回归（`verify_v2 --gpu`、`verify_v3_*`、`verify_r2_w1b`、`bench_pond ×3`），签核收官！
+Round 2 五道关口与 60 FPS 性能优化均已全部完结，后续可按需直接开展下一阶段迭代：
+- **合入主干与部署上线**：复核 [PR #1](https://github.com/ywtang199-lang/LM3D/pull/1) 合并至 `master`，通过 `npm run build && npm run verify:dist` 输出标准静态包部署至根路径或 `/campus/` 子路径。
+- **可选进一步扩展**：
+  - 故事模式 / 校园任务剧情线与更多 NPC 互动；
+  - 资产 KTX2 纹理压缩（如接续 `ROUTE_A_PHASE4_STAGE3` 计划，注意保持 `loadGlbContainer` 扩展口与全贴图 4 的倍数约束）；
+  - 补充实测水准/激光测距数据后，按独立变更单微调建筑细节。
 
 ---
 

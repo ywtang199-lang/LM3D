@@ -135,20 +135,17 @@ export function getWallOriginBabylon(group: WindowWallGroup): Vector3 {
   return blenderToBabylon(group.wallOriginBlender);
 }
 
-const CLASSROOM_WEST_WINDOWS: readonly WindowSpec[] = [257.4, 260.8, 263.6].map((by, idx) => ({
+const CLASSROOM_WEST_WINDOWS: readonly WindowSpec[] = [257.6, 262.4].map((by, idx) => ({
   id: `W${idx + 1}`,
-  centerBlender: [555.788, by, 2.0],
-  width: 2.16,
-  height: 1.96,
-  verticalCols: 2,
-  // Transom at bz = 2.52 => (2.52 - 1.02) / 1.96 = 0.7653
-  transomRatioY: (2.52 - 1.02) / 1.96,
-  // Sill top flush cleanly below bottom outer frame (bz = 0.974, 0.046m below portal bottom 1.02)
-  sillOffsetBelowBottom: 0.046,
-  // Outer frame spans bx ∈ [555.715, 555.866] relative to glass 555.788
+  centerBlender: [555.888, by, 1.85],
+  width: 3.6,
+  height: 1.8,
+  verticalCols: 3,
+  mullionSplitNorm: 1 / 6,
+  transomRatioY: 1.5 / 1.8,
+  sillOffsetBelowBottom: 0,
   frameDepthOutward: 0.073,
   frameDepthInward: 0.078,
-  // Sill protrudes to bx = 555.925 (0.137m past glass, 0.145m past int_daylight_win)
   sillProtrusionInward: 0.137,
   hasCurtainRod: true,
   curtainRodBlenderZ: 3.21,
@@ -156,10 +153,10 @@ const CLASSROOM_WEST_WINDOWS: readonly WindowSpec[] = [257.4, 260.8, 263.6].map(
   hasShafts: true,
 }));
 
-const CANTEEN_NORTH_WINDOWS: readonly WindowSpec[] = [356, 360, 364, 368, 372, 376].map(
+const CANTEEN_NORTH_WINDOWS: readonly WindowSpec[] = [355, 359, 363, 367, 371, 375].map(
   (bx, idx) => ({
     id: `N${idx + 1}`,
-    centerBlender: [bx, 270.912, 2.35],
+    centerBlender: [bx, 275.912, 2.35],
     width: 2.92,
     height: 2.3,
     verticalCols: 2,
@@ -174,9 +171,9 @@ const CANTEEN_NORTH_WINDOWS: readonly WindowSpec[] = [356, 360, 364, 368, 372, 3
   }),
 );
 
-const CANTEEN_EAST_WINDOWS: readonly WindowSpec[] = [254, 259, 264].map((by, idx) => ({
+const CANTEEN_EAST_WINDOWS: readonly WindowSpec[] = [250, 260, 270].map((by, idx) => ({
   id: `E${idx + 1}`,
-  centerBlender: [378.912, by, 2.35],
+  centerBlender: [379.912, by, 2.35],
   width: 3.62,
   height: 2.32,
   verticalCols: 3,
@@ -195,7 +192,7 @@ const CANTEEN_EAST_WINDOWS: readonly WindowSpec[] = [254, 259, 264].map((by, idx
 // SKIP west wy = -7.2 (cy = 252.8) — fully occluded by black LED stage display wall (by ∈ [249.7, 255.1]).
 const GYM_WEST_WINDOWS: readonly WindowSpec[] = [256.4, 263.6, 267.2].map((by, idx) => ({
   id: `GW${idx + 1}`,
-  centerBlender: [411.088, by, 2.58],
+  centerBlender: [407.088, by, 2.58],
   width: 1.33,
   height: 2.53,
   verticalCols: 1,
@@ -213,7 +210,7 @@ const GYM_WEST_WINDOWS: readonly WindowSpec[] = [256.4, 263.6, 267.2].map((by, i
 
 const GYM_EAST_WINDOWS: readonly WindowSpec[] = [252.8, 256.4, 263.6, 267.2].map((by, idx) => ({
   id: `GE${idx + 1}`,
-  centerBlender: [438.912, by, 2.58],
+  centerBlender: [442.912, by, 2.58],
   width: 1.33,
   height: 2.53,
   verticalCols: 1,
@@ -229,40 +226,34 @@ const GYM_EAST_WINDOWS: readonly WindowSpec[] = [252.8, 256.4, 263.6, 267.2].map
 
 const ART_STUDIO_EAST_WINDOWS: readonly WindowSpec[] = [256.8, 260.2, 263.6].map((by, idx) => ({
   id: `A${idx + 1}`,
-  centerBlender: [525.412, by, 2.05],
+  centerBlender: [524.112, by, 2.05],
   width: 2.31,
   height: 2.1,
   verticalCols: 2,
   // Transom at bz = 2.62 => (2.62 - 1.00) / 2.10 = 0.7714
   transomRatioY: (2.62 - 1.0) / 2.1,
-  // Existing bottom bar spans bz ∈ [0.92, 1.00]; frame wraps down to 0.915, sill sits at bz ∈ [0.855, 0.915]
-  sillOffsetBelowBottom: 0.085,
+  sillOffsetBelowBottom: 0.046,
   frameDepthOutward: 0.073,
   frameDepthInward: 0.085,
   sillProtrusionInward: 0.145,
-  wrapExistingTopBottomBars: true,
+  wrapExistingTopBottomBars: false,
   hasShafts: true,
 }));
 
-const OFFICE_EAST_WINDOWS: readonly WindowSpec[] = [
-  {
-    id: "O1",
-    centerBlender: [604.412, 260.0, 1.9],
-    width: 3.62,
-    height: 1.92,
-    verticalCols: 3,
-    // Transom at bz = 2.42 => (2.42 - 0.94) / 1.92 = 0.7708
-    transomRatioY: (2.42 - 0.94) / 1.92,
-    // Executive 3-bay layout: stiles at by = 259.30 & 260.70 (±0.70m around center)
-    mullionSplitNorm: 0.7 / 3.62,
-    // Sill top flush cleanly below bottom outer frame (bz = 0.894, 0.046m below portal bottom 0.94)
-    sillOffsetBelowBottom: 0.046,
-    frameDepthOutward: 0.073,
-    frameDepthInward: 0.09,
-    sillProtrusionInward: 0.15,
-    hasShafts: true,
-  },
-];
+const OFFICE_NORTH_WINDOWS: readonly WindowSpec[] = [598.45, 601.55].map((bx, idx) => ({
+  id: `O${idx + 1}`,
+  centerBlender: [bx, 264.412, 1.9],
+  width: 2.4,
+  height: 1.92,
+  verticalCols: 3,
+  transomRatioY: 1.48 / 1.92,
+  mullionSplitNorm: 1 / 6,
+  sillOffsetBelowBottom: 0.046,
+  frameDepthOutward: 0.073,
+  frameDepthInward: 0.09,
+  sillProtrusionInward: 0.15,
+  hasShafts: true,
+}));
 
 const DORM_NORTH_BACKDROP: readonly WindowSpec[] = [
   {
@@ -289,7 +280,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "west",
         side: "west",
         hardwareStyle: "full",
-        wallOriginBlender: [555.788, 260.5, 2.0],
+        wallOriginBlender: [555.888, 260, 1.85],
         vistaProfile: 0,
         vistaSeed: 1.37,
         glassStrength: 1.0,
@@ -304,7 +295,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "north",
         side: "north",
         hardwareStyle: "inner_upgrade",
-        wallOriginBlender: [366.0, 270.912, 2.35],
+        wallOriginBlender: [365.0, 275.912, 2.35],
         vistaProfile: 1,
         vistaSeed: 3.11,
         glassStrength: 1.0,
@@ -314,7 +305,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "east",
         side: "east",
         hardwareStyle: "full",
-        wallOriginBlender: [378.912, 259.0, 2.35],
+        wallOriginBlender: [379.912, 260.0, 2.35],
         vistaProfile: 1,
         vistaSeed: 5.47,
         glassStrength: 1.0,
@@ -329,7 +320,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "west",
         side: "west",
         hardwareStyle: "gym_roller",
-        wallOriginBlender: [411.088, 262.4, 2.58],
+        wallOriginBlender: [407.088, 262.4, 2.58],
         vistaProfile: 2,
         vistaSeed: 7.23,
         glassStrength: 1.0,
@@ -339,7 +330,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "east",
         side: "east",
         hardwareStyle: "gym_roller",
-        wallOriginBlender: [438.912, 260.0, 2.58],
+        wallOriginBlender: [442.912, 260.0, 2.58],
         vistaProfile: 2,
         vistaSeed: 9.81,
         glassStrength: 1.0,
@@ -354,7 +345,7 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
         wallId: "east",
         side: "east",
         hardwareStyle: "full",
-        wallOriginBlender: [525.412, 260.2, 2.05],
+        wallOriginBlender: [524.112, 260.2, 2.05],
         vistaProfile: 3,
         vistaSeed: 12.19,
         glassStrength: 1.0,
@@ -366,14 +357,14 @@ export const ROOM_WINDOW_REGISTRY: Readonly<Record<WindowRoomId, RoomWindowConfi
     roomId: "office",
     wallGroups: [
       {
-        wallId: "east",
-        side: "east",
+        wallId: "north",
+        side: "north",
         hardwareStyle: "full",
-        wallOriginBlender: [604.412, 260.0, 1.9],
+        wallOriginBlender: [600.0, 264.412, 1.9],
         vistaProfile: 0,
         vistaSeed: 15.63,
         glassStrength: 1.0,
-        windows: OFFICE_EAST_WINDOWS,
+        windows: OFFICE_NORTH_WINDOWS,
       },
     ],
   },

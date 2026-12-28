@@ -40,8 +40,8 @@ export interface ClassroomUiState {
 }
 
 const SMARTBOARD_MAT = "mat_classroom_smartboard";
-const PODIUM_POS_B: Vec3Tuple = [559.5, 263.8, 0.0];
-const WINDOW_DESK_SEAT_B: Vec3Tuple = [557.55, 260.2, 0.0];
+const PODIUM_POS_B: Vec3Tuple = [559.5, 263.5, 0.0];
+const WINDOW_DESK_SEAT_B: Vec3Tuple = [557.2, 260.2, 0.0];
 const SMARTBOARD_LOOK_B: Vec3Tuple = [560.0, 265.34, 1.85];
 
 const NOTE_MEMORY_KEY = "classroom.note";

@@ -15,13 +15,33 @@
         }
       }
     },
+    "canteen_tray_sightline": {
+      "ok": true,
+      "detail": [
+        [
+          362.2,
+          256.15,
+          1.26
+        ],
+        180,
+        -25.75
+      ]
+    },
+    "canteen_seat": {
+      "ok": true,
+      "detail": [
+        362.2,
+        256.15,
+        0
+      ]
+    },
     "check2_canteen_tray_and_glide": {
       "ok": true,
       "detail": {
         "hasTrayMesh": true,
         "trayTriangles": 1686,
         "veilOpacity": 0,
-        "activeTexDuring": 250
+        "activeTexDuring": 259
       }
     },
     "check2_canteen_exit_zero_leak": {

@@ -43,9 +43,9 @@ export interface CanteenUiState {
 }
 
 const MENU_BOARD_MAT = "mat_int_canteen_menu";
-const COUNTER_LINE_X = 357.8; // West stainless serving counter sits at x=353.9
-const TRAY_TABLE_B: Vec3Tuple = [362.88, 257.05, 0.77]; // Open west half of table (clear of napkin box at 363.8, 257.2)
-const DINING_SEAT_B: Vec3Tuple = [362.88, 256.20, 0.0];
+const COUNTER_LINE_X = 356.0; // Queue at (355, 258), facing the west counter.
+const TRAY_TABLE_B: Vec3Tuple = [362.20, 257.0, 0.770]; // Open west half of table (clear of napkin box at 363.4, 257.0)
+const DINING_SEAT_B: Vec3Tuple = [362.20, 256.15, 0.0];
 const AUNTIE_VOICE_URL = "./audio/canteen/auntie_serve.mp3";
 
 export class CanteenActivity implements FreeActivityPlugin {
@@ -165,7 +165,8 @@ export class CanteenActivity implements FreeActivityPlugin {
 
   update(frame: WorldFrame): void {
     if (!this.inCanteen) return;
-    const nextNear = frame.playerBlender[0] <= COUNTER_LINE_X;
+    const [x, y] = frame.playerBlender;
+    const nextNear = x <= COUNTER_LINE_X && y >= 248 && y <= 272;
     if (nextNear !== this.nearCounter) {
       this.nearCounter = nextNear;
       this.emitChange();

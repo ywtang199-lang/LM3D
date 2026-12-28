@@ -39,6 +39,14 @@
         }
       }
     },
+    "classroom_window_seat": {
+      "ok": true,
+      "detail": [
+        557.2,
+        260.2,
+        3.193318843841553e-05
+      ]
+    },
     "classroom_smartboard_pomo_rain": {
       "ok": true,
       "detail": {
@@ -67,6 +75,14 @@
         "overrides": 0
       }
     },
+    "canteen_outside_queue_247": {
+      "ok": true,
+      "detail": false
+    },
+    "canteen_outside_queue_273": {
+      "ok": true,
+      "detail": false
+    },
     "canteen_menu_tray_and_minimax_voice": {
       "ok": true,
       "detail": {
@@ -85,7 +101,7 @@
           "tastedCount": 3,
           "totalDishes": 8,
           "lastOrderTitle": "辣椒炒肉 + 番茄炒蛋 + 紫菜蛋花汤",
-          "menuUpdates": 22,
+          "menuUpdates": 26,
           "voiceLoaded": true,
           "hasTrayMesh": true,
           "trayTriangles": 1686
