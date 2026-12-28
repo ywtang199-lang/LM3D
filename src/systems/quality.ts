@@ -29,7 +29,7 @@ export function detectIntegratedGpu(engine: Engine): boolean {
   try {
     const renderer = engine.getGlInfo()?.renderer ?? "";
     if (/SwiftShader|llvmpipe|Software/i.test(renderer)) return false;
-    return /Intel.*(UHD|Iris|HD Graphics)|Mali-|Adreno|Apple GPU/i.test(renderer);
+    return /Intel.*(UHD|Iris|HD Graphics)|Radeon(?:\(TM\))?\s+(?:Graphics|Vega|\d{3,4}M\b)|Mali-|Adreno|Apple GPU/i.test(renderer);
   } catch {
     return false;
   }
@@ -82,7 +82,7 @@ export class QualityManager {
   }
 
   getMirrorMinRefreshMs(): number {
-    return this.isIntegratedGpu ? 42 : 28;
+    return this.isIntegratedGpu ? 65 : 42;
   }
 
   setShadowCasters(always: AbstractMesh[], highOnly: AbstractMesh[]): void {
@@ -92,8 +92,12 @@ export class QualityManager {
   }
 
   getDprCap(): number {
-    if (this.level === "low") return 1.0;
-    const baseCap = this.isIntegratedGpu ? 1.35 : 2.0;
+    // Bound the full-resolution MRT and post-processing surfaces on large displays.
+    const canvas = this.engine.getRenderingCanvas();
+    const pixels = (canvas?.clientWidth || window.innerWidth) * (canvas?.clientHeight || window.innerHeight);
+    const budget = this.isIntegratedGpu ? 1600 * 900 : 1920 * 1080;
+    const maxDpr = this.level === "low" ? 1 : this.isIntegratedGpu ? 1.25 : 1.5;
+    const baseCap = Math.min(maxDpr, Math.sqrt(budget / Math.max(1, pixels)));
     return this.adaptiveDprCap !== null ? Math.min(baseCap, this.adaptiveDprCap) : baseCap;
   }
 

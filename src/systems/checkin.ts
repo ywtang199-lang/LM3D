@@ -187,6 +187,10 @@ export class CheckinSystem {
     }
   }
 
+  hasVisited(id: string): boolean {
+    return this.visited.has(id);
+  }
+
   getVisitedIds(): string[] {
     return Array.from(this.visited);
   }

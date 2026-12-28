@@ -688,7 +688,11 @@ export class Hud {
     });
   }
 
+  private portalText: string | null | undefined;
+
   setPortalPrompt(text: string | null): void {
+    if (this.portalText === text) return;
+    this.portalText = text;
     if (!text) {
       this.portalPromptEl.hidden = true;
       this.portalPromptEl.classList.remove("is-visible");

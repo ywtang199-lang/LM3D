@@ -110,6 +110,7 @@ function buildClearDaylightLut(scene: Scene): RawTexture3D {
 
 interface PondMirrorZone {
   center: Vector3;
+  bounds: BoundingBox;
   waterY: number;
   maxDistSq: number;
   candidates: AbstractMesh[];
@@ -151,34 +152,38 @@ export function installDaylight(
   const northCenter = blenderToBabylon([5.0, 45.5, 0.12]);
 
   const buildCandidates = (center: Vector3, waterY: number, radius: number): AbstractMesh[] => {
-    const list = campus.meshes
+    const list = campus.renderMeshes
       .filter(
-        ({ mesh, tag }) =>
-          tag !== "WATER" &&
+        mesh =>
+          !/^(GROUND_|INST_GROUP_(prop|shrub|potted|modular)|INST_ARCH_(STAIR_|AC_|CORRIDOR_PLANTER)|INST_recycling)/i.test(mesh.name) &&
           mesh.isVisible &&
           mesh.material !== water &&
-          mesh.getBoundingInfo().boundingBox.maximumWorld.y > waterY + 0.01 &&
+          mesh.getBoundingInfo().boundingBox.maximumWorld.y > waterY + 0.18 &&
           BoundingBox.IntersectsSphere(
             mesh.getBoundingInfo().boundingBox.minimumWorld,
             mesh.getBoundingInfo().boundingBox.maximumWorld,
             center,
             radius,
           ),
-      )
-      .map((info) => info.mesh);
+      );
     list.push(sky);
     return list;
   };
 
+  // Both pools are 12 x 19 m. Include a margin for ripple displacement.
+  const extent = new Vector3(6.3, 0.1, 9.8);
+  const bounds = (center: Vector3) => new BoundingBox(center.subtract(extent), center.add(extent));
   const zones: PondMirrorZone[] = [
     {
       center: southCenter,
+      bounds: bounds(southCenter),
       waterY: 0.09,
       maxDistSq: 60 * 60,
       candidates: buildCandidates(southCenter, 0.09, 98),
     },
     {
       center: northCenter,
+      bounds: bounds(northCenter),
       waterY: 0.12,
       maxDistSq: 55 * 55,
       candidates: buildCandidates(northCenter, 0.12, 85),
@@ -198,9 +203,28 @@ export function installDaylight(
     if (!list) return null;
     Frustum.GetPlanesToRef(scene.getTransformMatrix(), planes);
     visible.length = 0;
+    const zone = zones[activeZoneIndex];
+    const eye = scene.activeCamera!.globalPosition;
+    const h = Math.max(0, eye.y - zone.waterY);
+    const lo = zone.bounds.minimumWorld;
+    const hi = zone.bounds.maximumWorld;
+    // Clip to rays from the reflected eye through the four pool edges.
+    // Intersection at water level is (h * objectXZ + y * eyeXZ) / (h + y).
+    const outside = (dx: number, de: number, bottom: number, top: number) =>
+      h * dx + de * (de > 0 ? top : bottom) < 0;
     for (let idx = 0; idx < count; idx++) {
       const mesh = list[idx];
-      if (mesh === sky || mesh.isInFrustum(planes)) visible.push(mesh);
+      if (mesh !== sky) {
+        const box = mesh.getBoundingInfo().boundingBox;
+        if (!box.isInFrustum(planes)) continue;
+        const a = box.minimumWorld, b = box.maximumWorld;
+        const bottom = Math.max(0, a.y - zone.waterY), top = b.y - zone.waterY;
+        if (outside(b.x - lo.x, eye.x - lo.x, bottom, top) ||
+            outside(hi.x - a.x, hi.x - eye.x, bottom, top) ||
+            outside(b.z - lo.z, eye.z - lo.z, bottom, top) ||
+            outside(hi.z - a.z, hi.z - eye.z, bottom, top)) continue;
+      }
+      visible.push(mesh);
     }
     return visible;
   };
@@ -239,11 +263,17 @@ export function installDaylight(
 
     let chosenIdx = -1;
     if (enabled() && camera) {
+      camera.getViewMatrix();
+      camera.getProjectionMatrix();
       const camPos = camera.globalPosition;
       const d0 = Vector3.DistanceSquared(camPos, zones[0].center);
       const d1 = Vector3.DistanceSquared(camPos, zones[1].center);
       if (d0 <= d1 && d0 < zones[0].maxDistSq) chosenIdx = 0;
       else if (d1 < zones[1].maxDistSq) chosenIdx = 1;
+      if (chosenIdx >= 0) {
+        Frustum.GetPlanesToRef(camera.getTransformationMatrix(), planes);
+        if (!zones[chosenIdx].bounds.isInFrustum(planes)) chosenIdx = -1;
+      }
     }
 
     const near = chosenIdx >= 0;
@@ -263,9 +293,9 @@ export function installDaylight(
         view.m[2] * lastForward.x + view.m[6] * lastForward.y + view.m[10] * lastForward.z;
       const moved =
         !lastView.equals(view) &&
-        (now - lastRefresh >= minRefresh ||
-          alignment < 0.99995 ||
-          Vector3.DistanceSquared(lastEye, camera.globalPosition) > 0.01);
+        (alignment < 0.998 || Vector3.DistanceSquared(lastEye, camera.globalPosition) > 0.25 ||
+          (now - lastRefresh >= minRefresh &&
+            (alignment < 0.99999 || Vector3.DistanceSquared(lastEye, camera.globalPosition) > 0.0025)));
       if (
         zoneChanged ||
         !mirrorWasActive ||

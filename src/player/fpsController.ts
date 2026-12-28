@@ -608,6 +608,8 @@ export class FpsController {
       });
     }
     this.probeItems = items;
+    // Babylon otherwise visits every decorative mesh for each collision retry.
+    this.proxy.surroundingMeshes = meshes.filter(m => (m.collisionGroup & 1) !== 0 && m !== this.proxy);
     // Probe swap (interior enter/exit) invalidates the previous surface identity.
     this.lastGroundedMeshName = null;
   }
@@ -1261,7 +1263,7 @@ export class FpsController {
 
       this.proxy.position.set(px, py + PLAYER_HALF_HEIGHT, pz);
       this.proxy.computeWorldMatrix(true);
-      this.proxy.moveWithCollisions(new Vector3(subDx, 0, subDz));
+      if (subWanted > 0) this.proxy.moveWithCollisions(new Vector3(subDx, 0, subDz));
       let fx = this.proxy.position.x;
       let fz = this.proxy.position.z;
 
@@ -1491,6 +1493,10 @@ export class FpsController {
         this.camRay.length = dist + 0.30;
         let hitDist: number | null = null;
         for (const item of this.probeItems) {
+          const reach = this.camRay.length;
+          if (pivot.x + reach < item.minX || pivot.x - reach > item.maxX ||
+              pivot.z + reach < item.minZ || pivot.z - reach > item.maxZ ||
+              pivot.y + reach < item.minY || pivot.y - reach > item.maxY) continue;
           const info = item.mesh.intersects(this.camRay, false);
           if (info.hit && info.distance > 0.15 && (hitDist === null || info.distance < hitDist)) {
             hitDist = info.distance;
@@ -1562,6 +1568,8 @@ export class FpsController {
         const m = item.mesh;
         if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
         if ((m.collisionGroup & 1) === 0) continue;
+        if (x + distance < item.minX || x - distance > item.maxX ||
+            z + distance < item.minZ || z - distance > item.maxZ) continue;
         if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
         const info = m.intersects(this.escapeRay, false);
         if (info.hit && info.distance <= distance) {
@@ -1599,6 +1607,13 @@ export class FpsController {
     // COLLIDE_* trim strips (such as the +2 mm anti-slip yellow nosing on south steps).
     if (bestGround && bestAny && bestAny.y - bestGround.y <= 0.006) {
       return bestGround;
+    }
+    // At a quantized teaching-wing nosing the shell (3 mm below the upper
+    // tread) can overlap the next explicit tread by a fraction of a mm.
+    // Keep the authored step identity only for this same-building seam.
+    if (bestGround && bestAny && Math.abs(bestAny.y - bestGround.y - 0.137) <= 0.002) {
+      const steps = /^GROUND_(B[2-5]_TEACHING)_STEPS$/.exec(canonicalProbeName(bestGround.mesh) ?? "");
+      if (steps && canonicalProbeName(bestAny.mesh) === `COLLIDE_${steps[1]}_SHELL`) return bestGround;
     }
     return bestAny;
   }
