@@ -5,7 +5,7 @@
       "source": "Blender right-handed meters (X=East, Y=North, Z=Up)",
       "gltfExport": "Y-Up (export_yup=True)"
     },
-    "scaleNote": "未提供 CAD 测绘图，依据 5 层教学楼标准层高 3.85m、篮球场 28x15m 及用户补充实景图校正。",
+    "scaleNote": "未提供 CAD 测绘图，依据 5 层教学楼标准层高 3.85m、室内体育馆 28x15m 标准场、室外连续 5 片 25.2x13.4m 校园短场及实景照片校正。",
     "worldBounds": {
       "playable": { "minX": -109, "maxX": 113, "minY": -88, "maxY": 89 },
       "groundExtent": { "minX": -260, "maxX": 272, "minY": -240, "maxY": 240 },
@@ -83,14 +83,13 @@
       "id": "BASKETBALL_COURTS",
       "centerX": -15.2,
       "width": 14.8,
-      "courtLength": 26.0,
+      "courtLength": 25.2,
       "courtWidth": 13.4,
       "groups": [
-        { "id": "BB_NORTH", "yRange": [-2.0, 54.0], "count": 2 },
-        { "id": "BB_SOUTH", "yRange": [-76.0, -20.0], "count": 2 }
+        { "id": "BB_ALL", "yRange": [-76.0, 54.0], "count": 5 }
       ],
       "refs": ["aerial_real_oblique.jpg", "basketball_courts.jpg"],
-      "uncertain": ["实景东侧跑道旁篮球场为连续蓝红带，MVP 按 2 北 + 中央通道 + 2 南共 4 片完整球场近似"]
+      "uncertain": ["据 P005765、P003860 与真实斜航拍锁定连续 5 片蓝红篮球场，130m 场地内采用 25.2x13.4m 校园短场（室内体育馆维持 28x15m 标准场）"]
     }
   },
   "landmarks": {
@@ -172,11 +171,12 @@
   "corridors": [
     {
       "id": "CORRIDOR_EAST_SPINE",
-      "description": "教学楼东端（右侧）一层地面敞开红砖连廊（教学楼左侧无连廊，据用户纠偏与 corridor_pergola_walkway.webp）",
+      "description": "教学楼东端（右侧）一层敞开红砖连廊与二层连续玻璃护栏连桥（P006609/P016387/P021792/P010426）",
       "x": 74.6,
       "width": 4.2,
-      "height": 4.1,
-      "twoStoryBridge": false,
+      "height": 4.27,
+      "twoStoryBridge": true,
+      "upperBridge": { "xStart": 72.5, "xEnd": 76.7, "yStart": -54.0, "yEnd": 64.5, "deckHeight": 4.27 },
       "segments": [
         { "yStart": -54.0, "yEnd": -37.75 },
         { "yStart": -24.25, "yEnd": -12.75 },

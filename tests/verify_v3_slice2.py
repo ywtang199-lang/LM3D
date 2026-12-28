@@ -96,10 +96,16 @@ def run_verify() -> int:
             ok_gym = page.evaluate("() => window.__campusDebug.enterInteriorAsync('gym')")
             page.evaluate(JS_WAIT_FRAMES, 20)
             check("enter_gym", bool(ok_gym), ok_gym)
+            reset = page.evaluate("""() => {
+              const game = window.__campusDebug.extensions.basketball;
+              game.pickupOrReset();
+              return game.getState().ballPosB;
+            }""")
+            check("gym_half_court_reset", reset == [425, 256.5, .122], reset)
 
             # Position shooter near east 3-pt line facing east hoop & north mezzanine scoreboard
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([430.5, 258.2, 1.65], [436.2, 263.5, 4.6], false);
+              window.__campusDebug.setCameraBlender([430.5, 258.2, 1.65], [437.22, 260.0, 3.05], false);
               window.__campusDebug.extensions.basketball.pickupOrReset();
               window.__campusDebug.extensions.basketball.beginCharge();
             }""")
@@ -124,20 +130,26 @@ def run_verify() -> int:
             )
             page.screenshot(path=str(SHOTS / "v3_slice2_gym_charge_arc.png"))
 
-            # Fire optimal shot and wait ~1.6s for clean basket + scoreboard update!
+            # Wait for the scoring event, including on slow GPU frames.
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([431.2, 260.0, 1.65], [437.2, 260.0, 3.05], false);
-              window.__campusDebug.extensions.basketball.shootOptimal();
+              window.__campusDebug.setCameraBlender([431.22, 260.0, 1.65], [437.22, 260.0, 3.05], false);
             }""")
-            page.wait_for_timeout(1650)
+            page.evaluate(JS_WAIT_FRAMES, 6)
+            (SHOTS / "r2_w2a_b2").mkdir(exist_ok=True)
+            page.screenshot(path=str(SHOTS / "r2_w2a_b2/gym_east_hoop.png"))
+            page.evaluate("() => window.__campusDebug.extensions.basketball.shootOptimal()")
+            page.wait_for_function("n => window.__campusDebug.extensions.basketball.getState().makes > n",
+                                   arg=gym_charge["state"]["makes"], timeout=6000)
             page.evaluate(JS_WAIT_FRAMES, 18)
             # Look slightly up toward east hoop + north mezzanine scoreboard for screenshot!
-            page.evaluate("() => window.__campusDebug.setCameraBlender([427.5, 254.0, 1.65], [434.2, 269.0, 6.2], false)")
+            page.evaluate("() => window.__campusDebug.setCameraBlender([427.5, 254.0, 1.65], [433.6, 271.71, 7.95], false)")
             page.evaluate(JS_WAIT_FRAMES, 12)
             gym_scored = page.evaluate("() => window.__campusDebug.extensions.basketball.getState()")
             check(
                 "gym_swish_and_scoreboard_score",
-                gym_scored["score"] >= 2 and gym_scored["makes"] >= 1 and gym_scored["streak"] >= 1,
+                gym_scored["score"] >= gym_charge["state"]["score"] + 2
+                and gym_scored["makes"] == gym_charge["state"]["makes"] + 1
+                and gym_scored["streak"] == gym_charge["state"]["streak"] + 1,
                 {
                     "score": gym_scored["score"],
                     "makes": gym_scored["makes"],
@@ -148,6 +160,15 @@ def run_verify() -> int:
             )
             page.screenshot(path=str(SHOTS / "v3_slice2_gym_scoreboard.png"))
 
+            page.evaluate("() => window.__campusDebug.setCameraBlender([418.78,260,1.65], [412.78,260,3.05], false)")
+            page.evaluate(JS_WAIT_FRAMES, 8)
+            page.screenshot(path=str(SHOTS / "r2_w2a_b2/gym_west_hoop.png"))
+            page.evaluate("() => window.__campusDebug.extensions.basketball.shootOptimal()")
+            page.wait_for_function("n => window.__campusDebug.extensions.basketball.getState().makes > n",
+                                   arg=gym_scored["makes"], timeout=6000)
+            west = page.evaluate("() => window.__campusDebug.extensions.basketball.getState()")
+            check("gym_west_swish", west["targetHoopId"] == "gym_west"
+                  and west["streak"] > gym_scored["streak"] and west["score"] > gym_scored["score"], west)
             # Exit gym -> verify 0 texture leak
             page.evaluate("() => window.__campusDebug.exitInterior()")
             page.evaluate(JS_WAIT_FRAMES, 20)
@@ -162,8 +183,10 @@ def run_verify() -> int:
             )
 
             # -------- 2. Outdoor Blue/Red Basketball Court Shooting --------
+            # Round 2 W1-B §1.3: five short courts at C = -63 + 26 i (rims C +- 10.66).
+            # bb_south_1 (C = -37): shooter at C + 5.40 = -31.60 aiming at the north rim -26.34.
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([-15.2, -28.6, 2.59], [-15.2, -22.94, 3.95], false);
+              window.__campusDebug.setCameraBlender([-15.2, -31.60, 2.59], [-15.2, -26.34, 3.95], false);
               window.__campusDebug.extensions.basketball.pickupOrReset();
             }""")
             page.evaluate(JS_WAIT_FRAMES, 14)

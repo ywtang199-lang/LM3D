@@ -4,7 +4,7 @@
     "boot_plugins_registered_zero_overhead": {
       "ok": true,
       "detail": {
-        "tex": 164,
+        "tex": 244,
         "hasBball": true,
         "hasBroadcast": true,
         "overrides": 0
@@ -13,6 +13,14 @@
     "enter_gym": {
       "ok": true,
       "detail": true
+    },
+    "gym_half_court_reset": {
+      "ok": true,
+      "detail": [
+        425,
+        256.5,
+        0.122
+      ]
     },
     "gym_charge_and_scoreboard": {
       "ok": true,
@@ -30,14 +38,41 @@
         "makes": 1,
         "streak": 1,
         "lastShot": "空心入网 +2",
-        "scoreboardUpdates": 15
+        "scoreboardUpdates": 10
+      }
+    },
+    "gym_west_swish": {
+      "ok": true,
+      "detail": {
+        "active": true,
+        "courtLabel": "二楼体育馆 · 木地板主馆",
+        "isGym": true,
+        "holdingBall": false,
+        "charging": false,
+        "charge01": 0,
+        "canDunk": false,
+        "distanceToHoopM": 6,
+        "score": 4,
+        "makes": 2,
+        "attempts": 2,
+        "streak": 2,
+        "bestStreak": 2,
+        "lastShotLabel": "空心入网 +2",
+        "lastShotActive": true,
+        "ballPosB": [
+          412.7239315700472,
+          259.9968382464306,
+          2.8874259871540477
+        ],
+        "targetHoopId": "gym_west",
+        "scoreboardUpdates": 32
       }
     },
     "gym_exit_zero_texture_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0
       }
     },
@@ -45,8 +80,8 @@
       "ok": true,
       "detail": {
         "court": "室外 2 号蓝红球场（中南）",
-        "scoreBefore": 2,
-        "scoreAfter": 4,
+        "scoreBefore": 4,
+        "scoreAfter": 6,
         "lastShot": "空心入网 +2"
       }
     },
@@ -64,7 +99,7 @@
         "dockVisible": true,
         "playing": true,
         "track": "鹿鸣·校园晨曲",
-        "ledUpdates": 32,
+        "ledUpdates": 33,
         "overrides": 1
       }
     },
@@ -79,8 +114,8 @@
     "rostrum_stop_zero_leak_and_zero_errors": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0,
         "console": [],
         "page": [],

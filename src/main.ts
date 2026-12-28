@@ -203,13 +203,13 @@ const checkins = new CheckinSystem(scene, (lm, count, total) => {
   hud?.showCheckinToast(lm.label, lm.desc, count, total);
 });
 
+const minimapDots = CHECKIN_LANDMARKS.map(lm => ({ x: lm.pos[0], y: lm.pos[1], visited: false }));
+
 function getMinimapDots(): Array<{ x: number; y: number; visited: boolean }> {
-  const visited = new Set(checkins.getVisitedIds());
-  return CHECKIN_LANDMARKS.map((lm) => ({
-    x: lm.pos[0],
-    y: lm.pos[1],
-    visited: visited.has(lm.id),
-  }));
+  for (let i = 0; i < minimapDots.length; i++) {
+    minimapDots[i].visited = checkins.hasVisited(CHECKIN_LANDMARKS[i].id);
+  }
+  return minimapDots;
 }
 
 function toggleAudio(): boolean {
@@ -411,9 +411,11 @@ async function startLoad(): Promise<void> {
   loadError = null;
   hud?.setRetrying();
   try {
-    const result = await loadCampus(scene, (fraction, label) => {
-      hud?.setProgress(fraction, label);
-    });
+    const result = await loadCampus(
+      scene,
+      (fraction, label) => hud?.setProgress(fraction, label),
+      () => interiors.getActive() !== null,
+    );
     loadResult = result;
 
     interiors.setExteriorProbes(result.probeMeshes);
@@ -548,11 +550,11 @@ modeHost.bindServices({
   captureKeys: (handler) => modeHost.captureKeys(handler),
 });
 
-function buildWorldFrame(dt: number): WorldFrame {
+function buildWorldFrame(dt: number, playerBlender = controller.getPlayerBlenderPos()): WorldFrame {
   return {
     dt,
     nowMs: performance.now(),
-    playerBlender: controller.getPlayerBlenderPos(),
+    playerBlender,
     yawBabylon: controller.getYaw(),
     pitchBabylon: controller.getPitch(),
     activeInterior: interiors.getActive(),
@@ -580,7 +582,7 @@ engine.runRenderLoop(() => {
   if (introVisible) {
     controller.update(0.016);
   } else {
-    const simulated = Math.min(Math.max(rawDt, 0.0005), 0.34);
+    const simulated = Math.min(Math.max(rawDt, 0.0005), 0.136);
     const substeps = Math.max(1, Math.ceil(simulated / 0.034));
     const stepDt = simulated / substeps;
     for (let i = 0; i < substeps; i++) {
@@ -606,7 +608,7 @@ engine.runRenderLoop(() => {
 
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
-  const frame = buildWorldFrame(dt);
+  const frame = buildWorldFrame(dt, pos);
   if (loaded) {
     modeHost.update(frame);
   }
@@ -620,7 +622,7 @@ engine.runRenderLoop(() => {
       hudInstance.setZone(activeInt.building);
     }
     hudInstance.setPortalPrompt(modePrompt ?? interiors.getPromptText());
-    if (!introVisible) {
+    if (!introVisible && hudInstance.isMinimapOpen()) {
       hudInstance.updateMinimap(activeInt.exteriorDoor[0], activeInt.exteriorDoor[1], 0, false, false, getMinimapDots(), null);
     }
   } else {
@@ -632,7 +634,7 @@ engine.runRenderLoop(() => {
     interiors.updateProximity(pos);
     const promptText = modePrompt ?? interiors.getPromptText() ?? football.getPromptText(pos);
     hudInstance.setPortalPrompt(introVisible ? null : promptText);
-    if (!introVisible) {
+    if (!introVisible && hudInstance.isMinimapOpen()) {
       const ballP = football.getBallBlenderPos();
       hudInstance.updateMinimap(
         pos[0],
@@ -653,18 +655,18 @@ engine.runRenderLoop(() => {
     lastDrawCalls = dc.current;
   }
 
-  let activeTris = 0;
-  const activeMeshes = scene.getActiveMeshes();
-  for (let i = 0; i < activeMeshes.length; i++) {
-    const m = activeMeshes.data[i];
-    if (m.isVisible && m.name !== "SKY_ATMOSPHERE_SPHERE") {
-      activeTris += (m.getTotalIndices() || 0) / 3;
-    }
-  }
-  lastTriangles = activeTris > 0 ? Math.round(activeTris) : renderedTotalTris;
   frames++;
   frameTimeAcc += rawDt;
   if (frameTimeAcc >= 0.5) {
+    let activeTris = 0;
+    const activeMeshes = scene.getActiveMeshes();
+    for (let i = 0; i < activeMeshes.length; i++) {
+      const m = activeMeshes.data[i];
+      if (m.isVisible && m.name !== "SKY_ATMOSPHERE_SPHERE") {
+        activeTris += (m.getTotalIndices() || 0) / 3;
+      }
+    }
+    lastTriangles = activeTris > 0 ? Math.round(activeTris) : renderedTotalTris;
     const instant = frames / frameTimeAcc;
     smoothedFps = smoothedFps > 0 ? smoothedFps * 0.35 + instant * 0.65 : instant;
     frames = 0;

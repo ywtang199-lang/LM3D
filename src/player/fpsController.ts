@@ -9,6 +9,8 @@ import {
 } from "@babylonjs/core";
 import {
   babylonToBlender,
+  blenderToBabylon,
+  blenderYawDegToBabylonYaw,
   clampPitch,
   directionFromYawPitch,
   normalizeAngle,
@@ -37,6 +39,40 @@ export interface CollisionStepResult {
   requestedDistance: number;
   actualDistance: number;
   blocked: boolean;
+}
+
+/** Read-only diagnostic snapshot (Blender meters) used by walk-verification suites. */
+export interface PlayerDebugState {
+  feetBlender: Vec3Tuple;
+  feetBabylon: Vec3Tuple;
+  velocityY: number;
+  grounded: boolean;
+  flying: boolean;
+  mode: ControlMode;
+  perspective: CameraPerspective;
+  probeMeshCount: number;
+  stepDownSnapCount: number;
+  lastStepDownM: number;
+  lastGroundedMesh: string | null;
+  blocked: boolean;
+  blockedDirBlender: [number, number];
+}
+
+/** Raw downward ground-probe result with the hit mesh name (no zero fallback). */
+export interface GroundProbeDebugResult {
+  x: number;
+  y: number;
+  fromZ: number;
+  hit: boolean;
+  hitZBlender: number | null;
+  mesh: string | null;
+}
+
+interface LooseDebugApi {
+  extensions?: Record<string, unknown>;
+  probeGroundRaw?: unknown;
+  getPlayerState?: unknown;
+  setHeadingBlenderDeg?: unknown;
 }
 
 interface ProbeItem {
@@ -71,6 +107,139 @@ const MOUSE_SENS = 0.0022;
 const GROUND_PROBE_HEIGHT = 0.65;
 const GROUND_PROBE_LENGTH = 3.4;
 const BOUNDS_INSET = 0.05;
+/** Contract §1.1(5): horizontal displacement is advanced in sub-steps <= 0.140 m. */
+const MAX_HORIZONTAL_SUBSTEP = 0.14;
+/** Contract §1.1(5): grounded walking may snap down to an adjacent tread <= 0.240 m. */
+const STEP_DOWN_MAX = 0.24;
+
+/**
+ * Ground-probe meshes eligible for the adjacent-tread step-down snap.
+ * Matches both raw GLB names (GROUND_B4_TEACHING_STAIR_W / _STEPS) and the baked
+ * probe proxies created by loadCampus.ts (COLLISION_PROXY_GROUND_*), while excluding
+ * ordinary walkable surfaces such as halls, ramps, decks, plazas, pavilions and campus ground.
+ */
+const STAIR_SURFACE_RE = /(?:^|_)(?:STAIR|STAIRS|STEPS)(?:_|\b)/i;
+const INTERIOR_STAIRWELL_RE = /(?:^|_)STAIR(?:_|$)/i;
+const EXTERIOR_STEPS_RE = /(?:^|_)(?:STEPS|STAIRS)(?:_|$)/i;
+const ADJACENT_LANDING_RE = /(?:^|_)(?:HALL|DECK|LANDING|TERRACE|RAMP)(?:_|$)/i;
+const STAIR_BUILDING_KEYS = (
+  [
+    "B1_NORTH_LONG",
+    "B2_TEACHING",
+    "B3_TEACHING",
+    "B4_TEACHING",
+    "B5_TEACHING",
+    "B6_SOUTH_MAIN",
+    "ROSTRUM",
+    "E_HALL",
+    "NW",
+  ] as const
+);
+const STAIR_BUILDING_RES: Array<[string, RegExp]> = STAIR_BUILDING_KEYS.map((key) => [
+  key,
+  new RegExp(`(?:^|_)${key}(?:_|$)`),
+]);
+
+/** Strip baked proxy prefix and glTF multi-material primitive suffix to get canonical mesh name. */
+function canonicalProbeName(meshName: string | null): string | null {
+  if (typeof meshName !== "string" || meshName.length === 0) return null;
+  let upper = meshName.toUpperCase();
+  if (upper.startsWith("COLLISION_PROXY_")) {
+    upper = upper.slice("COLLISION_PROXY_".length);
+  }
+  return upper.replace(/_PRIMITIVE\d+$/, "");
+}
+
+/** True only when the probe mesh name is a stair/steps walkable surface. */
+export function isStairStepSurface(meshName: string | null): boolean {
+  const norm = canonicalProbeName(meshName);
+  return norm !== null && STAIR_SURFACE_RE.test(norm);
+}
+
+/** Building/structure owner tag of a stair mesh (e.g. B4_TEACHING, ROSTRUM, NW), if any. */
+export function stairBuildingKey(meshName: string | null): string | null {
+  const norm = canonicalProbeName(meshName);
+  if (!norm) return null;
+  for (const [key, re] of STAIR_BUILDING_RES) {
+    if (re.test(norm)) return key;
+  }
+  return null;
+}
+
+function isInteriorStairwellSurface(norm: string): boolean {
+  return INTERIOR_STAIRWELL_RE.test(norm);
+}
+
+function isExteriorStepsSurface(norm: string): boolean {
+  return EXTERIOR_STEPS_RE.test(norm);
+}
+
+function isSameBuildingLanding(norm: string, owner: string): boolean {
+  if (isStairStepSurface(norm)) return false;
+  return stairBuildingKey(norm) === owner && ADJACENT_LANDING_RE.test(norm);
+}
+
+function isLegalExteriorStepsGroundBase(stepsNorm: string, groundNorm: string): boolean {
+  const owner = stairBuildingKey(stepsNorm);
+  if (owner === "ROSTRUM" || owner === "NW") {
+    return groundNorm === "GROUND_SPORTS_FIELD";
+  }
+  if (
+    owner === "B2_TEACHING" ||
+    owner === "B3_TEACHING" ||
+    owner === "B4_TEACHING" ||
+    owner === "B5_TEACHING" ||
+    owner === "E_HALL"
+  ) {
+    return groundNorm === "GROUND_CAMPUS";
+  }
+  return false;
+}
+
+/**
+ * Contract §1.1(5): grounded step-down snap is strictly limited to:
+ * 1) consecutive treads on the same stair/steps mesh (`p === n`),
+ * 2) an interior stairwell (`*_STAIR_*`) and an adjacent landing (`HALL/DECK/TERRACE/LANDING/RAMP`)
+ *    owned by the EXACT SAME building (never `GROUND_CAMPUS`, never another building, never another well),
+ * 3) exterior entry steps (`*_STEPS` / `ROSTRUM_STAIRS`) and either their same-building landing
+ *    or their exact adjoining ground datum (`GROUND_CAMPUS` for teaching/E_HALL steps;
+ *    `GROUND_SPORTS_FIELD` for rostrum/NW steps).
+ * Unknown/unowned surfaces, ordinary street curbs, raised plinths, and cross-structure transitions
+ * always return false and fall back to normal gravity / free fall.
+ */
+export function canStepDownSnap(prevMesh: string | null, nextMesh: string | null): boolean {
+  const p = canonicalProbeName(prevMesh);
+  const n = canonicalProbeName(nextMesh);
+  if (!p || !n) return false;
+
+  const pInt = isInteriorStairwellSurface(p);
+  const nInt = isInteriorStairwellSurface(n);
+  const pExt = isExteriorStepsSurface(p);
+  const nExt = isExteriorStepsSurface(n);
+  if (!pInt && !nInt && !pExt && !nExt) return false;
+
+  // 1) Same stair/steps mesh (tread-to-tread on the same stairwell or flight).
+  if (p === n) return true;
+
+  // 2) Two distinct stair/steps meshes never snap across each other (blocks STAIR_W <-> STAIR_E,
+  //    cross-building stairs, and stairwell <-> exterior steps).
+  if ((pInt || pExt) && (nInt || nExt)) return false;
+
+  // 3) Interior stairwell <-> adjacent same-building landing ONLY (never GROUND_CAMPUS).
+  if (pInt || nInt) {
+    const stairNorm = pInt ? p : n;
+    const otherNorm = pInt ? n : p;
+    const owner = stairBuildingKey(stairNorm);
+    return owner !== null && isSameBuildingLanding(otherNorm, owner);
+  }
+
+  // 4) Exterior entry steps <-> same-building landing OR its exact legal ground base.
+  const stepsNorm = pExt ? p : n;
+  const otherNorm = pExt ? n : p;
+  const owner = stairBuildingKey(stepsNorm);
+  if (owner !== null && isSameBuildingLanding(otherNorm, owner)) return true;
+  return isLegalExteriorStepsGroundBase(stepsNorm, otherNorm);
+}
 
 function actionFromEvent(e: KeyboardEvent): MoveAction | null {
   switch (e.code) {
@@ -177,6 +346,10 @@ export class FpsController {
   private escapeRay = new Ray(new Vector3(0, 0, 0), new Vector3(0, 0, 1), 1.0);
   private blockedMoveDirX = 0;
   private blockedMoveDirZ = 0;
+  private stepDownSnapCount = 0;
+  private lastStepDownSnap = 0;
+  private lastGroundedMeshName: string | null = null;
+  private debugHooksInstalled = false;
 
   constructor(
     scene: Scene,
@@ -264,6 +437,7 @@ export class FpsController {
     this.blockedMoveDirZ = 0;
     if (next) {
       this.grounded = false;
+      this.lastGroundedMeshName = null;
       if (boostLift) {
         const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
         if (this.feet.y <= g + 0.15) {
@@ -434,6 +608,10 @@ export class FpsController {
       });
     }
     this.probeItems = items;
+    // Babylon otherwise visits every decorative mesh for each collision retry.
+    this.proxy.surroundingMeshes = meshes.filter(m => (m.collisionGroup & 1) !== 0 && m !== this.proxy);
+    // Probe swap (interior enter/exit) invalidates the previous surface identity.
+    this.lastGroundedMeshName = null;
   }
 
   getFeetBabylon(): Vector3 {
@@ -758,6 +936,7 @@ export class FpsController {
     this.pitch = clampPitch(pitch);
     this.velocityY = 0;
     this.grounded = false;
+    this.lastGroundedMeshName = null;
     this.blockedMoveDirX = 0;
     this.blockedMoveDirZ = 0;
     this.freeTargetPos.copyFrom(position);
@@ -788,7 +967,8 @@ export class FpsController {
     this.prevYaw = this.yaw;
     if (typeof pitch === "number" && Number.isFinite(pitch)) this.pitch = clampPitch(pitch);
     this.velocityY = 0;
-    const ground = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+    const groundHit = this.probeGroundHit(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
+    const ground = Math.max(0, groundHit ? groundHit.y : 0);
     if (this.feet.y <= ground + 0.06 && this.feet.y >= ground - STEP_HEIGHT - 0.1) {
       this.feet.y = ground;
       this.grounded = true;
@@ -798,6 +978,7 @@ export class FpsController {
     } else {
       this.grounded = false;
     }
+    this.lastGroundedMeshName = this.grounded ? (groundHit?.mesh ?? null) : null;
     this.jumpRequestedAt = -1;
     this.blockedMoveDirX = 0;
     this.blockedMoveDirZ = 0;
@@ -824,6 +1005,7 @@ export class FpsController {
   }
 
   update(dt: number): void {
+    this.installDebugHooks();
     if (dt <= 0) return;
     if (this.mode === "free") {
       this.updateFree(dt);
@@ -881,7 +1063,8 @@ export class FpsController {
     const nx = this.clampValue(this.feet.x + move.x * hSpeed * dt, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
     const nz = this.clampValue(this.feet.z + move.z * hSpeed * dt, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
     let ny = this.feet.y + upInput * vSpeed * dt;
-    const ground = this.sampleGround(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
+    const groundHit = this.probeGroundHit(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
+    const ground = Math.max(0, groundHit ? groundHit.y : 0);
 
     if (ny > this.maxFlightHeight) ny = this.maxFlightHeight;
     if (ny <= ground + 0.05 && upInput < 0) {
@@ -890,11 +1073,13 @@ export class FpsController {
       this.grounded = true;
       this.flying = false;
       this.velocityY = 0;
+      this.lastGroundedMeshName = groundHit?.mesh ?? null;
       this.options.onFlightChange?.(false);
     } else {
       ny = Math.max(ground + 0.05, ny);
       this.feet.set(nx, ny, nz);
       this.grounded = false;
+      this.lastGroundedMeshName = null;
     }
 
     const horizDist = move.length() * hSpeed;
@@ -1030,163 +1215,225 @@ export class FpsController {
     const speed = (this.keys.has("sprint") || this.virtualSprint ? SPRINT_SPEED : WALK_SPEED) * this.speedMultiplier;
     const dx = move.x * speed * dt;
     const dz = move.z * speed * dt;
+    const wantedHorizontal = Math.hypot(dx, dz);
 
-    let vy = this.velocityY;
-    if (this.grounded && this.jumpRequestedAt >= 0 && vy <= 0.001) {
-      vy = JUMP_SPEED;
-      this.grounded = false;
-      this.jumpRequestedAt = -1;
-    }
-    if (!this.grounded) {
-      vy -= GRAVITY * dt;
-      if (vy < -30) vy = -30;
-    } else {
-      vy = 0;
-    }
-    const dy = vy * dt;
+    // Contract §1.1(5): advance horizontal movement in sub-steps <= 0.140 m and
+    // re-probe the ground after every sub-step so sprinting cannot tunnel past a
+    // 0.30 m tread or snag a riser. Player radius / step height / probe height stay
+    // at 0.36 / 0.42 / 0.65 (no global upward snap).
+    const substepCount = Math.max(1, Math.ceil(wantedHorizontal / MAX_HORIZONTAL_SUBSTEP));
+    const subDx = dx / substepCount;
+    const subDz = dz / substepCount;
+    const subDt = dt / substepCount;
+    const subWanted = wantedHorizontal / substepCount;
 
-    const prevFeetY = this.feet.y;
-
-    this.syncProxy();
     const startX = this.feet.x;
     const startZ = this.feet.z;
-    this.proxy.moveWithCollisions(new Vector3(dx, 0, dz));
-    let fx = this.proxy.position.x;
-    let fz = this.proxy.position.z;
+    const startY = this.feet.y;
 
-    const wantedHorizontal = Math.hypot(dx, dz);
-    let actualHorizontal = Math.hypot(fx - startX, fz - startZ);
+    let px = startX;
+    let py = startY;
+    let pz = startZ;
+    let vy = this.velocityY;
+    let grounded = this.grounded;
+    let groundedMesh = grounded ? this.lastGroundedMeshName : null;
+    let jumpedThisFrame = false;
 
-    if (wantedHorizontal > 1e-4) {
-      const dirX = dx / wantedHorizontal;
-      const dirZ = dz / wantedHorizontal;
-      let progressAlongDir = (fx - startX) * dirX + (fz - startZ) * dirZ;
-      const hasBlockedDir =
-        this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0;
-      const dotBlocked = hasBlockedDir
-        ? dirX * this.blockedMoveDirX + dirZ * this.blockedMoveDirZ
-        : 1;
-      const pullingAway = hasBlockedDir && dotBlocked < 0.25;
+    if (grounded && this.jumpRequestedAt >= 0 && vy <= 0.001) {
+      vy = JUMP_SPEED;
+      grounded = false;
+      groundedMesh = null;
+      jumpedThisFrame = true;
+      this.jumpRequestedAt = -1;
+    }
 
-      if (pullingAway) {
-        // Pulling away from a wall/boulder we were just blocked against: reject any reverse
-        // deflection from curved/overhanging collision faces (progressAlongDir < 0), and
-        // nudge out cleanly along dir when raycasts confirm the escape direction is clear.
-        if (progressAlongDir < 0.006) {
-          fx = startX;
-          fz = startZ;
-          actualHorizontal = 0;
-          progressAlongDir = 0;
-          if (this.isHorizontalClear(startX, prevFeetY, startZ, dirX, dirZ, PLAYER_RADIUS + 0.08)) {
-            const nudge = Math.min(wantedHorizontal, 0.04);
-            const nudgedX = startX + dirX * nudge;
-            const nudgedZ = startZ + dirZ * nudge;
-            this.proxy.position.set(nudgedX, prevFeetY + PLAYER_HALF_HEIGHT, nudgedZ);
-            this.proxy.computeWorldMatrix(true);
-            const rem = wantedHorizontal - nudge;
-            if (rem > 1e-4) {
-              this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
-              const afterX = this.proxy.position.x;
-              const afterZ = this.proxy.position.z;
-              const afterProgress = (afterX - startX) * dirX + (afterZ - startZ) * dirZ;
-              if (afterProgress >= nudge - 1e-4) {
-                fx = afterX;
-                fz = afterZ;
+    const b = this.options.bounds;
+    let lastGround = 0;
+
+    for (let step = 0; step < substepCount; step++) {
+      if (!grounded) {
+        vy -= GRAVITY * subDt;
+        if (vy < -30) vy = -30;
+      } else {
+        vy = 0;
+      }
+      const dy = vy * subDt;
+      const prevFeetY = py;
+      const wasGrounded = grounded;
+
+      this.proxy.position.set(px, py + PLAYER_HALF_HEIGHT, pz);
+      this.proxy.computeWorldMatrix(true);
+      if (subWanted > 0) this.proxy.moveWithCollisions(new Vector3(subDx, 0, subDz));
+      let fx = this.proxy.position.x;
+      let fz = this.proxy.position.z;
+
+      let actualHorizontal = Math.hypot(fx - px, fz - pz);
+
+      if (subWanted > 1e-4) {
+        const dirX = subDx / subWanted;
+        const dirZ = subDz / subWanted;
+        let progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
+        const hasBlockedDir =
+          this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0;
+        const dotBlocked = hasBlockedDir
+          ? dirX * this.blockedMoveDirX + dirZ * this.blockedMoveDirZ
+          : 1;
+        const pullingAway = hasBlockedDir && dotBlocked < 0.25;
+
+        if (pullingAway) {
+          // Pulling away from a wall/boulder we were just blocked against: reject any reverse
+          // deflection from curved/overhanging collision faces (progressAlongDir < 0), and
+          // nudge out cleanly along dir when raycasts confirm the escape direction is clear.
+          if (progressAlongDir < 0.006) {
+            fx = px;
+            fz = pz;
+            actualHorizontal = 0;
+            progressAlongDir = 0;
+            if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, PLAYER_RADIUS + 0.08)) {
+              const nudge = Math.min(subWanted, 0.04);
+              const nudgedX = px + dirX * nudge;
+              const nudgedZ = pz + dirZ * nudge;
+              this.proxy.position.set(nudgedX, prevFeetY + PLAYER_HALF_HEIGHT, nudgedZ);
+              this.proxy.computeWorldMatrix(true);
+              const rem = subWanted - nudge;
+              if (rem > 1e-4) {
+                this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
+                const afterX = this.proxy.position.x;
+                const afterZ = this.proxy.position.z;
+                const afterProgress = (afterX - px) * dirX + (afterZ - pz) * dirZ;
+                if (afterProgress >= nudge - 1e-4) {
+                  fx = afterX;
+                  fz = afterZ;
+                } else {
+                  fx = nudgedX;
+                  fz = nudgedZ;
+                }
               } else {
                 fx = nudgedX;
                 fz = nudgedZ;
               }
-            } else {
-              fx = nudgedX;
-              fz = nudgedZ;
+              actualHorizontal = Math.hypot(fx - px, fz - pz);
+              progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
             }
-            actualHorizontal = Math.hypot(fx - startX, fz - startZ);
-            progressAlongDir = (fx - startX) * dirX + (fz - startZ) * dirZ;
           }
-        }
-        if (progressAlongDir >= Math.min(0.012, wantedHorizontal * 0.25)) {
+          if (progressAlongDir >= Math.min(0.012, subWanted * 0.25)) {
+            this.blockedMoveDirX = 0;
+            this.blockedMoveDirZ = 0;
+          }
+        } else if (
+          progressAlongDir < -1e-4 ||
+          actualHorizontal < Math.min(0.012, subWanted * 0.25)
+        ) {
+          // Reject Babylon moveWithCollisions reverse deflection or ellipsoid-epsilon wall creep
+          // (~0.0036m/call) when pushing into a barrier (preserves angled wall sliding).
+          fx = px;
+          fz = pz;
+          actualHorizontal = 0;
+          this.blockedMoveDirX = dirX;
+          this.blockedMoveDirZ = dirZ;
+        } else if (actualHorizontal < subWanted * 0.6) {
+          this.blockedMoveDirX = dirX;
+          this.blockedMoveDirZ = dirZ;
+        } else {
           this.blockedMoveDirX = 0;
           this.blockedMoveDirZ = 0;
         }
-      } else if (
-        progressAlongDir < -1e-4 ||
-        actualHorizontal < Math.min(0.012, wantedHorizontal * 0.25)
-      ) {
-        // Reject Babylon moveWithCollisions reverse deflection or ellipsoid-epsilon wall creep
-        // (~0.0036m/call) when pushing into a barrier (preserves angled wall sliding).
-        fx = startX;
-        fz = startZ;
-        actualHorizontal = 0;
-        this.blockedMoveDirX = dirX;
-        this.blockedMoveDirZ = dirZ;
-      } else if (actualHorizontal < wantedHorizontal * 0.6) {
-        this.blockedMoveDirX = dirX;
-        this.blockedMoveDirZ = dirZ;
-      } else {
-        this.blockedMoveDirX = 0;
-        this.blockedMoveDirZ = 0;
       }
-    }
 
-    if (this.grounded && wantedHorizontal > 1e-6 && actualHorizontal < wantedHorizontal * 0.6) {
-      const blockedX = fx;
-      const blockedZ = fz;
-      const dirX = dx / wantedHorizontal;
-      const dirZ = dz / wantedHorizontal;
-      const raise = STEP_HEIGHT + 0.02;
-      const raisedCenterY = prevFeetY + PLAYER_HALF_HEIGHT + raise;
-      this.proxy.position.set(startX, raisedCenterY, startZ);
-      this.proxy.computeWorldMatrix(true);
-      this.proxy.moveWithCollisions(new Vector3(dx, 0, dz));
-      const raisedX = this.proxy.position.x;
-      const raisedZ = this.proxy.position.z;
-      const raisedProgress = (raisedX - startX) * dirX + (raisedZ - startZ) * dirZ;
-      let accepted = false;
-      // Require meaningful forward clearance at step height (not wall creep or reverse push).
-      if (raisedProgress > Math.max(actualHorizontal + 0.015, wantedHorizontal * 0.35)) {
-        const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
-        const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
-        if (g !== null && g >= prevFeetY - 0.04 && g <= prevFeetY + raise + 0.08) {
-          fx = raisedX;
-          fz = raisedZ;
-          accepted = true;
+      if (wasGrounded && subWanted > 1e-6 && actualHorizontal < subWanted * 0.6) {
+        const blockedX = fx;
+        const blockedZ = fz;
+        const dirX = subDx / subWanted;
+        const dirZ = subDz / subWanted;
+        const raise = STEP_HEIGHT + 0.02;
+        const raisedCenterY = prevFeetY + PLAYER_HALF_HEIGHT + raise;
+        this.proxy.position.set(px, raisedCenterY, pz);
+        this.proxy.computeWorldMatrix(true);
+        this.proxy.moveWithCollisions(new Vector3(subDx, 0, subDz));
+        const raisedX = this.proxy.position.x;
+        const raisedZ = this.proxy.position.z;
+        const raisedProgress = (raisedX - px) * dirX + (raisedZ - pz) * dirZ;
+        let accepted = false;
+        // Require meaningful forward clearance at step height (not wall creep or reverse push).
+        if (raisedProgress > Math.max(actualHorizontal + 0.015, subWanted * 0.35)) {
+          const fromY = raisedCenterY - PLAYER_HALF_HEIGHT + GROUND_PROBE_HEIGHT;
+          const g = this.probeGroundRaw(raisedX, raisedZ, fromY);
+          // Only accept a step-up when there is an actual higher step/tread (> +1.2 cm),
+          // preventing flat forward wall-creep through low window sills into openings.
+          if (g !== null && g > prevFeetY + 0.012 && g <= prevFeetY + raise + 0.08) {
+            fx = raisedX;
+            fz = raisedZ;
+            accepted = true;
+          }
+        }
+        if (!accepted) {
+          fx = blockedX;
+          fz = blockedZ;
         }
       }
-      if (!accepted) {
-        fx = blockedX;
-        fz = blockedZ;
-      }
-    }
 
-    const b = this.options.bounds;
-    fx = this.clampValue(fx, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
-    fz = this.clampValue(fz, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
+      fx = this.clampValue(fx, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
+      fz = this.clampValue(fz, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
 
-    let fy = prevFeetY + dy;
-    const ground = this.sampleGround(fx, fz, fy + GROUND_PROBE_HEIGHT);
+      let fy = prevFeetY + dy;
+      const groundHit = this.probeGroundHit(fx, fz, fy + GROUND_PROBE_HEIGHT);
+      const ground = Math.max(0, groundHit ? groundHit.y : 0);
+      lastGround = ground;
 
-    if (vy <= 0 && fy <= ground + 0.08) {
-      const risingStep = ground > prevFeetY - 0.02 && ground - prevFeetY <= STEP_HEIGHT + 0.14;
-      const landedFromAbove = prevFeetY >= ground - 0.02;
-      if (landedFromAbove || risingStep) {
+      let nextGrounded = false;
+      if (vy <= 0 && fy <= ground + 0.08) {
+        const risingStep = ground > prevFeetY - 0.02 && ground - prevFeetY <= STEP_HEIGHT + 0.14;
+        const landedFromAbove = prevFeetY >= ground - 0.02;
+        if (landedFromAbove || risingStep) {
+          fy = ground;
+          vy = 0;
+          nextGrounded = true;
+          groundedMesh = groundHit?.mesh ?? null;
+        }
+      } else if (
+        wasGrounded &&
+        !jumpedThisFrame &&
+        vy <= 0.01 &&
+        groundHit !== null &&
+        prevFeetY - ground > 1e-4 &&
+        prevFeetY - ground <= STEP_DOWN_MAX &&
+        canStepDownSnap(groundedMesh, groundHit.mesh)
+      ) {
+        // Contract §1.1(5) step-down snap: only a grounded, non-jumping walker stepping
+        // onto a lower surface within 0.240 m that is part of the same stair/steps run and
+        // its adjacent landing snaps to the next tread and stays grounded. Ordinary curbs,
+        // decks and plaza edges keep normal gravity/free fall, and a missing probe hit
+        // (zero fallback) never counts as a standable surface.
+        this.lastStepDownSnap = prevFeetY - ground;
+        this.stepDownSnapCount++;
         fy = ground;
         vy = 0;
-        this.grounded = true;
-      } else {
-        this.grounded = false;
+        nextGrounded = true;
+        groundedMesh = groundHit.mesh;
       }
-    } else {
-      this.grounded = false;
+
+      if (fy < 0) {
+        fy = 0;
+        vy = 0;
+        nextGrounded = true;
+        groundedMesh = groundHit?.mesh ?? null;
+      }
+
+      if (!nextGrounded) groundedMesh = null;
+
+      px = fx;
+      py = fy;
+      pz = fz;
+      grounded = nextGrounded;
     }
 
-    if (fy < 0) {
-      fy = 0;
-      vy = 0;
-      this.grounded = true;
-    }
-
+    const fx = px;
+    const fy = py;
+    const fz = pz;
     this.feet.set(fx, fy, fz);
     this.velocityY = vy;
+    this.grounded = grounded;
+    this.lastGroundedMeshName = grounded ? groundedMesh : null;
     const actualHorizSpeed = dt > 1e-4 ? Math.hypot(fx - startX, fz - startZ) / dt : 0;
     if (move.lengthSquared() > 0.02) {
       this.avatarFacingYaw = Math.atan2(move.x, move.z);
@@ -1210,7 +1457,7 @@ export class FpsController {
     this.updateRideFeel(dt, actualHorizSpeed);
     this.syncProxy();
     this.applyFpsCamera();
-    this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, ground, {
+    this.avatar.update(dt, this.feet.x, this.feet.y, this.feet.z, lastGround, {
       speed: actualHorizSpeed,
       grounded: this.grounded,
       flying: false,
@@ -1246,6 +1493,10 @@ export class FpsController {
         this.camRay.length = dist + 0.30;
         let hitDist: number | null = null;
         for (const item of this.probeItems) {
+          const reach = this.camRay.length;
+          if (pivot.x + reach < item.minX || pivot.x - reach > item.maxX ||
+              pivot.z + reach < item.minZ || pivot.z - reach > item.maxZ ||
+              pivot.y + reach < item.minY || pivot.y - reach > item.maxY) continue;
           const info = item.mesh.intersects(this.camRay, false);
           if (info.hit && info.distance > 0.15 && (hitDist === null || info.distance < hitDist)) {
             hitDist = info.distance;
@@ -1317,6 +1568,8 @@ export class FpsController {
         const m = item.mesh;
         if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
         if ((m.collisionGroup & 1) === 0) continue;
+        if (x + distance < item.minX || x - distance > item.maxX ||
+            z + distance < item.minZ || z - distance > item.maxZ) continue;
         if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
         const info = m.intersects(this.escapeRay, false);
         if (info.hit && info.distance <= distance) {
@@ -1327,29 +1580,133 @@ export class FpsController {
     return true;
   }
 
-  private probeGroundRaw(x: number, z: number, fromY: number): number | null {
+  private probeGroundHit(x: number, z: number, fromY: number): { y: number; mesh: string } | null {
     if (this.probeItems.length === 0) return null;
     this.probeRay.origin.set(x, fromY, z);
     this.probeRay.direction.set(0, -1, 0);
     this.probeRay.length = GROUND_PROBE_LENGTH;
-    let best: number | null = null;
+    let bestGround: { y: number; mesh: string } | null = null;
+    let bestAny: { y: number; mesh: string } | null = null;
     for (const item of this.probeItems) {
       if (x < item.minX || x > item.maxX || z < item.minZ || z > item.maxZ) continue;
       if (item.minY > fromY + 0.02) continue;
       const info = item.mesh.intersects(this.probeRay, false);
       if (info.hit && info.pickedPoint) {
         const y = info.pickedPoint.y;
-        if (y <= fromY + 0.03 && (best === null || y > best)) {
-          best = y;
+        if (y <= fromY + 0.03) {
+          if (bestAny === null || y > bestAny.y) {
+            bestAny = { y, mesh: item.mesh.name };
+          }
+          if ((item.mesh.collisionGroup & 2) !== 0 && (bestGround === null || y > bestGround.y)) {
+            bestGround = { y, mesh: item.mesh.name };
+          }
         }
       }
     }
-    return best;
+    // Contract §1.1(5): prefer explicit GROUND_* (group 2) walkable surfaces over coplanar/2 mm
+    // COLLIDE_* trim strips (such as the +2 mm anti-slip yellow nosing on south steps).
+    if (bestGround && bestAny && bestAny.y - bestGround.y <= 0.006) {
+      return bestGround;
+    }
+    // At a quantized teaching-wing nosing the shell (3 mm below the upper
+    // tread) can overlap the next explicit tread by a fraction of a mm.
+    // Keep the authored step identity only for this same-building seam.
+    if (bestGround && bestAny && Math.abs(bestAny.y - bestGround.y - 0.137) <= 0.002) {
+      const steps = /^GROUND_(B[2-5]_TEACHING)_STEPS$/.exec(canonicalProbeName(bestGround.mesh) ?? "");
+      if (steps && canonicalProbeName(bestAny.mesh) === `COLLIDE_${steps[1]}_SHELL`) return bestGround;
+    }
+    return bestAny;
+  }
+
+  private probeGroundRaw(x: number, z: number, fromY: number): number | null {
+    return this.probeGroundHit(x, z, fromY)?.y ?? null;
   }
 
   private sampleGround(x: number, z: number, fromY: number): number {
     const g = this.probeGroundRaw(x, z, fromY);
     return Math.max(0, g ?? 0);
+  }
+
+  /**
+   * Diagnostic only: raw downward ground probe at a Blender-space position
+   * (x = East, y = North, fromZ = probe start height; defaults to 3.0 m).
+   * Returns the hit height + mesh name with NO zero fallback.
+   */
+  probeGroundBlender(x: number, y: number, fromZ?: number): GroundProbeDebugResult {
+    const from = typeof fromZ === "number" && Number.isFinite(fromZ) ? fromZ : 3.0;
+    const bab = blenderToBabylon([x, y, from]);
+    const hit = this.probeGroundHit(bab.x, bab.z, bab.y);
+    return {
+      x,
+      y,
+      fromZ: from,
+      hit: hit !== null,
+      hitZBlender: hit ? hit.y : null,
+      mesh: hit ? hit.mesh : null,
+    };
+  }
+
+  /** Read-only diagnostic snapshot of the player controller (Blender meters). */
+  getDebugPlayerState(): PlayerDebugState {
+    const b = babylonToBlender(this.feet);
+    return {
+      feetBlender: [b[0], b[1], b[2]],
+      feetBabylon: [this.feet.x, this.feet.y, this.feet.z],
+      velocityY: this.velocityY,
+      grounded: this.grounded,
+      flying: this.flying,
+      mode: this.mode,
+      perspective: this.perspective,
+      probeMeshCount: this.probeItems.length,
+      stepDownSnapCount: this.stepDownSnapCount,
+      lastStepDownM: this.lastStepDownSnap,
+      lastGroundedMesh: this.lastGroundedMeshName,
+      blocked: this.blockedMoveDirX !== 0 || this.blockedMoveDirZ !== 0,
+      blockedDirBlender: [-this.blockedMoveDirX, -this.blockedMoveDirZ],
+    };
+  }
+
+  /**
+   * Test/diagnostic helper: set only the horizontal facing heading (Blender degrees,
+   * 0 = North/+Y, 90 = East/+X) without moving or teleporting the player. Movement
+   * still goes through the normal key-driven FPS controller path.
+   */
+  setHeadingBlenderDeg(deg: number): number {
+    if (!Number.isFinite(deg)) return (this.yaw * 180) / Math.PI;
+    const yaw = normalizeAngle(blenderYawDegToBabylonYaw(deg));
+    this.yaw = yaw;
+    this.prevYaw = yaw;
+    this.avatarFacingYaw = yaw;
+    if (this.mode === "fps") this.applyFpsCamera();
+    else this.applyCameraRotation();
+    return deg;
+  }
+
+  /**
+   * Lazily attach read-only diagnostics to window.__campusDebug without touching
+   * debugApi.ts: adds probeGroundRaw / getPlayerState / setHeadingBlenderDeg only
+   * when those names are not already defined, so existing signatures stay intact.
+   */
+  private installDebugHooks(): void {
+    if (this.debugHooksInstalled || typeof window === "undefined") return;
+    const dbg = (window as unknown as { __campusDebug?: LooseDebugApi }).__campusDebug;
+    if (!dbg) return;
+    this.debugHooksInstalled = true;
+    const probeFn = (x: number, y: number, fromZ?: number) => this.probeGroundBlender(x, y, fromZ);
+    const stateFn = () => this.getDebugPlayerState();
+    const headingFn = (deg: number) => this.setHeadingBlenderDeg(deg);
+    if (typeof dbg.probeGroundRaw !== "function") dbg.probeGroundRaw = probeFn;
+    if (typeof dbg.getPlayerState !== "function") dbg.getPlayerState = stateFn;
+    if (typeof dbg.setHeadingBlenderDeg !== "function") dbg.setHeadingBlenderDeg = headingFn;
+    const ext = dbg.extensions;
+    if (ext && typeof ext === "object" && !ext.player) {
+      ext.player = {
+        probeGroundRaw: probeFn,
+        getPlayerState: stateFn,
+        setHeadingBlenderDeg: headingFn,
+        canStepDownSnap,
+      };
+    }
   }
 
   private applyLook(dx: number, dy: number): void {

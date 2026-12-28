@@ -77,7 +77,7 @@ const GYM_COURT: CourtDef = {
   floorZ: 0.0,
   restitution: 0.78,
   centerB: [425.0, 260.0, 0.0],
-  boundsB: { minX: 411.4, maxX: 438.6, minY: 248.4, maxY: 271.6 },
+  boundsB: { minX: 407.4, maxX: 442.6, minY: 248.4, maxY: 271.6 },
   hoops: [
     {
       id: "gym_west",
@@ -106,6 +106,19 @@ const GYM_COURT: CourtDef = {
   ],
 };
 
+// Contract §1.3: five continuous 25.2 × 13.4 m short courts at C = -63 + 26 * i.
+const OUTDOOR_COURT_WIDTH_M = 13.4;
+const OUTDOOR_COURT_LENGTH_M = 25.2;
+const OUTDOOR_COURT_HALF_W = OUTDOOR_COURT_WIDTH_M / 2;
+const OUTDOOR_COURT_HALF_L = OUTDOOR_COURT_LENGTH_M / 2;
+const OUTDOOR_COURT_CENTER_STEP_M = 26.0;
+const OUTDOOR_COURT_FIRST_CENTER_Y = -63.0;
+// Hoop offsets from court center C (s = -1 south / +1 north): rim ±10.66, backboard ±10.92.
+const OUTDOOR_RIM_OFFSET_Y = 10.66;
+const OUTDOOR_BACKBOARD_OFFSET_Y = 10.92;
+const OUTDOOR_BOARD_SPAN_MIN_X = -16.12;
+const OUTDOOR_BOARD_SPAN_MAX_X = -14.28;
+
 function makeOutdoorCourt(id: string, label: string, centerY: number): CourtDef {
   return {
     id,
@@ -114,29 +127,34 @@ function makeOutdoorCourt(id: string, label: string, centerY: number): CourtDef 
     floorZ: 0.944,
     restitution: 0.72,
     centerB: [-15.2, centerY, 0.944],
-    boundsB: { minX: -21.9, maxX: -8.5, minY: centerY - 13.0, maxY: centerY + 13.0 },
+    boundsB: {
+      minX: -15.2 - OUTDOOR_COURT_HALF_W,
+      maxX: -15.2 + OUTDOOR_COURT_HALF_W,
+      minY: centerY - OUTDOOR_COURT_HALF_L,
+      maxY: centerY + OUTDOOR_COURT_HALF_L,
+    },
     hoops: [
       {
         id: `${id}_south`,
-        rimCenterB: [-15.2, centerY - 11.06, 3.95],
+        rimCenterB: [-15.2, centerY - OUTDOOR_RIM_OFFSET_Y, 3.95],
         rimRadius: 0.24,
         backboardAxis: "Y",
-        backboardPlane: centerY - 11.32,
+        backboardPlane: centerY - OUTDOOR_BACKBOARD_OFFSET_Y,
         backboardNormalB: [0, 1, 0],
-        backboardSpanMin: -16.12,
-        backboardSpanMax: -14.28,
+        backboardSpanMin: OUTDOOR_BOARD_SPAN_MIN_X,
+        backboardSpanMax: OUTDOOR_BOARD_SPAN_MAX_X,
         backboardZMin: 3.76,
         backboardZMax: 4.84,
       },
       {
         id: `${id}_north`,
-        rimCenterB: [-15.2, centerY + 11.06, 3.95],
+        rimCenterB: [-15.2, centerY + OUTDOOR_RIM_OFFSET_Y, 3.95],
         rimRadius: 0.24,
         backboardAxis: "Y",
-        backboardPlane: centerY + 11.32,
+        backboardPlane: centerY + OUTDOOR_BACKBOARD_OFFSET_Y,
         backboardNormalB: [0, -1, 0],
-        backboardSpanMin: -16.12,
-        backboardSpanMax: -14.28,
+        backboardSpanMin: OUTDOOR_BOARD_SPAN_MIN_X,
+        backboardSpanMax: OUTDOOR_BOARD_SPAN_MAX_X,
         backboardZMin: 3.76,
         backboardZMax: 4.84,
       },
@@ -145,13 +163,34 @@ function makeOutdoorCourt(id: string, label: string, centerY: number): CourtDef 
 }
 
 const OUTDOOR_COURTS: readonly CourtDef[] = [
-  makeOutdoorCourt("bb_south_0", "室外 1 号蓝红球场（南）", -62.0),
-  makeOutdoorCourt("bb_south_1", "室外 2 号蓝红球场（中南）", -34.0),
-  makeOutdoorCourt("bb_north_0", "室外 3 号蓝红球场（中北）", 12.0),
-  makeOutdoorCourt("bb_north_1", "室外 4 号蓝红球场（北）", 40.0),
+  makeOutdoorCourt(
+    "bb_south_0",
+    "室外 1 号蓝红球场（最南）",
+    OUTDOOR_COURT_FIRST_CENTER_Y + OUTDOOR_COURT_CENTER_STEP_M * 0,
+  ),
+  makeOutdoorCourt(
+    "bb_south_1",
+    "室外 2 号蓝红球场（中南）",
+    OUTDOOR_COURT_FIRST_CENTER_Y + OUTDOOR_COURT_CENTER_STEP_M * 1,
+  ),
+  makeOutdoorCourt(
+    "bb_center",
+    "室外 3 号蓝红球场（中央）",
+    OUTDOOR_COURT_FIRST_CENTER_Y + OUTDOOR_COURT_CENTER_STEP_M * 2,
+  ),
+  makeOutdoorCourt(
+    "bb_north_0",
+    "室外 4 号蓝红球场（中北）",
+    OUTDOOR_COURT_FIRST_CENTER_Y + OUTDOOR_COURT_CENTER_STEP_M * 3,
+  ),
+  makeOutdoorCourt(
+    "bb_north_1",
+    "室外 5 号蓝红球场（最北）",
+    OUTDOOR_COURT_FIRST_CENTER_Y + OUTDOOR_COURT_CENTER_STEP_M * 4,
+  ),
 ];
 
-function isPointNearCourt(posB: Vec3Tuple, court: CourtDef, pad = 2.6): boolean {
+function isPointNearCourt(posB: Vec3Tuple, court: CourtDef, pad = 2.8): boolean {
   const b = court.boundsB;
   return (
     posB[0] >= b.minX - pad &&
@@ -159,6 +198,42 @@ function isPointNearCourt(posB: Vec3Tuple, court: CourtDef, pad = 2.6): boolean 
     posB[1] >= b.minY - pad &&
     posB[1] <= b.maxY + pad
   );
+}
+
+/**
+ * Contract §1.3: pick the nearest outdoor court among those whose padded bounds contain
+ * the player, comparing |posB.y - court.centerB.y|. Ties (within 1e-4 m) prefer the
+ * current court when it is one of the tied candidates, otherwise the more southern court.
+ */
+function findNearestOutdoorCourt(
+  posB: Vec3Tuple,
+  currentCourtId: string | null,
+  pad = 2.8,
+): CourtDef | null {
+  let best: CourtDef | null = null;
+  let bestDy = Infinity;
+  for (const court of OUTDOOR_COURTS) {
+    if (!isPointNearCourt(posB, court, pad)) continue;
+    const dy = Math.abs(posB[1] - court.centerB[1]);
+    if (best === null) {
+      best = court;
+      bestDy = dy;
+      continue;
+    }
+    if (dy < bestDy - 1e-4) {
+      best = court;
+      bestDy = dy;
+    } else if (Math.abs(dy - bestDy) <= 1e-4) {
+      const candIsCurrent = court.id === currentCourtId;
+      const bestIsCurrent = best.id === currentCourtId;
+      if (candIsCurrent && !bestIsCurrent) {
+        best = court;
+      } else if (!candIsCurrent && !bestIsCurrent && court.centerB[1] < best.centerB[1]) {
+        best = court;
+      }
+    }
+  }
+  return best;
 }
 
 function formatShotLabel(kind: ShotResultKind, points: 2 | 3): string {
@@ -205,6 +280,8 @@ export class BasketballActivity implements FreeActivityPlugin {
   private inGym = false;
   private activeCourt: CourtDef | null = null;
   private outdoorCourt: CourtDef = OUTDOOR_COURTS[1]; // bb_south_1 near main spine
+  /** Originating court locked from shot release through settlement (Contract §1.3). */
+  private shotLockCourt: CourtDef | null = null;
   private targetHoop: HoopDef | null = null;
   private charging = false;
   private chargeStartMs = 0;
@@ -342,6 +419,7 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.disposeCourtVisuals();
       this.inGym = false;
       this.activeCourt = null;
+      this.shotLockCourt = null;
       this.emitChange();
     }
   }
@@ -354,6 +432,7 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.charging = false;
       this.useVisualFlightSpin = false;
       this.activeCourt = null;
+      this.shotLockCourt = null;
       if (this.body) {
         this.body.resetTo([
           this.outdoorCourt.centerB[0],
@@ -415,16 +494,19 @@ export class BasketballActivity implements FreeActivityPlugin {
     if (this.inGym) {
       court = GYM_COURT;
     } else if (!frame.activeInterior) {
-      for (const c of OUTDOOR_COURTS) {
-        if (isPointNearCourt(frame.playerBlender, c, 2.8)) {
-          court = c;
-          break;
-        }
-      }
-      if (court && court.id !== this.outdoorCourt.id && !this.body.activeShot) {
-        this.outdoorCourt = court;
-        if (!this.body.held) {
-          this.body.resetTo([court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
+      const lockedShotCourt = this.body.activeShot ? this.shotLockCourt : null;
+      if (lockedShotCourt) {
+        // Shot in flight / rim bounce / swish / score resolution stays on its origin court.
+        court = lockedShotCourt;
+      } else {
+        this.shotLockCourt = null;
+        const currentCourtId = this.activeCourt?.id ?? this.outdoorCourt.id;
+        court = findNearestOutdoorCourt(frame.playerBlender, currentCourtId, 2.8);
+        if (court && court.id !== this.outdoorCourt.id) {
+          this.outdoorCourt = court;
+          if (!this.body.held) {
+            this.body.resetTo([court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
+          }
         }
       }
     }
@@ -484,6 +566,7 @@ export class BasketballActivity implements FreeActivityPlugin {
         if (dBall <= 1.38 && lowEnough) {
           this.body.held = true;
           this.body.activeShot = false;
+          this.shotLockCourt = null;
           this.emitChange();
         }
       }
@@ -506,6 +589,8 @@ export class BasketballActivity implements FreeActivityPlugin {
     } else {
       if (this.arcMesh) this.arcMesh.isVisible = false;
       this.body.step(dt, simCourt, nowMs);
+      // Shot settled (bounced / rolled to rest): release the origin-court lock.
+      if (!this.body.activeShot) this.shotLockCourt = null;
     }
 
     if (activeRig) {
@@ -543,6 +628,7 @@ export class BasketballActivity implements FreeActivityPlugin {
         ? GYM_COURT
         : this.resolveNearestOutdoorCourt(this.services.controller.getPlayerBlenderPos());
     }
+    if (!this.inGym) this.outdoorCourt = this.activeCourt;
     this.ensureCourtVisuals(this.activeCourt);
     if (!this.body.held) this.pickupOrReset();
     if (this.canDunk) {
@@ -564,6 +650,7 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.activeCourt ??
       (this.inGym ? GYM_COURT : this.resolveNearestOutdoorCourt(playerB));
     this.activeCourt = court;
+    if (!this.inGym) this.outdoorCourt = court;
     this.ensureCourtVisuals(court);
     const hoop =
       this.targetHoop ??
@@ -573,6 +660,8 @@ export class BasketballActivity implements FreeActivityPlugin {
       if (this.arcMesh) this.arcMesh.isVisible = false;
       return;
     }
+    // Lock shot physics, net feedback and scoring to the originating court until settlement.
+    this.shotLockCourt = court;
     const charge = typeof overrideCharge === "number" ? overrideCharge : this.charge01;
     const handB = this.computeShooterHandB(playerB, this.services.controller.getYaw(), performance.now());
     const distM = Math.hypot(playerB[0] - hoop.rimCenterB[0], playerB[1] - hoop.rimCenterB[1]);
@@ -604,12 +693,14 @@ export class BasketballActivity implements FreeActivityPlugin {
       this.activeCourt ??
       (this.inGym ? GYM_COURT : this.resolveNearestOutdoorCourt(playerB));
     this.activeCourt = court;
+    if (!this.inGym) this.outdoorCourt = court;
     this.ensureCourtVisuals(court);
     const hoop =
       this.targetHoop ??
       this.selectTargetHoop(playerB, this.services.controller.getYaw(), court);
     if (!hoop) return;
 
+    this.shotLockCourt = court;
     this.charging = false;
     if (this.arcMesh) this.arcMesh.isVisible = false;
     this.pickupCooldownSec = 0.7;
@@ -640,17 +731,19 @@ export class BasketballActivity implements FreeActivityPlugin {
   pickupOrReset(): void {
     if (!this.body || !this.services) return;
     const playerB = this.services.controller.getPlayerBlenderPos();
-    const court = this.inGym
-      ? GYM_COURT
-      : this.activeCourt ?? this.resolveNearestOutdoorCourt(playerB);
+    // Explicit reset recovers to the nearest court for the player's current position.
+    const court = this.inGym ? GYM_COURT : this.resolveNearestOutdoorCourt(playerB);
     this.activeCourt = court;
     if (!this.inGym) this.outdoorCourt = court;
+    this.shotLockCourt = null;
     this.ensureCourtVisuals(court);
     this.charging = false;
     this.charge01 = 0;
     this.useVisualFlightSpin = false;
     if (this.arcMesh) this.arcMesh.isVisible = false;
-    this.body.resetTo([court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
+    this.body.resetTo(this.inGym
+      ? [425.0, 256.5, BALL_RADIUS]
+      : [court.centerB[0], court.centerB[1], court.floorZ + BALL_RADIUS]);
     this.body.held = true;
     this.pickupCooldownSec = 0;
     if (this.courtRig) {
@@ -662,19 +755,33 @@ export class BasketballActivity implements FreeActivityPlugin {
   // ---------------- Internals ----------------
 
   private resolveNearestOutdoorCourt(posB: Vec3Tuple): CourtDef {
-    for (const c of OUTDOOR_COURTS) {
-      if (isPointNearCourt(posB, c, 2.8)) return c;
-    }
-    let best = this.outdoorCourt;
+    const currentCourtId = this.activeCourt?.id ?? this.outdoorCourt.id;
+    const near = findNearestOutdoorCourt(posB, currentCourtId, 2.8);
+    if (near) return near;
+    // Explicit reset / charge from outside every padded court: fall back to nearest center.
+    let best: CourtDef | null = null;
     let bestDist = Infinity;
     for (const c of OUTDOOR_COURTS) {
       const d = Math.hypot(posB[0] - c.centerB[0], posB[1] - c.centerB[1]);
-      if (d < bestDist) {
-        bestDist = d;
+      if (best === null) {
         best = c;
+        bestDist = d;
+        continue;
+      }
+      if (d < bestDist - 1e-4) {
+        best = c;
+        bestDist = d;
+      } else if (Math.abs(d - bestDist) <= 1e-4) {
+        const candIsCurrent = c.id === currentCourtId;
+        const bestIsCurrent = best.id === currentCourtId;
+        if (candIsCurrent && !bestIsCurrent) {
+          best = c;
+        } else if (!candIsCurrent && !bestIsCurrent && c.centerB[1] < best.centerB[1]) {
+          best = c;
+        }
       }
     }
-    return best;
+    return best ?? this.outdoorCourt;
   }
 
   private findNearestHoopId(posB: Vec3Tuple): string | null {

@@ -182,6 +182,8 @@ def run_verify() -> int:
             }""")
             page.wait_for_timeout(450)
             page.evaluate(JS_WAIT_FRAMES, 14)
+            feet = page.evaluate("() => window.__campusDebug.getPlayerState().feetBlender")
+            check("classroom_window_seat", all(abs(a-b) < .05 for a,b in zip(feet, [557.2,260.2,0])), feet)
             cls_res = page.evaluate("""() => ({
               active: window.__campusDebug.getActiveInterior(),
               state: window.__campusDebug.extensions.classroom.getState(),
@@ -222,11 +224,26 @@ def run_verify() -> int:
             # -------- 4. Canteen Window Ordering + 3D Tray + Lazy MiniMax Voice --------
             ok_can = page.evaluate("() => window.__campusDebug.enterInteriorAsync('canteen')")
             page.evaluate(JS_WAIT_FRAMES, 18)
-            # Frame serving counter & glowing red menu board
+            for y in (247, 273):
+                page.evaluate("y => window.__campusDebug.setCameraBlender([355,y,1.65], [352,y,1.65], false)", y)
+                page.evaluate(JS_WAIT_FRAMES, 5)
+                near = page.evaluate("() => window.__campusDebug.extensions.canteen.getState().nearCounter")
+                check(f"canteen_outside_queue_{y}", near is False, near)
+            # Walk across the queue boundary before framing the menu.
+            page.evaluate("() => window.__campusDebug.setCameraBlender([357,258,1.65], [352.4,258,1.65], false)")
+            page.evaluate(JS_WAIT_FRAMES, 6)
+            page.keyboard.down("w")
+            try:
+                page.wait_for_function("() => window.__campusDebug.extensions.canteen.getState().nearCounter", timeout=5000)
+            finally:
+                page.keyboard.up("w")
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([361.5, 259.0, 1.65], [354.5, 260.0, 2.7], false);
-              window.__campusDebug.extensions.canteen.openPanel();
+              window.__campusDebug.setCameraBlender([355, 258, 1.65], [352.4, 260, 3.30], false);
             }""")
+            page.evaluate(JS_WAIT_FRAMES, 4)
+            (SHOTS / "r2_w2a_b2").mkdir(exist_ok=True)
+            page.screenshot(path=str(SHOTS / "r2_w2a_b2/canteen_counter.png"))
+            page.keyboard.press("e")
             page.evaluate(JS_WAIT_FRAMES, 12)
             can_open = page.evaluate("""() => ({
               dockVisible: Boolean(document.querySelector('.v3-canteen-dock')),

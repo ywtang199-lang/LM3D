@@ -5,7 +5,7 @@
       "ok": true,
       "detail": {
         "boot": {
-          "tex": 164,
+          "tex": 244,
           "hasPhoto": true,
           "hasClassroom": true,
           "hasCanteen": true,
@@ -39,6 +39,14 @@
         }
       }
     },
+    "classroom_window_seat": {
+      "ok": true,
+      "detail": [
+        557.2,
+        260.2,
+        3.193318843841553e-05
+      ]
+    },
     "classroom_smartboard_pomo_rain": {
       "ok": true,
       "detail": {
@@ -62,10 +70,18 @@
     "classroom_exit_zero_texture_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0
       }
+    },
+    "canteen_outside_queue_247": {
+      "ok": true,
+      "detail": false
+    },
+    "canteen_outside_queue_273": {
+      "ok": true,
+      "detail": false
     },
     "canteen_menu_tray_and_minimax_voice": {
       "ok": true,
@@ -85,9 +101,10 @@
           "tastedCount": 3,
           "totalDishes": 8,
           "lastOrderTitle": "辣椒炒肉 + 番茄炒蛋 + 紫菜蛋花汤",
-          "menuUpdates": 21,
+          "menuUpdates": 26,
           "voiceLoaded": true,
-          "hasTrayMesh": true
+          "hasTrayMesh": true,
+          "trayTriangles": 1686
         },
         "audioReqs": [
           "auntie_serve.mp3"
@@ -97,8 +114,8 @@
     "canteen_exit_zero_texture_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "overrides": 0
       }
     },
@@ -111,7 +128,9 @@
         "koiFeeds": 1,
         "deerFeeds": 0,
         "lastFortune": "",
-        "speedMultiplier": 1
+        "speedMultiplier": 1,
+        "bikeTriangles": 0,
+        "hasActiveFx": true
       }
     },
     "exterior_deer_garden_feed": {
@@ -123,7 +142,9 @@
         "koiFeeds": 1,
         "deerFeeds": 1,
         "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
-        "speedMultiplier": 1
+        "speedMultiplier": 1,
+        "bikeTriangles": 0,
+        "hasActiveFx": true
       }
     },
     "exterior_bike_cycling_and_dismount": {
@@ -138,7 +159,9 @@
             "koiFeeds": 1,
             "deerFeeds": 1,
             "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
-            "speedMultiplier": 1.88
+            "speedMultiplier": 1.88,
+            "bikeTriangles": 2146,
+            "hasActiveFx": true
           }
         },
         "off": {
@@ -148,7 +171,9 @@
           "koiFeeds": 1,
           "deerFeeds": 1,
           "lastFortune": "树深时见鹿，溪午不闻钟 · 今日宜漫步梅溪湖畔",
-          "speedMultiplier": 1
+          "speedMultiplier": 1,
+          "bikeTriangles": 0,
+          "hasActiveFx": true
         }
       }
     },

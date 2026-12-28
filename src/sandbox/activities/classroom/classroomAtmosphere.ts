@@ -13,28 +13,23 @@ export interface ClassroomAtmosphere {
   update(dt: number, nowMs: number, rainOn: boolean): void;
 }
 
-// Classroom west inner glass window rain zone (Blender Z-up meters, new portal glass at X = 555.788, Z in [1.02, 2.98])
-// Split into 6 clear sub-panes avoiding center sliding meeting stiles (cy ± 0.055) and side navy curtains.
+// Two west bays at Blender X=555.888. Keep rain below the transom and inside each light.
 const WINDOW_PANES_Y = [
-  [256.58, 257.33],
-  [257.47, 258.22],
-  [259.98, 260.73],
-  [260.87, 261.62],
-  [262.78, 263.53],
-  [263.67, 264.42],
+  [255.90, 256.90], [257.10, 258.10], [258.30, 259.30],
+  [260.70, 261.70], [261.90, 262.90], [263.10, 264.10],
 ] as const;
 const RAIN_COUNT = 54;
-const RAIN_MIN_X = 555.800;
-const RAIN_MAX_X = 555.806;
-const RAIN_MIN_Z = 1.12;
-const RAIN_MAX_Z = 2.46;
+const RAIN_MIN_X = 555.900;
+const RAIN_MAX_X = 555.906;
+const RAIN_MIN_Z = 1.05;
+const RAIN_MAX_Z = 2.38;
 const RAIN_SLANT_RAD = (11 * Math.PI) / 180;
 const RAIN_COS = Math.cos(RAIN_SLANT_RAD);
 const RAIN_SIN = Math.sin(RAIN_SLANT_RAD);
 
 // Sunlit desk zone warm amber dust motes (Blender Z-up meters)
 const DUST_COUNT = 40;
-const DUST_MIN_X = 555.92;
+const DUST_MIN_X = 556.02;
 const DUST_MAX_X = 559.10;
 const DUST_MIN_Y = 256.6;
 const DUST_MAX_Y = 264.2;
@@ -162,7 +157,13 @@ export function createClassroomAtmosphere(
   const writeRainInstance = (i: number) => {
     const off = i * 16;
     const w = rainWidth[i];
-    const l = rainLen[i];
+    // Clip both rotated half-extents, including the width of the streak.
+    const [lo, hi] = WINDOW_PANES_Y[i % WINDOW_PANES_Y.length];
+    const y = -rainPosBabZ[i], z = rainPosBabY[i];
+    const l = Math.max(0, Math.min(rainLen[i],
+      (2 * Math.min(y - lo, hi - y) - w * RAIN_COS) / RAIN_SIN,
+      (2 * Math.min(z - RAIN_MIN_Z, RAIN_MAX_Z - z) - w * RAIN_SIN) / RAIN_COS,
+    ));
     // Local plane lies in XY; map local X -> window horizontal slanted right, local Y -> slanted up, normal -> Babylon -X
     rainMatBuf[off + 0] = 0;
     rainMatBuf[off + 1] = -RAIN_SIN * w;

@@ -20,8 +20,8 @@ export const QUICK_DESTINATIONS: readonly QuickDestination[] = [
     id: "outdoor_bball",
     tag: "篮",
     label: "室外蓝红球场",
-    posB: [-15.2, -29.0, 0.944],
-    lookAtB: [-15.2, -22.94, 3.6],
+    posB: [-15.2, -31.6, 0.944],
+    lookAtB: [-15.2, -26.34, 3.95],
   },
   {
     id: "rostrum_pa",
@@ -688,7 +688,11 @@ export class Hud {
     });
   }
 
+  private portalText: string | null | undefined;
+
   setPortalPrompt(text: string | null): void {
+    if (this.portalText === text) return;
+    this.portalText = text;
     if (!text) {
       this.portalPromptEl.hidden = true;
       this.portalPromptEl.classList.remove("is-visible");

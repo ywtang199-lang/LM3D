@@ -14,7 +14,7 @@
       "detail": {
         "mode": "free",
         "hasPiano": true,
-        "tex": 164,
+        "tex": 244,
         "quality": "high"
       }
     },
@@ -30,19 +30,106 @@
       "ok": true,
       "detail": {
         "chipVisible": true,
-        "ledUpdates": 2,
+        "ledUpdates": 3,
         "screenOverrides": 1
       }
+    },
+    "auditorium_spawn": {
+      "ok": true,
+      "detail": [
+        310,
+        248,
+        3.0598278045654297
+      ]
+    },
+    "spawn_no_trigger": {
+      "ok": true,
+      "detail": null
+    },
+    "88_key_centers": {
+      "ok": true,
+      "detail": 5.684341886080802e-14
+    },
+    "exported_key_alignment": {
+      "ok": true,
+      "detail": [
+        88,
+        0.0025000081658390627
+      ]
+    },
+    "central_aisle": {
+      "ok": true,
+      "detail": [
+        "completed",
+        1,
+        [
+          310,
+          260.32952000001643,
+          0.7198870778083801
+        ]
+      ]
+    },
+    "row5_approach": {
+      "ok": true,
+      "detail": [
+        310,
+        260.32952000001643,
+        0.7198870778083801
+      ]
+    },
+    "near_row5": {
+      "ok": true,
+      "detail": null
     },
     "auto_play_row5_and_lazy_piano_samples": {
       "ok": true,
       "detail": {
         "playing": true,
         "seatedRow5": true,
-        "ledUpdates": 24,
+        "ledUpdates": 35,
         "sampleCount": 7,
         "track": "鹿鸣·校园晨曲"
       }
+    },
+    "row5_seat": {
+      "ok": true,
+      "detail": [
+        311.075,
+        260.4,
+        0.7198870778083801
+      ]
+    },
+    "row5_return": {
+      "ok": true,
+      "detail": [
+        310,
+        260.4,
+        0.7198870778083801
+      ]
+    },
+    "west_stage_stairs": {
+      "ok": true,
+      "detail": [
+        "completed",
+        4,
+        [
+          305.7038085612273,
+          267.59813186363084,
+          0.9201037883758545
+        ]
+      ]
+    },
+    "piano_approach": {
+      "ok": true,
+      "detail": [
+        305.7038085612273,
+        267.59813186363084,
+        0.9201037883758545
+      ]
+    },
+    "near_piano": {
+      "ok": true,
+      "detail": null
     },
     "manual_play_record_and_keycapture": {
       "ok": true,
@@ -59,6 +146,22 @@
         ]
       }
     },
+    "piano_bench": {
+      "ok": true,
+      "detail": [
+        304.8,
+        267.2,
+        0.9201037883758544
+      ]
+    },
+    "bench_return": {
+      "ok": true,
+      "detail": [
+        305.7038085612273,
+        267.59813186363084,
+        0.9201037883758545
+      ]
+    },
     "escape_closes_piano_panel": {
       "ok": true,
       "detail": {
@@ -70,8 +173,8 @@
     "exterior_bleed_and_zero_tex_leak": {
       "ok": true,
       "detail": {
-        "tex": 164,
-        "base_tex": 164,
+        "tex": 244,
+        "base_tex": 244,
         "screenOverrides": 0,
         "bleedPillVisible": true,
         "bleedDist": 2.5

@@ -13,7 +13,7 @@ import {
   Vector3,
   VertexBuffer,
   VertexData,
-  type AbstractMesh,
+  AbstractMesh,
   type AssetContainer,
   type Geometry,
   type ISceneLoaderProgressEvent,
@@ -76,6 +76,7 @@ export interface CampusLoadResult {
   loaded: boolean;
   counts: Record<MeshTag, number>;
   meshes: LoadedMeshInfo[];
+  renderMeshes: AbstractMesh[];
   alwaysCasters: AbstractMesh[];
   highOnlyCasters: AbstractMesh[];
   spawnPosition: Vector3 | null;
@@ -575,6 +576,8 @@ export function configureGltfLoaderPolicy(): void {
   });
 }
 
+const thinMaster = new WeakMap<Mesh, number>();
+
 /**
  * Workaround for @babylonjs/loaders@7.54.3 KHR_draco_mesh_compression + EXT_mesh_gpu_instancing:
  * Draco caches decoded Geometry per bufferView (`_dracoBabylonGeometry`), so multiple spatial
@@ -601,6 +604,7 @@ function unshareThinInstanceGeometries(container: AssetContainer): void {
     const hasThin = group.some((m) => (m.thinInstanceCount ?? 0) > 0);
     if (!hasThin) continue;
     const entries = group.map((mesh) => {
+      thinMaster.set(mesh, geom.uniqueId);
       const storage = (
         mesh as unknown as {
           _thinInstanceDataStorage?: {
@@ -662,9 +666,73 @@ export async function loadGlbContainer(
   return { container, isInline: target.isInline, url: target.url };
 }
 
+// Keep the original node graph and baked collision meshes addressable. Only
+// the drawing and shadow lists use batches. Never merge alpha-sorted surfaces.
+function batchExterior(
+  infos: LoadedMeshInfo[], always: AbstractMesh[], high: AbstractMesh[],
+): AbstractMesh[] {
+  const groups = new Map<string, Mesh[]>();
+  const extra: Mesh[] = [];
+  for (const { mesh, tag } of infos) {
+    if (!(mesh instanceof Mesh) || !mesh.isVisible || !mesh.isEnabled() || !mesh.geometry ||
+        mesh.instances.length || mesh.visibility !== 1 || mesh.subMeshes.length !== 1 ||
+        !mesh.material || mesh.material.needAlphaBlendingForMesh(mesh) ||
+        /SIGN|MOTTO|LED_SCREEN|BILLBOARD/i.test(mesh.name)) continue;
+    if (tag !== "INST" && tag !== "DECOR" && tag !== "GROUND" && tag !== "COLLIDE") continue;
+    const thin = mesh.thinInstanceCount > 0;
+    if (thin && (!thinMaster.has(mesh) || tag !== "INST")) continue;
+    const key = [tag, mesh.material.uniqueId, mesh.sideOrientation, mesh.receiveShadows,
+      mesh.renderingGroupId, mesh.getVerticesDataKinds().sort().join(","),
+      thin ? thinMaster.get(mesh) : "static"].join(":");
+    const group = groups.get(key);
+    if (group) group.push(mesh);
+    else groups.set(key, [mesh]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const first = group[0];
+    if (first.thinInstanceCount) {
+      // The Draco loader split these from one master. Only concatenate local
+      // matrices if every parent transform is identical.
+      if (!group.every(m => m.getWorldMatrix().equals(first.getWorldMatrix()))) continue;
+      const matrices = new Float32Array(group.reduce((n, m) => n + m.thinInstanceCount, 0) * 16);
+      let offset = 0;
+      for (const m of group) {
+        for (const matrix of m.thinInstanceGetWorldMatrices()) {
+          matrix.copyToArray(matrices, offset);
+          offset += 16;
+        }
+      }
+      first.doNotSyncBoundingInfo = false;
+      first.thinInstanceSetBuffer("matrix", matrices, 16, true);
+      first.thinInstanceRefreshBoundingInfo(true);
+      first.doNotSyncBoundingInfo = true;
+      for (const m of group.slice(1)) m.isVisible = false;
+    } else {
+      const batch = Mesh.MergeMeshes(group, false, true);
+      if (!batch) continue;
+      batch.checkCollisions = batch.isPickable = false;
+      batch.receiveShadows = first.receiveShadows;
+      batch.renderingGroupId = first.renderingGroupId;
+      batch.freezeWorldMatrix();
+      batch.doNotSyncBoundingInfo = true;
+      extra.push(batch);
+      if (always.includes(first)) always.push(batch);
+      if (high.includes(first)) high.push(batch);
+      for (const m of group) m.isVisible = false;
+    }
+  }
+  for (const list of [always, high]) {
+    const visible = list.filter(m => m.isVisible);
+    list.splice(0, list.length, ...visible);
+  }
+  return infos.map(info => info.mesh).filter(m => m.isVisible).concat(extra);
+}
+
 export async function loadCampus(
   scene: Scene,
   onProgress?: ProgressReporter,
+  isIndoors: () => boolean = () => false,
 ): Promise<CampusLoadResult> {
   onProgress?.(0.04, "正在连接校园模型…");
 
@@ -810,9 +878,8 @@ export async function loadCampus(
     // to skip redundant per-frame transform & bounding recomputation across 800+ nodes.
     if (tag !== "INTERIOR") {
       mesh.freezeWorldMatrix();
-    }
-    if (tag === "COLLIDE" && isCollideProxyShell(mesh)) {
       mesh.doNotSyncBoundingInfo = true;
+      mesh.cullingStrategy = AbstractMesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
     }
   }
 
@@ -821,6 +888,25 @@ export async function loadCampus(
     if (mesh.isVisible) instanceCount += instanceCountForMesh(mesh);
   }
 
+  const renderMeshes = batchExterior(meshes, alwaysCasters, highOnlyCasters);
+  // Babylon checks readiness and LOD before visibility. Exclude only permanent
+  // non-renderers, retaining live scene order, room swaps and dynamic actors.
+  const hidden = new Set<AbstractMesh>([...buckets.collisionProxies, ...buckets.groundProxies]);
+  for (const { mesh } of meshes) if (!mesh.isVisible) hidden.add(mesh);
+  // The remote rooms use a different light set. A long sightline through a
+  // window must never submit frozen outdoor shadow samplers under room lights.
+  const indoorHidden = new Set([...hidden, ...renderMeshes]);
+  const candidates = { data: [] as AbstractMesh[], length: 0 };
+  scene.getActiveMeshCandidates = () => {
+    const excluded = isIndoors() ? indoorHidden : hidden;
+    const data = candidates.data;
+    let n = 0;
+    for (const mesh of scene.meshes) {
+      if (!excluded.has(mesh)) data[n++] = mesh;
+    }
+    data.length = candidates.length = n;
+    return candidates;
+  };
   let activeWater: WaterHandle | null = null;
   if (waterMaterialUsed) {
     activeWater = waterHandle;
@@ -922,7 +1008,11 @@ export async function loadCampus(
   for (const mat of container.materials ?? []) {
     if (!mat || mat === waterHandle.material) continue;
     const name = mat.name || "";
-    if (glowRe.test(name)) continue;
+    if (glowRe.test(name)) {
+      // Atmosphere unfreezes these before changing emissive values, then refreezes.
+      if (mat instanceof PBRMaterial) staticMaterials.push(mat);
+      continue;
+    }
     // Skip dynamic/custom-shader or transparent alpha-blend materials whose state changes on mood.
     if (mat instanceof PBRMaterial) {
       if (mat.needAlphaBlending()) continue;
@@ -940,6 +1030,7 @@ export async function loadCampus(
     loaded: true,
     counts,
     meshes,
+    renderMeshes,
     alwaysCasters,
     highOnlyCasters,
     spawnPosition,

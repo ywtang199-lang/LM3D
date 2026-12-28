@@ -453,11 +453,14 @@ def stats_subset(stats: dict[str, Any]) -> dict[str, Any]:
 
 
 STAGE2_M1_SHOTS: list[tuple[str, list[float], list[float]]] = [
-    ("v2_s2m1_web_b5_rail.png", [44.6, -45.2, 6.0], [46.8, -38.8, 6.4]),
-    ("v2_s2m1_web_b5_sill.png", [45.6, -21.0, 4.08], [46.8, -24.25, 4.99]),
+    # Round 2 W1-B: all four teaching wings lift to F(f)=.420+3.850f. B5 rail / sill
+    # close-ups follow the +0.420 structure lift; the B5 1F walking eye stays 1.61 m
+    # above the new 0.420 corridor datum (0.420 + 1.61 = 2.03; Contract §4.4).
+    ("v2_s2m1_web_b5_rail.png", [44.6, -45.2, 6.42], [46.8, -38.8, 6.82]),
+    ("v2_s2m1_web_b5_sill.png", [45.6, -21.0, 4.50], [46.8, -24.25, 5.41]),
     ("v2_s2m1_web_b5_portal.png", [1.0, -42.0, 6.2], [22.5, -31.8, 10.4]),
     ("v2_s2m1_web_b6_lobby.png", [1.0, -87.0, 6.3], [24.0, -66.0, 9.6]),
-    ("v2_s2m1_web_b5_walk.png", [23.2, -35.5, 1.75], [41.0, -35.5, 1.75]),
+    ("v2_s2m1_web_b5_walk.png", [23.2, -35.5, 2.03], [41.0, -35.5, 2.03]),
 ]
 
 STAGE2_M2_SHOTS: list[tuple[str, list[float], list[float]]] = [
@@ -484,7 +487,8 @@ DOOR_CYCLES: list[dict[str, Any]] = [
     {
         "id": "classroom",
         "label": "B4 classroom",
-        "returnPos": [23.2, -10.5, 0.0],
+        # Round 2 W1-B: classroom exterior door / return datum sits on the lifted 1F floor Z=0.420.
+        "returnPos": [23.2, -10.5, 0.420],
         "door": [25.5, -10.5],
         "yawDeg": 90.0,
         "stopDist": 0.45,
@@ -869,15 +873,15 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
 
         # Screenshots while the room is active.
         if interior_id == "auditorium":
-            interior_info["screenshots"]["v2_int_auditorium.png"] = plain_screenshot(
-                page, results, "v2_int_auditorium.png", frames=5
+            interior_info["screenshots"]["v2_int_auditorium.png"] = capture_screenshot(
+                page, results, "v2_int_auditorium.png", [310, 248, 4.66], [310, 269, 2.5], frames=5
             )
             interior_info["screenshots"]["v2_int_auditorium_piano.png"] = capture_screenshot(
                 page,
                 results,
                 "v2_int_auditorium_piano.png",
-                [305.5, 264.8, 2.2],
-                [304.8, 268.0, 1.45],
+                [305.8, 267.6, 2.26],
+                [304.8, 267.92, 1.56],
                 frames=7,
             )
         elif interior_id == "classroom":
@@ -885,8 +889,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_classroom_desks.png",
-                [563.4, 255.0, 2.75],
-                [558.6, 262.2, 0.95],
+                [560, 255.25, 1.65],
+                [560, 265.34, 1.85],
                 frames=7,
             )
         elif interior_id == "office":
@@ -894,8 +898,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_office_furniture.png",
-                [596.6, 258.4, 2.35],
-                [600.8, 262.6, 0.9],
+                [600, 256.45, 1.48],
+                [600, 264.412, 1.5],
                 frames=7,
             )
         elif interior_id == "art_studio":
@@ -903,8 +907,8 @@ def run_interiors(page: Any, probe: PageProbe, results: Results, report: dict[st
                 page,
                 results,
                 "v2_int_art_studio_stools.png",
-                [520.0, 255.3, 2.4],
-                [520.0, 262.0, 0.85],
+                [520, 255.6, 1.65],
+                [520, 264, 1.35],
                 frames=7,
             )
 
@@ -1094,6 +1098,7 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
     log("\n=== Stage 2 Module 1: 4-Wing 1F Corridor Collisions ===")
     corridor_report: dict[str, Any] = {}
     step_js = "(a) => window.__campusDebug.testCollisionStep(a.from, a.to)"
+    CORRIDOR_Z = 0.42  # Round 2 W1-B: teaching wings 1F corridor datum F(0) = 0.420
 
     def clear_step_ok(step: Any) -> bool:
         return (
@@ -1104,53 +1109,72 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
 
     for wing, y in CORRIDOR_WINGS:
         prefix = f"s2m1_corridor_{wing}"
-        east_fwd = page.evaluate(step_js, {"from": [23.2, y, 0.14], "to": [45.2, y, 0.14]})
-        west_rev = page.evaluate(step_js, {"from": [45.2, y, 0.14], "to": [23.2, y, 0.14]})
-        east_seal = page.evaluate(step_js, {"from": [43.0, y, 0.14], "to": [47.5, y, 0.14]})
-        north_wall = page.evaluate(step_js, {"from": [32.0, y, 0.14], "to": [32.0, y + 3.0, 0.14]})
-        south_pier = page.evaluate(step_js, {"from": [29.8, y, 0.14], "to": [29.8, y - 3.2, 0.14]})
+        # Round 2 W1-B shared teaching-wing plan: open 1F corridor X 23.2 <-> 69.5 at Z=0.420.
+        east_fwd = page.evaluate(step_js, {"from": [23.2, y, CORRIDOR_Z], "to": [69.5, y, CORRIDOR_Z]})
+        west_rev = page.evaluate(step_js, {"from": [69.5, y, CORRIDOR_Z], "to": [23.2, y, CORRIDOR_Z]})
+        # The old 43.0 -> 47.5 corridor "east_seal" wall was removed; it is clear now.
+        mid_clear = page.evaluate(step_js, {"from": [43.0, y, CORRIDOR_Z], "to": [47.5, y, CORRIDOR_Z]})
+        # X=32.0 (X 30.60..34.60) is now the open west stairwell mouth (no north back wall).
+        north_stair_mouth = page.evaluate(step_js, {"from": [32.0, y, CORRIDOR_Z], "to": [32.0, y + 2.0, CORRIDOR_Z]})
+        # X=38.0 remains a solid north classroom-window sill wall (v=4.09..4.39).
+        north_window_wall = page.evaluate(step_js, {"from": [38.0, y, CORRIDOR_Z], "to": [38.0, y + 3.0, CORRIDOR_Z]})
+        # South brick pier moved to column axis X=30.40 (foot 0.94 m at v=-0.95).
+        south_pier = page.evaluate(step_js, {"from": [30.40, y, CORRIDOR_Z], "to": [30.40, y - 3.2, CORRIDOR_Z]})
+        # East toilet solid wall / closed blue door at X=69.10, wall face v=4.09 (Y = y + 1.84).
+        east_toilet_wall = page.evaluate(step_js, {"from": [69.10, y, CORRIDOR_Z], "to": [69.10, y + 3.0, CORRIDOR_Z]})
 
         results.check(f"{prefix}:eastbound_corridor_clear", clear_step_ok(east_fwd), east_fwd)
         results.check(f"{prefix}:westbound_corridor_clear", clear_step_ok(west_rev), west_rev)
+        results.check(f"{prefix}:mid_corridor_43_47_5_clear", clear_step_ok(mid_clear), mid_clear)
+        results.check(f"{prefix}:north_stair_mouth_x32_open", clear_step_ok(north_stair_mouth), north_stair_mouth)
         results.check(
-            f"{prefix}:east_seal_wall_blocks",
-            isinstance(east_seal, dict) and east_seal.get("blocked") is True,
-            east_seal,
+            f"{prefix}:north_window_sill_wall_x38_blocks",
+            isinstance(north_window_wall, dict) and north_window_wall.get("blocked") is True,
+            north_window_wall,
         )
         results.check(
-            f"{prefix}:north_back_wall_blocks",
-            isinstance(north_wall, dict) and north_wall.get("blocked") is True,
-            north_wall,
-        )
-        results.check(
-            f"{prefix}:south_brick_pier_blocks",
+            f"{prefix}:south_brick_pier_x304_blocks",
             isinstance(south_pier, dict) and south_pier.get("blocked") is True,
             south_pier,
         )
+        results.check(
+            f"{prefix}:east_toilet_solid_wall_blocks",
+            isinstance(east_toilet_wall, dict) and east_toilet_wall.get("blocked") is True,
+            east_toilet_wall,
+        )
         wing_info: dict[str, Any] = {
             "y": y,
+            "z": CORRIDOR_Z,
             "eastbound": east_fwd,
             "westbound": west_rev,
-            "eastSealWall": east_seal,
-            "northBackWall": north_wall,
+            "midCorridorClear": mid_clear,
+            "northStairMouth": north_stair_mouth,
+            "northWindowWall": north_window_wall,
             "southBrickPier": south_pier,
+            "eastToiletWall": east_toilet_wall,
         }
         log(
             f"   {wing} y={y}: fwd blocked={east_fwd.get('blocked') if isinstance(east_fwd, dict) else east_fwd}"
             f" rev blocked={west_rev.get('blocked') if isinstance(west_rev, dict) else west_rev}"
-            f" eastSeal={east_seal.get('blocked') if isinstance(east_seal, dict) else east_seal}"
-            f" northWall={north_wall.get('blocked') if isinstance(north_wall, dict) else north_wall}"
+            f" midClear={mid_clear.get('blocked') if isinstance(mid_clear, dict) else mid_clear}"
+            f" northMouth={north_stair_mouth.get('blocked') if isinstance(north_stair_mouth, dict) else north_stair_mouth}"
+            f" northWinWall={north_window_wall.get('blocked') if isinstance(north_window_wall, dict) else north_window_wall}"
             f" southPier={south_pier.get('blocked') if isinstance(south_pier, dict) else south_pier}"
+            f" eastToilet={east_toilet_wall.get('blocked') if isinstance(east_toilet_wall, dict) else east_toilet_wall}"
         )
 
         if wing == "b5":
-            xs = [round(23.2 + 0.5 * i, 3) for i in range(0, 45)]
+            # Half-meter scan from 23.2 all the way to 69.2 (both directions).
+            xs = [round(23.2 + 0.5 * i, 3) for i in range(0, 93)]
             step_failures: list[dict[str, Any]] = []
             step_count = 0
             for i in range(len(xs) - 1):
                 a, b = xs[i], xs[i + 1]
                 for direction, start_x, end_x in (("east", a, b), ("west", b, a)):
-                    step = page.evaluate(step_js, {"from": [start_x, y, 0.14], "to": [end_x, y, 0.14]})
+                    step = page.evaluate(
+                        step_js,
+                        {"from": [start_x, y, CORRIDOR_Z], "to": [end_x, y, CORRIDOR_Z]},
+                    )
                     step_count += 1
                     if not clear_step_ok(step):
                         step_failures.append(
@@ -1159,9 +1183,9 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
             results.check(
                 "s2m1_corridor_b5:half_meter_steps_clear",
                 step_count == (len(xs) - 1) * 2 and len(step_failures) == 0,
-                {"stepCount": step_count, "failures": step_failures[:10]},
+                {"stepCount": step_count, "lastX": xs[-1], "failures": step_failures[:10]},
             )
-            wing_info["halfMeterSteps"] = {"stepCount": step_count, "failures": step_failures}
+            wing_info["halfMeterSteps"] = {"stepCount": step_count, "lastX": xs[-1], "failures": step_failures}
         corridor_report[wing] = wing_info
     module1_report["corridorCollisions"] = corridor_report
 
@@ -1172,7 +1196,7 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
           const d = window.__campusDebug;
           d.setFlying(false);
           d.setPerspective('first');
-          d.teleportPlayerBlender([21.2, -35.5, 0.0], 90);
+          d.teleportPlayerBlender([21.2, -35.5, 0.42], 90);
         }"""
     )
     wait_frames(page, 6)
@@ -1181,8 +1205,8 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
     walk_reached, walk_last = walk_key_until(
         page,
         "KeyW",
-        lambda st: float((st.get("playerBlender") or [0.0])[0]) >= 42.0,
-        timeout_s=75.0,
+        lambda st: float((st.get("playerBlender") or [0.0])[0]) >= 69.0,
+        timeout_s=90.0,
         poll_ms=100,
     )
     walk_samples_raw = walk_sampler_stop(page)
@@ -1195,23 +1219,24 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
         and walk_start.get("mode") == "fps"
         and walk_start.get("flying") is False
         and abs(float(start_pb[0]) - 21.2) <= 0.12
-        and abs(float(start_pb[1]) + 35.5) <= 0.12,
+        and abs(float(start_pb[1]) + 35.5) <= 0.12
+        and abs(float(start_pb[2]) - 0.42) <= 0.03,
         walk_start,
     )
     last_pb = walk_last.get("playerBlender") or [0.0, 0.0, 0.0]
     results.check(
         "s2m1_walk_b5:reaches_east_corridor",
         walk_reached is True
-        and float(last_pb[0]) >= 42.0
+        and float(last_pb[0]) >= 69.0
         and abs(float(last_pb[1]) + 35.5) <= 0.12,
         {"reached": walk_reached, "last": walk_last, "samples": len(walk_samples)},
     )
-    corridor_samples = [s for s in walk_samples if 24.3 <= float(s["x"]) <= 41.8]
+    corridor_samples = [s for s in walk_samples if 21.25 <= float(s["x"]) <= 68.9]
     results.check(
         "s2m1_walk_b5:corridor_grounded_and_flat",
         len(corridor_samples) >= 3
         and all(s.get("grounded") is True for s in corridor_samples)
-        and all(0.10 <= float(s["z"]) <= 0.18 for s in corridor_samples),
+        and all(0.40 <= float(s["z"]) <= 0.44 for s in corridor_samples),
         {
             "sampleCount": len(corridor_samples),
             "minZ": min((float(s["z"]) for s in corridor_samples), default=None),
@@ -1227,7 +1252,7 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
             "ungroundedSamples": [s for s in walk_samples if s.get("grounded") is not True][:10],
         },
     )
-    moving_interior = [s for s in walk_samples if 21.25 <= float(s["x"]) <= 41.9]
+    moving_interior = [s for s in walk_samples if 21.25 <= float(s["x"]) <= 68.9]
     max_dz = 0.0
     max_backward_dx = 0.0
     stall_run = 0
@@ -1352,6 +1377,7 @@ def run_stage2_module1(page: Any, results: Results, report: dict[str, Any]) -> N
         at_return = (
             abs(float(out_pb[0]) - float(return_pos[0])) <= 0.25
             and abs(float(out_pb[1]) - float(return_pos[1])) <= 0.25
+            and abs(float(out_pb[2]) - float(return_pos[2])) <= 0.06
         )
         cycle["exitByKeyE"] = {"ok": e_exit_ok, "state": outside, "atReturnPos": at_return}
         results.check(
@@ -2377,18 +2403,19 @@ def run_stage2_module3(page: Any, results: Results, report: dict[str, Any]) -> N
         {
             "id": "auditorium",
             "label": "E_HALL auditorium",
-            "startPos": [74.6, 19.0, 0.0],
+            # Round 2 W1-B: east seam paving unified at Z=0.020 (8# west double glass door).
+            "startPos": [74.6, 19.0, 0.020],
             "door": [78.5, 19.0],
-            "returnPos": [76.0, 19.0],
+            "returnPos": [76.0, 19.0, 0.020],
             "yawDeg": 90.0,
             "stopDist": 0.45,
         },
         {
             "id": "art_studio",
             "label": "E_HALL art_studio",
-            "startPos": [74.6, 26.0, 0.0],
+            "startPos": [74.6, 26.0, 0.020],
             "door": [78.6, 26.0],
-            "returnPos": [76.2, 26.0],
+            "returnPos": [76.2, 26.0, 0.020],
             "yawDeg": 90.0,
             "stopDist": 0.45,
         },
@@ -2426,9 +2453,13 @@ def run_stage2_module3(page: Any, results: Results, report: dict[str, Any]) -> N
         e_exit_ok = press_key_and_wait_exterior(page, "KeyE", timeout_ms=60000)
         wait_frames(page, 5)
         outside = read_player(page)
-        ox, oy, _ = pb_xyz(outside)
+        ox, oy, oz = pb_xyz(outside)
         rpos = spec["returnPos"]
-        at_return = abs(ox - float(rpos[0])) <= 0.25 and abs(oy - float(rpos[1])) <= 0.25
+        at_return = (
+            abs(ox - float(rpos[0])) <= 0.25
+            and abs(oy - float(rpos[1])) <= 0.25
+            and abs(oz - float(rpos[2])) <= 0.06
+        )
         results.check(
             f"{prefix}:keyE_exits_to_return_pos",
             e_exit_ok is True
@@ -2534,21 +2565,24 @@ def run_stage2_module3(page: Any, results: Results, report: dict[str, Any]) -> N
         lambda st, target=by + 0.5: pb_xyz(st)[1] >= target,
         timeout_s=45.0,
     )
-    bbx, bby, bbz = pb_xyz(bb_last)
+    wait_frames(page, 10)
+    bb_settled = read_player(page)
+    bbx, bby, bbz = pb_xyz(bb_settled)
     results.check(
         "s2m3_boulder:backs_out_cleanly",
         bb_reached is True
         and bby >= by + 0.45
         and abs(bbx + 6.2) <= 0.45
-        and bb_last.get("grounded") is True
-        and bb_last.get("mode") == "fps"
-        and bb_last.get("flying") is False
+        and bb_settled.get("grounded") is True
+        and bb_settled.get("mode") == "fps"
+        and bb_settled.get("flying") is False
         and len(bb_samples) >= 2
         and all(s.get("mode") == "fps" and s.get("flying") is False for s in bb_samples)
         and max_consecutive_ungrounded(bb_samples) <= 3,
         {
             "reached": bb_reached,
             "blockedFinalY": by,
+            "backedOutLast": [round(v, 3) for v in pb_xyz(bb_last)],
             "backedOutFinal": [bbx, bby, bbz],
             "sampleCount": len(bb_samples),
             "ungroundedSamples": sum(1 for s in bb_samples if s.get("grounded") is not True),
@@ -3899,7 +3933,10 @@ def main() -> int:
                     "requestedDistance": val.get("requestedDistance"),
                 }
                 for key, val in info.items()
-                if key in ("eastbound", "westbound", "eastSealWall", "northBackWall", "southBrickPier")
+                if key in (
+                    "eastbound", "westbound", "midCorridorClear", "northStairMouth",
+                    "northWindowWall", "southBrickPier", "eastToiletWall",
+                )
                 and isinstance(val, dict)
             }
             for wing, info in s2m1.get("corridorCollisions", {}).items()

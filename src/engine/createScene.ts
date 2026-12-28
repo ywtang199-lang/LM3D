@@ -244,8 +244,9 @@ export function createEngineAndScene(
   canvas: HTMLCanvasElement,
   options?: { onEnvironmentReady?: () => void },
 ): SceneBundle {
-  const engine = new Engine(canvas, true, {
-    antialias: true,
+  const engine = new Engine(canvas, false, {
+    // The final full-screen pass already applies FXAA.
+    antialias: false,
     stencil: true,
     preserveDrawingBuffer: false,
     powerPreference: "high-performance",

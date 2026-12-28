@@ -189,38 +189,47 @@ def run_verify() -> int:
                 "classroom_state",
                 bool(ok_cls)
                 and cls_state.get("activeRoomId") == "classroom"
-                and cls_state.get("windowCount") == 3
+                and cls_state.get("windowCount") == 2
                 and cls_state.get("portalMeshCount") == 1
                 and cls_state.get("hardwareTriangles", 99999) <= 1500
                 and cls_state.get("addedTextures") == 0,
                 cls_state,
             )
 
+            (SHOTS / "r2_w2a_b3").mkdir(exist_ok=True)
+
+            def b3_view(name, eye, target):
+                page.evaluate("a => window.__campusDebug.setCameraBlender(a[0], a[1], false)", [eye, target])
+                page.evaluate(JS_WAIT_FRAMES, 14)
+                save_shot(page, f"r2_w2a_b3/{name}.png")
+
+            page.evaluate("() => window.__campusDebug.setMood('morning', true)")
+            b3_view("classroom_pano", [560, 255.25, 1.65], [560, 265.34, 1.85])
             # Shot #1: morning
             page.evaluate("""() => {
               window.__campusDebug.setMood('morning', true);
               window.__campusDebug.extensions.windows.syncMoodNow();
-              window.__campusDebug.setCameraBlender([558.2, 259.6, 1.42], [555.7, 260.8, 1.95], false);
+              window.__campusDebug.setCameraBlender([558.2, 261.5, 1.42], [555.888, 262.4, 1.85], false);
             }""")
             page.evaluate(JS_WAIT_FRAMES, 12)
-            save_shot(page, "v3_win_classroom_morning.png")
+            save_shot(page, "r2_w2a_b3/classroom_w2_morning.png")
 
             # Shot #2: parallax shift
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([558.2, 261.4, 1.42], [555.7, 260.8, 1.95], false);
+              window.__campusDebug.setCameraBlender([558.2, 263.3, 1.42], [555.888, 262.4, 1.85], false);
             }""")
             page.evaluate(JS_WAIT_FRAMES, 12)
-            save_shot(page, "v3_win_classroom_parallax_shift.png")
+            save_shot(page, "r2_w2a_b3/classroom_w2_shift.png")
 
             # Shot #3: sunset
             page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([558.2, 259.6, 1.42], [555.7, 260.8, 1.95], false);
+              window.__campusDebug.setCameraBlender([558.2, 261.5, 1.42], [555.888, 262.4, 1.85], false);
               window.__campusDebug.setMood('sunset', true);
               window.__campusDebug.extensions.windows.syncMoodNow();
             }""")
             page.evaluate(JS_WAIT_FRAMES, 12)
             sunset_state = page.evaluate("() => window.__campusDebug.extensions.windows.getState()")
-            save_shot(page, "v3_win_classroom_sunset.png")
+            save_shot(page, "r2_w2a_b3/classroom_w2_sunset.png")
             check(
                 "classroom_sunset_mood",
                 sunset_state.get("mood") == "sunset" and sunset_state.get("moodMix", [0, 0])[0] >= 0.9,
@@ -234,7 +243,7 @@ def run_verify() -> int:
             }""")
             page.evaluate(JS_WAIT_FRAMES, 12)
             dusk_state = page.evaluate("() => window.__campusDebug.extensions.windows.getState()")
-            save_shot(page, "v3_win_classroom_dusk.png")
+            save_shot(page, "r2_w2a_b3/classroom_w2_dusk.png")
             check(
                 "classroom_dusk_mood",
                 dusk_state.get("mood") == "dusk" and dusk_state.get("moodMix", [0, 0])[1] >= 0.9,
@@ -250,12 +259,15 @@ def run_verify() -> int:
             page.wait_for_timeout(600)
             page.evaluate(JS_WAIT_FRAMES, 15)
             rain_state = page.evaluate("() => window.__campusDebug.extensions.windows.getState()")
-            save_shot(page, "v3_win_classroom_rain.png")
+            save_shot(page, "r2_w2a_b3/classroom_w2_rain.png")
             check(
                 "classroom_rain",
                 rain_state.get("rainWeight", 0) > 0.5,
                 rain_state,
             )
+
+            for i, cy in enumerate((256.4, 257.6, 258.8, 261.2, 262.4, 263.6), 1):
+                b3_view(f"classroom_rain_pane_{i}", [557.35, cy, 1.75], [555.888, cy, 1.75])
 
             # -------- 3. Direct A->B Switch (classroom -> office) + Office Shot #6 --------
             ok_off = page.evaluate("() => window.__campusDebug.enterInteriorAsync('office')")
@@ -271,7 +283,8 @@ def run_verify() -> int:
                 "direct_switch_classroom_to_office",
                 bool(ok_off)
                 and off_state.get("activeRoomId") == "office"
-                and off_state.get("windowCount") == 1
+                and off_state.get("windowCount") == 2
+                and off_state.get("portalMeshCount") == 1
                 and off_state.get("hardwareTriangles", 99999) <= 1500
                 and off_state.get("addedTextures") == 0
                 and len(lingering_cls) == 0,
@@ -283,11 +296,21 @@ def run_verify() -> int:
                 },
             )
 
-            page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([600.2, 258.4, 1.48], [604.4, 260.4, 1.85], false);
-            }""")
-            page.evaluate(JS_WAIT_FRAMES, 12)
-            save_shot(page, "v3_win_office.png")
+            def batch_view(name, eye, target):
+                folder = SHOTS / "r2_w2a_b1"
+                folder.mkdir(exist_ok=True)
+                ok = page.evaluate(
+                    "a => window.__campusDebug.setCameraBlender(a.eye, a.target, false)",
+                    {"eye": eye, "target": target},
+                )
+                check(name + "_camera", bool(ok), [eye, target])
+                page.evaluate(JS_WAIT_FRAMES, 12)
+                save_shot(page, f"r2_w2a_b1/{name}.png")
+
+            batch_view("office_pano", [600, 256.45, 1.48], [600, 264.412, 1.5])
+            batch_view("office_north_o2", [600.2, 260.4, 1.48], [601.55, 264.412, 1.9])
+            batch_view("office_north_o1", [600.2, 260.4, 1.48], [598.45, 264.412, 1.9])
+            batch_view("office_shift_x", [600.8, 260.4, 1.48], [599.05, 264.412, 1.90])
 
             page.evaluate("() => window.__campusDebug.exitInterior()")
             page.evaluate(JS_WAIT_FRAMES, 18)
@@ -318,10 +341,17 @@ def run_verify() -> int:
                 can_state,
             )
 
-            page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([368.5, 261.5, 1.55], [378.9, 267.5, 2.25], false);
-            }""")
-            page.evaluate(JS_WAIT_FRAMES, 12)
+            def b2_view(name, eye, target):
+                folder = SHOTS / "r2_w2a_b2"
+                folder.mkdir(exist_ok=True)
+                ok = page.evaluate("a => window.__campusDebug.setCameraBlender(...a, false)", [eye, target])
+                check(name + "_camera", bool(ok), [eye, target])
+                page.evaluate(JS_WAIT_FRAMES, 12)
+                save_shot(page, f"r2_w2a_b2/{name}.png")
+
+            b2_view("canteen_pano", [365, 245.5, 1.6], [365, 273, 1.7])
+            b2_view("canteen_north_n3", [365, 271, 1.55], [363, 275.912, 2.35])
+            b2_view("canteen_east_win", [374, 262, 1.55], [379.912, 260, 2.35])
             save_shot(page, "v3_win_canteen.png")
 
             page.evaluate("() => window.__campusDebug.exitInterior()")
@@ -350,10 +380,11 @@ def run_verify() -> int:
                 gym_state,
             )
 
-            page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([431.5, 258.5, 1.70], [438.9, 262.0, 3.0], false);
-            }""")
-            page.evaluate(JS_WAIT_FRAMES, 12)
+            b2_view("gym_pano", [409, 250, 1.7], [434, 265, 4])
+            b2_view("gym_west_win", [414, 258.5, 1.7], [407.088, 256.4, 2.58])
+            b2_view("gym_hoops_scoreboard", [425, 249, 1.7], [425, 269, 4.5])
+            b2_view("gym_boom", [417, 251, 1.7], [410, 260, 3.4])
+            b2_view("gym_east_win", [436, 258.5, 1.7], [442.912, 263.6, 2.58])
             save_shot(page, "v3_win_gym.png")
 
             page.evaluate("() => window.__campusDebug.exitInterior()")
@@ -382,11 +413,8 @@ def run_verify() -> int:
                 art_state,
             )
 
-            page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([521.2, 258.2, 1.52], [525.4, 261.0, 2.0], false);
-            }""")
-            page.evaluate(JS_WAIT_FRAMES, 12)
-            save_shot(page, "v3_win_art_studio.png")
+            batch_view("art_pano", [520, 255.6, 1.65], [520, 264, 1.35])
+            batch_view("art_east_win", [521.2, 258.2, 1.52], [524.112, 260.2, 2.05])
 
             page.evaluate("() => window.__campusDebug.exitInterior()")
             page.evaluate(JS_WAIT_FRAMES, 18)
@@ -414,11 +442,8 @@ def run_verify() -> int:
                 dorm_state,
             )
 
-            page.evaluate("""() => {
-              window.__campusDebug.setCameraBlender([480.0, 259.0, 1.52], [480.0, 268.0, 2.2], false);
-            }""")
-            page.evaluate(JS_WAIT_FRAMES, 12)
-            save_shot(page, "v3_win_dorm.png")
+            batch_view("dorm_pano", [480, 257.55, 1.52], [480, 263.2, 1.45])
+            batch_view("dorm_balcony", [480, 259, 1.52], [480, 268, 2.2])
 
             page.evaluate("() => window.__campusDebug.exitInterior()")
             page.evaluate(JS_WAIT_FRAMES, 18)
@@ -433,6 +458,9 @@ def run_verify() -> int:
             # -------- 8. Auditorium Skip Check --------
             ok_aud = page.evaluate("() => window.__campusDebug.enterInteriorAsync('auditorium')")
             page.evaluate(JS_WAIT_FRAMES, 12)
+            page.evaluate("() => window.__campusDebug.setMood('morning', true)")
+            b3_view("auditorium_pano", [310, 248, 4.66], [310, 269, 2.5])
+            b3_view("auditorium_reverse", [310, 268, 2.52], [310, 254, 2.6])
             aud_state = page.evaluate("() => window.__campusDebug.extensions.windows.getState()")
             results["roomStats"]["auditorium"] = aud_state
             check(

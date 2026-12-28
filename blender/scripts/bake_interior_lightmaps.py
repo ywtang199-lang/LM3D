@@ -165,46 +165,47 @@ def build_room_lights(iid: str, cfg: dict, col: bpy.types.Collection) -> list[bp
         created.append(add_area_light(col, "AUD_STAGE_KEY_C", (ox, oy + 8.6, h - 0.9), (ox, oy + 10.2, 1.4), 2100.0, (1.0, 0.93, 0.80), 3.6, 1.8, 88.0))
         created.append(add_area_light(col, "AUD_STAGE_KEY_R", (ox + 4.4, oy + 9.2, h - 0.9), (ox + 4.0, oy + 10.6, 1.2), 1500.0, (1.0, 0.90, 0.74), 2.4, 1.6, 82.0))
         # Soft ceiling house downlight rows over tiered auditorium seating
-        for ry in (-6.5, -1.5, 3.2):
-            for rx in (-5.2, 0.0, 5.2):
-                created.append(add_area_light(col, f"AUD_HOUSE_{rx}_{ry}", (ox + rx, oy + ry, h - 0.45), (ox + rx, oy + ry, 0.0), 420.0, (0.94, 0.96, 1.0), 2.2, 2.2, 115.0))
+        for ry in (-10, -5, 0, 5):
+            for rx in (-5, 0, 5):
+                created.append(add_area_light(col, f"AUD_HOUSE_{rx}_{ry}", (ox + rx, oy + ry, 7.65), (ox + rx, oy + ry, 0.0), 420 * 9 / 12, (0.94, 0.96, 1.0), 2.2, 2.2, 115.0))
     elif iid == "classroom":
-        # Crisp fluorescent ceiling light panel grid (3x2)
-        for ry in (-2.8, 0.6, 3.6):
-            for rx in (-2.1, 2.1):
-                created.append(add_area_light(col, f"CLS_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.22), (ox + rx, oy + ry, 0.0), 220.0, (1.0, 0.98, 0.94), 1.4, 1.2, 125.0))
+        # Crisp fluorescent ceiling light panel grid (3x3)
+        for ry in (-3.2, 0, 3.2):
+            for rx in (-2.7, 0, 2.7):
+                created.append(add_area_light(col, f"CLS_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.22), (ox + rx, oy + ry, 0.0), 220 * 6 / 9, (1.0, 0.98, 0.94), 1.4, 1.2, 125.0))
         # Natural cool-azure daylight streaming from west window wall (x = ox - w/2)
-        created.append(add_area_light(col, "CLS_WIN_DAYLIGHT", (ox - w * 0.5 + 0.35, oy, 2.05), (ox + 1.8, oy, 0.9), 420.0, (0.86, 0.94, 1.0), 1.4, d * 0.72, 110.0))
+        created.append(add_area_light(col, "CLS_WIN_DAYLIGHT", (ox - w * 0.5 + 0.35, oy, 1.85), (ox + 1.8, oy, 0.9), 420.0, (0.86, 0.94, 1.0), 1.4, d * 0.72, 110.0))
     elif iid == "dorm":
         # Warm overhead ceiling fixture + crisp daylight streaming from north balcony glass door
         created.append(add_area_light(col, "DORM_CEIL_1", (ox, oy - 0.8, h - 0.22), (ox, oy - 0.8, 0.0), 135.0, (1.0, 0.93, 0.82), 1.0, 1.2, 130.0))
         created.append(add_area_light(col, "DORM_CEIL_2", (ox, oy + 1.5, h - 0.22), (ox, oy + 1.5, 0.0), 115.0, (1.0, 0.94, 0.85), 1.0, 1.0, 130.0))
-        created.append(add_area_light(col, "DORM_BALCONY_DAY", (ox, oy + d * 0.5 - 0.35, 1.65), (ox, oy - 1.2, 0.8), 320.0, (0.86, 0.94, 1.0), 1.8, 1.9, 108.0))
+        created.append(add_area_light(col, "DORM_BALCONY_DAY", (ox, oy + d * 0.5 - 0.35, 1.65), (ox, oy - 1.2, 0.8), 320.0, (0.86, 0.94, 1.0), 2.0, 1.9, 108.0))
     elif iid == "canteen":
         # Bright modern dining hall recessed LED panels + window side daylight
-        for ry in (-6.5, 0.0, 6.5):
-            for rx in (-8.5, -2.8, 2.8, 8.5):
-                created.append(add_area_light(col, f"CAN_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.24), (ox + rx, oy + ry, 0.0), 340.0, (0.98, 0.99, 1.0), 1.8, 1.8, 128.0))
+        for ry in (-13, -7, -1, 5, 11):
+            for rx in (-11, -6, 0, 6, 11):
+                created.append(add_area_light(col, f"CAN_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.24), (ox + rx, oy + ry, 0.0), 340.0 * 12 / 25, (0.98, 0.99, 1.0), 1.8, 1.8, 128.0))
         # Warm service counter strip light along west counter
         created.append(add_area_light(col, "CAN_COUNTER_WARM", (ox - w * 0.5 + 2.2, oy, h - 0.35), (ox - w * 0.5 + 1.2, oy, 0.9), 420.0, (1.0, 0.91, 0.78), 1.2, d * 0.75, 110.0))
     elif iid == "gym":
         # High-bay gymnasium arena LED banks + tall clerestory window light
         for ry in (-6.5, 0.0, 6.5):
-            for rx in (-8.0, 0.0, 8.0):
-                created.append(add_area_light(col, f"GYM_BAY_{rx}_{ry}", (ox + rx, oy + ry, h - 0.55), (ox + rx, oy + ry, 0.0), 1350.0, (1.0, 0.97, 0.92), 2.8, 2.8, 118.0))
+            for rx in (-12, -4, 4, 12):
+                created.append(add_area_light(col, f"GYM_BAY_{rx}_{ry}", (ox + rx, oy + ry, h - 0.55), (ox + rx, oy + ry, 0.0), 1350.0 * 9 / 12, (1.0, 0.97, 0.92), 2.8, 2.8, 118.0))
         created.append(add_area_light(col, "GYM_CLERESTORY", (ox + w * 0.5 - 0.5, oy, 5.2), (ox - 2.0, oy, 1.0), 1400.0, (0.86, 0.94, 1.0), 2.6, d * 0.76, 112.0))
     elif iid == "art_studio":
-        # Gallery track lighting + bright north-studio skylight feel
-        for ry in (-3.2, 0.4, 3.6):
-            for rx in (-3.0, 0.0, 3.0):
+        # Gallery track lighting + bright east-facing windows
+        for ry in (-3.6, 0.0, 3.6):
+            for rx in (-2.6, 0.0, 2.6):
                 created.append(add_area_light(col, f"ART_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.25), (ox + rx, oy + ry, 0.0), 210.0, (0.99, 0.98, 0.96), 1.3, 1.3, 120.0))
-        created.append(add_area_light(col, "ART_NORTH_WIN", (ox, oy + d * 0.5 - 0.35, 2.2), (ox, oy - 1.5, 1.0), 460.0, (0.87, 0.94, 1.0), w * 0.72, 1.7, 112.0))
+        created.append(add_area_light(col, "ART_EAST_WIN", (523.85, 260.2, 2.05), (518.5, 260.2, 1.0), 460.0, (0.87, 0.94, 1.0), d * 0.72, 1.7, 112.0))
     else:  # office
-        # Warm reception ceiling downlights + soft south window daylight
-        for ry in (-1.8, 1.8):
-            for rx in (-2.4, 2.4):
+        # Warm reception ceiling downlights + soft north window daylight
+        for ry in (-2.25, 2.25):
+            for rx in (-1.9, 1.9):
                 created.append(add_area_light(col, f"OFF_CEIL_{rx}_{ry}", (ox + rx, oy + ry, h - 0.22), (ox + rx, oy + ry, 0.0), 180.0, (1.0, 0.94, 0.85), 1.2, 1.2, 122.0))
-        created.append(add_area_light(col, "OFF_WIN_DAY", (ox + w * 0.5 - 0.35, oy, 1.9), (ox - 1.5, oy, 0.9), 340.0, (0.88, 0.95, 1.0), 1.6, d * 0.65, 112.0))
+        for x in (598.45, 601.55):
+            created.append(add_area_light(col, f"OFF_WIN_DAY_{x}", (x, 264.15, 1.9), (x, 259.0, 0.9), 170.0, (0.88, 0.95, 1.0), 2.4, 1.92, 112.0))
 
     return created
 

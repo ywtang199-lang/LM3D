@@ -1,7 +1,7 @@
 {
   "suite": "verify_v3_exterior_e1",
-  "startedAt": "2026-12-26T03:37:06+09:00",
-  "gitCommit": "007a1522d50498cd8d86ae47fa7a1050c944bd6f",
+  "startedAt": "2026-12-28T15:29:53+09:00",
+  "gitCommit": "535e0945d979f339a0d07c6c496abb92ce056814",
   "python": "3.13.6",
   "platform": "Windows-11-10.0.26300-SP0",
   "viewport": {
@@ -26,6 +26,58 @@
   },
   "passed": true,
   "checks": {
+    "w1b_occluder_nodes_present": {
+      "ok": true,
+      "detail": {
+        "glb": "D:\\lsmxh\\dist\\models\\campus_exterior.glb",
+        "missing": [],
+        "error": null,
+        "boxes": [
+          {
+            "id": "GROUND_BRIDGE_EAST",
+            "min": [
+              72.5,
+              -54.0,
+              3.554
+            ],
+            "max": [
+              76.7,
+              64.5,
+              5.304
+            ],
+            "source": "glb-world-aabb"
+          },
+          {
+            "id": "COLLIDE_PROXY_BRIDGE_GUARD",
+            "min": [
+              72.45,
+              -54.0,
+              3.55
+            ],
+            "max": [
+              76.75,
+              64.5,
+              6.45
+            ],
+            "source": "glb-world-aabb"
+          },
+          {
+            "id": "COLLIDE_ANNEX_B2",
+            "min": [
+              79.7,
+              44.85,
+              -0.35
+            ],
+            "max": [
+              96.15,
+              53.15,
+              5.01
+            ],
+            "source": "glb-world-aabb"
+          }
+        ]
+      }
+    },
     "cold_start_zero_audio": {
       "ok": true,
       "detail": {
@@ -96,13 +148,13 @@
         "quality": "high",
         "mood": "morning",
         "mode": "fps",
-        "activeTextureCount": 243
+        "activeTextureCount": 244
       }
     },
     "shot:v3_e1_01_spawn_first_frame.png": {
       "ok": true,
       "detail": {
-        "bytes": 1206989,
+        "bytes": 1208758,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -111,18 +163,19 @@
     "shot:v3_e1_02_main_gate_lushan.png": {
       "ok": true,
       "detail": {
-        "bytes": 1103270,
+        "bytes": 1122669,
         "fresh": true,
         "mood": "morning",
         "plaque": {
           "B6_SOUTH_MAIN": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               12.0,
-              43.9
+              44.0
             ],
-            "distM": 51.81
+            "distM": 51.73
           }
         }
       }
@@ -130,45 +183,49 @@
     "shot:v3_e1_03_teaching_plaques_windows.png": {
       "ok": true,
       "detail": {
-        "bytes": 976249,
+        "bytes": 973061,
         "fresh": true,
         "mood": "morning",
         "plaque": {
           "B5_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
-              31.2,
-              113.9
+              31.0,
+              113.0
             ],
-            "distM": 19.93
+            "distM": 20.1
           },
           "B4_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
-              16.0,
-              58.3
+              15.9,
+              58.2
             ],
-            "distM": 38.99
+            "distM": 39.08
           },
           "B3_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               10.0,
-              36.5
+              36.4
             ],
-            "distM": 62.39
+            "distM": 62.45
           },
           "B2_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               7.2,
               26.2
             ],
-            "distM": 86.7
+            "distM": 86.74
           }
         }
       }
@@ -176,7 +233,7 @@
     "shot:v3_e1_04_b6_lobby_closeup.png": {
       "ok": true,
       "detail": {
-        "bytes": 1131691,
+        "bytes": 1187941,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -185,7 +242,7 @@
     "shot:v3_e1_05_aerial_roofs_skyline.png": {
       "ok": true,
       "detail": {
-        "bytes": 1271745,
+        "bytes": 1289458,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -194,7 +251,7 @@
     "shot:v3_e1_06_north_gate_fence.png": {
       "ok": true,
       "detail": {
-        "bytes": 1048856,
+        "bytes": 1094758,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -203,7 +260,7 @@
     "shot:v3_e1_07_east_corridor.png": {
       "ok": true,
       "detail": {
-        "bytes": 1047501,
+        "bytes": 1057227,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -212,18 +269,19 @@
     "shot:v3_e1_07b_boulevard_boards.png": {
       "ok": true,
       "detail": {
-        "bytes": 1138527,
+        "bytes": 1202537,
         "fresh": true,
         "mood": "morning",
         "plaque": {
           "B3_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               10.2,
-              37.4
+              37.3
             ],
-            "distM": 60.89
+            "distM": 61.01
           }
         }
       }
@@ -231,22 +289,24 @@
     "shot:v3_e1_08_qinyuan_pond.png": {
       "ok": true,
       "detail": {
-        "bytes": 1542765,
+        "bytes": 1600699,
         "fresh": true,
         "mood": "morning",
         "plaque": {
           "NW_COMPLEX": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               12.6,
-              46.3
+              46.0
             ],
-            "distM": 43.99
+            "distM": 44.24
           },
           "B1_NORTH_LONG": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               13.3,
               48.5
@@ -256,6 +316,7 @@
           "QINYUAN": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               38.0,
               88.8
@@ -268,7 +329,7 @@
     "shot:v3_e1_08b_bikeshed.png": {
       "ok": true,
       "detail": {
-        "bytes": 831106,
+        "bytes": 885845,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -277,7 +338,7 @@
     "shot:v3_e1_08c_flagpole.png": {
       "ok": true,
       "detail": {
-        "bytes": 1347282,
+        "bytes": 1419513,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -286,7 +347,7 @@
     "shot:v3_e1_08d_deer_garden.png": {
       "ok": true,
       "detail": {
-        "bytes": 1354679,
+        "bytes": 1416437,
         "fresh": true,
         "mood": "morning",
         "plaque": {}
@@ -295,7 +356,7 @@
     "shot:v3_e1_09_sunset_glow_clouds.png": {
       "ok": true,
       "detail": {
-        "bytes": 991245,
+        "bytes": 1022441,
         "fresh": true,
         "mood": "sunset",
         "plaque": {}
@@ -304,18 +365,19 @@
     "shot:v3_e1_10_dusk_study_lights.png": {
       "ok": true,
       "detail": {
-        "bytes": 1168395,
+        "bytes": 1242252,
         "fresh": true,
         "mood": "dusk",
         "plaque": {
           "B5_TEACHING": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
-              19.4,
-              71.0
+              19.3,
+              70.5
             ],
-            "distM": 32.03
+            "distM": 32.24
           }
         }
       }
@@ -323,13 +385,14 @@
     "shot:v3_e1_03b_luyi_plaque.png": {
       "ok": true,
       "detail": {
-        "bytes": 832951,
+        "bytes": 877675,
         "fresh": true,
         "mood": "morning",
         "plaque": {
           "E_HALL": {
             "inFrame": true,
             "frontFacing": true,
+            "occludedBy": [],
             "px": [
               60.5,
               218.3
@@ -346,8 +409,9 @@
         "shots": [
           "v3_e1_02_main_gate_lushan.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 12.0,
-        "bestDistanceM": 51.81
+        "bestDistanceM": 51.73
       }
     },
     "plaque_covered:B5_TEACHING": {
@@ -358,8 +422,9 @@
           "v3_e1_03_teaching_plaques_windows.png",
           "v3_e1_10_dusk_study_lights.png"
         ],
-        "bestWidthPx": 31.2,
-        "bestDistanceM": 19.93
+        "occludedShots": [],
+        "bestWidthPx": 31.0,
+        "bestDistanceM": 20.1
       }
     },
     "plaque_covered:B4_TEACHING": {
@@ -369,8 +434,9 @@
         "shots": [
           "v3_e1_03_teaching_plaques_windows.png"
         ],
-        "bestWidthPx": 16.0,
-        "bestDistanceM": 38.99
+        "occludedShots": [],
+        "bestWidthPx": 15.9,
+        "bestDistanceM": 39.08
       }
     },
     "plaque_covered:B3_TEACHING": {
@@ -381,8 +447,9 @@
           "v3_e1_03_teaching_plaques_windows.png",
           "v3_e1_07b_boulevard_boards.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 10.2,
-        "bestDistanceM": 60.89
+        "bestDistanceM": 61.01
       }
     },
     "plaque_covered:B2_TEACHING": {
@@ -392,8 +459,9 @@
         "shots": [
           "v3_e1_03_teaching_plaques_windows.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 7.2,
-        "bestDistanceM": 86.7
+        "bestDistanceM": 86.74
       }
     },
     "plaque_covered:B1_NORTH_LONG": {
@@ -403,6 +471,7 @@
         "shots": [
           "v3_e1_08_qinyuan_pond.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 13.3,
         "bestDistanceM": 42.29
       }
@@ -414,8 +483,9 @@
         "shots": [
           "v3_e1_08_qinyuan_pond.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 12.6,
-        "bestDistanceM": 43.99
+        "bestDistanceM": 44.24
       }
     },
     "plaque_covered:E_HALL": {
@@ -425,8 +495,20 @@
         "shots": [
           "v3_e1_03b_luyi_plaque.png"
         ],
+        "occludedShots": [],
         "bestWidthPx": 60.5,
         "bestDistanceM": 9.33
+      }
+    },
+    "w1b_bridge_annex_occlusion_clear": {
+      "ok": true,
+      "detail": {
+        "occluders": [
+          "GROUND_BRIDGE_EAST",
+          "COLLIDE_PROXY_BRIDGE_GUARD",
+          "COLLIDE_ANNEX_B2"
+        ],
+        "occludedPlaques": []
       }
     },
     "zero_console_errors": {
@@ -475,8 +557,8 @@
       "ok": true,
       "detail": {
         "delta": 0,
-        "base": 243,
-        "final": 243
+        "base": 244,
+        "final": 244
       }
     },
     "all_15_screenshots_written": {
@@ -493,7 +575,7 @@
     }
   },
   "coldStart": {
-    "url": "http://127.0.0.1:58427/",
+    "url": "http://127.0.0.1:58554/",
     "webgl": {
       "available": true,
       "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
@@ -504,21 +586,21 @@
     },
     "stats": {
       "quality": "high",
-      "activeTextureCount": 243,
+      "activeTextureCount": 244,
       "packageName": "campus_exterior.glb",
-      "triangles": 429166,
-      "instanceCount": 9859,
-      "collisionProxyCount": 260,
+      "triangles": 341541,
+      "instanceCount": 7503,
+      "collisionProxyCount": 283,
       "meshCounts": {
-        "COLLIDE": 260,
-        "GROUND": 40,
+        "COLLIDE": 283,
+        "GROUND": 71,
         "WATER": 1,
-        "INST": 1549,
-        "DECOR": 189,
+        "INST": 1310,
+        "DECOR": 214,
         "INTERIOR": 0,
         "OTHER": 1
       },
-      "fps": 46.8,
+      "fps": 50.8,
       "introVisible": true,
       "hudVisible": true,
       "mode": "fps",
@@ -533,8 +615,8 @@
     "consoleErrors": 0,
     "pageErrors": 0,
     "debugErrors": 0,
-    "totalRequests": 177,
-    "baseActiveTextureCount": 243,
+    "totalRequests": 178,
+    "baseActiveTextureCount": 244,
     "exteriorModelRequested": true
   },
   "shots": [
@@ -542,7 +624,7 @@
       "name": "v3_e1_01_spawn_first_frame.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_01_spawn_first_frame.png",
       "relativePath": "screenshots/v3_e1_01_spawn_first_frame.png",
-      "bytes": 1206989,
+      "bytes": 1208758,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -570,7 +652,7 @@
       "name": "v3_e1_02_main_gate_lushan.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_02_main_gate_lushan.png",
       "relativePath": "screenshots/v3_e1_02_main_gate_lushan.png",
-      "bytes": 1103270,
+      "bytes": 1122669,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -598,14 +680,15 @@
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.914,
-          "distanceM": 51.81,
+          "frontFacingDot": 0.915,
+          "occludedBy": [],
+          "distanceM": 51.73,
           "yawOffsetDeg": 0.16,
-          "pitchOffsetDeg": 13.35,
+          "pitchOffsetDeg": 13.11,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
           "plaqueWidthPx": 12.0,
-          "plaqueHeightPx": 43.9
+          "plaqueHeightPx": 44.0
         }
       }
     },
@@ -613,7 +696,7 @@
       "name": "v3_e1_03_teaching_plaques_windows.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_03_teaching_plaques_windows.png",
       "relativePath": "screenshots/v3_e1_03_teaching_plaques_windows.png",
-      "bytes": 976249,
+      "bytes": 973061,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -641,42 +724,45 @@
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.5,
-          "distanceM": 19.93,
+          "frontFacingDot": 0.496,
+          "occludedBy": [],
+          "distanceM": 20.1,
           "yawOffsetDeg": 23.28,
-          "pitchOffsetDeg": 6.18,
+          "pitchOffsetDeg": 7.28,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
-          "plaqueWidthPx": 31.2,
-          "plaqueHeightPx": 113.9
+          "plaqueWidthPx": 31.0,
+          "plaqueHeightPx": 113.0
         },
         "B4_TEACHING": {
           "inFrame": true,
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.897,
-          "distanceM": 38.99,
+          "frontFacingDot": 0.895,
+          "occludedBy": [],
+          "distanceM": 39.08,
           "yawOffsetDeg": -10.03,
-          "pitchOffsetDeg": -5.56,
+          "pitchOffsetDeg": -4.96,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
-          "plaqueWidthPx": 16.0,
-          "plaqueHeightPx": 58.3
+          "plaqueWidthPx": 15.9,
+          "plaqueHeightPx": 58.2
         },
         "B3_TEACHING": {
           "inFrame": true,
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.961,
-          "distanceM": 62.39,
+          "frontFacingDot": 0.96,
+          "occludedBy": [],
+          "distanceM": 62.45,
           "yawOffsetDeg": -19.36,
-          "pitchOffsetDeg": -10.01,
+          "pitchOffsetDeg": -9.63,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
           "plaqueWidthPx": 10.0,
-          "plaqueHeightPx": 36.5
+          "plaqueHeightPx": 36.4
         },
         "B2_TEACHING": {
           "inFrame": true,
@@ -684,9 +770,10 @@
           "inFrameVertically": true,
           "frontFacing": true,
           "frontFacingDot": 0.98,
-          "distanceM": 86.7,
+          "occludedBy": [],
+          "distanceM": 86.74,
           "yawOffsetDeg": -23.47,
-          "pitchOffsetDeg": -12.07,
+          "pitchOffsetDeg": -11.79,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
           "plaqueWidthPx": 7.2,
@@ -698,7 +785,7 @@
       "name": "v3_e1_04_b6_lobby_closeup.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_04_b6_lobby_closeup.png",
       "relativePath": "screenshots/v3_e1_04_b6_lobby_closeup.png",
-      "bytes": 1131691,
+      "bytes": 1187941,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -726,7 +813,7 @@
       "name": "v3_e1_05_aerial_roofs_skyline.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_05_aerial_roofs_skyline.png",
       "relativePath": "screenshots/v3_e1_05_aerial_roofs_skyline.png",
-      "bytes": 1271745,
+      "bytes": 1289458,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -754,7 +841,7 @@
       "name": "v3_e1_06_north_gate_fence.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_06_north_gate_fence.png",
       "relativePath": "screenshots/v3_e1_06_north_gate_fence.png",
-      "bytes": 1048856,
+      "bytes": 1094758,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -782,7 +869,7 @@
       "name": "v3_e1_07_east_corridor.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_07_east_corridor.png",
       "relativePath": "screenshots/v3_e1_07_east_corridor.png",
-      "bytes": 1047501,
+      "bytes": 1057227,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -810,7 +897,7 @@
       "name": "v3_e1_07b_boulevard_boards.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_07b_boulevard_boards.png",
       "relativePath": "screenshots/v3_e1_07b_boulevard_boards.png",
-      "bytes": 1138527,
+      "bytes": 1202537,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -838,14 +925,15 @@
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.952,
-          "distanceM": 60.89,
+          "frontFacingDot": 0.95,
+          "occludedBy": [],
+          "distanceM": 61.01,
           "yawOffsetDeg": 12.51,
-          "pitchOffsetDeg": 14.62,
+          "pitchOffsetDeg": 15.0,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
           "plaqueWidthPx": 10.2,
-          "plaqueHeightPx": 37.4
+          "plaqueHeightPx": 37.3
         }
       }
     },
@@ -853,7 +941,7 @@
       "name": "v3_e1_08_qinyuan_pond.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_08_qinyuan_pond.png",
       "relativePath": "screenshots/v3_e1_08_qinyuan_pond.png",
-      "bytes": 1542765,
+      "bytes": 1600699,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -881,14 +969,15 @@
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.499,
-          "distanceM": 43.99,
+          "frontFacingDot": 0.496,
+          "occludedBy": [],
+          "distanceM": 44.24,
           "yawOffsetDeg": -32.83,
-          "pitchOffsetDeg": 4.03,
+          "pitchOffsetDeg": 6.12,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
           "plaqueWidthPx": 12.6,
-          "plaqueHeightPx": 46.3
+          "plaqueHeightPx": 46.0
         },
         "B1_NORTH_LONG": {
           "inFrame": true,
@@ -896,6 +985,7 @@
           "inFrameVertically": true,
           "frontFacing": true,
           "frontFacingDot": 0.768,
+          "occludedBy": [],
           "distanceM": 42.29,
           "yawOffsetDeg": 30.88,
           "pitchOffsetDeg": 19.37,
@@ -910,6 +1000,7 @@
           "inFrameVertically": true,
           "frontFacing": true,
           "frontFacingDot": 0.874,
+          "occludedBy": [],
           "distanceM": 7.21,
           "yawOffsetDeg": -30.93,
           "pitchOffsetDeg": -10.57,
@@ -924,7 +1015,7 @@
       "name": "v3_e1_08b_bikeshed.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_08b_bikeshed.png",
       "relativePath": "screenshots/v3_e1_08b_bikeshed.png",
-      "bytes": 831106,
+      "bytes": 885845,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -952,7 +1043,7 @@
       "name": "v3_e1_08c_flagpole.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_08c_flagpole.png",
       "relativePath": "screenshots/v3_e1_08c_flagpole.png",
-      "bytes": 1347282,
+      "bytes": 1419513,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -980,7 +1071,7 @@
       "name": "v3_e1_08d_deer_garden.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_08d_deer_garden.png",
       "relativePath": "screenshots/v3_e1_08d_deer_garden.png",
-      "bytes": 1354679,
+      "bytes": 1416437,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -1008,7 +1099,7 @@
       "name": "v3_e1_09_sunset_glow_clouds.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_09_sunset_glow_clouds.png",
       "relativePath": "screenshots/v3_e1_09_sunset_glow_clouds.png",
-      "bytes": 991245,
+      "bytes": 1022441,
       "freshlyWritten": true,
       "moodRequested": "sunset",
       "moodApplied": "sunset",
@@ -1036,7 +1127,7 @@
       "name": "v3_e1_10_dusk_study_lights.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_10_dusk_study_lights.png",
       "relativePath": "screenshots/v3_e1_10_dusk_study_lights.png",
-      "bytes": 1168395,
+      "bytes": 1242252,
       "freshlyWritten": true,
       "moodRequested": "dusk",
       "moodApplied": "dusk",
@@ -1064,14 +1155,15 @@
           "inFrameHorizontally": true,
           "inFrameVertically": true,
           "frontFacing": true,
-          "frontFacingDot": 0.623,
-          "distanceM": 32.03,
+          "frontFacingDot": 0.619,
+          "occludedBy": [],
+          "distanceM": 32.24,
           "yawOffsetDeg": 3.7,
-          "pitchOffsetDeg": 22.27,
+          "pitchOffsetDeg": 22.92,
           "halfFovH": 44.16,
           "halfFovV": 28.65,
-          "plaqueWidthPx": 19.4,
-          "plaqueHeightPx": 71.0
+          "plaqueWidthPx": 19.3,
+          "plaqueHeightPx": 70.5
         }
       }
     },
@@ -1079,7 +1171,7 @@
       "name": "v3_e1_03b_luyi_plaque.png",
       "path": "D:\\lsmxh\\screenshots\\v3_e1_03b_luyi_plaque.png",
       "relativePath": "screenshots/v3_e1_03b_luyi_plaque.png",
-      "bytes": 832951,
+      "bytes": 877675,
       "freshlyWritten": true,
       "moodRequested": "morning",
       "moodApplied": "morning",
@@ -1108,6 +1200,7 @@
           "inFrameVertically": true,
           "frontFacing": true,
           "frontFacingDot": 0.961,
+          "occludedBy": [],
           "distanceM": 9.33,
           "yawOffsetDeg": 0.0,
           "pitchOffsetDeg": 0.0,
@@ -1126,15 +1219,16 @@
       "shots": [
         {
           "shot": "v3_e1_02_main_gate_lushan.png",
-          "distanceM": 51.81,
+          "distanceM": 51.73,
           "plaqueWidthPx": 12.0,
-          "plaqueHeightPx": 43.9,
-          "frontFacingDot": 0.914
+          "plaqueHeightPx": 44.0,
+          "frontFacingDot": 0.915
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 12.0,
-      "bestDistanceM": 51.81
+      "bestDistanceM": 51.73
     },
     "B5_TEACHING": {
       "label": "2# 麓学楼",
@@ -1142,22 +1236,23 @@
       "shots": [
         {
           "shot": "v3_e1_03_teaching_plaques_windows.png",
-          "distanceM": 19.93,
-          "plaqueWidthPx": 31.2,
-          "plaqueHeightPx": 113.9,
-          "frontFacingDot": 0.5
+          "distanceM": 20.1,
+          "plaqueWidthPx": 31.0,
+          "plaqueHeightPx": 113.0,
+          "frontFacingDot": 0.496
         },
         {
           "shot": "v3_e1_10_dusk_study_lights.png",
-          "distanceM": 32.03,
-          "plaqueWidthPx": 19.4,
-          "plaqueHeightPx": 71.0,
-          "frontFacingDot": 0.623
+          "distanceM": 32.24,
+          "plaqueWidthPx": 19.3,
+          "plaqueHeightPx": 70.5,
+          "frontFacingDot": 0.619
         }
       ],
       "covered": true,
-      "bestWidthPx": 31.2,
-      "bestDistanceM": 19.93
+      "occludedShots": [],
+      "bestWidthPx": 31.0,
+      "bestDistanceM": 20.1
     },
     "B4_TEACHING": {
       "label": "3# 麓问楼",
@@ -1165,15 +1260,16 @@
       "shots": [
         {
           "shot": "v3_e1_03_teaching_plaques_windows.png",
-          "distanceM": 38.99,
-          "plaqueWidthPx": 16.0,
-          "plaqueHeightPx": 58.3,
-          "frontFacingDot": 0.897
+          "distanceM": 39.08,
+          "plaqueWidthPx": 15.9,
+          "plaqueHeightPx": 58.2,
+          "frontFacingDot": 0.895
         }
       ],
       "covered": true,
-      "bestWidthPx": 16.0,
-      "bestDistanceM": 38.99
+      "occludedShots": [],
+      "bestWidthPx": 15.9,
+      "bestDistanceM": 39.08
     },
     "B3_TEACHING": {
       "label": "4# 麓思楼",
@@ -1181,22 +1277,23 @@
       "shots": [
         {
           "shot": "v3_e1_03_teaching_plaques_windows.png",
-          "distanceM": 62.39,
+          "distanceM": 62.45,
           "plaqueWidthPx": 10.0,
-          "plaqueHeightPx": 36.5,
-          "frontFacingDot": 0.961
+          "plaqueHeightPx": 36.4,
+          "frontFacingDot": 0.96
         },
         {
           "shot": "v3_e1_07b_boulevard_boards.png",
-          "distanceM": 60.89,
+          "distanceM": 61.01,
           "plaqueWidthPx": 10.2,
-          "plaqueHeightPx": 37.4,
-          "frontFacingDot": 0.952
+          "plaqueHeightPx": 37.3,
+          "frontFacingDot": 0.95
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 10.2,
-      "bestDistanceM": 60.89
+      "bestDistanceM": 61.01
     },
     "B2_TEACHING": {
       "label": "5# 麓辨楼",
@@ -1204,15 +1301,16 @@
       "shots": [
         {
           "shot": "v3_e1_03_teaching_plaques_windows.png",
-          "distanceM": 86.7,
+          "distanceM": 86.74,
           "plaqueWidthPx": 7.2,
           "plaqueHeightPx": 26.2,
           "frontFacingDot": 0.98
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 7.2,
-      "bestDistanceM": 86.7
+      "bestDistanceM": 86.74
     },
     "B1_NORTH_LONG": {
       "label": "6# 麓知楼",
@@ -1227,6 +1325,7 @@
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 13.3,
       "bestDistanceM": 42.29
     },
@@ -1236,15 +1335,16 @@
       "shots": [
         {
           "shot": "v3_e1_08_qinyuan_pond.png",
-          "distanceM": 43.99,
+          "distanceM": 44.24,
           "plaqueWidthPx": 12.6,
-          "plaqueHeightPx": 46.3,
-          "frontFacingDot": 0.499
+          "plaqueHeightPx": 46.0,
+          "frontFacingDot": 0.496
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 12.6,
-      "bestDistanceM": 43.99
+      "bestDistanceM": 44.24
     },
     "E_HALL": {
       "label": "8# 麓艺楼",
@@ -1259,6 +1359,7 @@
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 60.5,
       "bestDistanceM": 9.33
     },
@@ -1275,6 +1376,7 @@
         }
       ],
       "covered": true,
+      "occludedShots": [],
       "bestWidthPx": 38.0,
       "bestDistanceM": 7.21
     }
@@ -1282,159 +1384,205 @@
   "errors": {
     "consoleErrors": [],
     "consoleWarnings": [
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
-      "BJS - [03:37:10]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor."
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor.",
+      "BJS - [15:29:56]: Normalized flag from Draco data (false) does not match normalized flag from glTF accessor (true). Using flag from glTF accessor."
     ],
     "shaderWarnings": [],
     "pageErrors": [],
@@ -1447,9 +1595,9 @@
     "interiorRequests": []
   },
   "textureDelta": {
-    "baseColdStart": 243,
-    "baseAfterQualityHigh": 243,
-    "final": 243,
+    "baseColdStart": 244,
+    "baseAfterQualityHigh": 244,
+    "final": 244,
     "delta": 0,
     "note": "本套件全程未进入室内，delta 必须为 0（退室泄漏 = 0）"
   },
@@ -1493,16 +1641,113 @@
       "detail": "依计划 A5.5 应校准为温润哑光陶橙 (0.48,0.115,0.025)/roughness 0.58，实拍仍呈鲜橙。属跟踪项，测试代理不修改资产。"
     }
   ],
+  "w1bOccluders": {
+    "glbPath": "D:\\lsmxh\\dist\\models\\campus_exterior.glb",
+    "nodes": {
+      "GROUND_BRIDGE_EAST": {
+        "id": "GROUND_BRIDGE_EAST",
+        "present": true,
+        "min": [
+          72.5,
+          -54.0,
+          3.554
+        ],
+        "max": [
+          76.7,
+          64.5,
+          5.304
+        ],
+        "source": "glb-world-aabb"
+      },
+      "COLLIDE_PROXY_BRIDGE_GUARD": {
+        "id": "COLLIDE_PROXY_BRIDGE_GUARD",
+        "present": true,
+        "min": [
+          72.45,
+          -54.0,
+          3.55
+        ],
+        "max": [
+          76.75,
+          64.5,
+          6.45
+        ],
+        "source": "glb-world-aabb"
+      },
+      "COLLIDE_ANNEX_B2": {
+        "id": "COLLIDE_ANNEX_B2",
+        "present": true,
+        "min": [
+          79.7,
+          44.85,
+          -0.35
+        ],
+        "max": [
+          96.15,
+          53.15,
+          5.01
+        ],
+        "source": "glb-world-aabb"
+      }
+    },
+    "boxes": [
+      {
+        "id": "GROUND_BRIDGE_EAST",
+        "present": true,
+        "min": [
+          72.5,
+          -54.0,
+          3.554
+        ],
+        "max": [
+          76.7,
+          64.5,
+          5.304
+        ],
+        "source": "glb-world-aabb"
+      },
+      {
+        "id": "COLLIDE_PROXY_BRIDGE_GUARD",
+        "present": true,
+        "min": [
+          72.45,
+          -54.0,
+          3.55
+        ],
+        "max": [
+          76.75,
+          64.5,
+          6.45
+        ],
+        "source": "glb-world-aabb"
+      },
+      {
+        "id": "COLLIDE_ANNEX_B2",
+        "present": true,
+        "min": [
+          79.7,
+          44.85,
+          -0.35
+        ],
+        "max": [
+          96.15,
+          53.15,
+          5.01
+        ],
+        "source": "glb-world-aabb"
+      }
+    ]
+  },
   "finalStats": {
-    "activeTextureCount": 243,
+    "activeTextureCount": 244,
     "errorCount": 0,
     "errors": [],
-    "fps": 59.4,
+    "fps": 59.8,
     "quality": "high",
     "mood": "morning",
-    "triangles": 81007,
-    "drawCalls": 133
+    "triangles": 137605,
+    "drawCalls": 186
   },
-  "durationSec": 66.1,
-  "finishedAt": "2026-12-26T03:38:12+09:00"
+  "durationSec": 53.96,
+  "finishedAt": "2026-12-28T15:30:47+09:00"
 }

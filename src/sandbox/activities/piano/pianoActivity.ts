@@ -101,14 +101,14 @@ interface KeyGeometry {
 
 // Millimeter-accurate anchors from docs/V3_ANCHOR_SURVEY.json & blender/generators/prop_masters.py
 const PIANO_ORIGIN_B: Vec3Tuple = [304.8, 268.0, 0.92];
-const PIANO_BENCH_APPROACH_B: Vec3Tuple = [304.8, 266.96, 0.92];
+const PIANO_BENCH_APPROACH_B: Vec3Tuple = [305.8, 267.6, 0.92];
 const PIANO_LOOK_TARGET_B: Vec3Tuple = [304.8, 267.92, 1.56];
-const ROW5_SEAT_B: Vec3Tuple = [311.15, 256.12, 1.36];
+const ROW5_SEAT_B: Vec3Tuple = [311.075, 260.4, 0.72];
 const ROW5_LOOK_TARGET_B: Vec3Tuple = [307.6, 268.4, 2.5];
 const AUDITORIUM_EXTERIOR_WALL_B: Vec3Tuple = [78.5, 19.0, 2.5];
 
 const PIANO_TRIGGER_RADIUS = 2.6;
-const ROW5_TRIGGER_RADIUS = 1.65; // Strictly < 2.59 m distance from auditorium enterPos [310, 253.8]
+const ROW5_TRIGGER_RADIUS = 1.65;
 const LED_MATERIAL_NAME = "mat_int_aud_led";
 const MAX_RECORD_NOTES = 240;
 const MAX_RECORD_MS = 90_000;
@@ -418,6 +418,7 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
 
   getPromptText(frame: WorldFrame): string | null {
     if (!this.inAuditorium || this.panelOpen) return null;
+    if (this.seatedRow5) return "按 E 起身回到过道";
     if (this.nearPiano) {
       return "按 E 坐上琴凳 · 弹奏报告厅黑钢琴（支持自动演奏 / 键盘弹奏）";
     }
@@ -431,6 +432,11 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
 
   onKeyDown(event: KeyboardEvent, frame: WorldFrame): boolean {
     if (!this.inAuditorium || frame.introVisible) return false;
+    if (this.seatedRow5 && !this.panelOpen && this.services &&
+        ["KeyE", "KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(event.code)) {
+      this.leaveRow5();
+      return event.code === "KeyE";
+    }
     if (event.code === "KeyE" && !this.panelOpen) {
       if (this.nearPiano) {
         this.openPanel("manual");
@@ -517,11 +523,19 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
 
   // ---------------- Public UI Actions ----------------
 
+  private leaveRow5(): void {
+    if (!this.services || !this.seatedRow5) return;
+    const ctrl = this.services.controller;
+    this.seatedRow5 = false;
+    ctrl.teleportFeet(blenderToBabylon([310, 260.4, 0.72]), ctrl.getYaw(), ctrl.getPitch());
+    this.emitChange();
+  }
+
   openPanel(preferredMode: "auto" | "manual" = "manual"): void {
     if (!this.inAuditorium || !this.services) return;
     this.synth?.prime();
+    this.leaveRow5();
     this.panelOpen = true;
-    this.seatedRow5 = false;
 
     if (preferredMode === "manual") {
       this.enterManualBenchMode();
@@ -770,7 +784,7 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
       };
     }
 
-    const benchBab = blenderToBabylon(PIANO_BENCH_APPROACH_B);
+    const benchBab = blenderToBabylon([304.8, 267.2, 0.92]);
     const eyeBab = new Vector3(benchBab.x, benchBab.y + 1.34, benchBab.z);
     const lookBab = blenderToBabylon(PIANO_LOOK_TARGET_B);
     const { yaw, pitch } = yawPitchFromDirection(lookBab.subtract(eyeBab));
@@ -1326,6 +1340,8 @@ export class AuditoriumPianoActivity implements FreeActivityPlugin {
         ledUpdates: this.ledUpdates,
         sampleCount: this.synth?.getSampleCount() ?? 0,
       }),
+      getKeyCentersBlender: () => KEY_GEOMETRIES.map(({ midi, posBab }) =>
+        [midi, -posBab.x, -posBab.z, posBab.y]),
       openManual: () => this.openPanel("manual"),
       closeManual: () => this.closeManual(true),
       startAutoPlay: (trackId?: string) => this.startAutoPlay(trackId),
