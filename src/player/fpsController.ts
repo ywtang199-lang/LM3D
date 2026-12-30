@@ -1195,6 +1195,9 @@ export class FpsController {
     }
   }
 
+  // Optional diagnostics for treads crossed between two rendered frames.
+  onGroundStep?: (x: number, y: number, z: number) => void;
+
   private updateFps(dt: number): void {
     const fwdInput = this.clampValue(
       (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0) + this.virtualForward,
@@ -1457,6 +1460,7 @@ export class FpsController {
       py = fy;
       pz = fz;
       grounded = nextGrounded;
+      if (grounded) this.onGroundStep?.(-px, -pz, py);
     }
 
     const fx = px;

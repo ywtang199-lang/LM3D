@@ -871,6 +871,9 @@ exposeDebugApi({
   extensions: {
     runtime: modeHost.getDebugExtension(),
     west: {
+      observeSteps: (listener?: (x: number, y: number, z: number) => void) => {
+        controller.onGroundStep = typeof listener === "function" ? listener : undefined;
+      },
       state: () => westRooms?.state() ?? [],
       resources: () => [scene.meshes.length, scene.textures.length, scene.materials.length],
     },

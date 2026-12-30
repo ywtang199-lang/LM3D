@@ -116,6 +116,8 @@ def collect_hashes(dist_dir: Path, west_json: Path) -> dict[str, str]:
     ext_glb = dist_dir / "models" / "campus_exterior.glb"
     if ext_glb.is_file():
         hashes["dist/models/campus_exterior.glb"] = sha256_file(ext_glb)
+    for glb in sorted((dist_dir / "models").glob("west-*.glb")):
+        hashes[f"dist/models/{glb.name}"] = sha256_file(glb)
     interiors_dir = dist_dir / "models" / "interiors"
     if interiors_dir.is_dir():
         for glb in sorted(interiors_dir.glob("*.glb")):
@@ -348,8 +350,15 @@ def evaluate_route_samples(
     else:
         down_samples = []
 
-    up_hit, up_missing, up_details = analyze_treads(up_samples, surfaces, up_order)
-    down_hit, down_missing, down_details = analyze_treads(down_samples, surfaces, down_order)
+    # Preserve frame-only misses for comparison. A slow frame can contain multiple
+    # actual foot contacts. Never interpolate heights between rendered frames.
+    def contacts(frames):
+        if not frames or result.get("contacts") is None:
+            return frames
+        return [s for s in result["contacts"] if frames[0]["f"] <= s["f"] <= frames[-1]["f"]]
+
+    up_hit, up_missing, up_details = analyze_treads(contacts(up_samples), surfaces, up_order)
+    down_hit, down_missing, down_details = analyze_treads(contacts(down_samples), surfaces, down_order)
 
     # Also compute rounded riser levels for cross-check with verify_north_revision.py.
     half_rise = turn_z - f1_z
@@ -390,6 +399,9 @@ def evaluate_route_samples(
         "f1RoomHitCount": len(f1_room_hits),
         "f2RoomHitCount": len(f2_room_hits),
         "stairsUpHitCount": len(up_hit),
+        "contactSource": "physics" if result.get("contacts") is not None else "frames",
+        "frameOnlyUpMissing": analyze_treads(up_samples, surfaces, up_order)[1],
+        "frameOnlyDownMissing": analyze_treads(down_samples, surfaces, down_order)[1],
         "stairsUpMissing": up_missing,
         "stairsUpRoundedLevelCount": len(up_levels),
         "stairsUpTreads": up_details,
@@ -426,7 +438,17 @@ def run_perspective(
     screenshots = [start_shot.name]
 
     js_path = [{"x": w["x"], "y": w["y"], "tol": w["tol"], "label": w["label"], "expectZ": w["expectZ"]} for w in path]
-    page.evaluate("path => window.__r2w.start({ path, autopilot: true, tol: 0.14 })", js_path)
+    page.evaluate("""path => {
+        const r = window.__r2w;
+        r.contacts = null;
+        if (d.extensions?.west?.observeSteps) {
+            r.contacts = [];
+            d.extensions.west.observeSteps((x,y,z) => {
+                if (r.active) r.contacts.push({x,y,z,grounded:true,f:r.frame+1});
+            });
+        }
+        r.start({ path, autopilot: true, tol: 0.14 });
+    }""", js_path)
 
     progress_log: list[dict[str, Any]] = []
     t0 = time.monotonic()
@@ -471,7 +493,10 @@ def run_perspective(
         page.keyboard.up("w")
 
     elapsed_s = round(time.monotonic() - t0, 2)
-    result = page.evaluate("() => window.__r2w.stop()")
+    result = page.evaluate("""() => {
+        d.extensions?.west?.observeSteps?.();
+        return {...window.__r2w.stop(), contacts:window.__r2w.contacts};
+    }""")
     if timed_out:
         result["reason"] = "timeout"
 
@@ -512,6 +537,7 @@ def run_perspective(
                 "wpCount": len(path),
                 "waypointEvents": result.get("waypointEvents", []),
                 "samples": result.get("samples", []),
+                "contacts": result.get("contacts"),
             },
             indent=2,
             ensure_ascii=False,
