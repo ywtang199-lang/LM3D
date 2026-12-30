@@ -649,7 +649,10 @@ engine.runRenderLoop(() => {
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
   const frame = buildWorldFrame(dt, pos);
-  const westPrompt = westRooms?.update(pos, loaded && !introVisible && !activeInt);
+  const westPrompt = westRooms?.update(pos, loaded && !introVisible && !activeInt, safe => {
+    if (controller.getMode() === "fps" && !controller.isFlying())
+      controller.teleportFeet(blenderToBabylon(safe), Math.PI, 0);
+  });
   if (loaded) {
     modeHost.update(frame);
   }
@@ -787,6 +790,13 @@ window.addEventListener("keydown", (e) => {
         }
       }
       return;
+    case "KeyU": {
+      if (loaded && !introVisible && !interiors.getActive()) {
+        const safe = westRooms?.corridor(controller.getPlayerBlenderPos());
+        if (safe) controller.teleportFeet(blenderToBabylon(safe), Math.PI, 0);
+      }
+      return;
+    }
     case "KeyR":
       if (!introVisible) {
         respawnAtSpawn();

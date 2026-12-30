@@ -125,15 +125,28 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     }
   }
 
-  function update(pos: readonly number[], outside: boolean) {
+  function corridor(pos: readonly number[]): Vec3Tuple | null {
+    for (const {room} of slots) {
+      const [[x,y,z],[u]] = room.door;
+      if (pos[0] >= x-12 && pos[0] <= x+35 && pos[1] >= y-5.5 && pos[1] <= y+10.7 &&
+          pos[2] >= z-.6 && pos[2] < z+room.height-.6)
+        return [(x+u)/2,y-1.4,z];
+    }
+    return null;
+  }
+
+  function update(pos: readonly number[], outside: boolean, rescue: (p: Vec3Tuple) => void) {
     let prompt = "";
     for (const slot of slots) {
       const [[x,y,z],[u]] = slot.room.door;
       const distance = Math.hypot(pos[0]-(x+u)/2, pos[1]-y);
       const [l,s,r,n] = slot.room.bounds;
       const inside = pos[0]>=l && pos[0]<=r && pos[1]>=s && pos[1]<=n;
-      const near = outside && Math.abs(pos[2]-z)<1.5 &&
-        (inside || distance < (slot.near ? 8 : 6));
+      // A raised player or free camera can be well above the walking plane.
+      const occupied = inside && pos[2]>=z-.08 && pos[2]<z+slot.room.height-.08;
+      const near = outside && (occupied ||
+        (Math.abs(pos[2]-z)<1.5 && distance < (slot.near ? 8 : 6)));
+      if (outside && occupied && slot.error && !slot.current) rescue([(x+u)/2,y-1.4,z]);
       if (!near) {
         if (slot.near) clear(slot);
         slot.near = false;
@@ -154,5 +167,5 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     return slots.map(s => ({building:s.room.building, level:s.room.level, pending:!!s.request, active:!!s.current,
       closed:s.gate.isEnabled(), attempts:s.attempts, error:s.error}));
   }
-  return {update,state};
+  return {update,state,corridor};
 }

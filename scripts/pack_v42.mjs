@@ -6,9 +6,9 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { westTreeClearance } from "./west_tree_clearance.mjs";
 import { copyToDocument, dedup, prune, unpartition } from "@gltf-transform/functions";
 
-const multi = process.argv.includes("--v44");
+const multi = (process.argv.includes("--v44") || process.argv.includes("--v45"));
 const stream = multi || process.argv.includes("--v43");
-const out = ".cache/campus/" + (multi ? "v44" : stream ? "v43" : "v42");
+const out = ".cache/campus/" + (multi ? (process.argv.includes("--v45") ? "v45" : "v44") : stream ? "v43" : "v42");
 const buildings = JSON.parse(readFileSync("data/buildings.json")).buildings;
 const wings = multi ? JSON.parse(readFileSync("data/v4/wings.json")) : [null];
 const rooms = [];
@@ -26,7 +26,7 @@ const baked = countUV2();
 assert(baked > 0, "Expected baked exterior with UV2");
 for (const wing of wings) {
   if (multi) assert(/^B[2-5]_TEACHING$/.test(wing));
-  const dir = wing ? out+"/"+wing : out;
+  const dir = wing ? ".cache/campus/v44/"+wing : out;
   const {plan} = JSON.parse(readFileSync(wing ? dir+"/west.json" : ".cache/campus/v4-west/west.json"));
   const bid = plan.building;
   if (multi) plans.push(plan);
@@ -96,6 +96,25 @@ for (const wing of wings) {
     door: plan.openings[level+".door"].bounds, height: levels[2]-levels[0],
   });
 }
+if (process.argv.includes("--v45")) {
+  const patch = await io.read(out+"/north.glb");
+  const nodes = patch.getRoot().listNodes();
+  const copies = copyToDocument(campus,patch,nodes);
+  for (const node of nodes) scene.addChild(copies.get(node));
+  const fixed = new Set();
+  for (const {building} of plans) {
+    const mesh = base.get("INST_ARCH_RAIL_R2_UNIT_"+building).getMesh();
+    if (fixed.has(mesh)) continue;
+    fixed.add(mesh);
+    const pane = mesh.listPrimitives().find(p=>p.getMaterial().getName()==="mat_glass_rail");
+    const pos = pane.getAttribute("POSITION");
+    for (const i of new Set(pane.getIndices().getArray())) {
+      const [x,y,z] = pos.getElement(i,[]);
+      assert(Math.abs(Math.min(x,1-x)-.04)<.001);
+      pos.setElement(i,[Math.round(x), y<.1 ? .042 : y, z]);
+    }
+  }
+}
 if (multi) {
   const shifts = westTreeClearance(root,plans,true);
   westTreeClearance(root,plans);
@@ -118,7 +137,7 @@ if (stream) {
     }
   }
   for (const {building,level} of rooms) {
-    const dir = building ? out+"/"+building : out;
+    const dir = building ? ".cache/campus/v44/"+building : out;
     const prefix = building ? building+"-" : "";
     copyFileSync(dir+"/west-"+level+".glb",out+"/dist/models/west-"+prefix+level+".glb");
   }
@@ -126,4 +145,4 @@ if (stream) {
     '<script type="application/json" id="west-rooms">'+JSON.stringify(rooms)+'</script></head>');
   writeFileSync(out+"/dist/index.html", html);
 }
-console.log(multi ? "V4.4" : stream ? "V4.3" : "V4.2", "transferred", wings.length*13, "nodes. Preserved", baked, "UV2 primitives.");
+console.log(process.argv.includes("--v45") ? "V4.5" : multi ? "V4.4" : stream ? "V4.3" : "V4.2", "transferred", wings.length*13, "nodes. Preserved", baked, "UV2 primitives.");

@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const multi = process.argv.includes("--v44");
-const distDir = multi ? path.join(root, ".cache", "campus", "v44", "dist")
+const multi = (process.argv.includes("--v44") || process.argv.includes("--v45"));
+const distDir = multi ? path.join(root, ".cache", "campus", (process.argv.includes("--v45") ? "v45" : "v44"), "dist")
   : process.argv.includes("--v43")
   ? path.join(root, ".cache", "campus", "v43", "dist")
   : process.argv.includes("--v42")

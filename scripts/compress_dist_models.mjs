@@ -102,10 +102,10 @@ function collectGlbs(dir) {
 
 async function compressDist() {
   const io = await makeIO();
-  const files = process.argv.includes("--v44")
+  const files = (process.argv.includes("--v44") || process.argv.includes("--v45"))
     ? ["campus_exterior", ...JSON.parse(fs.readFileSync(path.join(ROOT,"data/v4/wings.json"))).flatMap(
         id => ["F1","F2"].map(level => "west-"+id+"-"+level)
-      )].map(name => path.join(ROOT, ".cache", "campus", "v44", "dist", "models", name+".glb"))
+      )].map(name => path.join(ROOT, ".cache", "campus", (process.argv.includes("--v45") ? "v45" : "v44"), "dist", "models", name+".glb"))
     : process.argv.includes("--v43")
     ? ["campus_exterior", "west-F1", "west-F2"].map(name => path.join(ROOT, ".cache", "campus", "v43", "dist", "models", name+".glb"))
     : process.argv.includes("--v42")

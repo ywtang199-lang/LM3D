@@ -7,9 +7,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]/".cache/campus"
 stream = "--v43" in sys.argv
-multi = "--v44" in sys.argv
-port = 4244 if multi else 4243 if stream else 4242
-dist = root/("v44" if multi else "v43" if stream else "v42")/"dist"
+north = "--v45" in sys.argv
+multi = north or "--v44" in sys.argv
+port = 4245 if north else 4244 if multi else 4243 if stream else 4242
+dist = root/("v45" if north else "v44" if multi else "v43" if stream else "v42")/"dist"
 def entrance(file):
     plan = json.loads(file.read_text(encoding="utf8"))["plan"]
     x, y, u, _, z = plan["surfaces"]["outside"]
@@ -22,6 +23,8 @@ if multi:
     starts["/west.html"] = starts.get("/west5.html", next(iter(starts.values())))
 else:
     starts = {"/west.html": entrance(root/"v4-west/west.json")}
+if north:
+    starts["/north.html"] = [-12, 51, .944]
 shortcut = """
 <script type="module">
 function enter() {
