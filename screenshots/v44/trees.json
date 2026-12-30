@@ -1,0 +1,50 @@
+[
+  {
+    "name": "INST_GROUP_island_tree_01_camphor_light_c1_0",
+    "i": 0,
+    "building": "B4_TEACHING",
+    "shift": 1.840477917399319
+  },
+  {
+    "name": "INST_island_tree_01_5",
+    "i": 0,
+    "building": "B2_TEACHING",
+    "shift": 0.9313923004713474
+  },
+  {
+    "name": "INST_GROUP_jacaranda_tree_camphor_green_c1_0",
+    "i": 1,
+    "building": "B3_TEACHING",
+    "shift": 1.1091057745938138
+  },
+  {
+    "name": "INST_GROUP_jacaranda_tree_camphor_green_c1_1",
+    "i": 0,
+    "building": "B2_TEACHING",
+    "shift": -1.1707327104845675
+  },
+  {
+    "name": "INST_GROUP_jacaranda_tree_camphor_green_c1_1",
+    "i": 1,
+    "building": "B2_TEACHING",
+    "shift": 0.2538692624967382
+  },
+  {
+    "name": "INST_GROUP_jacaranda_tree_camphor_green_c1_-1",
+    "i": 0,
+    "building": "B5_TEACHING",
+    "shift": 1.4576591087736894
+  },
+  {
+    "name": "INST_tree_small_02_5.001",
+    "i": 0,
+    "building": "B4_TEACHING",
+    "shift": 0.8933579331884118
+  },
+  {
+    "name": "INST_GROUP_tree_small_02_camphor_c1_-1",
+    "i": 0,
+    "building": "B5_TEACHING",
+    "shift": 0.8640133640120375
+  }
+]

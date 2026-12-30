@@ -1,0 +1,157 @@
+{
+  "commit": "310870a718af4adb81cc979c4717d23cb71bd065",
+  "files": {
+    "campus_exterior.glb": {
+      "bytes": 8112612,
+      "sha256": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+      "triangles": 716694,
+      "proxies": 97572,
+      "instances": 2808
+    },
+    "interiors/art_studio.glb": {
+      "bytes": 332624,
+      "sha256": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+      "triangles": 9896,
+      "proxies": 336,
+      "instances": 12
+    },
+    "interiors/auditorium.glb": {
+      "bytes": 439520,
+      "sha256": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+      "triangles": 35922,
+      "proxies": 780,
+      "instances": 504
+    },
+    "interiors/canteen.glb": {
+      "bytes": 291300,
+      "sha256": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+      "triangles": 8906,
+      "proxies": 432,
+      "instances": 0
+    },
+    "interiors/classroom.glb": {
+      "bytes": 436432,
+      "sha256": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+      "triangles": 17656,
+      "proxies": 36,
+      "instances": 96
+    },
+    "interiors/dorm.glb": {
+      "bytes": 333420,
+      "sha256": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+      "triangles": 3060,
+      "proxies": 108,
+      "instances": 0
+    },
+    "interiors/gym.glb": {
+      "bytes": 259740,
+      "sha256": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+      "triangles": 5860,
+      "proxies": 386,
+      "instances": 0
+    },
+    "interiors/office.glb": {
+      "bytes": 399316,
+      "sha256": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10",
+      "triangles": 10935,
+      "proxies": 72,
+      "instances": 10
+    },
+    "west-B5_TEACHING-F1.glb": {
+      "bytes": 212516,
+      "sha256": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B5_TEACHING-F2.glb": {
+      "bytes": 212592,
+      "sha256": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B4_TEACHING-F1.glb": {
+      "bytes": 212296,
+      "sha256": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B4_TEACHING-F2.glb": {
+      "bytes": 212304,
+      "sha256": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B3_TEACHING-F1.glb": {
+      "bytes": 213180,
+      "sha256": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B3_TEACHING-F2.glb": {
+      "bytes": 213156,
+      "sha256": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B2_TEACHING-F1.glb": {
+      "bytes": 212428,
+      "sha256": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    },
+    "west-B2_TEACHING-F2.glb": {
+      "bytes": 212304,
+      "sha256": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+      "triangles": 5334,
+      "proxies": 216,
+      "instances": 0
+    }
+  },
+  "bridges": {
+    "B5_TEACHING": {
+      "east": 70,
+      "span": [
+        -36.75,
+        -34.250038146972656
+      ],
+      "floor": 4.27
+    },
+    "B4_TEACHING": {
+      "east": 70,
+      "span": [
+        -11.750381469726562,
+        -9.250419616699219
+      ],
+      "floor": 4.27
+    },
+    "B3_TEACHING": {
+      "east": 70,
+      "span": [
+        13.250419616699219,
+        15.750381469726562
+      ],
+      "floor": 4.27
+    },
+    "B2_TEACHING": {
+      "east": 70,
+      "span": [
+        38.250038146972656,
+        40.75
+      ],
+      "floor": 4.27
+    }
+  },
+  "triangles": 851601,
+  "proxies": 101450,
+  "instances": 3430,
+  "collisionDigest": "154ff10aa35c12535f893a9f82ec7172fe69dac79801e59d3eb6e4f57eaf7f30",
+  "comparedWith": "e83bee3a5a6b4eaf2c430f8750d754c82829f521ac858a35cfb2e59f2a8fe6a1",
+  "remaining": 546949
+}

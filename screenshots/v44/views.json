@@ -1,0 +1,695 @@
+{
+  "commit": "310870a718af4adb81cc979c4717d23cb71bd065",
+  "viewport": [
+    1440,
+    810
+  ],
+  "errors": [],
+  "wings": {
+    "B5_TEACHING": {
+      "hashes": {
+        "west.json": "4453f2ba9604e0f2c690062cafa4ba10f17b29b5627c161394cdb409b5a98dc6",
+        "dist/index.html": "0739590dd9f2c276d28c81e3000f505d42008967c2e4c6df3599046ea1391bcb",
+        "dist/models/campus_exterior.glb": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+        "dist/models/west-B2_TEACHING-F1.glb": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+        "dist/models/west-B2_TEACHING-F2.glb": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+        "dist/models/west-B3_TEACHING-F1.glb": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+        "dist/models/west-B3_TEACHING-F2.glb": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+        "dist/models/west-B4_TEACHING-F1.glb": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+        "dist/models/west-B4_TEACHING-F2.glb": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+        "dist/models/west-B5_TEACHING-F1.glb": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+        "dist/models/west-B5_TEACHING-F2.glb": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+        "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+        "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+        "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+        "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+        "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+        "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+        "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+      },
+      "views": {
+        "F1": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58.7,
+            "triangles": 280189,
+            "activeMeshes": 781,
+            "drawCalls": 559,
+            "quality": "high",
+            "mood": "morning",
+            "zone": "\u9e93\u5b66\u697c\uff082#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              -32.51,
+              0.42
+            ],
+            "playerBabylon": [
+              -40.9,
+              0.42,
+              32.51
+            ],
+            "cameraBlender": [
+              40.9,
+              -32.51,
+              2.1
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.69999999999891,
+          "p95Ms": 16.700000000000728
+        },
+        "F2": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58,
+            "triangles": 281248,
+            "activeMeshes": 782,
+            "drawCalls": 562,
+            "quality": "high",
+            "mood": "dusk",
+            "zone": "\u9e93\u5b66\u697c\uff082#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              -32.51,
+              4.27
+            ],
+            "playerBabylon": [
+              -40.9,
+              4.27,
+              32.51
+            ],
+            "cameraBlender": [
+              40.9,
+              -32.51,
+              5.95
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.69999999999891,
+          "p95Ms": 16.799999999999272
+        }
+      },
+      "start": [
+        32.6,
+        -41.6,
+        0
+      ],
+      "bridge": [
+        [
+          73.074,
+          -35.5,
+          4.274
+        ],
+        [
+          68.968,
+          -35.5,
+          4.27
+        ]
+      ]
+    },
+    "B4_TEACHING": {
+      "hashes": {
+        "west.json": "80dd518cfa95dcd5501471dbad9177d0362f9ed234e2c431c1321ab9ddfadb15",
+        "dist/index.html": "0739590dd9f2c276d28c81e3000f505d42008967c2e4c6df3599046ea1391bcb",
+        "dist/models/campus_exterior.glb": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+        "dist/models/west-B2_TEACHING-F1.glb": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+        "dist/models/west-B2_TEACHING-F2.glb": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+        "dist/models/west-B3_TEACHING-F1.glb": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+        "dist/models/west-B3_TEACHING-F2.glb": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+        "dist/models/west-B4_TEACHING-F1.glb": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+        "dist/models/west-B4_TEACHING-F2.glb": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+        "dist/models/west-B5_TEACHING-F1.glb": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+        "dist/models/west-B5_TEACHING-F2.glb": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+        "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+        "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+        "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+        "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+        "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+        "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+        "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+      },
+      "views": {
+        "F1": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58.6,
+            "triangles": 231472,
+            "activeMeshes": 589,
+            "drawCalls": 482,
+            "quality": "high",
+            "mood": "morning",
+            "zone": "\u9e93\u95ee\u697c\uff083#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              -7.51,
+              0.42
+            ],
+            "playerBabylon": [
+              -40.9,
+              0.42,
+              7.51
+            ],
+            "cameraBlender": [
+              40.9,
+              -7.51,
+              2.1
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.700000000000728
+        },
+        "F2": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58.5,
+            "triangles": 233244,
+            "activeMeshes": 591,
+            "drawCalls": 485,
+            "quality": "high",
+            "mood": "dusk",
+            "zone": "\u9e93\u95ee\u697c\uff083#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              -7.51,
+              4.27
+            ],
+            "playerBabylon": [
+              -40.9,
+              4.27,
+              7.51
+            ],
+            "cameraBlender": [
+              40.9,
+              -7.51,
+              5.95
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.799999999999272
+        }
+      },
+      "start": [
+        32.6,
+        -16.6,
+        0
+      ],
+      "bridge": [
+        [
+          73.072,
+          -10.5,
+          4.274
+        ],
+        [
+          68.969,
+          -10.5,
+          4.27
+        ]
+      ]
+    },
+    "B3_TEACHING": {
+      "hashes": {
+        "west.json": "8393f616a840c79392432153f891e52dddb9dce0282e31ce25a47c3c1c7b58c1",
+        "dist/index.html": "0739590dd9f2c276d28c81e3000f505d42008967c2e4c6df3599046ea1391bcb",
+        "dist/models/campus_exterior.glb": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+        "dist/models/west-B2_TEACHING-F1.glb": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+        "dist/models/west-B2_TEACHING-F2.glb": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+        "dist/models/west-B3_TEACHING-F1.glb": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+        "dist/models/west-B3_TEACHING-F2.glb": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+        "dist/models/west-B4_TEACHING-F1.glb": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+        "dist/models/west-B4_TEACHING-F2.glb": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+        "dist/models/west-B5_TEACHING-F1.glb": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+        "dist/models/west-B5_TEACHING-F2.glb": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+        "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+        "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+        "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+        "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+        "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+        "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+        "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+      },
+      "views": {
+        "F1": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58.4,
+            "triangles": 204692,
+            "activeMeshes": 467,
+            "drawCalls": 407,
+            "quality": "high",
+            "mood": "morning",
+            "zone": "\u9e93\u601d\u697c\uff084#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              17.49,
+              0.42
+            ],
+            "playerBabylon": [
+              -40.9,
+              0.42,
+              -17.49
+            ],
+            "cameraBlender": [
+              40.9,
+              17.49,
+              2.1
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.700000000000728
+        },
+        "F2": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 59,
+            "triangles": 209844,
+            "activeMeshes": 484,
+            "drawCalls": 411,
+            "quality": "high",
+            "mood": "dusk",
+            "zone": "\u9e93\u601d\u697c\uff084#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              17.49,
+              4.27
+            ],
+            "playerBabylon": [
+              -40.9,
+              4.27,
+              -17.49
+            ],
+            "cameraBlender": [
+              40.9,
+              17.49,
+              5.95
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.700000000000728
+        }
+      },
+      "start": [
+        32.6,
+        8.4,
+        0
+      ],
+      "bridge": [
+        [
+          73.076,
+          14.5,
+          4.274
+        ],
+        [
+          68.977,
+          14.5,
+          4.27
+        ]
+      ]
+    },
+    "B2_TEACHING": {
+      "hashes": {
+        "west.json": "3195ef1c0bb79973752fdee94c641f48559aa96245c78fe4b06f6529ca30610e",
+        "dist/index.html": "0739590dd9f2c276d28c81e3000f505d42008967c2e4c6df3599046ea1391bcb",
+        "dist/models/campus_exterior.glb": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+        "dist/models/west-B2_TEACHING-F1.glb": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+        "dist/models/west-B2_TEACHING-F2.glb": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+        "dist/models/west-B3_TEACHING-F1.glb": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+        "dist/models/west-B3_TEACHING-F2.glb": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+        "dist/models/west-B4_TEACHING-F1.glb": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+        "dist/models/west-B4_TEACHING-F2.glb": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+        "dist/models/west-B5_TEACHING-F1.glb": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+        "dist/models/west-B5_TEACHING-F2.glb": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+        "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+        "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+        "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+        "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+        "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+        "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+        "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+      },
+      "views": {
+        "F1": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 58.7,
+            "triangles": 181260,
+            "activeMeshes": 327,
+            "drawCalls": 306,
+            "quality": "high",
+            "mood": "morning",
+            "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              42.49,
+              0.42
+            ],
+            "playerBabylon": [
+              -40.9,
+              0.42,
+              -42.49
+            ],
+            "cameraBlender": [
+              40.9,
+              42.49,
+              2.1
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.700000000000728
+        },
+        "F2": {
+          "stats": {
+            "loaded": true,
+            "loadError": null,
+            "fps": 57.4,
+            "triangles": 182992,
+            "activeMeshes": 327,
+            "drawCalls": 307,
+            "quality": "high",
+            "mood": "dusk",
+            "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+            "hudVisible": true,
+            "shadowCasters": 1028,
+            "shadowEnabled": true,
+            "mode": "fps",
+            "perspective": "first",
+            "flying": false,
+            "paused": false,
+            "viewpoint": null,
+            "grounded": true,
+            "playerBlender": [
+              40.9,
+              42.49,
+              4.27
+            ],
+            "playerBabylon": [
+              -40.9,
+              4.27,
+              -42.49
+            ],
+            "cameraBlender": [
+              40.9,
+              42.49,
+              5.95
+            ],
+            "yawDeg": 140,
+            "pitchDeg": 0,
+            "pointerLocked": false,
+            "introVisible": false,
+            "minimapOpen": false,
+            "errorCount": 0,
+            "totalMeshes": 1963,
+            "packageName": "campus_exterior.glb",
+            "collisionProxyCount": 289,
+            "groundProxyCount": 0,
+            "instanceCount": 7486,
+            "avatarSource": "procedural",
+            "activeTextureCount": 335,
+            "meshCounts": {
+              "COLLIDE": 289,
+              "GROUND": 77,
+              "WATER": 1,
+              "INST": 1310,
+              "DECOR": 285,
+              "INTERIOR": 0,
+              "OTHER": 1
+            },
+            "spawnSource": "SPAWN_MAIN",
+            "hardwareScalingLevel": 1,
+            "devicePixelRatio": 1
+          },
+          "medianMs": 16.699999999999818,
+          "p95Ms": 16.699999999999818
+        }
+      },
+      "start": [
+        32.6,
+        33.4,
+        0
+      ],
+      "bridge": [
+        [
+          73.079,
+          39.5,
+          4.274
+        ],
+        [
+          68.972,
+          39.5,
+          4.27
+        ]
+      ]
+    }
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "ok": true
+}

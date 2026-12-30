@@ -1,0 +1,1024 @@
+{
+  "timestamp": "2026-12-30T09:02:11.895979+00:00",
+  "commit": "994fc4b2b3cee0ea837dbceff58dbc0bfe6fad63",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.6",
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "distDir": "D:\\lsmxh\\.cache\\campus\\v44\\dist",
+  "westJson": "D:\\lsmxh\\.cache\\campus\\v44\\B5_TEACHING\\west.json",
+  "outDir": "D:\\lsmxh\\.cache\\campus\\v44\\B5_TEACHING\\walk",
+  "routeTimeoutS": 120.0,
+  "hashes": {
+    "west.json": "4453f2ba9604e0f2c690062cafa4ba10f17b29b5627c161394cdb409b5a98dc6",
+    "dist/index.html": "962c7107077a7d58dc337dcb3925c69e1b68413cfa9675d23fcb57ea00a20791",
+    "dist/models/campus_exterior.glb": "e83bee3a5a6b4eaf2c430f8750d754c82829f521ac858a35cfb2e59f2a8fe6a1",
+    "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+    "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+    "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+    "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+    "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+    "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+    "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+  },
+  "routeMeta": {
+    "levels": [
+      0.42,
+      2.345,
+      4.27
+    ],
+    "outsideZ": 0.0,
+    "startY": -41.6,
+    "f1DoorX": 35.75,
+    "f1DoorNorthY": -33.36,
+    "f1RoomTargetY": -32.06,
+    "f2DoorX": 35.75,
+    "f2DoorNorthY": -33.36,
+    "f2RoomTargetY": -32.06
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "debugErrors": [],
+  "routes": {
+    "first": {
+      "view": "first",
+      "ok": false,
+      "reason": "completed",
+      "elapsedS": 16.39,
+      "routeTimeoutS": 120.0,
+      "start": [
+        32.6,
+        -41.6,
+        0.0
+      ],
+      "end": {
+        "f": 857,
+        "t": 30533,
+        "x": 32.6008,
+        "y": -41.45,
+        "z": 0,
+        "grounded": 1,
+        "velY": 0,
+        "probeZ": -0.0017,
+        "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        "blocked": 0,
+        "nx": -0.0,
+        "ny": -0.0,
+        "snap": 27,
+        "wp": 31,
+        "mode": "fps",
+        "flying": 0,
+        "persp": "first"
+      },
+      "failureCoords": {
+        "reason": "completed",
+        "wpIndex": 32,
+        "targetLabel": null,
+        "targetXY": null,
+        "actual": {
+          "f": 857,
+          "t": 30533,
+          "x": 32.6008,
+          "y": -41.45,
+          "z": 0,
+          "grounded": 1,
+          "velY": 0,
+          "probeZ": -0.0017,
+          "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+          "blocked": 0,
+          "nx": -0.0,
+          "ny": -0.0,
+          "snap": 27,
+          "wp": 31,
+          "mode": "fps",
+          "flying": 0,
+          "persp": "first"
+        }
+      },
+      "failures": [
+        "stairsUp24"
+      ],
+      "checks": {
+        "completedRoute": true,
+        "noStall": true,
+        "noTimeout": true,
+        "noTeleportOrAirborne": true,
+        "floorHeightsOk": true,
+        "visitedF1Room": true,
+        "visitedF2Room": true,
+        "stairsUp24": false,
+        "stairsDown24": true,
+        "returnedOutside": true,
+        "perspective": true
+      },
+      "details": {
+        "sampleCount": 857,
+        "waypointCount": 32,
+        "reachedWaypoints": 32,
+        "ungroundedCount": 0,
+        "ungroundedExamples": [],
+        "flyingCount": 0,
+        "maxFrameJumpM": 0.7616,
+        "maxJumpAt": {
+          "fromFrame": 251,
+          "toFrame": 252,
+          "from": [
+            30.046,
+            -27.6772,
+            2.0243
+          ],
+          "to": [
+            30.0449,
+            -26.9156,
+            2.345
+          ],
+          "distXY": 0.7616
+        },
+        "heightMismatches": [],
+        "f1RoomHitCount": 3,
+        "f2RoomHitCount": 1,
+        "stairsUpHitCount": 22,
+        "stairsUpMissing": [
+          "well.out.11",
+          "well.out.12"
+        ],
+        "stairsUpRoundedLevelCount": 24,
+        "stairsUpTreads": {
+          "well.out.01": {
+            "count": 2,
+            "expectZ": 0.5804,
+            "firstFrame": 229,
+            "zSample": 0.5805
+          },
+          "well.out.02": {
+            "count": 2,
+            "expectZ": 0.7408,
+            "firstFrame": 231,
+            "zSample": 0.7408
+          },
+          "well.out.03": {
+            "count": 2,
+            "expectZ": 0.9012,
+            "firstFrame": 233,
+            "zSample": 0.9013
+          },
+          "well.out.04": {
+            "count": 3,
+            "expectZ": 1.0617,
+            "firstFrame": 235,
+            "zSample": 1.0618
+          },
+          "well.out.05": {
+            "count": 3,
+            "expectZ": 1.2221,
+            "firstFrame": 238,
+            "zSample": 1.222
+          },
+          "well.out.06": {
+            "count": 2,
+            "expectZ": 1.3825,
+            "firstFrame": 241,
+            "zSample": 1.3825
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 243,
+            "zSample": 1.543
+          },
+          "well.out.08": {
+            "count": 2,
+            "expectZ": 1.7033,
+            "firstFrame": 246,
+            "zSample": 1.7033
+          },
+          "well.out.09": {
+            "count": 2,
+            "expectZ": 1.8638,
+            "firstFrame": 248,
+            "zSample": 1.8638
+          },
+          "well.out.10": {
+            "count": 2,
+            "expectZ": 2.0242,
+            "firstFrame": 250,
+            "zSample": 2.0243
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 307,
+            "zSample": 2.5055
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 310,
+            "zSample": 2.6658
+          },
+          "well.back.03": {
+            "count": 2,
+            "expectZ": 2.8262,
+            "firstFrame": 313,
+            "zSample": 2.8263
+          },
+          "well.back.04": {
+            "count": 4,
+            "expectZ": 2.9867,
+            "firstFrame": 315,
+            "zSample": 2.9868
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 319,
+            "zSample": 3.147
+          },
+          "well.back.06": {
+            "count": 2,
+            "expectZ": 3.3075,
+            "firstFrame": 322,
+            "zSample": 3.3075
+          },
+          "well.back.07": {
+            "count": 1,
+            "expectZ": 3.4679,
+            "firstFrame": 324,
+            "zSample": 3.4678
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 325,
+            "zSample": 3.6283
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 328,
+            "zSample": 3.7888
+          },
+          "well.back.10": {
+            "count": 2,
+            "expectZ": 3.9492,
+            "firstFrame": 331,
+            "zSample": 3.9491
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 333,
+            "zSample": 4.1096
+          },
+          "well.back.12": {
+            "count": 3,
+            "expectZ": 4.27,
+            "firstFrame": 336,
+            "zSample": 4.2701
+          }
+        },
+        "stairsDownHitCount": 24,
+        "stairsDownMissing": [],
+        "stairsDownRoundedLevelCount": 25,
+        "stairsDownTreads": {
+          "well.back.12": {
+            "count": 4,
+            "expectZ": 4.27,
+            "firstFrame": 573,
+            "zSample": 4.2701
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 577,
+            "zSample": 4.1096
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 580,
+            "zSample": 3.9491
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 583,
+            "zSample": 3.7888
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 586,
+            "zSample": 3.6283
+          },
+          "well.back.07": {
+            "count": 4,
+            "expectZ": 3.4679,
+            "firstFrame": 589,
+            "zSample": 3.4678
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 593,
+            "zSample": 3.3075
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 596,
+            "zSample": 3.147
+          },
+          "well.back.04": {
+            "count": 3,
+            "expectZ": 2.9867,
+            "firstFrame": 599,
+            "zSample": 2.9868
+          },
+          "well.back.03": {
+            "count": 3,
+            "expectZ": 2.8262,
+            "firstFrame": 602,
+            "zSample": 2.8263
+          },
+          "well.back.02": {
+            "count": 4,
+            "expectZ": 2.6658,
+            "firstFrame": 605,
+            "zSample": 2.6658
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 609,
+            "zSample": 2.5055
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 680,
+            "zSample": 2.345
+          },
+          "well.out.11": {
+            "count": 3,
+            "expectZ": 2.1846,
+            "firstFrame": 683,
+            "zSample": 2.1845
+          },
+          "well.out.10": {
+            "count": 3,
+            "expectZ": 2.0242,
+            "firstFrame": 686,
+            "zSample": 2.0243
+          },
+          "well.out.09": {
+            "count": 3,
+            "expectZ": 1.8638,
+            "firstFrame": 689,
+            "zSample": 1.8638
+          },
+          "well.out.08": {
+            "count": 4,
+            "expectZ": 1.7033,
+            "firstFrame": 692,
+            "zSample": 1.7033
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 696,
+            "zSample": 1.543
+          },
+          "well.out.06": {
+            "count": 3,
+            "expectZ": 1.3825,
+            "firstFrame": 699,
+            "zSample": 1.3825
+          },
+          "well.out.05": {
+            "count": 4,
+            "expectZ": 1.2221,
+            "firstFrame": 702,
+            "zSample": 1.222
+          },
+          "well.out.04": {
+            "count": 3,
+            "expectZ": 1.0617,
+            "firstFrame": 706,
+            "zSample": 1.0618
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 709,
+            "zSample": 0.9013
+          },
+          "well.out.02": {
+            "count": 3,
+            "expectZ": 0.7408,
+            "firstFrame": 712,
+            "zSample": 0.7408
+          },
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 715,
+            "zSample": 0.5805
+          }
+        },
+        "endSample": {
+          "f": 857,
+          "t": 30533,
+          "x": 32.6008,
+          "y": -41.45,
+          "z": 0,
+          "grounded": 1,
+          "velY": 0,
+          "probeZ": -0.0017,
+          "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+          "blocked": 0,
+          "nx": -0.0,
+          "ny": -0.0,
+          "snap": 27,
+          "wp": 31,
+          "mode": "fps",
+          "flying": 0,
+          "persp": "first"
+        }
+      },
+      "screenshots": [
+        "first-start.png",
+        "first-failure.png"
+      ],
+      "traceFile": "first-trace.json",
+      "contacts": {
+        "solid_wall": {
+          "start": [
+            37.25,
+            -35.059999999999995,
+            0.42
+          ],
+          "contact": [
+            37.25,
+            -34.016,
+            0.42
+          ],
+          "retreat": [
+            37.25,
+            -35.137,
+            0.42
+          ],
+          "ok": true
+        },
+        "closed_neighbor": {
+          "start": [
+            42.550000000000004,
+            -35.059999999999995,
+            0.42
+          ],
+          "contact": [
+            42.55,
+            -33.966,
+            0.42
+          ],
+          "retreat": [
+            42.55,
+            -35.172,
+            0.42
+          ],
+          "ok": true
+        },
+        "inner_rail": {
+          "start": [
+            30.2,
+            -28.900000000000002,
+            1.3825
+          ],
+          "contact": [
+            31.136,
+            -28.9,
+            1.383
+          ],
+          "retreat": [
+            30.011,
+            -28.9,
+            1.383
+          ],
+          "ok": true
+        },
+        "outer_wall": {
+          "start": [
+            29.900000000000002,
+            -28.900000000000002,
+            1.3825
+          ],
+          "contact": [
+            28.963,
+            -28.9,
+            1.383
+          ],
+          "retreat": [
+            30.08,
+            -28.9,
+            1.383
+          ],
+          "ok": true
+        }
+      }
+    },
+    "third": {
+      "view": "third",
+      "ok": true,
+      "reason": "completed",
+      "elapsedS": 16.37,
+      "routeTimeoutS": 120.0,
+      "start": [
+        32.6,
+        -41.6,
+        0.0
+      ],
+      "end": {
+        "f": 844,
+        "t": 52146,
+        "x": 32.6007,
+        "y": -41.493,
+        "z": 0,
+        "grounded": 1,
+        "velY": 0,
+        "probeZ": -0.0017,
+        "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        "blocked": 0,
+        "nx": -0.0,
+        "ny": -0.0,
+        "snap": 54,
+        "wp": 31,
+        "mode": "fps",
+        "flying": 0,
+        "persp": "third"
+      },
+      "failureCoords": null,
+      "failures": [],
+      "checks": {
+        "completedRoute": true,
+        "noStall": true,
+        "noTimeout": true,
+        "noTeleportOrAirborne": true,
+        "floorHeightsOk": true,
+        "visitedF1Room": true,
+        "visitedF2Room": true,
+        "stairsUp24": true,
+        "stairsDown24": true,
+        "returnedOutside": true,
+        "perspective": true
+      },
+      "details": {
+        "sampleCount": 844,
+        "waypointCount": 32,
+        "reachedWaypoints": 32,
+        "ungroundedCount": 0,
+        "ungroundedExamples": [],
+        "flyingCount": 0,
+        "maxFrameJumpM": 0.3601,
+        "maxJumpAt": {
+          "fromFrame": 740,
+          "toFrame": 741,
+          "from": [
+            30.0497,
+            -32.3669,
+            0.42
+          ],
+          "to": [
+            30.0494,
+            -32.727,
+            0.42
+          ],
+          "distXY": 0.3601
+        },
+        "heightMismatches": [],
+        "f1RoomHitCount": 2,
+        "f2RoomHitCount": 1,
+        "stairsUpHitCount": 24,
+        "stairsUpMissing": [],
+        "stairsUpRoundedLevelCount": 25,
+        "stairsUpTreads": {
+          "well.out.01": {
+            "count": 2,
+            "expectZ": 0.5804,
+            "firstFrame": 217,
+            "zSample": 0.5805
+          },
+          "well.out.02": {
+            "count": 1,
+            "expectZ": 0.7408,
+            "firstFrame": 219,
+            "zSample": 0.7408
+          },
+          "well.out.03": {
+            "count": 1,
+            "expectZ": 0.9012,
+            "firstFrame": 220,
+            "zSample": 0.9013
+          },
+          "well.out.04": {
+            "count": 2,
+            "expectZ": 1.0617,
+            "firstFrame": 221,
+            "zSample": 1.0618
+          },
+          "well.out.05": {
+            "count": 2,
+            "expectZ": 1.2221,
+            "firstFrame": 223,
+            "zSample": 1.222
+          },
+          "well.out.06": {
+            "count": 2,
+            "expectZ": 1.3825,
+            "firstFrame": 225,
+            "zSample": 1.3825
+          },
+          "well.out.07": {
+            "count": 1,
+            "expectZ": 1.5429,
+            "firstFrame": 227,
+            "zSample": 1.543
+          },
+          "well.out.08": {
+            "count": 2,
+            "expectZ": 1.7033,
+            "firstFrame": 228,
+            "zSample": 1.7033
+          },
+          "well.out.09": {
+            "count": 1,
+            "expectZ": 1.8638,
+            "firstFrame": 230,
+            "zSample": 1.8638
+          },
+          "well.out.10": {
+            "count": 2,
+            "expectZ": 2.0242,
+            "firstFrame": 231,
+            "zSample": 2.0243
+          },
+          "well.out.11": {
+            "count": 2,
+            "expectZ": 2.1846,
+            "firstFrame": 233,
+            "zSample": 2.1845
+          },
+          "well.out.12": {
+            "count": 2,
+            "expectZ": 2.345,
+            "firstFrame": 235,
+            "zSample": 2.345
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 297,
+            "zSample": 2.5055
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 300,
+            "zSample": 2.6658
+          },
+          "well.back.03": {
+            "count": 3,
+            "expectZ": 2.8262,
+            "firstFrame": 303,
+            "zSample": 2.8263
+          },
+          "well.back.04": {
+            "count": 4,
+            "expectZ": 2.9867,
+            "firstFrame": 306,
+            "zSample": 2.9868
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 310,
+            "zSample": 3.147
+          },
+          "well.back.06": {
+            "count": 1,
+            "expectZ": 3.3075,
+            "firstFrame": 313,
+            "zSample": 3.3075
+          },
+          "well.back.07": {
+            "count": 4,
+            "expectZ": 3.4679,
+            "firstFrame": 314,
+            "zSample": 3.4678
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 318,
+            "zSample": 3.6283
+          },
+          "well.back.09": {
+            "count": 1,
+            "expectZ": 3.7887,
+            "firstFrame": 321,
+            "zSample": 3.7888
+          },
+          "well.back.10": {
+            "count": 4,
+            "expectZ": 3.9492,
+            "firstFrame": 322,
+            "zSample": 3.9491
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 326,
+            "zSample": 4.1096
+          },
+          "well.back.12": {
+            "count": 3,
+            "expectZ": 4.27,
+            "firstFrame": 329,
+            "zSample": 4.2701
+          }
+        },
+        "stairsDownHitCount": 24,
+        "stairsDownMissing": [],
+        "stairsDownRoundedLevelCount": 25,
+        "stairsDownTreads": {
+          "well.back.12": {
+            "count": 4,
+            "expectZ": 4.27,
+            "firstFrame": 578,
+            "zSample": 4.2701
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 582,
+            "zSample": 4.1096
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 585,
+            "zSample": 3.9491
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 588,
+            "zSample": 3.7888
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 591,
+            "zSample": 3.6283
+          },
+          "well.back.07": {
+            "count": 4,
+            "expectZ": 3.4679,
+            "firstFrame": 594,
+            "zSample": 3.4678
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 598,
+            "zSample": 3.3075
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 601,
+            "zSample": 3.147
+          },
+          "well.back.04": {
+            "count": 3,
+            "expectZ": 2.9867,
+            "firstFrame": 604,
+            "zSample": 2.9868
+          },
+          "well.back.03": {
+            "count": 4,
+            "expectZ": 2.8262,
+            "firstFrame": 607,
+            "zSample": 2.8263
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 611,
+            "zSample": 2.6658
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 614,
+            "zSample": 2.5055
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 687,
+            "zSample": 2.345
+          },
+          "well.out.11": {
+            "count": 3,
+            "expectZ": 2.1846,
+            "firstFrame": 690,
+            "zSample": 2.1845
+          },
+          "well.out.10": {
+            "count": 3,
+            "expectZ": 2.0242,
+            "firstFrame": 693,
+            "zSample": 2.0243
+          },
+          "well.out.09": {
+            "count": 4,
+            "expectZ": 1.8638,
+            "firstFrame": 696,
+            "zSample": 1.8638
+          },
+          "well.out.08": {
+            "count": 3,
+            "expectZ": 1.7033,
+            "firstFrame": 700,
+            "zSample": 1.7033
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 703,
+            "zSample": 1.543
+          },
+          "well.out.06": {
+            "count": 3,
+            "expectZ": 1.3825,
+            "firstFrame": 706,
+            "zSample": 1.3825
+          },
+          "well.out.05": {
+            "count": 3,
+            "expectZ": 1.2221,
+            "firstFrame": 709,
+            "zSample": 1.222
+          },
+          "well.out.04": {
+            "count": 4,
+            "expectZ": 1.0617,
+            "firstFrame": 712,
+            "zSample": 1.0618
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 716,
+            "zSample": 0.9013
+          },
+          "well.out.02": {
+            "count": 3,
+            "expectZ": 0.7408,
+            "firstFrame": 719,
+            "zSample": 0.7408
+          },
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 722,
+            "zSample": 0.5805
+          }
+        },
+        "endSample": {
+          "f": 844,
+          "t": 52146,
+          "x": 32.6007,
+          "y": -41.493,
+          "z": 0,
+          "grounded": 1,
+          "velY": 0,
+          "probeZ": -0.0017,
+          "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+          "blocked": 0,
+          "nx": -0.0,
+          "ny": -0.0,
+          "snap": 54,
+          "wp": 31,
+          "mode": "fps",
+          "flying": 0,
+          "persp": "third"
+        }
+      },
+      "screenshots": [
+        "third-start.png",
+        "third-done.png"
+      ],
+      "traceFile": "third-trace.json",
+      "contacts": {
+        "solid_wall": {
+          "start": [
+            37.25,
+            -35.059999999999995,
+            0.42
+          ],
+          "contact": [
+            37.25,
+            -34.016,
+            0.42
+          ],
+          "retreat": [
+            37.25,
+            -35.552,
+            0.42
+          ],
+          "ok": true
+        },
+        "closed_neighbor": {
+          "start": [
+            42.550000000000004,
+            -35.059999999999995,
+            0.42
+          ],
+          "contact": [
+            42.55,
+            -33.966,
+            0.42
+          ],
+          "retreat": [
+            42.55,
+            -35.481,
+            0.42
+          ],
+          "ok": true
+        },
+        "inner_rail": {
+          "start": [
+            30.2,
+            -28.900000000000002,
+            1.3825
+          ],
+          "contact": [
+            31.144,
+            -28.9,
+            1.383
+          ],
+          "retreat": [
+            29.928,
+            -28.9,
+            1.383
+          ],
+          "ok": true
+        },
+        "outer_wall": {
+          "start": [
+            29.900000000000002,
+            -28.900000000000002,
+            1.3825
+          ],
+          "contact": [
+            28.957,
+            -28.9,
+            1.383
+          ],
+          "retreat": [
+            30.269,
+            -28.9,
+            1.383
+          ],
+          "ok": true
+        }
+      }
+    }
+  },
+  "errors": [
+    "first: ['stairsUp24']"
+  ],
+  "ok": false,
+  "roomRequests": [
+    "west-B5_TEACHING-F1.glb",
+    "west-B5_TEACHING-F2.glb",
+    "west-B5_TEACHING-F1.glb",
+    "west-B5_TEACHING-F1.glb",
+    "west-B5_TEACHING-F1.glb",
+    "west-B5_TEACHING-F2.glb",
+    "west-B5_TEACHING-F1.glb",
+    "west-B5_TEACHING-F1.glb"
+  ],
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "note": "Summary without polling log. Original traces and per-run screenshots remain under outDir."
+}

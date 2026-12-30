@@ -1,0 +1,1019 @@
+{
+  "timestamp": "2026-12-30T09:09:23.834111+00:00",
+  "commit": "310870a718af4adb81cc979c4717d23cb71bd065",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.6",
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "distDir": "D:\\lsmxh\\.cache\\campus\\v44\\dist",
+  "westJson": "D:\\lsmxh\\.cache\\campus\\v44\\B2_TEACHING\\west.json",
+  "outDir": "D:\\lsmxh\\.cache\\campus\\v44\\B2_TEACHING\\contacts",
+  "routeTimeoutS": 120.0,
+  "hashes": {
+    "west.json": "3195ef1c0bb79973752fdee94c641f48559aa96245c78fe4b06f6529ca30610e",
+    "dist/index.html": "0739590dd9f2c276d28c81e3000f505d42008967c2e4c6df3599046ea1391bcb",
+    "dist/models/campus_exterior.glb": "e83bee3a5a6b4eaf2c430f8750d754c82829f521ac858a35cfb2e59f2a8fe6a1",
+    "dist/models/west-B2_TEACHING-F1.glb": "975422b7a625ee9fbe6b65447c5efe54d2931ab91eba31cc1c445290d28453f2",
+    "dist/models/west-B2_TEACHING-F2.glb": "90bb8ea14e2b8e29afdd180ddc532c80905bd3450552f69bdcd1fd350ef3306c",
+    "dist/models/west-B3_TEACHING-F1.glb": "76696a91b05a25fb975753099854410ed7d1c7380acb89c7b0ced460281042bf",
+    "dist/models/west-B3_TEACHING-F2.glb": "812f9e57cf2f1deb712ad47f6daa8dc8fcd8a2c22e01e2ab6baab721f955086e",
+    "dist/models/west-B4_TEACHING-F1.glb": "cca22daa942070c875fd01e7186bda4afee81c0333c33db80592fb25453e03a7",
+    "dist/models/west-B4_TEACHING-F2.glb": "41bdc781c6a5e96120dc4139a6bc99fe9fc178185a8ccb609f354c77629e96b9",
+    "dist/models/west-B5_TEACHING-F1.glb": "7bc76fbd781d4ba746d23d3ed54d357842e08a863d6cbe33a661cb34c9816628",
+    "dist/models/west-B5_TEACHING-F2.glb": "290437ed22587ed9fe3eaff500e6f399d33cc695581b5a1c38509527098646fe",
+    "dist/models/interiors/art_studio.glb": "1b68c2145a472fb907a4d8be862bad486a82bc10871ab4962562988a897df187",
+    "dist/models/interiors/auditorium.glb": "169a661874855bcc405952b75624cc487477b79f09aac78d442563d2cd811a12",
+    "dist/models/interiors/canteen.glb": "9f52bb10449d6f5a44c8a21270cd89d8dde181a4cf8784d4cbc5ed5931b0cfcc",
+    "dist/models/interiors/classroom.glb": "4a7b1d7e44849679ce9874f6d6751365db5d7c4f1eaf953596608abec96468a6",
+    "dist/models/interiors/dorm.glb": "74aec20413d9a82934741731cb3dd89425faa11e429c3ab873d709a0e4655bca",
+    "dist/models/interiors/gym.glb": "6ad73b45a86aa50910dee4bd9cd244d9e0888281973a18e440646d3856e3369d",
+    "dist/models/interiors/office.glb": "79fce8802b0f60efcdf490217a2ee85c76cdd8b0b1bcc20188596e02c2ebab10"
+  },
+  "routeMeta": {
+    "levels": [
+      0.42,
+      2.345,
+      4.27
+    ],
+    "outsideZ": 0.0,
+    "startY": 33.4,
+    "f1DoorX": 35.75,
+    "f1DoorNorthY": 41.64,
+    "f1RoomTargetY": 42.94,
+    "f2DoorX": 35.75,
+    "f2DoorNorthY": 41.64,
+    "f2RoomTargetY": 42.94
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "debugErrors": [],
+  "routes": {
+    "first": {
+      "view": "first",
+      "ok": true,
+      "reason": "completed",
+      "elapsedS": 16.35,
+      "routeTimeoutS": 120.0,
+      "start": [
+        32.6,
+        33.4,
+        0.0
+      ],
+      "end": {
+        "f": 948,
+        "t": 28717,
+        "x": 32.6005,
+        "y": 33.5013,
+        "z": 0,
+        "grounded": 1,
+        "velY": 0,
+        "probeZ": -0.0017,
+        "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        "blocked": 0,
+        "nx": -0.0,
+        "ny": -0.0,
+        "snap": 27,
+        "wp": 31,
+        "mode": "fps",
+        "flying": 0,
+        "persp": "first"
+      },
+      "failureCoords": null,
+      "failures": [],
+      "checks": {
+        "completedRoute": true,
+        "noStall": true,
+        "noTimeout": true,
+        "noTeleportOrAirborne": true,
+        "floorHeightsOk": true,
+        "visitedF1Room": true,
+        "visitedF2Room": true,
+        "stairsUp24": true,
+        "stairsDown24": true,
+        "returnedOutside": true,
+        "perspective": true
+      },
+      "details": {
+        "sampleCount": 948,
+        "waypointCount": 32,
+        "reachedWaypoints": 32,
+        "ungroundedCount": 0,
+        "ungroundedExamples": [],
+        "flyingCount": 0,
+        "maxFrameJumpM": 0.7616,
+        "maxJumpAt": {
+          "fromFrame": 144,
+          "toFrame": 145,
+          "from": [
+            35.75,
+            41.2842,
+            0.42
+          ],
+          "to": [
+            35.75,
+            40.5226,
+            0.42
+          ],
+          "distXY": 0.7616
+        },
+        "heightMismatches": [],
+        "f1RoomHitCount": 3,
+        "f2RoomHitCount": 3,
+        "stairsUpHitCount": 24,
+        "contactSource": "physics",
+        "frameOnlyUpMissing": [],
+        "frameOnlyDownMissing": [],
+        "stairsUpMissing": [],
+        "stairsUpRoundedLevelCount": 25,
+        "stairsUpTreads": {
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 272,
+            "zSample": 0.5804974436759949
+          },
+          "well.out.02": {
+            "count": 4,
+            "expectZ": 0.7408,
+            "firstFrame": 275,
+            "zSample": 0.74075984954834
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 279,
+            "zSample": 0.9012572765350342
+          },
+          "well.out.04": {
+            "count": 3,
+            "expectZ": 1.0617,
+            "firstFrame": 282,
+            "zSample": 1.0617547035217285
+          },
+          "well.out.05": {
+            "count": 3,
+            "expectZ": 1.2221,
+            "firstFrame": 285,
+            "zSample": 1.2220171689987183
+          },
+          "well.out.06": {
+            "count": 4,
+            "expectZ": 1.3825,
+            "firstFrame": 288,
+            "zSample": 1.3825145959854126
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 292,
+            "zSample": 1.543012022972107
+          },
+          "well.out.08": {
+            "count": 3,
+            "expectZ": 1.7033,
+            "firstFrame": 295,
+            "zSample": 1.7032744884490967
+          },
+          "well.out.09": {
+            "count": 3,
+            "expectZ": 1.8638,
+            "firstFrame": 298,
+            "zSample": 1.863771915435791
+          },
+          "well.out.10": {
+            "count": 3,
+            "expectZ": 2.0242,
+            "firstFrame": 301,
+            "zSample": 2.0242693424224854
+          },
+          "well.out.11": {
+            "count": 4,
+            "expectZ": 2.1846,
+            "firstFrame": 304,
+            "zSample": 2.1845319271087646
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 308,
+            "zSample": 2.345029354095459
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 379,
+            "zSample": 2.5055267810821533
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 382,
+            "zSample": 2.6657891273498535
+          },
+          "well.back.03": {
+            "count": 3,
+            "expectZ": 2.8262,
+            "firstFrame": 385,
+            "zSample": 2.826286792755127
+          },
+          "well.back.04": {
+            "count": 4,
+            "expectZ": 2.9867,
+            "firstFrame": 388,
+            "zSample": 2.9867842197418213
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 392,
+            "zSample": 3.1470465660095215
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 395,
+            "zSample": 3.307543992996216
+          },
+          "well.back.07": {
+            "count": 3,
+            "expectZ": 3.4679,
+            "firstFrame": 397,
+            "zSample": 3.467806339263916
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 400,
+            "zSample": 3.6283037662506104
+          },
+          "well.back.09": {
+            "count": 4,
+            "expectZ": 3.7887,
+            "firstFrame": 403,
+            "zSample": 3.7888011932373047
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 407,
+            "zSample": 3.949063777923584
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 410,
+            "zSample": 4.109560966491699
+          },
+          "well.back.12": {
+            "count": 3,
+            "expectZ": 4.27,
+            "firstFrame": 413,
+            "zSample": 4.270058631896973
+          }
+        },
+        "stairsDownHitCount": 24,
+        "stairsDownMissing": [],
+        "stairsDownRoundedLevelCount": 25,
+        "stairsDownTreads": {
+          "well.back.12": {
+            "count": 4,
+            "expectZ": 4.27,
+            "firstFrame": 664,
+            "zSample": 4.270058631896973
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 668,
+            "zSample": 4.109560966491699
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 671,
+            "zSample": 3.949063777923584
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 674,
+            "zSample": 3.7888011932373047
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 677,
+            "zSample": 3.6283037662506104
+          },
+          "well.back.07": {
+            "count": 4,
+            "expectZ": 3.4679,
+            "firstFrame": 680,
+            "zSample": 3.467806339263916
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 684,
+            "zSample": 3.307543992996216
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 687,
+            "zSample": 3.1470465660095215
+          },
+          "well.back.04": {
+            "count": 3,
+            "expectZ": 2.9867,
+            "firstFrame": 690,
+            "zSample": 2.9867842197418213
+          },
+          "well.back.03": {
+            "count": 3,
+            "expectZ": 2.8262,
+            "firstFrame": 693,
+            "zSample": 2.826286792755127
+          },
+          "well.back.02": {
+            "count": 4,
+            "expectZ": 2.6658,
+            "firstFrame": 696,
+            "zSample": 2.6657891273498535
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 700,
+            "zSample": 2.5055267810821533
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 772,
+            "zSample": 2.345029354095459
+          },
+          "well.out.11": {
+            "count": 3,
+            "expectZ": 2.1846,
+            "firstFrame": 775,
+            "zSample": 2.1845319271087646
+          },
+          "well.out.10": {
+            "count": 3,
+            "expectZ": 2.0242,
+            "firstFrame": 778,
+            "zSample": 2.0242693424224854
+          },
+          "well.out.09": {
+            "count": 3,
+            "expectZ": 1.8638,
+            "firstFrame": 781,
+            "zSample": 1.863771915435791
+          },
+          "well.out.08": {
+            "count": 4,
+            "expectZ": 1.7033,
+            "firstFrame": 784,
+            "zSample": 1.7032744884490967
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 788,
+            "zSample": 1.543012022972107
+          },
+          "well.out.06": {
+            "count": 3,
+            "expectZ": 1.3825,
+            "firstFrame": 791,
+            "zSample": 1.3825145959854126
+          },
+          "well.out.05": {
+            "count": 2,
+            "expectZ": 1.2221,
+            "firstFrame": 794,
+            "zSample": 1.2220171689987183
+          },
+          "well.out.04": {
+            "count": 3,
+            "expectZ": 1.0617,
+            "firstFrame": 796,
+            "zSample": 1.0617547035217285
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 799,
+            "zSample": 0.9012572765350341
+          },
+          "well.out.02": {
+            "count": 3,
+            "expectZ": 0.7408,
+            "firstFrame": 802,
+            "zSample": 0.74075984954834
+          },
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 805,
+            "zSample": 0.5804974436759949
+          }
+        },
+        "endSample": {
+          "f": 948,
+          "t": 28717,
+          "x": 32.6005,
+          "y": 33.5013,
+          "z": 0,
+          "grounded": 1,
+          "velY": 0,
+          "probeZ": -0.0017,
+          "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+          "blocked": 0,
+          "nx": -0.0,
+          "ny": -0.0,
+          "snap": 27,
+          "wp": 31,
+          "mode": "fps",
+          "flying": 0,
+          "persp": "first"
+        }
+      },
+      "screenshots": [
+        "first-start.png",
+        "first-done.png"
+      ],
+      "traceFile": "first-trace.json",
+      "contacts": {
+        "solid_wall": {
+          "start": [
+            37.25,
+            39.940000000000005,
+            0.42
+          ],
+          "contact": [
+            37.25,
+            40.984,
+            0.42
+          ],
+          "retreat": [
+            37.25,
+            39.777,
+            0.42
+          ],
+          "ok": true
+        },
+        "closed_neighbor": {
+          "start": [
+            42.550000000000004,
+            39.940000000000005,
+            0.42
+          ],
+          "contact": [
+            42.55,
+            41.034,
+            0.42
+          ],
+          "retreat": [
+            42.55,
+            39.913,
+            0.42
+          ],
+          "ok": true
+        },
+        "inner_rail": {
+          "start": [
+            30.2,
+            46.1,
+            1.3825
+          ],
+          "contact": [
+            31.132,
+            46.1,
+            1.383
+          ],
+          "retreat": [
+            29.919,
+            46.1,
+            1.383
+          ],
+          "ok": true
+        },
+        "outer_wall": {
+          "start": [
+            29.900000000000002,
+            46.1,
+            1.3825
+          ],
+          "contact": [
+            28.957,
+            46.1,
+            1.383
+          ],
+          "retreat": [
+            30.08,
+            46.1,
+            1.383
+          ],
+          "ok": true
+        }
+      }
+    },
+    "third": {
+      "view": "third",
+      "ok": true,
+      "reason": "completed",
+      "elapsedS": 16.38,
+      "routeTimeoutS": 120.0,
+      "start": [
+        32.6,
+        33.4,
+        0.0
+      ],
+      "end": {
+        "f": 928,
+        "t": 50335,
+        "x": 32.6005,
+        "y": 33.5128,
+        "z": 0,
+        "grounded": 1,
+        "velY": 0,
+        "probeZ": -0.0017,
+        "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        "blocked": 0,
+        "nx": -0.0,
+        "ny": -0.0,
+        "snap": 54,
+        "wp": 31,
+        "mode": "fps",
+        "flying": 0,
+        "persp": "third"
+      },
+      "failureCoords": null,
+      "failures": [],
+      "checks": {
+        "completedRoute": true,
+        "noStall": true,
+        "noTimeout": true,
+        "noTeleportOrAirborne": true,
+        "floorHeightsOk": true,
+        "visitedF1Room": true,
+        "visitedF2Room": true,
+        "stairsUp24": true,
+        "stairsDown24": true,
+        "returnedOutside": true,
+        "perspective": true
+      },
+      "details": {
+        "sampleCount": 928,
+        "waypointCount": 32,
+        "reachedWaypoints": 32,
+        "ungroundedCount": 0,
+        "ungroundedExamples": [],
+        "flyingCount": 0,
+        "maxFrameJumpM": 0.2688,
+        "maxJumpAt": {
+          "fromFrame": 820,
+          "toFrame": 821,
+          "from": [
+            30.0498,
+            42.7967,
+            0.42
+          ],
+          "to": [
+            30.0493,
+            42.5279,
+            0.42
+          ],
+          "distXY": 0.2688
+        },
+        "heightMismatches": [],
+        "f1RoomHitCount": 1,
+        "f2RoomHitCount": 3,
+        "stairsUpHitCount": 24,
+        "contactSource": "physics",
+        "frameOnlyUpMissing": [],
+        "frameOnlyDownMissing": [],
+        "stairsUpMissing": [],
+        "stairsUpRoundedLevelCount": 25,
+        "stairsUpTreads": {
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 270,
+            "zSample": 0.5804974436759949
+          },
+          "well.out.02": {
+            "count": 3,
+            "expectZ": 0.7408,
+            "firstFrame": 273,
+            "zSample": 0.74075984954834
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 276,
+            "zSample": 0.9012572765350342
+          },
+          "well.out.04": {
+            "count": 2,
+            "expectZ": 1.0617,
+            "firstFrame": 279,
+            "zSample": 1.0617547035217285
+          },
+          "well.out.05": {
+            "count": 4,
+            "expectZ": 1.2221,
+            "firstFrame": 281,
+            "zSample": 1.2220171689987183
+          },
+          "well.out.06": {
+            "count": 4,
+            "expectZ": 1.3825,
+            "firstFrame": 285,
+            "zSample": 1.3825145959854126
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 289,
+            "zSample": 1.543012022972107
+          },
+          "well.out.08": {
+            "count": 3,
+            "expectZ": 1.7033,
+            "firstFrame": 292,
+            "zSample": 1.7032744884490967
+          },
+          "well.out.09": {
+            "count": 3,
+            "expectZ": 1.8638,
+            "firstFrame": 295,
+            "zSample": 1.863771915435791
+          },
+          "well.out.10": {
+            "count": 4,
+            "expectZ": 2.0242,
+            "firstFrame": 298,
+            "zSample": 2.0242693424224854
+          },
+          "well.out.11": {
+            "count": 3,
+            "expectZ": 2.1846,
+            "firstFrame": 302,
+            "zSample": 2.1845319271087646
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 305,
+            "zSample": 2.345029354095459
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 378,
+            "zSample": 2.5055267810821533
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 381,
+            "zSample": 2.6657891273498535
+          },
+          "well.back.03": {
+            "count": 3,
+            "expectZ": 2.8262,
+            "firstFrame": 384,
+            "zSample": 2.826286792755127
+          },
+          "well.back.04": {
+            "count": 3,
+            "expectZ": 2.9867,
+            "firstFrame": 387,
+            "zSample": 2.9867842197418213
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 390,
+            "zSample": 3.1470465660095215
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 393,
+            "zSample": 3.307543992996216
+          },
+          "well.back.07": {
+            "count": 3,
+            "expectZ": 3.4679,
+            "firstFrame": 395,
+            "zSample": 3.467806339263916
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 398,
+            "zSample": 3.6283037662506104
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 401,
+            "zSample": 3.7888011932373047
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 404,
+            "zSample": 3.949063777923584
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 407,
+            "zSample": 4.109560966491699
+          },
+          "well.back.12": {
+            "count": 3,
+            "expectZ": 4.27,
+            "firstFrame": 410,
+            "zSample": 4.270058631896973
+          }
+        },
+        "stairsDownHitCount": 24,
+        "stairsDownMissing": [],
+        "stairsDownRoundedLevelCount": 25,
+        "stairsDownTreads": {
+          "well.back.12": {
+            "count": 4,
+            "expectZ": 4.27,
+            "firstFrame": 660,
+            "zSample": 4.270058631896973
+          },
+          "well.back.11": {
+            "count": 3,
+            "expectZ": 4.1096,
+            "firstFrame": 664,
+            "zSample": 4.109560966491699
+          },
+          "well.back.10": {
+            "count": 3,
+            "expectZ": 3.9492,
+            "firstFrame": 667,
+            "zSample": 3.949063777923584
+          },
+          "well.back.09": {
+            "count": 3,
+            "expectZ": 3.7887,
+            "firstFrame": 670,
+            "zSample": 3.7888011932373047
+          },
+          "well.back.08": {
+            "count": 3,
+            "expectZ": 3.6283,
+            "firstFrame": 673,
+            "zSample": 3.6283037662506104
+          },
+          "well.back.07": {
+            "count": 4,
+            "expectZ": 3.4679,
+            "firstFrame": 676,
+            "zSample": 3.467806339263916
+          },
+          "well.back.06": {
+            "count": 3,
+            "expectZ": 3.3075,
+            "firstFrame": 680,
+            "zSample": 3.307543992996216
+          },
+          "well.back.05": {
+            "count": 3,
+            "expectZ": 3.1471,
+            "firstFrame": 683,
+            "zSample": 3.1470465660095215
+          },
+          "well.back.04": {
+            "count": 3,
+            "expectZ": 2.9867,
+            "firstFrame": 686,
+            "zSample": 2.9867842197418213
+          },
+          "well.back.03": {
+            "count": 4,
+            "expectZ": 2.8262,
+            "firstFrame": 689,
+            "zSample": 2.826286792755127
+          },
+          "well.back.02": {
+            "count": 3,
+            "expectZ": 2.6658,
+            "firstFrame": 693,
+            "zSample": 2.6657891273498535
+          },
+          "well.back.01": {
+            "count": 3,
+            "expectZ": 2.5054,
+            "firstFrame": 696,
+            "zSample": 2.5055267810821533
+          },
+          "well.out.12": {
+            "count": 3,
+            "expectZ": 2.345,
+            "firstFrame": 768,
+            "zSample": 2.345029354095459
+          },
+          "well.out.11": {
+            "count": 3,
+            "expectZ": 2.1846,
+            "firstFrame": 771,
+            "zSample": 2.1845319271087646
+          },
+          "well.out.10": {
+            "count": 3,
+            "expectZ": 2.0242,
+            "firstFrame": 774,
+            "zSample": 2.0242693424224854
+          },
+          "well.out.09": {
+            "count": 3,
+            "expectZ": 1.8638,
+            "firstFrame": 777,
+            "zSample": 1.863771915435791
+          },
+          "well.out.08": {
+            "count": 2,
+            "expectZ": 1.7033,
+            "firstFrame": 780,
+            "zSample": 1.7032744884490967
+          },
+          "well.out.07": {
+            "count": 3,
+            "expectZ": 1.5429,
+            "firstFrame": 782,
+            "zSample": 1.543012022972107
+          },
+          "well.out.06": {
+            "count": 3,
+            "expectZ": 1.3825,
+            "firstFrame": 785,
+            "zSample": 1.3825145959854126
+          },
+          "well.out.05": {
+            "count": 3,
+            "expectZ": 1.2221,
+            "firstFrame": 788,
+            "zSample": 1.2220171689987183
+          },
+          "well.out.04": {
+            "count": 3,
+            "expectZ": 1.0617,
+            "firstFrame": 791,
+            "zSample": 1.0617547035217285
+          },
+          "well.out.03": {
+            "count": 3,
+            "expectZ": 0.9012,
+            "firstFrame": 794,
+            "zSample": 0.9012572765350341
+          },
+          "well.out.02": {
+            "count": 4,
+            "expectZ": 0.7408,
+            "firstFrame": 797,
+            "zSample": 0.74075984954834
+          },
+          "well.out.01": {
+            "count": 3,
+            "expectZ": 0.5804,
+            "firstFrame": 801,
+            "zSample": 0.5804974436759949
+          }
+        },
+        "endSample": {
+          "f": 928,
+          "t": 50335,
+          "x": 32.6005,
+          "y": 33.5128,
+          "z": 0,
+          "grounded": 1,
+          "velY": 0,
+          "probeZ": -0.0017,
+          "probeMesh": "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+          "blocked": 0,
+          "nx": -0.0,
+          "ny": -0.0,
+          "snap": 54,
+          "wp": 31,
+          "mode": "fps",
+          "flying": 0,
+          "persp": "third"
+        }
+      },
+      "screenshots": [
+        "third-start.png",
+        "third-done.png"
+      ],
+      "traceFile": "third-trace.json",
+      "contacts": {
+        "solid_wall": {
+          "start": [
+            37.25,
+            39.940000000000005,
+            0.42
+          ],
+          "contact": [
+            37.25,
+            40.984,
+            0.42
+          ],
+          "retreat": [
+            37.25,
+            39.864,
+            0.42
+          ],
+          "ok": true
+        },
+        "closed_neighbor": {
+          "start": [
+            42.550000000000004,
+            39.940000000000005,
+            0.42
+          ],
+          "contact": [
+            42.55,
+            41.034,
+            0.42
+          ],
+          "retreat": [
+            42.55,
+            39.919,
+            0.42
+          ],
+          "ok": true
+        },
+        "inner_rail": {
+          "start": [
+            30.2,
+            46.1,
+            1.3825
+          ],
+          "contact": [
+            31.134,
+            46.1,
+            1.383
+          ],
+          "retreat": [
+            30.015,
+            46.1,
+            1.383
+          ],
+          "ok": true
+        },
+        "outer_wall": {
+          "start": [
+            29.900000000000002,
+            46.1,
+            1.3825
+          ],
+          "contact": [
+            28.964,
+            46.1,
+            1.383
+          ],
+          "retreat": [
+            30.088,
+            46.1,
+            1.383
+          ],
+          "ok": true
+        }
+      }
+    }
+  },
+  "errors": [],
+  "ok": true,
+  "roomRequests": [
+    "west-B2_TEACHING-F1.glb",
+    "west-B2_TEACHING-F2.glb",
+    "west-B2_TEACHING-F1.glb",
+    "west-B2_TEACHING-F1.glb",
+    "west-B2_TEACHING-F1.glb",
+    "west-B2_TEACHING-F2.glb",
+    "west-B2_TEACHING-F1.glb",
+    "west-B2_TEACHING-F1.glb"
+  ],
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "note": "Summary without polling log. Original traces and per-run screenshots remain under outDir."
+}
