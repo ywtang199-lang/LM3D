@@ -57,7 +57,7 @@ DEFAULT_WEST_JSON = ROOT / ".cache" / "campus" / "v4-west" / "west.json"
 DEFAULT_OUT = ROOT / ".cache" / "campus" / "v42" / "walk"
 VIEWPORT = {"width": 1440, "height": 810}
 
-START_Y = 33.4
+
 ROOM_ENTER_M = 1.3
 HEIGHT_TOL_M = 0.09
 TRANSITION_HEIGHT_TOL_M = 0.22
@@ -134,6 +134,7 @@ def build_route(plan: dict[str, Any]) -> tuple[list[float], list[dict[str, Any]]
     entry_x = rect_cx(outside)
     porch_y = rect_cy(surfaces["porch"])
     outside_y = rect_cy(outside)
+    start_y = round(outside[1] - 0.48, 4)
     hall_y = rect_cy(surfaces["F1.hall"])
     landing_y = rect_cy(surfaces["F1.landing"])
 
@@ -154,7 +155,7 @@ def build_route(plan: dict[str, Any]) -> tuple[list[float], list[dict[str, Any]]
     well_south_y = float(surfaces["well.out.01"][1])
     turn_y = rect_cy(surfaces["well.turn"])
 
-    start = [round(entry_x, 4), START_Y, round(outside_z, 4)]
+    start = [round(entry_x, 4), start_y, round(outside_z, 4)]
 
     def wp(
         label: str,
@@ -205,12 +206,13 @@ def build_route(plan: dict[str, Any]) -> tuple[list[float], list[dict[str, Any]]
         wp("F1.exit_align", entry_x, hall_y, f1_z, tol=0.16),
         wp("porch_out", entry_x, porch_y, f1_z, tol=0.16),
         wp("outside_landing", entry_x, outside_y, outside_z, tol=0.16),
-        wp("outside_return", entry_x, START_Y, outside_z, tol=0.16),
+        wp("outside_return", entry_x, start_y, outside_z, tol=0.16),
     ]
 
     meta = {
         "levels": levels,
         "outsideZ": outside_z,
+        "startY": start_y,
         "f1DoorX": f1_door_x,
         "f1DoorNorthY": f1_door_north,
         "f1RoomTargetY": f1_room_y,
@@ -358,7 +360,7 @@ def evaluate_route_samples(
     returned_outside = bool(
         end
         and end.get("grounded")
-        and float(end["y"]) <= START_Y + 0.25
+        and float(end["y"]) <= meta["startY"] + 0.25
         and abs(float(end["z"]) - outside_z) <= HEIGHT_TOL_M
     )
 
@@ -630,6 +632,9 @@ def main() -> int:
                 browser = pw.chromium.launch(headless=True, args=BROWSER_ARGS_GPU)
                 try:
                     page = browser.new_page(viewport=VIEWPORT)
+                    requests = report["roomRequests"] = []
+                    page.on("request", lambda req: requests.append(req.url.split("/")[-1])
+                            if "/models/west-" in req.url else None)
                     page.on("pageerror", lambda e: page_errors.append(str(e)))
                     page.on(
                         "console",
@@ -648,7 +653,11 @@ def main() -> int:
                     report["browser"] = browser.version
                     report["gpu"] = page.evaluate(JS_WEBGL_INFO)
 
+                    multi = any(r.get("building") for r in page.evaluate("d.extensions?.west?.state() ?? []"))
+                    if multi and requests:
+                        errors.append("Unexpected room prefetch at spawn")
                     for view in views:
+                        offset = len(requests)
                         route_report = run_perspective(
                             page=page,
                             view=view,
@@ -662,6 +671,12 @@ def main() -> int:
                         report["routes"][view] = route_report
                         if not route_report["ok"]:
                             errors.append(f"{view}: {route_report['failures']}")
+                        if multi:
+                            expected = {f"west-{plan['building']}-{level}.glb" for level in ("F1", "F2")}
+                            if set(requests[offset:]) != expected:
+                                errors.append(f"{view}: wrong room selection {requests[offset:]}")
+                            if page.evaluate("d.extensions.west.state().some(r=>r.active||r.pending)"):
+                                errors.append(f"{view}: room still resident outside")
                         contacts = check_edges(page, plan, view)
                         route_report["contacts"] = contacts
                         errors.extend(f"{view}: {name}" for name, test in contacts.items() if not test["ok"])

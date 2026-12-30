@@ -15,14 +15,17 @@ from generators.arch_profiles import ArchMesh
 from generators.v4_west import compile_slice, read_inputs
 from generators.v4_classroom import furnish
 
-stream = "--v43" in sys.argv
+wing = sys.argv[sys.argv.index("--wing")+1] if "--wing" in sys.argv else None
+stream = "--v43" in sys.argv or wing is not None
 OUT = ROOT / ".cache/campus" / ("v43" if stream else "v42")
 details = {}
-plan = compile_slice(*read_inputs())
+plan = compile_slice(*read_inputs(wing))
 bid = plan["building"]
 levels = plan["levels"]
 rise = levels[2]-levels[0]
-if plan != json.loads((OUT.parent/"v4-west/west.json").read_text(encoding="utf8"))["plan"]:
+if wing:
+    OUT = OUT.parent/"v44"/bid
+elif plan != json.loads((OUT.parent/"v4-west/west.json").read_text(encoding="utf8"))["plan"]:
     raise ValueError("Regenerate preview_v4_west.py for the current plan first")
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/"blender/scenes/campus_v2.blend"))
 col = bpy.data.collections["Buildings"]
@@ -31,7 +34,7 @@ tile, white, dark = (mats[k] for k in ("int_tile_floor", "int_wall_white", "meta
 wood = mats["corridor_door_wood"]
 decor = ArchMesh("DECOR_V42_CLASS", ())
 walls = ArchMesh("COLLIDE_V42_CLASS", ())
-floor = ArchMesh("GROUND_B2_TEACHING_V42_CLASS", ())
+floor = ArchMesh(f"GROUND_{bid}_V42_CLASS", ())
 proxy = ArchMesh("COLLIDE_PROXY_V42_CLASS", ())
 
 
@@ -270,3 +273,5 @@ for level, objects in details.items():
     name = f"west-{level}.glb"
     export_package(name, OUT/name, objects, OUT/"tmp",
                    dict(image_format="WEBP", gpu_instances=False, draco=False))
+if wing:
+    (OUT/"west.json").write_text(json.dumps({"plan": plan}, indent=2), encoding="utf8")

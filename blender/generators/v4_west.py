@@ -17,8 +17,12 @@ BUILDINGS = ROOT / "data/buildings.json"
 PLAYER_WIDTH, PLAYER_HEIGHT, MAX_DROP = 0.72, 1.72, 0.24
 
 
-def read_inputs():
+def read_inputs(wing=None):
     design = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    if wing is not None:
+        if wing not in {f"B{i}_TEACHING" for i in range(2, 6)}:
+            raise ValueError(f"Unknown west stair wing: {wing}")
+        design["building"] = wing
     buildings = json.loads(BUILDINGS.read_text(encoding="utf-8"))["buildings"]
     building, = [b for b in buildings if b["id"] == design["building"]]
     return building, design

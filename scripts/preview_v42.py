@@ -7,11 +7,21 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]/".cache/campus"
 stream = "--v43" in sys.argv
-port = 4243 if stream else 4242
-dist = root/("v43" if stream else "v42")/"dist"
-plan = json.loads((root/"v4-west/west.json").read_text(encoding="utf8"))["plan"]
-x, y, u, _, z = plan["surfaces"]["outside"]
-start = [(x+u)/2, y-.48, z]
+multi = "--v44" in sys.argv
+port = 4244 if multi else 4243 if stream else 4242
+dist = root/("v44" if multi else "v43" if stream else "v42")/"dist"
+def entrance(file):
+    plan = json.loads(file.read_text(encoding="utf8"))["plan"]
+    x, y, u, _, z = plan["surfaces"]["outside"]
+    return [(x+u)/2, y-.48, z]
+
+
+if multi:
+    ids = json.loads((root.parents[1]/"data/v4/wings.json").read_text(encoding="utf8"))
+    starts = {f"/west{7-int(bid[1])}.html": entrance(root/"v44"/bid/"west.json") for bid in ids}
+    starts["/west.html"] = starts.get("/west5.html", next(iter(starts.values())))
+else:
+    starts = {"/west.html": entrance(root/"v4-west/west.json")}
 shortcut = """
 <script type="module">
 function enter() {
@@ -22,15 +32,16 @@ function enter() {
   requestAnimationFrame(() => requestAnimationFrame(() => game.dismissIntro()));
 }
 enter();
-</script>""".replace("START", json.dumps(start))
+</script>"""
 
 
 class Sample(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/west.html":
+        if self.path not in starts:
             return super().do_GET()
         # Rebuilds change the Vite chunk hashes while this local server stays up.
-        html = (dist/"index.html").read_text(encoding="utf8").replace("</body>",shortcut+"</body>").encode()
+        script = shortcut.replace("START", json.dumps(starts[self.path]))
+        html = (dist/"index.html").read_text(encoding="utf8").replace("</body>",script+"</body>").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(html)))

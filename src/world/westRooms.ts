@@ -5,6 +5,7 @@ import { applyV2MaterialRules, buildBakedCollider } from "./loadCampus";
 import { resolvePublicAssetUrl } from "./modelUrls";
 
 interface Room {
+  building?: string;
   level: "F1" | "F2";
   bounds: [number, number, number, number, number];
   height: number;
@@ -24,7 +25,7 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
   wood.specularColor.setAll(.08);
   const slots = rooms.map(room => {
     const [[x,y,z],[u,v,w]] = room.door;
-    const gate = MeshBuilder.CreateBox("COLLIDE_WEST_DOOR_"+room.level,
+    const gate = MeshBuilder.CreateBox("COLLIDE_WEST_DOOR_"+(room.building ?? "")+room.level,
       {width:u-x, height:w-z, depth:.055}, scene);
     gate.position.copyFrom(blenderToBabylon([(x+u)/2,(y+v)/2,(z+w)/2]));
     gate.bakeCurrentTransformIntoVertices();
@@ -68,7 +69,8 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     let container: AssetContainer | undefined;
     let blocker: Mesh | null = null;
     try {
-      const response = await fetch(resolvePublicAssetUrl("models/west-"+level+".glb"), {signal:request.signal});
+      const prefix = slot.room.building ? slot.room.building+"-" : "";
+      const response = await fetch(resolvePublicAssetUrl("models/west-"+prefix+level+".glb"), {signal:request.signal});
       if (!response.ok) throw Error("HTTP "+response.status);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (slot.request !== request) return;
@@ -149,7 +151,7 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     return prompt;
   }
   function state() {
-    return slots.map(s => ({level:s.room.level, pending:!!s.request, active:!!s.current,
+    return slots.map(s => ({building:s.room.building, level:s.room.level, pending:!!s.request, active:!!s.current,
       closed:s.gate.isEnabled(), attempts:s.attempts, error:s.error}));
   }
   return {update,state};
