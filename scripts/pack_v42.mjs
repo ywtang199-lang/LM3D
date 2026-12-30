@@ -137,7 +137,7 @@ if (stream) {
     }
   }
   for (const {building,level} of rooms) {
-    const dir = building ? ".cache/campus/v44/"+building : out;
+    const dir = building ? out+"/"+building : out;
     const prefix = building ? building+"-" : "";
     copyFileSync(dir+"/west-"+level+".glb",out+"/dist/models/west-"+prefix+level+".glb");
   }

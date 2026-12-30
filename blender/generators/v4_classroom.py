@@ -134,7 +134,7 @@ def _chair_facing_west(decor, x_front: float, cy: float, z0: float, mats: dict) 
         )
 
 
-def _wall_board_west(decor, x_wall: float, cy: float, z0: float, mats: dict) -> None:
+def _wall_board_west(decor, blockers, x_wall: float, cy: float, z0: float, mats: dict) -> None:
     """West-wall blackboard/smartboard, chalk tray, motto banner and wall clock."""
     trim = mats["wood_trim"]
     dark = mats["metal_dark"]
@@ -144,19 +144,19 @@ def _wall_board_west(decor, x_wall: float, cy: float, z0: float, mats: dict) -> 
     smart = mats["classroom_smartboard"]
     motto = mats["classroom_motto_banner"]
 
-    # Smartboard texture is 1024x340 (3.01:1).
+    # The board and tray share the same physical perimeter.
     board_w = 4.20
     board_h = 1.40
     board_z0 = z0 + 1.08
-    frame_pad = 0.06
+    frame_pad = 0.026
     frame_d = 0.055
 
-    # Beveled outer wood frame behind the board face.
+    # Thin satin frame, without a second painted border.
     decor.solid(
         (x_wall + 0.005, cy - board_w * 0.5 - frame_pad, board_z0 - frame_pad),
         (x_wall + frame_d, cy + board_w * 0.5 + frame_pad, board_z0 + board_h + frame_pad),
-        trim,
-        bevel=0.012,
+        mats.get("board_rail", steel),
+        bevel=0.004,
         segments=1,
         tile=1.2,
     )
@@ -180,6 +180,8 @@ def _wall_board_west(decor, x_wall: float, cy: float, z0: float, mats: dict) -> 
         segments=1,
         tile=1.0,
     )
+    blockers.proxy_box((x_wall, cy-board_w*.5-frame_pad, tray_z0),
+                       (x_wall+.14, cy+board_w*.5+frame_pad, board_z0+board_h+frame_pad), dark)
     # Chalk sticks & eraser resting on the tray.
     _box(decor, (x_wall + 0.075, cy - 1.15, tray_z0 + 0.032), (x_wall + 0.125, cy - 1.01, tray_z0 + 0.068), cream, tile=0.4)
     for dy in (-0.82, -0.71, -0.58):
@@ -241,8 +243,8 @@ def _teacher_podium(decor, blockers, x_wall: float, cy: float, z0: float, mats: 
     trim = mats["wood_trim"]
     dark = mats["metal_dark"]
 
-    px0 = x_wall + 0.74
-    px1 = px0 + 0.48
+    px0 = x_wall + 0.70
+    px1 = px0 + 0.42
     py0 = cy - 0.59
     py1 = cy + 0.59
     body_h = 0.88
@@ -394,10 +396,10 @@ def furnish(plan: dict, level: str, decor, blockers, mats: dict) -> None:
     col_aisle = 0.74
     num_cols = 4
     num_rows = 4
-    row_pitch = 1.06
+    row_pitch = 1.03
 
     desk_y0 = max(south_clear_limit, door_clear_limit) + 0.10
-    desk_x0 = x0 + 1.92
+    desk_x0 = x0 + 2.08
     block_y1 = desk_y0 + num_cols * desk_w + (num_cols - 1) * col_aisle
     block_x1 = desk_x0 + (num_rows - 1) * row_pitch + desk_dx + chair_gap + chair_dx
     if block_y1 > y1 - 0.55 or block_x1 > x1 - 0.65:
@@ -419,7 +421,7 @@ def furnish(plan: dict, level: str, decor, blockers, mats: dict) -> None:
     _box(decor, (x1 - 0.022, y0 + 0.25, z0 + 0.98), (x1 - 0.002, y1 - 0.20, z0 + 1.04), trim, tile=1.5)
 
     # West teaching wall + podium + rear bulletin board.
-    _wall_board_west(decor, x0, teach_cy, z0, mats)
+    _wall_board_west(decor, blockers, x0, teach_cy, z0, mats)
     _teacher_podium(decor, blockers, x0, teach_cy, z0, mats)
     _rear_bulletin_east(decor, x1, teach_cy, z0, mats)
 

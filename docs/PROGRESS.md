@@ -1,5 +1,15 @@
 # 项目进度（PROGRESS.md）
 
+## 2026-12-31 · 3 号楼黑板近景与讲台过道
+
+[试玩](http://127.0.0.1:4245/west3.html) · [旧版](../screenshots/board/before.json) · [复测](../screenshots/board/report.json) · [斜视](../screenshots/board/oblique.png)
+
+基线 ee91ca8 加本次房间补丁。保留外景和正式八包。教室板书改为 3072×1024，哑光板面不自发光，边框收窄，碰撞覆盖粉笔槽。前排与讲台净宽 0.67 → 0.93 米。旧版双向仍能通过，但讲台机位初始位置过于靠近讲台，后退只有约 8 厘米，不能据此推断正常步行必卡。
+
+在原 V4.5 合包之前先运行 python -B scripts/draw_west_board.py，再用本机 Blender 5.3 后台运行 blender/scripts/build_v45_rooms.py。重新合包、压缩、校验后运行 python -B tests/verify_board.py final。3 号楼二楼五个按键机位、双向过道、四栋楼八个房间加载通过。仰视为近似机位。未重跑全校回归。
+
+后续集中清理建议先统一场景参数与碰撞边界、整理试玩包依赖和正式资源版本，再归档重复测试与过期启动说明。保留失败记录与回退版本。现有方案列至 V4.6，V5 尚无单独验收范围。
+
 ## 2026-12-31 · 3 号楼卡入夹层修复
 
 [刷新试玩](http://127.0.0.1:4245/west3.html) · [基线](../screenshots/motion/before.json) · [第一轮](../screenshots/motion/partial.json) · [最终](../screenshots/motion/after.json) · [双视角实走](../screenshots/motion/walk.json)

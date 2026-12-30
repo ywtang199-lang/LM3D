@@ -1,0 +1,179 @@
+{
+  "commit": "ee91ca8e0a8ba96bb3732c13f17470820fdf9b7d",
+  "errors": [],
+  "cases": {
+    "edge": {
+      "feet": [
+        35.296,
+        -4.7,
+        4.27
+      ],
+      "cam": [
+        35.296,
+        -4.7,
+        5.95
+      ],
+      "back": [
+        37.21,
+        -4.534,
+        4.27
+      ]
+    },
+    "face": {
+      "feet": [
+        35.304,
+        -4,
+        4.27
+      ],
+      "cam": [
+        35.304,
+        -4,
+        5.95
+      ],
+      "back": [
+        36.518,
+        -4,
+        4.27
+      ]
+    },
+    "podium": {
+      "feet": [
+        36.25,
+        -2.63,
+        4.27
+      ],
+      "cam": [
+        36.25,
+        -2.63,
+        5.95
+      ],
+      "back": [
+        38.254,
+        -2.63,
+        4.27
+      ]
+    },
+    "shoulder": {
+      "feet": [
+        35.297,
+        -4.7,
+        4.27
+      ],
+      "cam": [
+        35.297,
+        -4.7,
+        5.87
+      ],
+      "back": [
+        37.289,
+        -4.534,
+        4.27
+      ]
+    },
+    "north": {
+      "feet": [
+        35.296,
+        -0.56,
+        4.27
+      ],
+      "cam": [
+        35.296,
+        -0.56,
+        5.95
+      ],
+      "back": [
+        37.181,
+        -0.735,
+        4.27
+      ]
+    }
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "hashes": {
+    "campus_exterior": "4f6a10a6bc4d7fdf8622690f149df92399d35905787af04aff19e9f2d09b0039",
+    "west-B4_TEACHING-F2": "fa1e71a9f4552dc2e5de19a133ae6c3f5116003eda0293258196abc9594a2e8e"
+  },
+  "aisle-south": [
+    36.33,
+    0.624,
+    4.27
+  ],
+  "aisle-north": [
+    36.33,
+    -7.178,
+    4.27
+  ],
+  "rooms": {
+    "B5_TEACHING-F1": {
+      "pos": [
+        36.33,
+        -27.63,
+        0.42
+      ],
+      "sha256": "02288036b8245cb7ca46278136ea760123b1b400452e26f45f5245c09eb3098e"
+    },
+    "B5_TEACHING-F2": {
+      "pos": [
+        36.33,
+        -27.63,
+        4.27
+      ],
+      "sha256": "d68d75da21ef738d2d0716770e2cfe379da2f24ebcfe77eab231ca5584a2f59f"
+    },
+    "B4_TEACHING-F1": {
+      "pos": [
+        36.33,
+        -2.63,
+        0.42
+      ],
+      "sha256": "3081dd927bab2570749627045e9afd8c8983503c2b067ec8d94562befff105fa"
+    },
+    "B4_TEACHING-F2": {
+      "pos": [
+        36.33,
+        -2.63,
+        4.27
+      ],
+      "sha256": "fa1e71a9f4552dc2e5de19a133ae6c3f5116003eda0293258196abc9594a2e8e"
+    },
+    "B3_TEACHING-F1": {
+      "pos": [
+        36.33,
+        22.37,
+        0.42
+      ],
+      "sha256": "f328ca5d2d02a0e6b51ea41430e7b53a7255c93a97dd336861332bd1bf081ef0"
+    },
+    "B3_TEACHING-F2": {
+      "pos": [
+        36.33,
+        22.37,
+        4.27
+      ],
+      "sha256": "23ea39353e197fe1712f9b3ca3f17952d054c62245a957c8af164ca281b6444c"
+    },
+    "B2_TEACHING-F1": {
+      "pos": [
+        36.33,
+        47.37,
+        0.42
+      ],
+      "sha256": "7c4d7a7fc2e667fa23a8a671e915590e856216a391a51a6b557aebbfd5c1b88f"
+    },
+    "B2_TEACHING-F2": {
+      "pos": [
+        36.33,
+        47.37,
+        4.27
+      ],
+      "sha256": "5c9b215b5722d032ca29cc56bb5089c32a5db12663e131948bc69b67ac5e0082"
+    }
+  }
+}
