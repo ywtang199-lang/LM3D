@@ -1,0 +1,185 @@
+{
+  "commit": "d1d01665eb950a9388fffc2854055be05dce24d0",
+  "errors": [],
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "44": {
+    "sha256": "80a0a4a367afc282a9dbbea096b5a8b159a68057b832a529b01715bbf97278ff",
+    "pos": [
+      38,
+      -4,
+      6.191
+    ],
+    "state": {
+      "building": "B4_TEACHING",
+      "level": "F2",
+      "pending": false,
+      "active": false,
+      "closed": true,
+      "attempts": 1,
+      "error": ""
+    }
+  },
+  "45": {
+    "sha256": "4f6a10a6bc4d7fdf8622690f149df92399d35905787af04aff19e9f2d09b0039",
+    "pos": [
+      38,
+      -4,
+      6.125
+    ],
+    "state": {
+      "building": "B4_TEACHING",
+      "level": "F2",
+      "pending": false,
+      "active": true,
+      "closed": false,
+      "attempts": 1,
+      "error": ""
+    }
+  },
+  "escape": [
+    35.75,
+    -10.06,
+    4.27
+  ],
+  "failedRoomEscape": [
+    35.75,
+    -10.06,
+    4.27
+  ],
+  "retry": {
+    "building": "B4_TEACHING",
+    "level": "F2",
+    "pending": false,
+    "active": true,
+    "closed": false,
+    "attempts": 3,
+    "error": ""
+  },
+  "court-return": {
+    "reason": "completed",
+    "end": {
+      "f": 245,
+      "t": 16765,
+      "x": -12.0011,
+      "y": 51.1914,
+      "z": 0.944,
+      "grounded": 1,
+      "velY": 0,
+      "probeZ": 0.944,
+      "probeMesh": "COLLISION_PROXY_GROUND_BASKETBALL_primitive1",
+      "blocked": 0,
+      "nx": -0.0,
+      "ny": -0.0,
+      "snap": 9,
+      "wp": 5,
+      "mode": "fps",
+      "flying": 0,
+      "persp": "first"
+    },
+    "reached": 6,
+    "points": 6
+  },
+  "court-to-dorm": {
+    "reason": "completed",
+    "end": {
+      "f": 749,
+      "t": 33460,
+      "x": 55.8842,
+      "y": 61.5503,
+      "z": 2.5053,
+      "grounded": 1,
+      "velY": 0,
+      "probeZ": 2.5053,
+      "probeMesh": "COLLISION_PROXY_GROUND_NORTH_STEPS_primitive1",
+      "blocked": 0,
+      "nx": -0.0,
+      "ny": -0.0,
+      "snap": 9,
+      "wp": 4,
+      "mode": "fps",
+      "flying": 0,
+      "persp": "third"
+    },
+    "reached": 5,
+    "points": 5
+  },
+  "dorm": {
+    "reason": "completed",
+    "end": {
+      "f": 11,
+      "t": 34270,
+      "x": 56.0008,
+      "y": 63.0617,
+      "z": 3.065,
+      "grounded": 1,
+      "velY": 0,
+      "probeZ": 3.065,
+      "probeMesh": "COLLISION_PROXY_COLLIDE_B1_NORTH_LONG_primitive2",
+      "blocked": 0,
+      "nx": -0.0,
+      "ny": -0.0,
+      "snap": 9,
+      "wp": 1,
+      "mode": "fps",
+      "flying": 0,
+      "persp": "third"
+    },
+    "reached": 2,
+    "points": 2
+  },
+  "canteen": {
+    "reason": "completed",
+    "end": {
+      "f": 688,
+      "t": 48769,
+      "x": -15.8,
+      "y": 66.9991,
+      "z": 2.725,
+      "grounded": 1,
+      "velY": 0,
+      "probeZ": 2.725,
+      "probeMesh": "COLLISION_PROXY_GROUND_NW_TERRACE",
+      "blocked": 0,
+      "nx": -0.0,
+      "ny": -0.0,
+      "snap": 9,
+      "wp": 3,
+      "mode": "fps",
+      "flying": 0,
+      "persp": "third"
+    },
+    "reached": 4,
+    "points": 4
+  },
+  "return": {
+    "reason": "completed",
+    "end": {
+      "f": 107,
+      "t": 52833,
+      "x": -12.0016,
+      "y": 51.1145,
+      "z": 0.944,
+      "grounded": 1,
+      "velY": 0,
+      "probeZ": 0.944,
+      "probeMesh": "COLLISION_PROXY_GROUND_BASKETBALL_primitive1",
+      "blocked": 0,
+      "nx": -0.0,
+      "ny": -0.0,
+      "snap": 18,
+      "wp": 3,
+      "mode": "fps",
+      "flying": 0,
+      "persp": "third"
+    },
+    "reached": 4,
+    "points": 4
+  }
+}
