@@ -1,5 +1,9 @@
 # 项目进度（PROGRESS.md）
 
+## 2026-12-31 · V4.5 西侧八间教室碰撞自检
+
+试玩包入口 index-BPQ8xj7G.js，基线 528bd91，使用现有本地候选，未重构正式包。启动 python -B scripts/preview_v42.py --v45 后运行 python -B tests/verify_west_contacts.py 和同命令附加 --corners。Chromium 149 / RTX 5060 Laptop 第一人称实测 2–5 号楼一、二层。每项仅起点定位，W 前进后 S 后退。黑板、外墙、穿门各 8 项及二层玻璃栏杆 4 项[通过](../screenshots/motion/west-contacts.json)，教室西北角斜向进退 8 项[通过](../screenshots/motion/west-corners.json)。控制台无错误。未复现卡死，未改控制器。尚需连续跨区、第三人称和跳跃落地组合排查。
+
 ## 2026-12-31 · 3 号楼黑板近景与讲台过道
 
 [试玩](http://127.0.0.1:4245/west3.html) · [旧版](../screenshots/board/before.json) · [复测](../screenshots/board/report.json) · [斜视](../screenshots/board/oblique.png)

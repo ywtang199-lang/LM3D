@@ -1,0 +1,170 @@
+{
+  "commit": "528bd919da1128636d0f78efe07836f98b0dd353",
+  "errors": [],
+  "cases": {
+    "B5_TEACHING-F1-corner": {
+      "start": [
+        36.25,
+        -24.85,
+        0.42
+      ],
+      "push": [
+        35.152,
+        -23.706,
+        0.42
+      ],
+      "back": [
+        37.53,
+        -25.738,
+        0.42
+      ],
+      "ok": true
+    },
+    "B5_TEACHING-F2-corner": {
+      "start": [
+        36.25,
+        -24.85,
+        4.27
+      ],
+      "push": [
+        35.152,
+        -23.706,
+        4.27
+      ],
+      "back": [
+        37.524,
+        -25.738,
+        4.27
+      ],
+      "ok": true
+    },
+    "B4_TEACHING-F1-corner": {
+      "start": [
+        36.25,
+        0.15,
+        0.42
+      ],
+      "push": [
+        35.152,
+        1.294,
+        0.42
+      ],
+      "back": [
+        37.521,
+        -0.738,
+        0.42
+      ],
+      "ok": true
+    },
+    "B4_TEACHING-F2-corner": {
+      "start": [
+        36.25,
+        0.15,
+        4.27
+      ],
+      "push": [
+        35.152,
+        1.294,
+        4.27
+      ],
+      "back": [
+        37.524,
+        -0.738,
+        4.27
+      ],
+      "ok": true
+    },
+    "B3_TEACHING-F1-corner": {
+      "start": [
+        36.25,
+        25.15,
+        0.42
+      ],
+      "push": [
+        35.152,
+        26.294,
+        0.42
+      ],
+      "back": [
+        37.527,
+        24.262,
+        0.42
+      ],
+      "ok": true
+    },
+    "B3_TEACHING-F2-corner": {
+      "start": [
+        36.25,
+        25.15,
+        4.27
+      ],
+      "push": [
+        35.152,
+        26.294,
+        4.27
+      ],
+      "back": [
+        37.524,
+        24.262,
+        4.27
+      ],
+      "ok": true
+    },
+    "B2_TEACHING-F1-corner": {
+      "start": [
+        36.25,
+        50.15,
+        0.42
+      ],
+      "push": [
+        35.152,
+        51.294,
+        0.42
+      ],
+      "back": [
+        37.466,
+        49.262,
+        0.42
+      ],
+      "ok": true
+    },
+    "B2_TEACHING-F2-corner": {
+      "start": [
+        36.25,
+        50.15,
+        4.27
+      ],
+      "push": [
+        35.152,
+        51.294,
+        4.27
+      ],
+      "back": [
+        37.53,
+        49.262,
+        4.27
+      ],
+      "ok": true
+    }
+  },
+  "hashes": {
+    "models/campus_exterior.glb": "4f6a10a6bc4d7fdf8622690f149df92399d35905787af04aff19e9f2d09b0039",
+    "http://127.0.0.1:4245/assets/index-BPQ8xj7G.js": "bc392abd087f47d725043850789fa5cbca662848b04a410c86bcb0f94224e522",
+    "B5_TEACHING-F1": "02288036b8245cb7ca46278136ea760123b1b400452e26f45f5245c09eb3098e",
+    "B5_TEACHING-F2": "d68d75da21ef738d2d0716770e2cfe379da2f24ebcfe77eab231ca5584a2f59f",
+    "B4_TEACHING-F1": "3081dd927bab2570749627045e9afd8c8983503c2b067ec8d94562befff105fa",
+    "B4_TEACHING-F2": "fa1e71a9f4552dc2e5de19a133ae6c3f5116003eda0293258196abc9594a2e8e",
+    "B3_TEACHING-F1": "f328ca5d2d02a0e6b51ea41430e7b53a7255c93a97dd336861332bd1bf081ef0",
+    "B3_TEACHING-F2": "23ea39353e197fe1712f9b3ca3f17952d054c62245a957c8af164ca281b6444c",
+    "B2_TEACHING-F1": "7c4d7a7fc2e667fa23a8a671e915590e856216a391a51a6b557aebbfd5c1b88f",
+    "B2_TEACHING-F2": "5c9b215b5722d032ca29cc56bb5089c32a5db12663e131948bc69b67ac5e0082"
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  }
+}
