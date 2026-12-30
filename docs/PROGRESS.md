@@ -1,5 +1,13 @@
 # 项目进度（PROGRESS.md）
 
+## 2026-12-31 · 3 号楼卡入夹层修复
+
+[刷新试玩](http://127.0.0.1:4245/west3.html) · [基线](../screenshots/motion/before.json) · [第一轮](../screenshots/motion/partial.json) · [最终](../screenshots/motion/after.json) · [双视角实走](../screenshots/motion/walk.json)
+
+8cf7a3d 已移除 U 键及对应逻辑。下方 V4.5 的 U 键描述只适用于旧版本。原双击空格飞行直接写入水平位置，探地起点高出脚底 2 米，二楼能穿墙并向上吸附。第一轮修正后仍可挤过玻璃和门楣，最终加入脚部和头部的水平检查、上升净空检查与教室顶板。保持原角色尺寸。按键测试以 fc7e07b 加当轮工作区代码在本机运行，模型相同，最终入口 index-BPQ8xj7G.js。
+
+python -B tests/verify_motion.py 4245 的 10 例通过。3 号楼第一、第三人称各完成 32 点往返，楼梯与门侧阻挡回归通过。测试仅在每例起点定位，未用脱困键。未确认用户截图中的精确输入序列，未全校遍历。后续光照和人物样板另行推进。
+
 ## 2026-12-31 · V4.5 北区道路与绿化样板
 
 [北区](http://127.0.0.1:4245/north.html) · [3 号楼](http://127.0.0.1:4245/west3.html) · [实测记录](../screenshots/v45/report.json)
