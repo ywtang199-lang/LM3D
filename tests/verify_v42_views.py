@@ -1,4 +1,4 @@
-"""Capture the same six real game views of the baseline and V4.2 candidate."""
+"""Capture the same eight real game views of the baseline and V4.2 candidate."""
 import functools
 import http.server
 import json
@@ -62,6 +62,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1",0), handler) as server, sync_p
             report["views"][key]=dict(camera=camera,stats=stats)
     errors.extend(page.evaluate("d.getErrors()"))
     browser.close()
+    server.shutdown()
 (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf8")
 print(out, errors)
 if errors:

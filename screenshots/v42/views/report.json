@@ -1,0 +1,1215 @@
+{
+  "commit": "d187d62cec3f4c8a57893739c08de2d1be37d832",
+  "sha256": "d7a66e7432c68b8b3a3f8e2cf49d10e710ddeae16b85681d7cb0cbef5683fd5f",
+  "viewport": [
+    1440,
+    810
+  ],
+  "errors": [],
+  "views": {
+    "morning-entry": {
+      "camera": [
+        [
+          32.6,
+          30.2,
+          1.62
+        ],
+        [
+          32.6,
+          42,
+          2.5
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 49,
+        "triangles": 176328,
+        "activeMeshes": 313,
+        "drawCalls": 304,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u6559\u5b66\u697c\u7fa4 / \u8fde\u5eca",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          32.6,
+          30.2,
+          1.62
+        ],
+        "playerBabylon": [
+          -32.6,
+          1.62,
+          -30.2
+        ],
+        "cameraBlender": [
+          32.6,
+          30.2,
+          1.62
+        ],
+        "yawDeg": 180,
+        "pitchDeg": 4.27,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "morning-stairs": {
+      "camera": [
+        [
+          30,
+          41.9,
+          2.04
+        ],
+        [
+          30.8,
+          49,
+          3.1
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 58.6,
+        "triangles": 148579,
+        "activeMeshes": 245,
+        "drawCalls": 251,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          30,
+          41.9,
+          2.04
+        ],
+        "playerBabylon": [
+          -30,
+          2.04,
+          -41.9
+        ],
+        "cameraBlender": [
+          30,
+          41.9,
+          2.04
+        ],
+        "yawDeg": -173.57,
+        "pitchDeg": 8.44,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 16.700000000000728,
+        "meanFps": 59.99999999999999
+      }
+    },
+    "morning-turn": {
+      "camera": [
+        [
+          30.25,
+          50.8,
+          3.965
+        ],
+        [
+          33.1,
+          45,
+          5
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 42.6,
+        "triangles": 321359,
+        "activeMeshes": 1067,
+        "drawCalls": 650,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          30.25,
+          50.8,
+          3.965
+        ],
+        "playerBabylon": [
+          -30.25,
+          3.965,
+          -50.8
+        ],
+        "cameraBlender": [
+          30.25,
+          50.8,
+          3.965
+        ],
+        "yawDeg": -26.17,
+        "pitchDeg": 9.1,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "morning-exit": {
+      "camera": [
+        [
+          33.15,
+          44.9,
+          5.89
+        ],
+        [
+          35.75,
+          40.6,
+          5.45
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 51.1,
+        "triangles": 276076,
+        "activeMeshes": 965,
+        "drawCalls": 601,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          33.15,
+          44.9,
+          5.89
+        ],
+        "playerBabylon": [
+          -33.15,
+          5.89,
+          -44.9
+        ],
+        "cameraBlender": [
+          33.15,
+          44.9,
+          5.89
+        ],
+        "yawDeg": -31.16,
+        "pitchDeg": -5,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "morning-door": {
+      "camera": [
+        [
+          35.3,
+          38,
+          2.04
+        ],
+        [
+          36,
+          44,
+          1.85
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 52.9,
+        "triangles": 148667,
+        "activeMeshes": 249,
+        "drawCalls": 255,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          35.3,
+          38,
+          2.04
+        ],
+        "playerBabylon": [
+          -35.3,
+          2.04,
+          -38
+        ],
+        "cameraBlender": [
+          35.3,
+          38,
+          2.04
+        ],
+        "yawDeg": -173.35,
+        "pitchDeg": -1.8,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "morning-room": {
+      "camera": [
+        [
+          40.9,
+          42.45,
+          2.08
+        ],
+        [
+          35.6,
+          47.5,
+          1.96
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 58.4,
+        "triangles": 193809,
+        "activeMeshes": 355,
+        "drawCalls": 309,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          40.9,
+          42.45,
+          2.08
+        ],
+        "playerBabylon": [
+          -40.9,
+          2.08,
+          -42.45
+        ],
+        "cameraBlender": [
+          40.9,
+          42.45,
+          2.08
+        ],
+        "yawDeg": 133.62,
+        "pitchDeg": -0.94,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 16.799999999999272,
+        "meanFps": 60.00300015000745
+      }
+    },
+    "morning-window": {
+      "camera": [
+        [
+          38,
+          50.8,
+          5.89
+        ],
+        [
+          38,
+          61,
+          5.1
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 142147,
+        "activeMeshes": 191,
+        "drawCalls": 199,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          38,
+          50.8,
+          5.89
+        ],
+        "playerBabylon": [
+          -38,
+          5.89,
+          -50.8
+        ],
+        "cameraBlender": [
+          38,
+          50.8,
+          5.89
+        ],
+        "yawDeg": 180,
+        "pitchDeg": -4.43,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "morning-facade": {
+      "camera": [
+        [
+          38,
+          59,
+          5.65
+        ],
+        [
+          37,
+          50,
+          4.2
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 59.2,
+        "triangles": 337287,
+        "activeMeshes": 1222,
+        "drawCalls": 656,
+        "quality": "high",
+        "mood": "morning",
+        "zone": "\u6559\u5b66\u697c\u7fa4 / \u8fde\u5eca",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          38,
+          59,
+          5.65
+        ],
+        "playerBabylon": [
+          -38,
+          5.65,
+          -59
+        ],
+        "cameraBlender": [
+          38,
+          59,
+          5.65
+        ],
+        "yawDeg": 6.34,
+        "pitchDeg": -9.1,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-entry": {
+      "camera": [
+        [
+          32.6,
+          30.2,
+          1.62
+        ],
+        [
+          32.6,
+          42,
+          2.5
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 56.5,
+        "triangles": 180256,
+        "activeMeshes": 328,
+        "drawCalls": 305,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u6559\u5b66\u697c\u7fa4 / \u8fde\u5eca",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          32.6,
+          30.2,
+          1.62
+        ],
+        "playerBabylon": [
+          -32.6,
+          1.62,
+          -30.2
+        ],
+        "cameraBlender": [
+          32.6,
+          30.2,
+          1.62
+        ],
+        "yawDeg": 180,
+        "pitchDeg": 4.27,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-stairs": {
+      "camera": [
+        [
+          30,
+          41.9,
+          2.04
+        ],
+        [
+          30.8,
+          49,
+          3.1
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 59.5,
+        "triangles": 152507,
+        "activeMeshes": 261,
+        "drawCalls": 256,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          30,
+          41.9,
+          2.04
+        ],
+        "playerBabylon": [
+          -30,
+          2.04,
+          -41.9
+        ],
+        "cameraBlender": [
+          30,
+          41.9,
+          2.04
+        ],
+        "yawDeg": -173.57,
+        "pitchDeg": 8.44,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 16.700000000004366,
+        "meanFps": 60.000000000000114
+      }
+    },
+    "dusk-turn": {
+      "camera": [
+        [
+          30.25,
+          50.8,
+          3.965
+        ],
+        [
+          33.1,
+          45,
+          5
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 321359,
+        "activeMeshes": 1067,
+        "drawCalls": 651,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          30.25,
+          50.8,
+          3.965
+        ],
+        "playerBabylon": [
+          -30.25,
+          3.965,
+          -50.8
+        ],
+        "cameraBlender": [
+          30.25,
+          50.8,
+          3.965
+        ],
+        "yawDeg": -26.17,
+        "pitchDeg": 9.1,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-exit": {
+      "camera": [
+        [
+          33.15,
+          44.9,
+          5.89
+        ],
+        [
+          35.75,
+          40.6,
+          5.45
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 276076,
+        "activeMeshes": 965,
+        "drawCalls": 602,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          33.15,
+          44.9,
+          5.89
+        ],
+        "playerBabylon": [
+          -33.15,
+          5.89,
+          -44.9
+        ],
+        "cameraBlender": [
+          33.15,
+          44.9,
+          5.89
+        ],
+        "yawDeg": -31.16,
+        "pitchDeg": -5,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-door": {
+      "camera": [
+        [
+          35.3,
+          38,
+          2.04
+        ],
+        [
+          36,
+          44,
+          1.85
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 152595,
+        "activeMeshes": 265,
+        "drawCalls": 260,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          35.3,
+          38,
+          2.04
+        ],
+        "playerBabylon": [
+          -35.3,
+          2.04,
+          -38
+        ],
+        "cameraBlender": [
+          35.3,
+          38,
+          2.04
+        ],
+        "yawDeg": -173.35,
+        "pitchDeg": -1.8,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-room": {
+      "camera": [
+        [
+          40.9,
+          42.45,
+          2.08
+        ],
+        [
+          35.6,
+          47.5,
+          1.96
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 190140,
+        "activeMeshes": 341,
+        "drawCalls": 312,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          40.9,
+          42.45,
+          2.08
+        ],
+        "playerBabylon": [
+          -40.9,
+          2.08,
+          -42.45
+        ],
+        "cameraBlender": [
+          40.9,
+          42.45,
+          2.08
+        ],
+        "yawDeg": 133.62,
+        "pitchDeg": -0.94,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 16.799999999995634,
+        "meanFps": 59.503148708285906
+      }
+    },
+    "dusk-window": {
+      "camera": [
+        [
+          38,
+          50.8,
+          5.89
+        ],
+        [
+          38,
+          61,
+          5.1
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 138931,
+        "activeMeshes": 176,
+        "drawCalls": 188,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u9e93\u8fa8\u697c\uff085#\uff09",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          38,
+          50.8,
+          5.89
+        ],
+        "playerBabylon": [
+          -38,
+          5.89,
+          -50.8
+        ],
+        "cameraBlender": [
+          38,
+          50.8,
+          5.89
+        ],
+        "yawDeg": 180,
+        "pitchDeg": -4.43,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    },
+    "dusk-facade": {
+      "camera": [
+        [
+          38,
+          59,
+          5.65
+        ],
+        [
+          37,
+          50,
+          4.2
+        ]
+      ],
+      "stats": {
+        "loaded": true,
+        "loadError": null,
+        "fps": 60,
+        "triangles": 340603,
+        "activeMeshes": 1238,
+        "drawCalls": 657,
+        "quality": "high",
+        "mood": "dusk",
+        "zone": "\u6559\u5b66\u697c\u7fa4 / \u8fde\u5eca",
+        "hudVisible": false,
+        "shadowCasters": 1001,
+        "shadowEnabled": true,
+        "mode": "free",
+        "perspective": "first",
+        "flying": false,
+        "paused": false,
+        "viewpoint": null,
+        "grounded": false,
+        "playerBlender": [
+          38,
+          59,
+          5.65
+        ],
+        "playerBabylon": [
+          -38,
+          5.65,
+          -59
+        ],
+        "cameraBlender": [
+          38,
+          59,
+          5.65
+        ],
+        "yawDeg": 6.34,
+        "pitchDeg": -9.1,
+        "pointerLocked": false,
+        "introVisible": false,
+        "minimapOpen": false,
+        "errorCount": 0,
+        "totalMeshes": 1909,
+        "packageName": "campus_exterior.glb",
+        "collisionProxyCount": 283,
+        "groundProxyCount": 0,
+        "instanceCount": 7507,
+        "avatarSource": "procedural",
+        "activeTextureCount": 270,
+        "meshCounts": {
+          "COLLIDE": 283,
+          "GROUND": 74,
+          "WATER": 1,
+          "INST": 1310,
+          "DECOR": 240,
+          "INTERIOR": 0,
+          "OTHER": 1
+        },
+        "spawnSource": "SPAWN_MAIN",
+        "hardwareScalingLevel": 1,
+        "devicePixelRatio": 1
+      }
+    }
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  }
+}

@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const distDir = path.join(root, "dist");
+const distDir = process.argv.includes("--v42")
+  ? path.join(root, ".cache", "campus", "v42", "dist")
+  : path.join(root, "dist");
 const INTERIOR_IDS = ["auditorium", "canteen", "gym", "dorm", "art_studio", "classroom", "office"];
 const REQUIRED_ASSETS = [
   "models/campus_exterior.glb",

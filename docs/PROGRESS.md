@@ -1,5 +1,11 @@
 # 项目进度（PROGRESS.md）
 
+## 2026-12-30 · V4.2 5 号楼两层独立试玩
+
+- 运行 `python scripts/preview_v42.py`，打开[西梯入口](http://127.0.0.1:4242/west.html)。[复现与假设](V42_SAMPLE.md)记录北区工作区依赖、材质、原包与候选散列。正式八包未改。待用户确认风格与手感，未推广或启用流式加载。
+- d187d62 上通过 typecheck、标准构建、默认及候选部署校验。早晨与暮色各八个机位，代表截图见 [教室](../screenshots/v42/views/morning-room.png)、[楼梯](../screenshots/v42/views/morning-stairs.png)、[暮色折返](../screenshots/v42/views/dusk-turn.png)。[固定机位数据](../screenshots/v42/views/report.json)仅适用于测试设备。
+- [首次实走](../screenshots/v42/walk/report.json)两视角均走完，第一人称下楼出现 55–86 ms 采样间隔，未采到第 9、5、1 级。[同包复测](../screenshots/v42/retest/report.json)两视角均连续走完 32 点，上下各 24 级完整记录，另测内栏、外墙、门旁实墙及邻室封墙的接触与后退。控制台和未处理拒绝均为零。移动时仍有帧时间波动。
+
 ## 2026-12-30 · V4.1 西梯空间计算与独立灰模
 
 - 5 号楼 B2_TEACHING 西梯及每层一间相邻教室已生成。基于 7aa4b4e 和本地北区工作区，当前楼深 14.70 m。干净检出旧版楼深为 13.50 m，运行 `python blender/generators/v4_west.py --depth 14.7` 可按相同南边线重算。未修改正式八包。
