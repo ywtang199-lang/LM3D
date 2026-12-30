@@ -1,0 +1,22 @@
+{
+  "building": "B2_TEACHING",
+  "floorLift": 0.42,
+  "slabThickness": 0.20,
+  "entry": {
+    "westOffset": 7.00, "width": 3.20, "steps": 3, "tread": 0.35,
+    "topOffset": -1.32, "apron": 1.00
+  },
+  "hall": {"clearSouth": -0.48, "north": 4.09, "wall": 0.30},
+  "well": {
+    "westOffset": 4.60, "width": 6.00, "sideWall": 0.20, "gap": 0.20,
+    "landing": 3.11, "stepsPerFlight": 12, "tread": 0.30,
+    "handrailOffset": 0.055, "wallRadius": 0.028, "innerRadius": 0.021,
+    "turnWindow": {"width": 3.00, "sill": 0.90, "height": 1.50}
+  },
+  "room": {
+    "eastOffset": 17.60,
+    "door": {"fromWest": 0.45, "width": 1.00, "height": 2.15},
+    "hallWindow": {"fromEast": 0.50, "width": 4.40, "sill": 0.95, "height": 1.80},
+    "rearWindow": {"width": 5.30, "sill": 0.95, "height": 1.80}
+  }
+}

@@ -1,5 +1,13 @@
 # 项目进度（PROGRESS.md）
 
+## 2026-12-30 · V4.1 西梯空间计算与独立灰模
+
+- 5 号楼 B2_TEACHING 西梯及每层一间相邻教室已生成。基于 7aa4b4e 和本地北区工作区，当前楼深 14.70 m。干净检出旧版楼深为 13.50 m，运行 `python blender/generators/v4_west.py --depth 14.7` 可按相同南边线重算。未修改正式八包。
+- `python -B tests/verify_v4_west.py` 通过 7 组检查，覆盖单改层高、进深、梯井宽度、恢复输入、门洞冲突、共享边与净空。梯井宽 6.60 m 时 F1.door 侵入 F1.hallWindow 0.15 m，生成被拒绝。
+- `blender -b --factory-startup --python-exit-code 1 -P blender/scripts/preview_v4_west.py` 写入 .cache/campus/v4-west/ 下的 west.glb 与 west.json。Blender 5.3.0 两次导出并读回 79 个网格、562 个三角面，SHA-256 均为 42837c06b565101badaf47d6048208f79c765f91a7f0d1571c4bd8d41d5e9018。JSON 保留输入散列和空间结果。
+- 独立复核发现的东北角 0.10 × 0.30 m 缺口已封闭，补测窗台、门槛和踏深。运行 `node tests/verify_v4_west.mjs`，Babylon.js 7.54.3 NullEngine 读回 38 个通行面和 30 个阻挡网格，两处门洞无阻挡。
+- 下一步 V4.2 在独立校园副本替换局部，补齐梯段侧挡、栏杆、窗框和立面。现有栏杆仅为走向示意，未做完整玩家碰撞、连续实走或昼夜视觉验收。本阶段无浏览器地址和游戏截图。
+
 - **当前阶段**：**Route A · Phase 4 · Stage 2（增量纯 CC0 PBR 贴图与免登录 CC0 模型升级 + Babylon 7.54.3 Draco+ThinInstance 共享几何修复）已完成全量 GPU 回归与 `Gemini Carbon (High)` 9 图高清终审 `PASS`！**
   - **增量 8 套纯 CC0 PBR 贴图（总计 19 套，0 重复，全部 $2^n$ 尺寸无缝衔接 Stage 3 KTX2）**：
     - `stone_warm`（`beige_wall_001`, 1024/512/512）、`concrete_clean`（`concrete_wall_008` + 派生 `roof_slab_diff.jpg`）、`basalt_slate`（`slate_floor_03`，湿润玄武岩压顶与板岩池底）、`walnut_door`（`walnut_veneer`，教学楼红胡桃木门）、`metal_coated`（`metal_plate_02`，外框/铝窗龙骨/孔子像微法线共享）、`roof_slate`（`roof_slates_03`，体育馆/艺术馆大屋面）、`track_epdm`（`running_track`，天蓝缓冲区 PBR + 跑道/球场微法线源）、`crimson_granite`（`granite_tile_02`，抛光帝王红孔子像基座）。
