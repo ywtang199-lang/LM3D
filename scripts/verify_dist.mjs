@@ -2,11 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const distDir = process.argv.includes("--v42")
+const distDir = process.argv.includes("--v43")
+  ? path.join(root, ".cache", "campus", "v43", "dist")
+  : process.argv.includes("--v42")
   ? path.join(root, ".cache", "campus", "v42", "dist")
   : path.join(root, "dist");
 const INTERIOR_IDS = ["auditorium", "canteen", "gym", "dorm", "art_studio", "classroom", "office"];
 const REQUIRED_ASSETS = [
+  ...(process.argv.includes("--v43") ? ["models/west-F1.glb", "models/west-F2.glb"] : []),
   "models/campus_exterior.glb",
   ...INTERIOR_IDS.map((id) => "models/interiors/" + id + ".glb"),
   "env/campus_sky.hdr",

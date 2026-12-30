@@ -1,6 +1,6 @@
 import { installDaylight } from "./world/daylight";
 import "./style.css";
-import { Vector3, Ray } from "@babylonjs/core";
+import { Mesh, Vector3, Ray } from "@babylonjs/core";
 import { createEngineAndScene } from "./engine/createScene";
 import { applyTextureAnisotropy, loadCampus, type CampusLoadResult } from "./world/loadCampus";
 import { resolveCampusZone } from "./world/zones";
@@ -72,6 +72,7 @@ envReadyCallback = () => atmosphere.refresh();
 let loaded = false;
 let loadError: string | null = null;
 let loadResult: CampusLoadResult | null = null;
+let westRooms: ReturnType<typeof import("./world/westRooms").installWestRooms> | undefined;
 let activeViewpointId: string | null = "spawn";
 let introVisible = true;
 let currentZone = resolveCampusZone(2, -82);
@@ -373,13 +374,14 @@ function applyViewpointById(idOrIndex: string | number, smooth = false): boolean
 }
 
 function dismissIntro(): void {
-  if (!introVisible) return;
+  if (!loaded || !introVisible) return;
   introVisible = false;
   hud?.dismissIntro();
   controller.setPaused(false);
 }
 
 function enterCampus(): void {
+  if (!loaded) return;
   dismissIntro();
   controller.requestPointerLock();
   hud?.setLockPrompt(!controller.isPointerLocked());
@@ -403,6 +405,35 @@ function formatLoadError(err: unknown): string {
 }
 
 let loading = false;
+
+// GLB parsing can finish while the GPU is still compiling the exterior shaders.
+// Wait for actual draws, not the procedural sky, NPCs or a fixed timer.
+function waitForCampusFrame(result: CampusLoadResult): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let ground = false, building = false;
+    const subscriptions: Array<() => void> = [];
+    for (const mesh of result.renderMeshes) {
+      if (!(mesh instanceof Mesh) || !/^(GROUND_|COLLIDE_)/i.test(mesh.name)) continue;
+      const observer = mesh.onAfterRenderObservable.add(() => {
+        if (engine.currentRenderPassId !== camera.renderPassId) return;
+        if (/^GROUND_/i.test(mesh.name)) ground = true;
+        else building = true;
+      });
+      subscriptions.push(() => observer.remove());
+    }
+    const deadline = performance.now()+60000;
+    const frame = scene.onAfterRenderObservable.add(() => {
+      if ((!ground || !building) && performance.now()<deadline) {
+        ground = building = false;
+        return;
+      }
+      frame.remove();
+      for (const unsubscribe of subscriptions) unsubscribe();
+      if (ground && building) resolve();
+      else reject(Error("校园首帧未完成，请重新加载页面"));
+    });
+  });
+}
 
 async function startLoad(): Promise<void> {
   if (loading) return;
@@ -444,7 +475,12 @@ async function startLoad(): Promise<void> {
     );
     lastTriangles = renderedTotalTris;
 
-    loaded = true;
+    const manifest = document.getElementById("west-rooms")?.textContent;
+    if (manifest) {
+      const {installWestRooms} = await import("./world/westRooms");
+      westRooms = installWestRooms(scene, JSON.parse(manifest), extra =>
+        interiors.setExteriorProbes([...result.probeMeshes,...extra]));
+    }
 
     if (result.spawnPosition && (activeViewpointId === "spawn" || activeViewpointId === null)) {
       const feet = new Vector3(
@@ -458,6 +494,9 @@ async function startLoad(): Promise<void> {
       setActiveViewpoint("spawn");
     }
 
+    hud?.setProgress(.99, "正在绘制校园…");
+    await waitForCampusFrame(result);
+    loaded = true;
     hud?.setProgress(1, "校园已就绪，点击进入漫游");
     hud?.setLoaded();
     void modeHost.switchTo("free");
@@ -475,6 +514,7 @@ hud = new Hud(
   {
     onEnter: enterCampus,
     onRetry: () => {
+      if (loadResult) return location.reload();
       void startLoad();
     },
     onQualityToggle: () => {
@@ -609,6 +649,7 @@ engine.runRenderLoop(() => {
   const pos = controller.getPlayerBlenderPos();
   const activeInt = interiors.getActive();
   const frame = buildWorldFrame(dt, pos);
+  const westPrompt = westRooms?.update(pos, loaded && !introVisible && !activeInt);
   if (loaded) {
     modeHost.update(frame);
   }
@@ -632,7 +673,7 @@ engine.runRenderLoop(() => {
       hudInstance.setZone(zone);
     }
     interiors.updateProximity(pos);
-    const promptText = modePrompt ?? interiors.getPromptText() ?? football.getPromptText(pos);
+    const promptText = westPrompt || (modePrompt ?? interiors.getPromptText() ?? football.getPromptText(pos));
     hudInstance.setPortalPrompt(introVisible ? null : promptText);
     if (!introVisible && hudInstance.isMinimapOpen()) {
       const ballP = football.getBallBlenderPos();
@@ -829,6 +870,10 @@ exposeDebugApi({
   resetBall: () => football.resetToCenter(false),
   extensions: {
     runtime: modeHost.getDebugExtension(),
+    west: {
+      state: () => westRooms?.state() ?? [],
+      resources: () => [scene.meshes.length, scene.textures.length, scene.materials.length],
+    },
   },
 });
 

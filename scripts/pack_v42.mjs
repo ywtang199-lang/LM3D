@@ -1,11 +1,12 @@
 // Preserve the baked campus. Transfer only the isolated Blender replacement nodes.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { copyToDocument, dedup, prune, unpartition } from "@gltf-transform/functions";
 
-const out = ".cache/campus/v42";
+const stream = process.argv.includes("--v43");
+const out = stream ? ".cache/campus/v43" : ".cache/campus/v42";
 const {plan} = JSON.parse(readFileSync(".cache/campus/v4-west/west.json"));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const campus = await io.read("assets/models/campus_exterior.glb");
@@ -77,5 +78,19 @@ await campus.transform(prune({keepAttributes:true, keepLeaves:true}), dedup({pro
 const finalNames = new Set(root.listNodes().map(n => n.getName()));
 for (const name of base.keys()) assert(finalNames.has(name), "Lost campus node: " + name);
 assert.equal(countUV2(), baked);
+mkdirSync(out+"/dist/models", {recursive:true});
 await io.write(out+"/dist/models/campus_exterior.glb", campus);
-console.log("V4.2 transferred", parts.length, "nodes. Preserved", baked, "UV2 primitives.");
+if (stream) {
+  // Vite changes chunk names on rebuild. Only replace the generated preview chunks.
+  rmSync(".cache/campus/v43/dist/assets", {recursive:true, force:true});
+  cpSync("dist",out+"/dist",{recursive:true,filter:src=>!src.endsWith("campus_exterior.glb")});
+  const rooms = ["F1","F2"].map(level => ({
+    level, bounds: plan.surfaces[level+".room"], door: plan.openings[level+".door"].bounds,
+    height: levels[2]-levels[0],
+  }));
+  for (const {level} of rooms) copyFileSync(out+"/west-"+level+".glb",out+"/dist/models/west-"+level+".glb");
+  const html = readFileSync("dist/index.html", "utf8").replace("</head>",
+    '<script type="application/json" id="west-rooms">'+JSON.stringify(rooms)+'</script></head>');
+  writeFileSync(out+"/dist/index.html", html);
+}
+console.log(stream ? "V4.3" : "V4.2", "transferred", parts.length, "nodes. Preserved", baked, "UV2 primitives.");

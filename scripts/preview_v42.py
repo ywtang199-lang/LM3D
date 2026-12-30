@@ -2,10 +2,13 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]/".cache/campus"
-dist = root/"v42/dist"
+stream = "--v43" in sys.argv
+port = 4243 if stream else 4242
+dist = root/("v43" if stream else "v42")/"dist"
 plan = json.loads((root/"v4-west/west.json").read_text(encoding="utf8"))["plan"]
 x, y, u, _, z = plan["surfaces"]["outside"]
 start = [(x+u)/2, y-.48, z]
@@ -14,9 +17,9 @@ shortcut = """
 function enter() {
   const game = window.__campusDebug;
   if (!game?.isLoaded()) return requestAnimationFrame(enter);
-  game.dismissIntro();
   game.teleportPlayerBlender(START, 0);
   game.setPerspective("first");
+  requestAnimationFrame(() => requestAnimationFrame(() => game.dismissIntro()));
 }
 enter();
 </script>""".replace("START", json.dumps(start))
@@ -35,6 +38,6 @@ class Sample(SimpleHTTPRequestHandler):
         self.wfile.write(html)
 
 
-with ThreadingHTTPServer(("127.0.0.1",4242), partial(Sample, directory=str(dist))) as server:
-    print("http://127.0.0.1:4242/west.html", flush=True)
+with ThreadingHTTPServer(("127.0.0.1",port), partial(Sample, directory=str(dist))) as server:
+    print(f"http://127.0.0.1:{port}/west.html", flush=True)
     server.serve_forever()

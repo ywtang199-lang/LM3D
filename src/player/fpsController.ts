@@ -1279,39 +1279,24 @@ export class FpsController {
           ? dirX * this.blockedMoveDirX + dirZ * this.blockedMoveDirZ
           : 1;
         const pullingAway = hasBlockedDir && dotBlocked < 0.25;
+        const minClearDist = PLAYER_RADIUS + 0.08;
+        const reverseDeflected = progressAlongDir < -1e-4;
+        const stalledMove =
+          reverseDeflected ||
+          actualHorizontal < Math.min(0.012, subWanted * 0.25);
 
         if (pullingAway) {
-          // Pulling away from a wall/boulder we were just blocked against: reject any reverse
-          // deflection from curved/overhanging collision faces (progressAlongDir < 0), and
-          // nudge out cleanly along dir when raycasts confirm the escape direction is clear.
-          if (progressAlongDir < 0.006) {
+          // Pulling away from a wall/boulder we were just blocked against: reject reverse
+          // deflection from curved/overhanging/epsilon-overlapping faces while preserving
+          // any genuine forward/lateral slide, and nudge out only when raycasts confirm open space.
+          if (reverseDeflected || (progressAlongDir < 0.006 && actualHorizontal < Math.min(0.012, subWanted * 0.25))) {
             fx = px;
             fz = pz;
             actualHorizontal = 0;
             progressAlongDir = 0;
-            if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, PLAYER_RADIUS + 0.08)) {
-              const nudge = Math.min(subWanted, 0.04);
-              const nudgedX = px + dirX * nudge;
-              const nudgedZ = pz + dirZ * nudge;
-              this.proxy.position.set(nudgedX, prevFeetY + PLAYER_HALF_HEIGHT, nudgedZ);
-              this.proxy.computeWorldMatrix(true);
-              const rem = subWanted - nudge;
-              if (rem > 1e-4) {
-                this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
-                const afterX = this.proxy.position.x;
-                const afterZ = this.proxy.position.z;
-                const afterProgress = (afterX - px) * dirX + (afterZ - pz) * dirZ;
-                if (afterProgress >= nudge - 1e-4) {
-                  fx = afterX;
-                  fz = afterZ;
-                } else {
-                  fx = nudgedX;
-                  fz = nudgedZ;
-                }
-              } else {
-                fx = nudgedX;
-                fz = nudgedZ;
-              }
+            const nudge = Math.min(subWanted, 0.04);
+            if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
+              ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, dirX, dirZ, subWanted, nudge));
               actualHorizontal = Math.hypot(fx - px, fz - pz);
               progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
             }
@@ -1320,20 +1305,65 @@ export class FpsController {
             this.blockedMoveDirX = 0;
             this.blockedMoveDirZ = 0;
           }
-        } else if (
-          progressAlongDir < -1e-4 ||
-          actualHorizontal < Math.min(0.012, subWanted * 0.25)
-        ) {
-          // Reject Babylon moveWithCollisions reverse deflection or ellipsoid-epsilon wall creep
-          // (~0.0036m/call) when pushing into a barrier (preserves angled wall sliding).
+        } else if (stalledMove) {
+          // Babylon moveWithCollisions can reverse-deflect (~0.0036 m) or freeze when the
+          // ellipsoid grazes a brick seam/epsilon overlap even when moving away or diagonally
+          // along a flat wall. Reject any reverse creep, then probe the actual wall normal:
+          // - if the path ahead is genuinely clear, take a bounded safe step along dir;
+          // - if a wall is hit diagonally, slide along its verified clear tangent;
+          // - otherwise stop cleanly and record the blocking direction.
           fx = px;
           fz = pz;
           actualHorizontal = 0;
-          this.blockedMoveDirX = dirX;
-          this.blockedMoveDirZ = dirZ;
+          const nudge = Math.min(subWanted, 0.04);
+          if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
+            ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, dirX, dirZ, subWanted, nudge));
+            actualHorizontal = Math.hypot(fx - px, fz - pz);
+            progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
+            if (progressAlongDir >= Math.min(0.012, subWanted * 0.25)) {
+              this.blockedMoveDirX = 0;
+              this.blockedMoveDirZ = 0;
+            }
+          } else {
+            const wallHit = this.findBlockingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
+            let slid = false;
+            if (wallHit) {
+              const dotN = dirX * wallHit.nx + dirZ * wallHit.nz;
+              if (dotN < -0.02) {
+                const tx = dirX - wallHit.nx * dotN;
+                const tz = dirZ - wallHit.nz * dotN;
+                const tLen = Math.hypot(tx, tz);
+                if (tLen > 0.22) {
+                  const tux = tx / tLen;
+                  const tuz = tz / tLen;
+                  const slideWanted = subWanted * tLen;
+                  const slideNudge = Math.min(slideWanted, 0.04);
+                  if (this.isHorizontalClear(px, prevFeetY, pz, tux, tuz, minClearDist + slideNudge)) {
+                    ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, tux, tuz, slideWanted, slideNudge));
+                    actualHorizontal = Math.hypot(fx - px, fz - pz);
+                    slid = actualHorizontal >= Math.min(0.012, slideWanted * 0.25);
+                  }
+                }
+              }
+              this.blockedMoveDirX = -wallHit.nx;
+              this.blockedMoveDirZ = -wallHit.nz;
+            } else {
+              this.blockedMoveDirX = dirX;
+              this.blockedMoveDirZ = dirZ;
+            }
+            if (slid) {
+              progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
+            }
+          }
         } else if (actualHorizontal < subWanted * 0.6) {
-          this.blockedMoveDirX = dirX;
-          this.blockedMoveDirZ = dirZ;
+          const wallHit = this.findBlockingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
+          if (wallHit) {
+            this.blockedMoveDirX = -wallHit.nx;
+            this.blockedMoveDirZ = -wallHit.nz;
+          } else {
+            this.blockedMoveDirX = dirX;
+            this.blockedMoveDirZ = dirZ;
+          }
         } else {
           this.blockedMoveDirX = 0;
           this.blockedMoveDirZ = 0;
@@ -1479,36 +1509,68 @@ export class FpsController {
   private computeFpsCameraTarget(): Vector3 {
     const eyePos = new Vector3(this.feet.x, this.feet.y + this.activeEyeHeight, this.feet.z);
     if (this.thirdBlend > 0.001 && this.mode === "fps") {
-      // Subtle over-the-right-shoulder pivot keeps feet, football & forward sightline unobstructed!
-      const shoulderRight = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).scale(0.55);
-      const pivot = new Vector3(this.feet.x, this.feet.y + THIRD_PIVOT_HEIGHT + 0.12, this.feet.z).add(shoulderRight);
+      // Subtle over-the-right-shoulder pivot keeps feet, football & forward sightline unobstructed.
+      const headCenter = new Vector3(
+        this.feet.x,
+        this.feet.y + THIRD_PIVOT_HEIGHT + 0.12,
+        this.feet.z,
+      );
+      const rightDir = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      const desiredShoulder = 0.55;
+      // Step 1: Raycast the shoulder offset from the player centerline so the pivot can never
+      // poke inside or behind an adjacent wall/corner (e.g. teaching-wing brick corners).
+      let shoulderLen = desiredShoulder;
+      if (this.probeItems.length > 0 && desiredShoulder > 0.01) {
+        const sHit = this.castCameraSegment(headCenter, rightDir, desiredShoulder + 0.28);
+        if (sHit !== null) {
+          shoulderLen = Math.max(0, Math.min(desiredShoulder, sHit - 0.28));
+        }
+      }
+      const pivot = headCenter.add(rightDir.scale(shoulderLen));
       const lookDir = directionFromYawPitch(this.yaw, this.pitch);
       const backDir = lookDir.scale(-1);
       let dist = this.thirdDist;
 
-      // Spring-arm raycast pullback so third-person camera never clips behind walls/ceilings!
+      // Step 2: Spring-arm pullback along backDir using center + small frustum-edge whiskers
+      // so the third-person camera neither clips into walls nor gets filled by grazing corners.
       if (this.probeItems.length > 0) {
-        this.camRay.origin.copyFrom(pivot);
-        this.camRay.direction.copyFrom(backDir);
-        this.camRay.length = dist + 0.30;
-        let hitDist: number | null = null;
-        for (const item of this.probeItems) {
-          const reach = this.camRay.length;
-          if (pivot.x + reach < item.minX || pivot.x - reach > item.maxX ||
-              pivot.z + reach < item.minZ || pivot.z - reach > item.maxZ ||
-              pivot.y + reach < item.minY || pivot.y - reach > item.maxY) continue;
-          const info = item.mesh.intersects(this.camRay, false);
-          if (info.hit && info.distance > 0.15 && (hitDist === null || info.distance < hitDist)) {
-            hitDist = info.distance;
+        const camPad = 0.32;
+        const centerHit = this.castCameraSegment(pivot, backDir, dist + camPad);
+        let minHit = centerHit;
+
+        // Parallel offset rays approximating the near-plane half-width/height around pivot.
+        const upBase = new Vector3(0, 1, 0);
+        const sideAxis = rightDir;
+        const upAxis = Vector3.Cross(backDir, sideAxis);
+        if (upAxis.lengthSquared() > 1e-4) {
+          upAxis.normalize();
+        } else {
+          upAxis.copyFrom(upBase);
+        }
+        const maxWhiskerDist = minHit !== null ? Math.min(dist, minHit) : dist;
+        const whiskerOffsets: Array<[Vector3, number]> = [
+          [sideAxis, 0.16],
+          [sideAxis, -0.16],
+          [upAxis, 0.12],
+          [upAxis, -0.12],
+        ];
+        const whiskerOrigin = new Vector3();
+        for (const [axis, mag] of whiskerOffsets) {
+          const offsetHit = this.castCameraSegment(pivot, mag >= 0 ? axis : axis.scale(-1), Math.abs(mag) + 0.10);
+          if (offsetHit !== null) continue;
+          whiskerOrigin.copyFrom(pivot).addInPlace(axis.scale(mag));
+          const wHit = this.castCameraSegment(whiskerOrigin, backDir, maxWhiskerDist + camPad);
+          if (wHit !== null && (minHit === null || wHit < minHit)) {
+            minHit = wHit;
           }
         }
-        if (hitDist !== null) {
-          dist = Math.max(0.75, Math.min(dist, hitDist - 0.32));
+        if (minHit !== null) {
+          dist = Math.max(0.0, Math.min(dist, minHit - camPad));
         }
       }
 
       const thirdPos = pivot.add(backDir.scale(dist));
-      // Keep third-person camera strictly inside active room/campus bounds (fixes clipping outside interior walls!)
+      // Keep third-person camera strictly inside active room/campus bounds.
       const cb = this.options.bounds;
       const cInset = 0.25;
       thirdPos.x = this.clampValue(thirdPos.x, cb.minX + cInset, cb.maxX - cInset);
@@ -1517,6 +1579,22 @@ export class FpsController {
       if (thirdPos.y < gCam + 0.25) thirdPos.y = gCam + 0.25;
       if (thirdPos.y < 0.28) thirdPos.y = 0.28;
       if (thirdPos.y > this.maxFlightHeight + 1.65) thirdPos.y = this.maxFlightHeight + 1.65;
+
+      // Step 3: Final centerline-to-camera verification (bidirectional) catches any case where
+      // bounds/ground clamps or a single-sided corner wall placed the camera behind a wall face.
+      if (this.probeItems.length > 0) {
+        const toCam = thirdPos.subtract(headCenter);
+        const toCamLen = toCam.length();
+        if (toCamLen > 0.05) {
+          const toCamDir = toCam.scale(1 / toCamLen);
+          const blockHit = this.castCameraSegment(headCenter, toCamDir, toCamLen);
+          if (blockHit !== null && blockHit < toCamLen) {
+            const safeLen = Math.max(0.0, blockHit - 0.28);
+            thirdPos.copyFrom(headCenter).addInPlace(toCamDir.scale(safeLen));
+          }
+        }
+      }
+
       const eased = this.thirdBlend * this.thirdBlend * (3 - 2 * this.thirdBlend);
       return Vector3.Lerp(eyePos, thirdPos, eased);
     }
@@ -1550,18 +1628,91 @@ export class FpsController {
     return Math.max(min, Math.min(max, value));
   }
 
-  private isHorizontalClear(
+  private castCameraSegment(origin: Vector3, dir: Vector3, length: number): number | null {
+    if (length <= 0.01 || this.probeItems.length === 0) return null;
+    const minX = Math.min(origin.x, origin.x + dir.x * length);
+    const maxX = Math.max(origin.x, origin.x + dir.x * length);
+    const minY = Math.min(origin.y, origin.y + dir.y * length);
+    const maxY = Math.max(origin.y, origin.y + dir.y * length);
+    const minZ = Math.min(origin.z, origin.z + dir.z * length);
+    const maxZ = Math.max(origin.z, origin.z + dir.z * length);
+    let hitDist: number | null = null;
+
+    this.camRay.origin.copyFrom(origin);
+    this.camRay.direction.copyFrom(dir);
+    this.camRay.length = length;
+    for (const item of this.probeItems) {
+      const m = item.mesh;
+      if (m === this.proxy || m.isDisposed() || !m.isEnabled()) continue;
+      if (maxX < item.minX || minX > item.maxX ||
+          maxY < item.minY || minY > item.maxY ||
+          maxZ < item.minZ || minZ > item.maxZ) continue;
+      const info = m.intersects(this.camRay, false);
+      if (info.hit && info.distance > 0.005 && info.distance <= length && (hitDist === null || info.distance < hitDist)) {
+        hitDist = info.distance;
+      }
+    }
+
+    // Reverse check catches back-facing single-sided wall triangles along the segment.
+    const revMax = hitDist !== null ? hitDist : length;
+    this.camRay.origin.set(origin.x + dir.x * revMax, origin.y + dir.y * revMax, origin.z + dir.z * revMax);
+    this.camRay.direction.set(-dir.x, -dir.y, -dir.z);
+    this.camRay.length = revMax;
+    for (const item of this.probeItems) {
+      const m = item.mesh;
+      if (m === this.proxy || m.isDisposed() || !m.isEnabled()) continue;
+      if (maxX < item.minX || minX > item.maxX ||
+          maxY < item.minY || minY > item.maxY ||
+          maxZ < item.minZ || minZ > item.maxZ) continue;
+      const info = m.intersects(this.camRay, false);
+      if (info.hit && info.distance > 0.005 && info.distance < revMax) {
+        const fromOrigin = revMax - info.distance;
+        if (fromOrigin > 0.005 && (hitDist === null || fromOrigin < hitDist)) {
+          hitDist = fromOrigin;
+        }
+      }
+    }
+    return hitDist;
+  }
+
+  private nudgeAndContinue(
+    px: number,
+    feetY: number,
+    pz: number,
+    dirX: number,
+    dirZ: number,
+    totalDist: number,
+    nudge: number,
+  ): { fx: number; fz: number } {
+    const nudgedX = px + dirX * nudge;
+    const nudgedZ = pz + dirZ * nudge;
+    this.proxy.position.set(nudgedX, feetY + PLAYER_HALF_HEIGHT, nudgedZ);
+    this.proxy.computeWorldMatrix(true);
+    const rem = totalDist - nudge;
+    if (rem > 1e-4) {
+      this.proxy.moveWithCollisions(new Vector3(dirX * rem, 0, dirZ * rem));
+      const afterX = this.proxy.position.x;
+      const afterZ = this.proxy.position.z;
+      const afterProgress = (afterX - px) * dirX + (afterZ - pz) * dirZ;
+      if (afterProgress >= nudge - 1e-4) {
+        return { fx: afterX, fz: afterZ };
+      }
+    }
+    return { fx: nudgedX, fz: nudgedZ };
+  }
+
+  private findBlockingWallNormal(
     x: number,
     feetY: number,
     z: number,
     dirX: number,
     dirZ: number,
     distance: number,
-  ): boolean {
-    const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT];
+  ): { nx: number; nz: number; dist: number } | null {
+    const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT, feetY + 1.32];
     this.escapeRay.direction.set(dirX, 0, dirZ);
     this.escapeRay.length = distance;
-    // Query only the pre-baked world-space AABB-indexed collider proxies instead of all scene meshes.
+    let best: { nx: number; nz: number; dist: number } | null = null;
     for (const h of heights) {
       this.escapeRay.origin.set(x, h, z);
       for (const item of this.probeItems) {
@@ -1572,8 +1723,64 @@ export class FpsController {
             z + distance < item.minZ || z - distance > item.maxZ) continue;
         if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
         const info = m.intersects(this.escapeRay, false);
-        if (info.hit && info.distance <= distance) {
-          return false;
+        if (info.hit && info.distance <= distance && (best === null || info.distance < best.dist)) {
+          // Baked proxies only carry positions and indices. Use the triangle face.
+          const n = info.getNormal(true, false);
+          if (n) {
+            const len = Math.hypot(n.x, n.z);
+            if (len > 1e-4) {
+              let nx = n.x / len;
+              let nz = n.z / len;
+              // Ensure normal opposes the incoming ray direction.
+              if (nx * dirX + nz * dirZ > 0) {
+                nx = -nx;
+                nz = -nz;
+              }
+              best = { nx, nz, dist: info.distance };
+            }
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  private isHorizontalClear(
+    x: number,
+    feetY: number,
+    z: number,
+    dirX: number,
+    dirZ: number,
+    distance: number,
+  ): boolean {
+    const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT, feetY + 1.32];
+    const sideOffset = PLAYER_RADIUS * 0.55;
+    const rx = -dirZ * sideOffset;
+    const rz = dirX * sideOffset;
+    const offsets: Array<[number, number]> = [
+      [0, 0],
+      [rx, rz],
+      [-rx, -rz],
+    ];
+    this.escapeRay.direction.set(dirX, 0, dirZ);
+    this.escapeRay.length = distance;
+    // Query only the pre-baked world-space AABB-indexed collider proxies instead of all scene meshes.
+    for (const h of heights) {
+      for (const [ox, oz] of offsets) {
+        const sx = x + ox;
+        const sz = z + oz;
+        this.escapeRay.origin.set(sx, h, sz);
+        for (const item of this.probeItems) {
+          const m = item.mesh;
+          if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
+          if ((m.collisionGroup & 1) === 0) continue;
+          if (sx + distance < item.minX || sx - distance > item.maxX ||
+              sz + distance < item.minZ || sz - distance > item.maxZ) continue;
+          if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
+          const info = m.intersects(this.escapeRay, false);
+          if (info.hit && info.distance <= distance) {
+            return false;
+          }
         }
       }
     }

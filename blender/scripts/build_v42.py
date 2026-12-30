@@ -15,7 +15,9 @@ from generators.arch_profiles import ArchMesh
 from generators.v4_west import compile_slice, read_inputs
 from generators.v4_classroom import furnish
 
-OUT = ROOT / ".cache/campus/v42"
+stream = "--v43" in sys.argv
+OUT = ROOT / ".cache/campus" / ("v43" if stream else "v42")
+details = {}
 plan = compile_slice(*read_inputs())
 bid = plan["building"]
 levels = plan["levels"]
@@ -166,7 +168,13 @@ def classroom(level):
     decor.proxy_box((a-.05,back,z+.01), (a,back+b-a,head), wood)
     proxy.proxy_box((a-.05,back,z), (a,back+b-a,head), dark)
     decor.proxy_box((a,back+.84,z+.94), (a+.055,back+.96,z+.97), mats["int_brass"])
-    furnish(plan, level, decor, proxy, mats)
+    if stream:
+        furniture = ArchMesh("DECOR_V43_"+level, ())
+        blockers = ArchMesh("COLLIDE_PROXY_V43_"+level, ())
+        furnish(plan, level, furniture, blockers, mats)
+        details[level] = [link(m.name, m.finish(tri_limit=10000)) for m in (furniture, blockers)]
+    else:
+        furnish(plan, level, decor, proxy, mats)
 
 
 def stair():
@@ -248,8 +256,9 @@ stair()
 for mesh in (decor, walls, floor, proxy):
     link(mesh.name, mesh.finish(tri_limit=20000))
 bpy.context.view_layer.update()
-shutil.copytree(ROOT/"dist", OUT/"dist", dirs_exist_ok=True,
-                ignore=shutil.ignore_patterns("campus_exterior.glb"))
+if not stream:
+    shutil.copytree(ROOT/"dist", OUT/"dist", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("campus_exterior.glb"))
 changed = (f"COLLIDE_PROXY_{bid}_INFILL", f"INST_ARCH_DOOR_R2_WOOD_{bid}",
            f"INST_ARCH_WIN_R2_N_{bid}", f"INST_ARCH_WIN_R2_S_{bid}")
 parts = [o for o in collect_package_objects(list(EXTERIOR_ROOT_COLLECTIONS))
@@ -257,3 +266,7 @@ parts = [o for o in collect_package_objects(list(EXTERIOR_ROOT_COLLECTIONS))
 (OUT/"tmp").mkdir(parents=True, exist_ok=True)
 export_package("west-patch.glb", OUT/"west-patch.glb", parts, OUT/"tmp",
                dict(image_format="WEBP", gpu_instances=True, draco=False))
+for level, objects in details.items():
+    name = f"west-{level}.glb"
+    export_package(name, OUT/name, objects, OUT/"tmp",
+                   dict(image_format="WEBP", gpu_instances=False, draco=False))

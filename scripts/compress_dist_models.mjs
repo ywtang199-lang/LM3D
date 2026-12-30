@@ -102,7 +102,9 @@ function collectGlbs(dir) {
 
 async function compressDist() {
   const io = await makeIO();
-  const files = process.argv.includes("--v42")
+  const files = process.argv.includes("--v43")
+    ? ["campus_exterior", "west-F1", "west-F2"].map(name => path.join(ROOT, ".cache", "campus", "v43", "dist", "models", name+".glb"))
+    : process.argv.includes("--v42")
     ? [path.join(ROOT, ".cache", "campus", "v42", "dist", "models", "campus_exterior.glb")]
     : collectGlbs(DIST_MODELS);
   if (files.length === 0) {
