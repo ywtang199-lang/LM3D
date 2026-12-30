@@ -1308,15 +1308,33 @@ export class FpsController {
         } else if (stalledMove) {
           // Babylon moveWithCollisions can reverse-deflect (~0.0036 m) or freeze when the
           // ellipsoid grazes a brick seam/epsilon overlap even when moving away or diagonally
-          // along a flat wall. Reject any reverse creep, then probe the actual wall normal:
-          // - if the path ahead is genuinely clear, take a bounded safe step along dir;
-          // - if a wall is hit diagonally, slide along its verified clear tangent;
+          // along a flat wall. Reject any reverse creep, then probe for an opposing wall normal:
+          // - if a wall opposes dir and dir has a clear tangent component, slide parallel to it;
+          // - if no wall opposes dir and the path ahead is genuinely clear, step safely along dir;
           // - otherwise stop cleanly and record the blocking direction.
           fx = px;
           fz = pz;
           actualHorizontal = 0;
           const nudge = Math.min(subWanted, 0.04);
-          if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
+          const wallHit = this.findOpposingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
+          if (wallHit) {
+            const dotN = dirX * wallHit.nx + dirZ * wallHit.nz;
+            const tx = dirX - wallHit.nx * dotN;
+            const tz = dirZ - wallHit.nz * dotN;
+            const tLen = Math.hypot(tx, tz);
+            if (tLen > 0.22) {
+              const tux = tx / tLen;
+              const tuz = tz / tLen;
+              const slideWanted = subWanted * tLen;
+              const slideNudge = Math.min(slideWanted, 0.04);
+              if (this.isHorizontalClear(px, prevFeetY, pz, tux, tuz, minClearDist + slideNudge)) {
+                ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, tux, tuz, slideWanted, slideNudge));
+                actualHorizontal = Math.hypot(fx - px, fz - pz);
+              }
+            }
+            this.blockedMoveDirX = -wallHit.nx;
+            this.blockedMoveDirZ = -wallHit.nz;
+          } else if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
             ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, dirX, dirZ, subWanted, nudge));
             actualHorizontal = Math.hypot(fx - px, fz - pz);
             progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
@@ -1325,38 +1343,11 @@ export class FpsController {
               this.blockedMoveDirZ = 0;
             }
           } else {
-            const wallHit = this.findBlockingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
-            let slid = false;
-            if (wallHit) {
-              const dotN = dirX * wallHit.nx + dirZ * wallHit.nz;
-              if (dotN < -0.02) {
-                const tx = dirX - wallHit.nx * dotN;
-                const tz = dirZ - wallHit.nz * dotN;
-                const tLen = Math.hypot(tx, tz);
-                if (tLen > 0.22) {
-                  const tux = tx / tLen;
-                  const tuz = tz / tLen;
-                  const slideWanted = subWanted * tLen;
-                  const slideNudge = Math.min(slideWanted, 0.04);
-                  if (this.isHorizontalClear(px, prevFeetY, pz, tux, tuz, minClearDist + slideNudge)) {
-                    ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, tux, tuz, slideWanted, slideNudge));
-                    actualHorizontal = Math.hypot(fx - px, fz - pz);
-                    slid = actualHorizontal >= Math.min(0.012, slideWanted * 0.25);
-                  }
-                }
-              }
-              this.blockedMoveDirX = -wallHit.nx;
-              this.blockedMoveDirZ = -wallHit.nz;
-            } else {
-              this.blockedMoveDirX = dirX;
-              this.blockedMoveDirZ = dirZ;
-            }
-            if (slid) {
-              progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
-            }
+            this.blockedMoveDirX = dirX;
+            this.blockedMoveDirZ = dirZ;
           }
         } else if (actualHorizontal < subWanted * 0.6) {
-          const wallHit = this.findBlockingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
+          const wallHit = this.findOpposingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
           if (wallHit) {
             this.blockedMoveDirX = -wallHit.nx;
             this.blockedMoveDirZ = -wallHit.nz;
@@ -1701,7 +1692,7 @@ export class FpsController {
     return { fx: nudgedX, fz: nudgedZ };
   }
 
-  private findBlockingWallNormal(
+  private findOpposingWallNormal(
     x: number,
     feetY: number,
     z: number,
@@ -1709,38 +1700,50 @@ export class FpsController {
     dirZ: number,
     distance: number,
   ): { nx: number; nz: number; dist: number } | null {
+    // Check dir first, then a small angular fan (±45°, ±90°) so shallow grazing angles
+    // against a flat wall still detect the perpendicular wall face we are pushing into.
+    const angles = [0, 0.7854, -0.7854, 1.5708, -1.5708];
     const heights = [feetY + 0.45, feetY + PLAYER_HALF_HEIGHT, feetY + 1.32];
-    this.escapeRay.direction.set(dirX, 0, dirZ);
-    this.escapeRay.length = distance;
     let best: { nx: number; nz: number; dist: number } | null = null;
-    for (const h of heights) {
-      this.escapeRay.origin.set(x, h, z);
-      for (const item of this.probeItems) {
-        const m = item.mesh;
-        if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
-        if ((m.collisionGroup & 1) === 0) continue;
-        if (x + distance < item.minX || x - distance > item.maxX ||
-            z + distance < item.minZ || z - distance > item.maxZ) continue;
-        if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
-        const info = m.intersects(this.escapeRay, false);
-        if (info.hit && info.distance <= distance && (best === null || info.distance < best.dist)) {
-          // Baked proxies only carry positions and indices. Use the triangle face.
-          const n = info.getNormal(true, false);
-          if (n) {
-            const len = Math.hypot(n.x, n.z);
-            if (len > 1e-4) {
-              let nx = n.x / len;
-              let nz = n.z / len;
-              // Ensure normal opposes the incoming ray direction.
-              if (nx * dirX + nz * dirZ > 0) {
-                nx = -nx;
-                nz = -nz;
+    for (const ang of angles) {
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const rx = dirX * ca - dirZ * sa;
+      const rz = dirX * sa + dirZ * ca;
+      this.escapeRay.direction.set(rx, 0, rz);
+      this.escapeRay.length = distance;
+      for (const h of heights) {
+        this.escapeRay.origin.set(x, h, z);
+        for (const item of this.probeItems) {
+          const m = item.mesh;
+          if (m === this.proxy || !m.isEnabled() || !m.checkCollisions) continue;
+          if ((m.collisionGroup & 1) === 0) continue;
+          if (x + distance < item.minX || x - distance > item.maxX ||
+              z + distance < item.minZ || z - distance > item.maxZ) continue;
+          if (item.maxY < h - 0.1 || item.minY > h + 0.1) continue;
+          const info = m.intersects(this.escapeRay, false);
+          if (info.hit && info.distance <= distance && (best === null || info.distance < best.dist)) {
+            // Baked proxies only carry positions and indices. Use the triangle face.
+            const n = info.getNormal(true, false);
+            if (n) {
+              const len = Math.hypot(n.x, n.z);
+              if (len > 1e-4) {
+                let nx = n.x / len;
+                let nz = n.z / len;
+                if (nx * rx + nz * rz > 0) {
+                  nx = -nx;
+                  nz = -nz;
+                }
+                // Only accept walls that actually oppose the requested movement direction.
+                if (dirX * nx + dirZ * nz < -0.05) {
+                  best = { nx, nz, dist: info.distance };
+                }
               }
-              best = { nx, nz, dist: info.distance };
             }
           }
         }
       }
+      if (ang === 0 && best !== null) return best;
     }
     return best;
   }
