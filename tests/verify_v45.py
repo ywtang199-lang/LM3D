@@ -40,11 +40,6 @@ with sync_playwright() as pw:
         print(report[str(v)],flush=True)
         snap(str(v)+"-room")
         save()
-        if v==45:
-            page.keyboard.press("u")
-            page.evaluate(JS_WAIT_FRAMES,12)
-            report["escape"]=page.evaluate("d.getPlayerBlenderPos()")
-            print("escape",report["escape"],flush=True)
         place([38,-10.3,4.27],185)
         snap(str(v)+"-glass")
     # A player arriving behind the gate must be able to escape even if the asset is corrupt.
@@ -83,4 +78,4 @@ with sync_playwright() as pw:
     walk("canteen",[(56,61.55),(20.7,61.55),(20.7,67),(-16,67)],2.725)
     if not errors:
         walk("return",[(-12,67),(-12,60.6),(-12,55),(-12,51)],.944)
-    assert report["45"]["state"]["active"] and abs(report["escape"][1]+10.06)<.1 and not errors,report
+    assert report["45"]["state"]["active"] and not errors,report

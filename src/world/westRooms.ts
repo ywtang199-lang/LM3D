@@ -34,12 +34,23 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     gate.checkCollisions = true;
     gate.collisionGroup = 1;
     gate.collisionMask = 0;
-    return {room, gate, current:null as Resident|null, request:null as AbortController|null,
+    // The streamed room ceiling is decorative in the exterior. Its underside
+    // must stay solid even while furniture is unloaded or still being parsed.
+    const [l,s,r,n,floor] = room.bounds;
+    const slab = MeshBuilder.CreateBox("COLLIDE_WEST_CEILING_"+(room.building ?? "")+room.level,
+      {width:r-l, height:.20, depth:n-s}, scene);
+    slab.position.copyFrom(blenderToBabylon([(l+r)/2,(s+n)/2,floor+room.height-.10]));
+    slab.bakeCurrentTransformIntoVertices();
+    slab.isVisible = slab.isPickable = false;
+    slab.checkCollisions = true;
+    slab.collisionGroup = 1;
+    slab.collisionMask = 0;
+    return {room, gate, slab, current:null as Resident|null, request:null as AbortController|null,
       error:"", attempts:0, failures:0, retryAt:0, near:false};
   });
   type Slot = typeof slots[number];
   function refresh() {
-    sync(slots.map(slot => slot.current?.blocker ?? slot.gate));
+    sync(slots.flatMap(slot => [slot.slab, slot.current?.blocker ?? slot.gate]));
   }
   refresh();
 
@@ -125,16 +136,6 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     }
   }
 
-  function corridor(pos: readonly number[]): Vec3Tuple | null {
-    for (const {room} of slots) {
-      const [[x,y,z],[u]] = room.door;
-      if (pos[0] >= x-12 && pos[0] <= x+35 && pos[1] >= y-5.5 && pos[1] <= y+10.7 &&
-          pos[2] >= z-.6 && pos[2] < z+room.height-.6)
-        return [(x+u)/2,y-1.4,z];
-    }
-    return null;
-  }
-
   function update(pos: readonly number[], outside: boolean, rescue: (p: Vec3Tuple) => void) {
     let prompt = "";
     for (const slot of slots) {
@@ -167,5 +168,5 @@ export function installWestRooms(scene: Scene, rooms: Room[], sync: (probes: Abs
     return slots.map(s => ({building:s.room.building, level:s.room.level, pending:!!s.request, active:!!s.current,
       closed:s.gate.isEnabled(), attempts:s.attempts, error:s.error}));
   }
-  return {update,state,corridor};
+  return {update,state};
 }

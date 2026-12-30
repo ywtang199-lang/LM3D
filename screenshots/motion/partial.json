@@ -1,0 +1,357 @@
+{
+  "commit": "fc7e07b8049402befabccbdfe41c7b5f9f41f58f",
+  "errors": [],
+  "cases": {
+    "wall": {
+      "start": [
+        43,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "push": [
+        42.86199398016631,
+        -8.97284444150094,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "landing": [
+        42.86199398016631,
+        -8.97284444150094,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "back": [
+        42.86199398016631,
+        -12.981324441505114,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "jump": {
+      "start": [
+        38,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "push": [
+        38,
+        -8.876453497613403,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "landing": [
+        38,
+        -8.876453497613403,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "back": [
+        38,
+        -12.724373497630086,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "flying-wall": {
+      "start": [
+        43,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "lift": [
+        43,
+        -10.4,
+        5.072686719526475,
+        null,
+        true
+      ],
+      "push": [
+        42.83445617043805,
+        -8.887075973323869,
+        5.072686719526475,
+        null,
+        true
+      ],
+      "landing": [
+        42.83445617043805,
+        -8.887075973323869,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "back": [
+        42.83445617043805,
+        -12.797475973323865,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "flying-window": {
+      "start": [
+        38,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "lift": [
+        38,
+        -10.4,
+        5.0870943695332045,
+        null,
+        true
+      ],
+      "push": [
+        38,
+        -8.782853974921426,
+        5.0870943695332045,
+        null,
+        true
+      ],
+      "landing": [
+        38,
+        -8.782853974921426,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "back": [
+        38,
+        -12.532693974913093,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "flying-glass": {
+      "start": [
+        38,
+        -11.8,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "lift": [
+        38,
+        -11.8,
+        5.071822919545376,
+        null,
+        true
+      ],
+      "push": [
+        37.99986928984201,
+        -15.977158116994746,
+        5.071822919545376,
+        null,
+        true
+      ],
+      "landing": [
+        37.99986928984201,
+        -15.977158116994746,
+        0,
+        "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        false
+      ],
+      "back": [
+        38.00001655508147,
+        -14.136605115929749,
+        0,
+        "COLLISION_PROXY_GROUND_CAMPUS_primitive5",
+        false
+      ]
+    },
+    "ceiling": {
+      "start": [
+        38,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "lift": [
+        38,
+        -10.4,
+        6.070003757476807,
+        null,
+        true
+      ],
+      "push": [
+        38,
+        -10.4,
+        6.070003757476807,
+        null,
+        true
+      ],
+      "landing": [
+        38,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "back": [
+        38,
+        -13.293661494965004,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "door": {
+      "start": [
+        35.75,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "push": [
+        35.75,
+        -5.551561268262763,
+        4.269947528839111,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_V42_CLASS_B4_TEACHING",
+        false
+      ],
+      "landing": [
+        35.75,
+        -5.551561268262763,
+        4.269947528839111,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_V42_CLASS_B4_TEACHING",
+        false
+      ],
+      "back": [
+        35.75,
+        -9.566710418041149,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "jump-door": {
+      "start": [
+        35.75,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "push": [
+        35.776978278174965,
+        -5.940333411336917,
+        4.269947528839111,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_V42_CLASS_B4_TEACHING",
+        false
+      ],
+      "landing": [
+        35.776978278174965,
+        -5.940333411336917,
+        4.269947528839111,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_V42_CLASS_B4_TEACHING",
+        false
+      ],
+      "back": [
+        35.776978278174965,
+        -9.955492277454566,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "flying-door": {
+      "start": [
+        35.75,
+        -10.4,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ],
+      "lift": [
+        35.75,
+        -10.4,
+        5.081498049523836,
+        null,
+        true
+      ],
+      "push": [
+        35.77336516837377,
+        -6.434839502871626,
+        5.081498049523836,
+        null,
+        true
+      ],
+      "landing": [
+        35.77336516837377,
+        -6.434839502871626,
+        4.269947528839111,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_V42_CLASS_B4_TEACHING",
+        false
+      ],
+      "back": [
+        35.77336516837377,
+        -10.445515235112152,
+        4.269930839538574,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_HALL",
+        false
+      ]
+    },
+    "flying-stair": {
+      "start": [
+        33,
+        -7,
+        4.270058631896973,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_STAIR_W",
+        false
+      ],
+      "lift": [
+        33,
+        -7,
+        5.084163691879559,
+        null,
+        true
+      ],
+      "push": [
+        34.34831575164482,
+        -7.000000000000037,
+        5.084163691879559,
+        null,
+        true
+      ],
+      "landing": [
+        34.34831575164482,
+        -7.000000000000037,
+        4.270058631896973,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_STAIR_W",
+        false
+      ],
+      "back": [
+        30.438475751632296,
+        -7.000000000000074,
+        4.270058631896973,
+        "COLLISION_PROXY_GROUND_B4_TEACHING_STAIR_W",
+        false
+      ]
+    }
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "sha256": "4f6a10a6bc4d7fdf8622690f149df92399d35905787af04aff19e9f2d09b0039"
+}

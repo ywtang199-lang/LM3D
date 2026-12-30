@@ -441,7 +441,7 @@ export class FpsController {
       if (boostLift) {
         const g = this.sampleGround(this.feet.x, this.feet.z, this.feet.y + GROUND_PROBE_HEIGHT);
         if (this.feet.y <= g + 0.15) {
-          this.feet.y = Math.min(this.maxFlightHeight, this.feet.y + 0.65);
+          this.feet.y = Math.min(this.maxFlightHeight, this.feet.y + this.clearLift(this.feet.x, this.feet.y, this.feet.z, .65));
         }
       }
       this.syncProxy();
@@ -1037,6 +1037,47 @@ export class FpsController {
     this.updateFps(dt);
   }
 
+  // Ground meshes participate in probes but not horizontal blocking. Check
+  // their undersides too, so jumping and flying cannot cross the next floor.
+  private clearLift(x: number, y: number, z: number, lift: number): number {
+    const head = y + 2 * PLAYER_HALF_HEIGHT;
+    const ray = this.escapeRay;
+    ray.direction.set(0,1,0);
+    const r = PLAYER_RADIUS * .72;
+    for (const [ox,oz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]) {
+      ray.origin.set(x+ox,head-.04,z+oz);
+      ray.length = lift+.06;
+      for (const item of this.probeItems) {
+        if (item.maxY < head-.04 || item.minY > head+lift+.02 ||
+            x+ox < item.minX || x+ox > item.maxX || z+oz < item.minZ || z+oz > item.maxZ ||
+            !item.mesh.isEnabled()) continue;
+        const hit = item.mesh.intersects(ray,false);
+        if (hit.hit) lift = Math.max(0,Math.min(lift,hit.distance-.06));
+      }
+    }
+    return lift;
+  }
+
+  // Ellipsoid sliding over a low rail or under a lintel may include a Y
+  // displacement. Do not keep its horizontal component at the old height.
+  private flightAxis(x: number, y: number, z: number, dx: number, dz: number): number {
+    const len = Math.hypot(dx,dz);
+    if (len < 1e-7) return 0;
+    const dir = new Vector3(dx/len,0,dz/len);
+    const origin = new Vector3(x,y,z);
+    for (const h of [.025, 2*PLAYER_HALF_HEIGHT-.025]) {
+      origin.y = y+h;
+      const hit = this.castCameraSegment(origin,dir,len+PLAYER_RADIUS);
+      if (hit !== null && hit < len+PLAYER_RADIUS) return 0;
+    }
+    this.proxy.position.set(x,y+PLAYER_HALF_HEIGHT,z);
+    this.proxy.computeWorldMatrix(true);
+    this.proxy.moveWithCollisions(new Vector3(dx,0,dz));
+    if (Math.abs(this.proxy.position.y-y-PLAYER_HALF_HEIGHT) > .001) return 0;
+    const along = (this.proxy.position.x-x)*dir.x+(this.proxy.position.z-z)*dir.z;
+    return Math.sign(dx || dz)*this.clampValue(along,0,len);
+  }
+
   private updateFlight(dt: number): void {
     const fwdInput = this.clampValue(
       (this.keys.has("forward") ? 1 : 0) - (this.keys.has("back") ? 1 : 0) + this.virtualForward,
@@ -1060,13 +1101,24 @@ export class FpsController {
     const vSpeed = sprinting ? FLY_VERT_SPRINT_SPEED : FLY_VERT_SPEED;
 
     const b = this.options.bounds;
-    const nx = this.clampValue(this.feet.x + move.x * hSpeed * dt, b.minX + BOUNDS_INSET, b.maxX - BOUNDS_INSET);
-    const nz = this.clampValue(this.feet.z + move.z * hSpeed * dt, b.minZ + BOUNDS_INSET, b.maxZ - BOUNDS_INSET);
-    let ny = this.feet.y + upInput * vSpeed * dt;
-    const groundHit = this.probeGroundHit(nx, nz, Math.max(ny + 2.0, this.feet.y + 1.0));
-    const ground = Math.max(0, groundHit ? groundHit.y : 0);
-
-    if (ny > this.maxFlightHeight) ny = this.maxFlightHeight;
+    const dx = move.x*hSpeed*dt, dz = move.z*hSpeed*dt;
+    const dy = upInput*vSpeed*dt;
+    const steps = Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/MAX_HORIZONTAL_SUBSTEP));
+    let {x:nx,y:ny,z:nz} = this.feet;
+    let groundHit = this.probeGroundHit(nx,nz,ny+.02);
+    let ground = Math.max(0,groundHit?.y ?? 0);
+    for (let i=0; i<steps; i++) {
+      nx = this.clampValue(nx+this.flightAxis(nx,ny,nz,dx/steps,0),b.minX+BOUNDS_INSET,b.maxX-BOUNDS_INSET);
+      nz = this.clampValue(nz+this.flightAxis(nx,ny,nz,0,dz/steps),b.minZ+BOUNDS_INSET,b.maxZ-BOUNDS_INSET);
+      // Probe from the previous feet, never from above the player's head.
+      groundHit = this.probeGroundHit(nx,nz,ny+.02);
+      ground = Math.max(0,groundHit?.y ?? 0);
+      if (dy > 0) ny = Math.min(this.maxFlightHeight,ny+this.clearLift(nx,ny,nz,dy/steps));
+      else if (dy < 0) {
+        ny += dy/steps;
+        if (ny <= ground+.05) break;
+      }
+    }
     if (ny <= ground + 0.05 && upInput < 0) {
       ny = ground;
       this.feet.set(nx, ny, nz);
@@ -1260,7 +1312,12 @@ export class FpsController {
       } else {
         vy = 0;
       }
-      const dy = vy * subDt;
+      let dy = vy * subDt;
+      if (dy > 0) {
+        const lift = this.clearLift(px,py,pz,dy);
+        if (lift < dy) vy = 0;
+        dy = lift;
+      }
       const prevFeetY = py;
       const wasGrounded = grounded;
 

@@ -790,13 +790,6 @@ window.addEventListener("keydown", (e) => {
         }
       }
       return;
-    case "KeyU": {
-      if (loaded && !introVisible && !interiors.getActive()) {
-        const safe = westRooms?.corridor(controller.getPlayerBlenderPos());
-        if (safe) controller.teleportFeet(blenderToBabylon(safe), Math.PI, 0);
-      }
-      return;
-    }
     case "KeyR":
       if (!introVisible) {
         respawnAtSpawn();
