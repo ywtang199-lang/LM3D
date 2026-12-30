@@ -1288,17 +1288,26 @@ export class FpsController {
         if (pullingAway) {
           // Pulling away from a wall/boulder we were just blocked against: reject reverse
           // deflection from curved/overhanging/epsilon-overlapping faces while preserving
-          // any genuine forward/lateral slide, and nudge out only when raycasts confirm open space.
+          // any genuine forward/lateral slide. Only step out along dir when no wall opposes it.
           if (reverseDeflected || (progressAlongDir < 0.006 && actualHorizontal < Math.min(0.012, subWanted * 0.25))) {
             fx = px;
             fz = pz;
             actualHorizontal = 0;
             progressAlongDir = 0;
             const nudge = Math.min(subWanted, 0.04);
-            if (this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
+            const oppWall = this.findOpposingWallNormal(px, prevFeetY, pz, dirX, dirZ, minClearDist + 0.14);
+            if (!oppWall && this.isHorizontalClear(px, prevFeetY, pz, dirX, dirZ, minClearDist + nudge)) {
               ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, dirX, dirZ, subWanted, nudge));
               actualHorizontal = Math.hypot(fx - px, fz - pz);
               progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
+            } else if (oppWall) {
+              const slid = this.depenetrateAndSlide(px, prevFeetY, pz, oppWall.nx, oppWall.nz, subDx, subDz, subWanted);
+              if (slid) {
+                fx = slid.fx;
+                fz = slid.fz;
+                actualHorizontal = Math.hypot(fx - px, fz - pz);
+                progressAlongDir = (fx - px) * dirX + (fz - pz) * dirZ;
+              }
             }
           }
           if (progressAlongDir >= Math.min(0.012, subWanted * 0.25)) {
@@ -1308,9 +1317,11 @@ export class FpsController {
         } else if (stalledMove) {
           // Babylon moveWithCollisions can reverse-deflect (~0.0036 m) or freeze when the
           // ellipsoid grazes a brick seam/epsilon overlap even when moving away or diagonally
-          // along a flat wall. Reject any reverse creep, then probe for an opposing wall normal:
-          // - if a wall opposes dir and dir has a clear tangent component, slide parallel to it;
-          // - if no wall opposes dir and the path ahead is genuinely clear, step safely along dir;
+          // along a flat wall. Never bypass moveWithCollisions into a wall:
+          // - if a wall opposes dir, step 8 mm strictly OUTWARD along its normal and let
+          //   moveWithCollisions slide along the wall tangent;
+          // - if no wall opposes dir and the forward path is genuinely clear, take a bounded
+          //   safe escape step along dir;
           // - otherwise stop cleanly and record the blocking direction.
           fx = px;
           fz = pz;
@@ -1323,12 +1334,12 @@ export class FpsController {
             const tz = dirZ - wallHit.nz * dotN;
             const tLen = Math.hypot(tx, tz);
             if (tLen > 0.22) {
-              const tux = tx / tLen;
-              const tuz = tz / tLen;
-              const slideWanted = subWanted * tLen;
-              const slideNudge = Math.min(slideWanted, 0.04);
-              if (this.isHorizontalClear(px, prevFeetY, pz, tux, tuz, minClearDist + slideNudge)) {
-                ({ fx, fz } = this.nudgeAndContinue(px, prevFeetY, pz, tux, tuz, slideWanted, slideNudge));
+              const slideDx = tx * subWanted;
+              const slideDz = tz * subWanted;
+              const slid = this.depenetrateAndSlide(px, prevFeetY, pz, wallHit.nx, wallHit.nz, slideDx, slideDz, subWanted * tLen);
+              if (slid) {
+                fx = slid.fx;
+                fz = slid.fz;
                 actualHorizontal = Math.hypot(fx - px, fz - pz);
               }
             }
@@ -1571,7 +1582,7 @@ export class FpsController {
       if (thirdPos.y < 0.28) thirdPos.y = 0.28;
       if (thirdPos.y > this.maxFlightHeight + 1.65) thirdPos.y = this.maxFlightHeight + 1.65;
 
-      // Step 3: Final centerline-to-camera verification (bidirectional) catches any case where
+      // Step 3: Final centerline-to-camera verification catches any case where
       // bounds/ground clamps or a single-sided corner wall placed the camera behind a wall face.
       if (this.probeItems.length > 0) {
         const toCam = thirdPos.subtract(headCenter);
@@ -1586,6 +1597,15 @@ export class FpsController {
         }
       }
 
+      // A center ray can pass through a window while the near plane straddles
+      // the sill. Sweep the shoulder volume too, keeping the original sightline.
+      const shoulder = new Vector3(this.feet.x, this.feet.y + 0.5, this.feet.z);
+      for (let i = 0; i < 3; i++) {
+        const sweep = this.testCollisionStep(shoulder, thirdPos);
+        if (!sweep.blocked) break;
+        const fraction = Math.max(0, sweep.actualDistance - 0.12) / sweep.requestedDistance;
+        Vector3.LerpToRef(headCenter, thirdPos, i === 2 ? 0 : fraction, thirdPos);
+      }
       const eased = this.thirdBlend * this.thirdBlend * (3 - 2 * this.thirdBlend);
       return Vector3.Lerp(eyePos, thirdPos, eased);
     }
@@ -1644,26 +1664,40 @@ export class FpsController {
       }
     }
 
-    // Reverse check catches back-facing single-sided wall triangles along the segment.
-    const revMax = hitDist !== null ? hitDist : length;
-    this.camRay.origin.set(origin.x + dir.x * revMax, origin.y + dir.y * revMax, origin.z + dir.z * revMax);
-    this.camRay.direction.set(-dir.x, -dir.y, -dir.z);
-    this.camRay.length = revMax;
-    for (const item of this.probeItems) {
-      const m = item.mesh;
-      if (m === this.proxy || m.isDisposed() || !m.isEnabled()) continue;
-      if (maxX < item.minX || minX > item.maxX ||
-          maxY < item.minY || minY > item.maxY ||
-          maxZ < item.minZ || minZ > item.maxZ) continue;
-      const info = m.intersects(this.camRay, false);
-      if (info.hit && info.distance > 0.005 && info.distance < revMax) {
-        const fromOrigin = revMax - info.distance;
-        if (fromOrigin > 0.005 && (hitDist === null || fromOrigin < hitDist)) {
-          hitDist = fromOrigin;
-        }
-      }
-    }
+    // Babylon ray/triangle picking is two-sided without a triangle predicate.
     return hitDist;
+  }
+
+  private depenetrateAndSlide(
+    px: number,
+    feetY: number,
+    pz: number,
+    nx: number,
+    nz: number,
+    slideDx: number,
+    slideDz: number,
+    slideWanted: number,
+  ): { fx: number; fz: number } | null {
+    if (slideWanted <= 1e-4) return null;
+    const outStep = 0.008;
+    // Only back out along the outward wall normal when the space away from the wall is clear.
+    if (!this.isHorizontalClear(px, feetY, pz, nx, nz, PLAYER_RADIUS + outStep + 0.04)) {
+      return null;
+    }
+    const sx = px + nx * outStep;
+    const sz = pz + nz * outStep;
+    this.proxy.position.set(sx, feetY + PLAYER_HALF_HEIGHT, sz);
+    this.proxy.computeWorldMatrix(true);
+    this.proxy.moveWithCollisions(new Vector3(slideDx, 0, slideDz));
+    const afterX = this.proxy.position.x;
+    const afterZ = this.proxy.position.z;
+    const dirX = slideDx / slideWanted;
+    const dirZ = slideDz / slideWanted;
+    const progress = (afterX - px) * dirX + (afterZ - pz) * dirZ;
+    if (progress >= Math.min(0.012, slideWanted * 0.25)) {
+      return { fx: afterX, fz: afterZ };
+    }
+    return null;
   }
 
   private nudgeAndContinue(

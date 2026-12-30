@@ -159,7 +159,14 @@ def hold_keys(page: Any, keys: list[str], frames: int) -> None:
     for k in keys:
         page.keyboard.down(k)
     try:
-        page.evaluate(JS_WAIT_FRAMES, frames)
+        page.evaluate("""ms => new Promise(done => {
+            const start = performance.now();
+            function tick() {
+                if (performance.now()-start >= ms) done();
+                else requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        })""", frames * 1000 / 60)
     finally:
         for k in keys:
             page.keyboard.up(k)
@@ -178,9 +185,19 @@ def sample_hold(page: Any, keys: list[str], steps: int, frames_per_step: int = 5
     for k in keys:
         page.keyboard.down(k)
     try:
-        for _ in range(total_frames):
-            page.evaluate(JS_WAIT_FRAMES, 1)
-            st = page.evaluate("d.getPlayerState()")
+        # Record frames inside the browser. CDP round trips lost frames and
+        # extended a 0.42 s keypress to several seconds on slower machines.
+        samples = page.evaluate("""ms => new Promise(done => {
+            const start = performance.now(), samples = [];
+            function tick() {
+                const {feetBlender, grounded} = d.getPlayerState();
+                samples.push({feetBlender, grounded});
+                if (performance.now()-start >= ms) done(samples);
+                else requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        })""", total_frames * 1000 / 60)
+        for st in samples:
             cur = st["feetBlender"]
             step_d = dist2d(prev, cur)
             if step_d > max_step:
