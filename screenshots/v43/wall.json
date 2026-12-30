@@ -1,0 +1,1730 @@
+{
+  "timestamp": "2026-12-30T08:47:02.357494+00:00",
+  "commit": "0c7b098cbd7f527ea98957a0e7099d5ea6fa9148",
+  "mode": "dist",
+  "target": "D:\\lsmxh\\.cache\\campus\\v43\\dist",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.6",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "hashes": {
+    "dist/models/campus_exterior.glb": "0065f3bc2a85f287a41778dfc7870256b5cceb4be0dc815149d8a7c90f8d123b",
+    "dist/index.html": "8977a8151db4efdd48de80c4856ed14a3b5df356b712492809ac95434185743b"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "debugErrors": [],
+  "movementCases": [
+    {
+      "name": "b3_1f_corridor_north_seam",
+      "view": "third",
+      "heading": 20,
+      "contactPos": [
+        27.1888,
+        16.0807,
+        0.42
+      ],
+      "contactCam": [
+        27.189,
+        16.081,
+        2.02
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            27.219,
+            16.081,
+            0.42
+          ],
+          "end": [
+            26.4395,
+            16.0222,
+            0.42
+          ],
+          "movedM": 0.7817,
+          "maxStepM": 0.0923,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "slide_wd_east",
+          "keys": [
+            "w",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            27.164,
+            16.066,
+            0.42
+          ],
+          "end": [
+            28.2915,
+            16.1283,
+            0.42
+          ],
+          "movedM": 1.1292,
+          "maxStepM": 0.2249,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "slide_wa_west",
+          "keys": [
+            "w",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            27.227,
+            16.081,
+            0.42
+          ],
+          "end": [
+            26.6732,
+            16.125,
+            0.42
+          ],
+          "movedM": 0.5555,
+          "maxStepM": 0.0645,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    },
+    {
+      "name": "b3_1f_stair_w_ne_corner",
+      "view": "third",
+      "heading": 45,
+      "contactPos": [
+        34.2619,
+        18.1616,
+        0.42
+      ],
+      "contactCam": [
+        34.262,
+        18.162,
+        2.02
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            34.266,
+            18.231,
+            0.42
+          ],
+          "end": [
+            34.2725,
+            16.4895,
+            0.42
+          ],
+          "movedM": 1.7416,
+          "maxStepM": 0.3544,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sa_west",
+          "keys": [
+            "s",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            34.276,
+            18.424,
+            0.42
+          ],
+          "end": [
+            31.5543,
+            18.2246,
+            0.42
+          ],
+          "movedM": 2.729,
+          "maxStepM": 0.4464,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sd_south",
+          "keys": [
+            "s",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            34.269,
+            18.288,
+            0.42
+          ],
+          "end": [
+            34.3574,
+            15.7679,
+            0.42
+          ],
+          "movedM": 2.5217,
+          "maxStepM": 0.3926,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    },
+    {
+      "name": "b3_1f_stair_w_nw_corner",
+      "view": "third",
+      "heading": 315,
+      "contactPos": [
+        28.8703,
+        18.3057,
+        0.42
+      ],
+      "contactCam": [
+        28.87,
+        18.306,
+        2.02
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            28.867,
+            18.309,
+            0.42
+          ],
+          "end": [
+            28.796,
+            16.4818,
+            0.42
+          ],
+          "movedM": 1.8286,
+          "maxStepM": 0.2409,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sa_south",
+          "keys": [
+            "s",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            28.863,
+            18.236,
+            0.42
+          ],
+          "end": [
+            28.7513,
+            15.4927,
+            0.42
+          ],
+          "movedM": 2.7456,
+          "maxStepM": 0.5829,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sd_east",
+          "keys": [
+            "s",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            28.87,
+            18.243,
+            0.42
+          ],
+          "end": [
+            31.4004,
+            18.099,
+            0.42
+          ],
+          "movedM": 2.5345,
+          "maxStepM": 0.3459,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    },
+    {
+      "name": "b3_1f_sw_brick_corner",
+      "view": "third",
+      "heading": 225,
+      "contactPos": [
+        24.2884,
+        11.7418,
+        0.42
+      ],
+      "contactCam": [
+        24.288,
+        11.742,
+        2.02
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.307,
+            11.736,
+            0.42
+          ],
+          "end": [
+            24.7143,
+            13.5656,
+            0.42
+          ],
+          "movedM": 1.8744,
+          "maxStepM": 0.2284,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sa_east",
+          "keys": [
+            "s",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.292,
+            11.741,
+            0.42
+          ],
+          "end": [
+            26.9117,
+            11.8755,
+            0.42
+          ],
+          "movedM": 2.6232,
+          "maxStepM": 0.5315,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sd_north",
+          "keys": [
+            "s",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.296,
+            11.742,
+            0.42
+          ],
+          "end": [
+            24.1996,
+            14.6458,
+            0.42
+          ],
+          "movedM": 2.9054,
+          "maxStepM": 0.6602,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    },
+    {
+      "name": "b3_2f_sw_brick_corner",
+      "view": "third",
+      "heading": 225,
+      "contactPos": [
+        24.2858,
+        11.7063,
+        4.2699
+      ],
+      "contactCam": [
+        24.286,
+        11.706,
+        5.87
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.293,
+            11.706,
+            4.27
+          ],
+          "end": [
+            24.3551,
+            13.4567,
+            4.2699
+          ],
+          "movedM": 1.7518,
+          "maxStepM": 0.1829,
+          "ungroundedSteps": 0,
+          "dzM": 0.0001
+        },
+        {
+          "label": "diag_sa_east",
+          "keys": [
+            "s",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.286,
+            11.706,
+            4.27
+          ],
+          "end": [
+            26.6667,
+            11.7756,
+            4.2699
+          ],
+          "movedM": 2.3817,
+          "maxStepM": 0.1778,
+          "ungroundedSteps": 0,
+          "dzM": 0.0001
+        },
+        {
+          "label": "diag_sd_north",
+          "keys": [
+            "s",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            24.293,
+            11.717,
+            4.27
+          ],
+          "end": [
+            24.2501,
+            12.8515,
+            4.2699
+          ],
+          "movedM": 1.1353,
+          "maxStepM": 0.4211,
+          "ungroundedSteps": 0,
+          "dzM": 0.0001
+        }
+      ]
+    },
+    {
+      "name": "b3_1f_se_brick_corner_escape_and_block",
+      "view": "third",
+      "heading": 135,
+      "contactPos": [
+        69.3435,
+        13.1064,
+        0.42
+      ],
+      "contactCam": [
+        69.344,
+        13.106,
+        2.02
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "block_w_corner",
+          "keys": [
+            "w"
+          ],
+          "expect": "block",
+          "ok": true,
+          "start": [
+            69.344,
+            13.106,
+            0.42
+          ],
+          "end": [
+            69.3435,
+            13.1064,
+            0.42
+          ],
+          "movedM": 0.0006,
+          "maxStepM": 0.0006,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "block_wa_east",
+          "keys": [
+            "w",
+            "a"
+          ],
+          "expect": "block",
+          "ok": true,
+          "start": [
+            69.344,
+            13.106,
+            0.42
+          ],
+          "end": [
+            69.3435,
+            13.1064,
+            0.42
+          ],
+          "movedM": 0.0006,
+          "maxStepM": 0.0006,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "block_wd_south",
+          "keys": [
+            "w",
+            "d"
+          ],
+          "expect": "block",
+          "ok": true,
+          "start": [
+            69.338,
+            13.112,
+            0.42
+          ],
+          "end": [
+            69.338,
+            13.112,
+            0.42
+          ],
+          "movedM": 0.0001,
+          "maxStepM": 0.0001,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            69.344,
+            13.106,
+            0.42
+          ],
+          "end": [
+            67.6266,
+            14.8233,
+            0.42
+          ],
+          "movedM": 2.4287,
+          "maxStepM": 0.1299,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sa_north",
+          "keys": [
+            "s",
+            "a"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            69.344,
+            13.106,
+            0.42
+          ],
+          "end": [
+            69.2774,
+            15.6594,
+            0.42
+          ],
+          "movedM": 2.5543,
+          "maxStepM": 0.336,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "diag_sd_west",
+          "keys": [
+            "s",
+            "d"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            69.344,
+            13.106,
+            0.42
+          ],
+          "end": [
+            66.7389,
+            13.1792,
+            0.42
+          ],
+          "movedM": 2.6061,
+          "maxStepM": 0.3302,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    },
+    {
+      "name": "b3_1f_north_solid_wall_block_and_back",
+      "view": "first",
+      "heading": 0,
+      "contactPos": [
+        26.0,
+        15.9839,
+        0.42
+      ],
+      "contactCam": [
+        26.0,
+        15.984,
+        2.1
+      ],
+      "ok": true,
+      "subtests": [
+        {
+          "label": "block_w_wall",
+          "keys": [
+            "w"
+          ],
+          "expect": "block",
+          "ok": true,
+          "start": [
+            26.0,
+            15.984,
+            0.42
+          ],
+          "end": [
+            26.0,
+            15.9839,
+            0.42
+          ],
+          "movedM": 0.0001,
+          "maxStepM": 0.0001,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        },
+        {
+          "label": "back_s",
+          "keys": [
+            "s"
+          ],
+          "expect": "move",
+          "ok": true,
+          "start": [
+            26.0,
+            15.984,
+            0.42
+          ],
+          "end": [
+            26.0,
+            13.4644,
+            0.42
+          ],
+          "movedM": 2.5196,
+          "maxStepM": 0.1944,
+          "ungroundedSteps": 0,
+          "dzM": 0.0
+        }
+      ]
+    }
+  ],
+  "cameraSweeps": [
+    {
+      "label": "1F_SW_brick_corner",
+      "pos": [
+        24.3,
+        13.1,
+        0.42
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.021
+          ],
+          "camDist3d": 0.001,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            24.321,
+            12.875,
+            2.02
+          ],
+          "camDist3d": 0.226,
+          "reqDist": 0.226,
+          "actDist": 0.2251,
+          "gapM": 0.001,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            24.3,
+            12.906,
+            2.02
+          ],
+          "camDist3d": 0.194,
+          "reqDist": 0.194,
+          "actDist": 0.194,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            24.14,
+            12.823,
+            2.02
+          ],
+          "camDist3d": 0.32,
+          "reqDist": 0.3199,
+          "actDist": 0.3199,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            24.319,
+            13.103,
+            2.02
+          ],
+          "camDist3d": 0.019,
+          "reqDist": 0.0192,
+          "actDist": 0.0192,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            24.3,
+            13.1,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "label": "2F_SW_brick_corner",
+      "pos": [
+        24.35,
+        13.0,
+        4.27
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            24.35,
+            13.0,
+            5.87
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "label": "1F_StairNE_brick_corner",
+      "pos": [
+        34.2,
+        18.0,
+        0.42
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            34.238,
+            17.311,
+            2.02
+          ],
+          "camDist3d": 0.69,
+          "reqDist": 0.69,
+          "actDist": 0.69,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            33.221,
+            15.94,
+            2.02
+          ],
+          "camDist3d": 2.281,
+          "reqDist": 2.2808,
+          "actDist": 2.2808,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            32.288,
+            16.675,
+            2.02
+          ],
+          "camDist3d": 2.326,
+          "reqDist": 2.3262,
+          "actDist": 2.3262,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            31.881,
+            17.808,
+            2.02
+          ],
+          "camDist3d": 2.327,
+          "reqDist": 2.3269,
+          "actDist": 2.3269,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            32.179,
+            18.964,
+            2.02
+          ],
+          "camDist3d": 2.239,
+          "reqDist": 2.2391,
+          "actDist": 2.2391,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            33.435,
+            18.993,
+            2.02
+          ],
+          "camDist3d": 1.254,
+          "reqDist": 1.2535,
+          "actDist": 1.2521,
+          "gapM": 0.001,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            34.063,
+            18.876,
+            2.02
+          ],
+          "camDist3d": 0.887,
+          "reqDist": 0.8866,
+          "actDist": 0.8866,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            34.302,
+            18.487,
+            2.02
+          ],
+          "camDist3d": 0.498,
+          "reqDist": 0.4976,
+          "actDist": 0.489,
+          "gapM": 0.009,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            34.243,
+            18.206,
+            2.02
+          ],
+          "camDist3d": 0.21,
+          "reqDist": 0.2104,
+          "actDist": 0.2106,
+          "gapM": -0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            34.28,
+            18.175,
+            2.02
+          ],
+          "camDist3d": 0.192,
+          "reqDist": 0.1924,
+          "actDist": 0.1804,
+          "gapM": 0.012,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            34.289,
+            18.154,
+            2.02
+          ],
+          "camDist3d": 0.178,
+          "reqDist": 0.1779,
+          "actDist": 0.1601,
+          "gapM": 0.018,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            34.2,
+            18.0,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "label": "1F_StairNW_brick_corner",
+      "pos": [
+        29.0,
+        18.0,
+        0.42
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            29.182,
+            15.731,
+            2.02
+          ],
+          "camDist3d": 2.276,
+          "reqDist": 2.2763,
+          "actDist": 2.2763,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            28.899,
+            17.462,
+            2.02
+          ],
+          "camDist3d": 0.547,
+          "reqDist": 0.5474,
+          "actDist": 0.5397,
+          "gapM": 0.008,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            28.957,
+            17.769,
+            2.02
+          ],
+          "camDist3d": 0.235,
+          "reqDist": 0.235,
+          "actDist": 0.235,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            28.92,
+            17.811,
+            2.02
+          ],
+          "camDist3d": 0.205,
+          "reqDist": 0.2052,
+          "actDist": 0.1939,
+          "gapM": 0.011,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            28.915,
+            17.852,
+            2.02
+          ],
+          "camDist3d": 0.171,
+          "reqDist": 0.1707,
+          "actDist": 0.1542,
+          "gapM": 0.016,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            29.0,
+            18.0,
+            2.02
+          ],
+          "camDist3d": 0.0,
+          "reqDist": 0,
+          "actDist": 0,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            28.88,
+            20.228,
+            2.02
+          ],
+          "camDist3d": 2.231,
+          "reqDist": 2.2312,
+          "actDist": 2.2284,
+          "gapM": 0.003,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            29.955,
+            19.995,
+            2.02
+          ],
+          "camDist3d": 2.212,
+          "reqDist": 2.2118,
+          "actDist": 2.2118,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            30.826,
+            19.251,
+            2.02
+          ],
+          "camDist3d": 2.213,
+          "reqDist": 2.2134,
+          "actDist": 2.2134,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            31.277,
+            18.184,
+            2.02
+          ],
+          "camDist3d": 2.284,
+          "reqDist": 2.2844,
+          "actDist": 2.2844,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            30.997,
+            17.044,
+            2.02
+          ],
+          "camDist3d": 2.214,
+          "reqDist": 2.214,
+          "actDist": 2.214,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            30.218,
+            16.212,
+            2.02
+          ],
+          "camDist3d": 2.163,
+          "reqDist": 2.1634,
+          "actDist": 2.1634,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "label": "1F_CorridorW_portal",
+      "pos": [
+        24.5,
+        14.5,
+        0.42
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            24.846,
+            11.86,
+            2.02
+          ],
+          "camDist3d": 2.663,
+          "reqDist": 2.6626,
+          "actDist": 2.6626,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            24.322,
+            13.223,
+            2.02
+          ],
+          "camDist3d": 1.289,
+          "reqDist": 1.2893,
+          "actDist": 1.2893,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            23.707,
+            13.479,
+            2.02
+          ],
+          "camDist3d": 1.293,
+          "reqDist": 1.2928,
+          "actDist": 1.2928,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            20.3,
+            13.95,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2359,
+          "actDist": 4.2359,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            20.588,
+            16.124,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2357,
+          "actDist": 4.2357,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            21.924,
+            17.862,
+            2.02
+          ],
+          "camDist3d": 4.235,
+          "reqDist": 4.2354,
+          "actDist": 4.2354,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            24.003,
+            15.873,
+            2.02
+          ],
+          "camDist3d": 1.46,
+          "reqDist": 1.4602,
+          "actDist": 1.4602,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            24.723,
+            15.867,
+            2.02
+          ],
+          "camDist3d": 1.385,
+          "reqDist": 1.3851,
+          "actDist": 1.3851,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            26.017,
+            15.957,
+            2.02
+          ],
+          "camDist3d": 2.103,
+          "reqDist": 2.1034,
+          "actDist": 2.1034,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            28.7,
+            15.05,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2359,
+          "actDist": 4.2359,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            28.412,
+            12.876,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2357,
+          "actDist": 4.2357,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            26.629,
+            11.857,
+            2.02
+          ],
+          "camDist3d": 3.394,
+          "reqDist": 3.3938,
+          "actDist": 3.3938,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "label": "1F_PierCorner",
+      "pos": [
+        26.6,
+        15.9,
+        0.42
+      ],
+      "ok": true,
+      "blockedCount": 0,
+      "angles": [
+        {
+          "heading": 0,
+          "camBlender": [
+            27.129,
+            11.995,
+            2.02
+          ],
+          "camDist3d": 3.941,
+          "reqDist": 3.9407,
+          "actDist": 3.9407,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 30,
+          "camBlender": [
+            24.976,
+            11.988,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2357,
+          "actDist": 4.2357,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 60,
+          "camBlender": [
+            23.449,
+            13.478,
+            2.02
+          ],
+          "camDist3d": 3.974,
+          "reqDist": 3.9743,
+          "actDist": 3.9743,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 90,
+          "camBlender": [
+            22.4,
+            15.35,
+            2.02
+          ],
+          "camDist3d": 4.236,
+          "reqDist": 4.2359,
+          "actDist": 4.2359,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 120,
+          "camBlender": [
+            25.169,
+            16.091,
+            2.02
+          ],
+          "camDist3d": 1.444,
+          "reqDist": 1.4437,
+          "actDist": 1.4335,
+          "gapM": 0.01,
+          "blocked": false
+        },
+        {
+          "heading": 150,
+          "camBlender": [
+            25.888,
+            16.033,
+            2.02
+          ],
+          "camDist3d": 0.724,
+          "reqDist": 0.7243,
+          "actDist": 0.7169,
+          "gapM": 0.007,
+          "blocked": false
+        },
+        {
+          "heading": 180,
+          "camBlender": [
+            26.443,
+            15.948,
+            2.02
+          ],
+          "camDist3d": 0.164,
+          "reqDist": 0.1642,
+          "actDist": 0.1642,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 210,
+          "camBlender": [
+            26.541,
+            15.934,
+            2.02
+          ],
+          "camDist3d": 0.068,
+          "reqDist": 0.0681,
+          "actDist": 0.0681,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 240,
+          "camBlender": [
+            26.577,
+            15.939,
+            2.02
+          ],
+          "camDist3d": 0.045,
+          "reqDist": 0.0453,
+          "actDist": 0.0453,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 270,
+          "camBlender": [
+            30.8,
+            16.06,
+            2.02
+          ],
+          "camDist3d": 4.203,
+          "reqDist": 4.203,
+          "actDist": 4.203,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 300,
+          "camBlender": [
+            30.38,
+            14.047,
+            2.02
+          ],
+          "camDist3d": 4.21,
+          "reqDist": 4.2098,
+          "actDist": 4.2098,
+          "gapM": 0.0,
+          "blocked": false
+        },
+        {
+          "heading": 330,
+          "camBlender": [
+            29.176,
+            12.538,
+            2.02
+          ],
+          "camDist3d": 4.235,
+          "reqDist": 4.2354,
+          "actDist": 4.2354,
+          "gapM": 0.0,
+          "blocked": false
+        }
+      ]
+    }
+  ],
+  "stairSanity": {
+    "ok": true,
+    "up": {
+      "start": [
+        30.2,
+        16.25,
+        0.42
+      ],
+      "end": [
+        30.2,
+        21.0828,
+        1.3825
+      ],
+      "movedM": 4.8328,
+      "maxStepM": 0.3702,
+      "ungroundedSteps": 0
+    },
+    "down": {
+      "start": [
+        30.2,
+        21.222,
+        1.383
+      ],
+      "end": [
+        30.2,
+        16.5709,
+        0.42
+      ],
+      "movedM": 4.6511,
+      "maxStepM": 0.2464,
+      "ungroundedSteps": 0
+    },
+    "riseM": 0.9625,
+    "dropM": 0.963
+  },
+  "ok": true,
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "summary": {
+    "movementPassed": 7,
+    "movementTotal": 7,
+    "cameraSweepsPassed": 6,
+    "cameraSweepsTotal": 6,
+    "totalBlockedHeadings": 0,
+    "stairSanityOk": true,
+    "errorCount": 0
+  }
+}

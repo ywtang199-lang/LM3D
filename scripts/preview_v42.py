@@ -23,13 +23,14 @@ function enter() {
 }
 enter();
 </script>""".replace("START", json.dumps(start))
-html = (dist/"index.html").read_text(encoding="utf8").replace("</body>",shortcut+"</body>").encode()
 
 
 class Sample(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/west.html":
             return super().do_GET()
+        # Rebuilds change the Vite chunk hashes while this local server stays up.
+        html = (dist/"index.html").read_text(encoding="utf8").replace("</body>",shortcut+"</body>").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(html)))

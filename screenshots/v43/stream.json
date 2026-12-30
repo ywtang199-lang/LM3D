@@ -1,0 +1,282 @@
+{
+  "commit": "0c7b098cbd7f527ea98957a0e7099d5ea6fa9148",
+  "errors": [],
+  "requests": [
+    "campus_exterior.glb",
+    "west-F1.glb",
+    "west-F1.glb",
+    "west-F1.glb",
+    "west-F2.glb",
+    "west-F1.glb",
+    "west-F1.glb",
+    "classroom.glb"
+  ],
+  "hashes": {
+    "campus_exterior.glb": "0065f3bc2a85f287a41778dfc7870256b5cceb4be0dc815149d8a7c90f8d123b",
+    "west-F1.glb": "4a5a6a2b9123e106b7b8b6c19b24ab8fafd0a43f1ac9f650040ca972fd1b12ff",
+    "west-F2.glb": "8248cabf36e204e2ed93db92f4eec716a2c5564e64896f6286724ee7c19b39dd"
+  },
+  "states": {
+    "cold": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        13.5,
+        -83,
+        0.05
+      ]
+    ],
+    "closed": [
+      [
+        {
+          "level": "F1",
+          "pending": true,
+          "active": false,
+          "closed": true,
+          "attempts": 1,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        35.75,
+        41.099,
+        0.42
+      ]
+    ],
+    "cancelled": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 1,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        44.063,
+        39.424,
+        0.42
+      ]
+    ],
+    "rejected": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 2,
+          "error": "Error: Invalid room bounds: COLLIDE_PROXY_V43_F2"
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        35.75,
+        39,
+        0.42
+      ]
+    ],
+    "retry": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": true,
+          "closed": false,
+          "attempts": 3,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2829,
+      370,
+      289,
+      [
+        35.75,
+        40.6,
+        0.42
+      ]
+    ],
+    "threshold": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": true,
+          "closed": false,
+          "attempts": 3,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 0,
+          "error": ""
+        }
+      ],
+      2829,
+      370,
+      289,
+      [
+        35.75,
+        40.394,
+        0.42
+      ]
+    ],
+    "upper": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 3,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": true,
+          "closed": false,
+          "attempts": 1,
+          "error": ""
+        }
+      ],
+      2829,
+      370,
+      289,
+      [
+        35.75,
+        39,
+        4.27
+      ]
+    ],
+    "released": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 3,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 1,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        32.6,
+        33.4,
+        0
+      ]
+    ],
+    "repeat": [
+      [
+        {
+          "level": "F1",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 5,
+          "error": ""
+        },
+        {
+          "level": "F2",
+          "pending": false,
+          "active": false,
+          "closed": true,
+          "attempts": 1,
+          "error": ""
+        }
+      ],
+      2814,
+      360,
+      277,
+      [
+        32.6,
+        33.4,
+        0
+      ]
+    ]
+  },
+  "browser": "149.0.7827.55",
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "ok": true
+}
