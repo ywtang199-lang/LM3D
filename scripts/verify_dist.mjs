@@ -10,10 +10,11 @@ const distDir = multi ? path.join(root, ".cache", "campus", "v44", "dist")
   ? path.join(root, ".cache", "campus", "v42", "dist")
   : path.join(root, "dist");
 const INTERIOR_IDS = ["auditorium", "canteen", "gym", "dorm", "art_studio", "classroom", "office"];
+const westFiles = multi ? JSON.parse(fs.readFileSync(path.join(root,"data/v4/wings.json"))).flatMap(
+  id => ["F1","F2"].map(level => "models/west-"+id+"-"+level+".glb"))
+  : process.argv.includes("--v43") ? ["models/west-F1.glb", "models/west-F2.glb"] : [];
 const REQUIRED_ASSETS = [
-  ...(multi ? JSON.parse(fs.readFileSync(path.join(root,"data/v4/wings.json"))).flatMap(
-    id => ["F1","F2"].map(level => "models/west-"+id+"-"+level+".glb")) : []),
-  ...(process.argv.includes("--v43") ? ["models/west-F1.glb", "models/west-F2.glb"] : []),
+  ...westFiles,
   "models/campus_exterior.glb",
   ...INTERIOR_IDS.map((id) => "models/interiors/" + id + ".glb"),
   "env/campus_sky.hdr",
@@ -155,6 +156,7 @@ function walk(dir, relBase) {
     } else {
       const lower = rel.toLowerCase();
       if (entryDirent.name.toLowerCase() === "campus.glb") forbidden.push(rel);
+      else if (lower.startsWith("models/west-") && !westFiles.includes(rel)) forbidden.push(rel);
       else if (lower.split("/").includes(".cache")) forbidden.push(rel);
       else if (lower.startsWith("textures/") || lower.includes("/textures/")) forbidden.push(rel);
       else if (lower.startsWith("custom_models/") && lower !== "custom_models/student_avatar.glb") forbidden.push(rel);

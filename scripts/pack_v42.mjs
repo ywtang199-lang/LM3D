@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { westTreeClearance } from "./west_tree_clearance.mjs";
 import { copyToDocument, dedup, prune, unpartition } from "@gltf-transform/functions";
 
 const multi = process.argv.includes("--v44");
@@ -11,6 +12,7 @@ const out = ".cache/campus/" + (multi ? "v44" : stream ? "v43" : "v42");
 const buildings = JSON.parse(readFileSync("data/buildings.json")).buildings;
 const wings = multi ? JSON.parse(readFileSync("data/v4/wings.json")) : [null];
 const rooms = [];
+const plans = [];
 assert(wings.length && new Set(wings).size === wings.length);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const campus = await io.read("assets/models/campus_exterior.glb");
@@ -27,6 +29,7 @@ for (const wing of wings) {
   const dir = wing ? out+"/"+wing : out;
   const {plan} = JSON.parse(readFileSync(wing ? dir+"/west.json" : ".cache/campus/v4-west/west.json"));
   const bid = plan.building;
+  if (multi) plans.push(plan);
   assert.equal(bid, wing ?? "B2_TEACHING");
   const info = buildings.find(b => b.id === bid);
   assert(Math.abs(info.center[1]-info.size[1]/2-plan.south)<1e-5);
@@ -93,6 +96,11 @@ for (const wing of wings) {
     door: plan.openings[level+".door"].bounds, height: levels[2]-levels[0],
   });
 }
+if (multi) {
+  const shifts = westTreeClearance(root,plans,true);
+  westTreeClearance(root,plans);
+  writeFileSync(out+"/trees.json",JSON.stringify(shifts,null,2));
+}
 await campus.transform(prune({keepAttributes:true, keepLeaves:true}), dedup({propertyTypes:["Texture"]}), unpartition());
 const finalNames = new Set(root.listNodes().map(n => n.getName()));
 for (const name of base.keys()) assert(finalNames.has(name), "Lost campus node: " + name);
@@ -103,6 +111,12 @@ if (stream) {
   // Vite changes chunk names on rebuild. Only replace the generated preview chunks.
   rmSync(out+"/dist/assets", {recursive:true, force:true});
   cpSync("dist",out+"/dist",{recursive:true,filter:src=>!src.endsWith("campus_exterior.glb")});
+  if (multi) {
+    for (const id of ["B2_TEACHING","B3_TEACHING","B4_TEACHING","B5_TEACHING"]) {
+      if (wings.includes(id)) continue;
+      for (const floor of ["F1","F2"]) rmSync(out+"/dist/models/west-"+id+"-"+floor+".glb",{force:true});
+    }
+  }
   for (const {building,level} of rooms) {
     const dir = building ? out+"/"+building : out;
     const prefix = building ? building+"-" : "";

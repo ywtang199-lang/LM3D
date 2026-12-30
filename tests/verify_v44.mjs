@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import draco from "draco3dgltf";
+import { westTreeClearance } from "../scripts/west_tree_clearance.mjs";
 
 const base = ".cache/campus/v44";
 const read = file => JSON.parse(fs.readFileSync(file));
@@ -41,7 +42,30 @@ for (const file of files) {
   report.proxies+=proxies;
   report.instances+=instances;
 }
-const nodes = (await io.read(modelDir+files[0])).getRoot().listNodes();
+const root = (await io.read(modelDir+files[0])).getRoot();
+westTreeClearance(root,wings.map(id=>read(base+"/"+id+"/west.json").plan));
+const nodes = root.listNodes();
+// Compare the decoded surfaces used by the player, independent of the tree transforms.
+function collisionDigest(list) {
+  const hash = createHash("sha256");
+  for (const n of list.filter(n=>/^(GROUND_|COLLIDE_)/.test(n.getName()))) {
+    hash.update(JSON.stringify([n.getName(),n.getWorldMatrix()]));
+    for (const p of n.getMesh().listPrimitives()) {
+      hash.update(p.getAttribute("POSITION").getArray());
+      if (p.getIndices()) hash.update(p.getIndices().getArray());
+    }
+    const group = n.getExtension("EXT_mesh_gpu_instancing");
+    if (group) for (const a of group.listAttributes()) hash.update(a.getArray());
+  }
+  return hash.digest("hex");
+}
+report.collisionDigest = collisionDigest(nodes);
+if (process.argv[2]) {
+  const previous = process.argv[2];
+  const old = await io.read(previous);
+  report.comparedWith = createHash("sha256").update(fs.readFileSync(previous)).digest("hex");
+  assert.equal(collisionDigest(old.getRoot().listNodes()),report.collisionDigest);
+}
 const positions = nodes.find(n=>n.getName()==="GROUND_BRIDGE_BRANCHES").getMesh().listPrimitives()[0].getAttribute("POSITION");
 const vertices = Array.from({length:positions.getCount()},(_,i)=>positions.getElement(i,[]));
 for (const id of wings) {
