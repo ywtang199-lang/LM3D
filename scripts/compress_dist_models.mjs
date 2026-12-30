@@ -102,7 +102,9 @@ function collectGlbs(dir) {
 
 async function compressDist() {
   const io = await makeIO();
-  const files = collectGlbs(DIST_MODELS);
+  const files = process.argv.includes("--v42")
+    ? [path.join(ROOT, ".cache", "campus", "v42", "dist", "models", "campus_exterior.glb")]
+    : collectGlbs(DIST_MODELS);
   if (files.length === 0) {
     console.error("[compress_dist_models] No GLBs found under dist/models/. Run `vite build` first.");
     process.exit(1);
